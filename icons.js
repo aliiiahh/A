@@ -140,5 +140,16 @@ const MAP=[[/طوب|بلوك|لبنة أسمنت|أسمنت/,"brick"],[/نظار
 const OLD={tape:"tape",ruler:"ruler",umb:"umb",bat:"bat",fan:"fan",sock:"sock",water:"water",rope:"rope",shoe:"shoe",ice:"ice",papers:"files",tissue:"tissue",fish:"fish",yarn:"yarn",phone:"phone",shirt:"shirt",bone:"bone",nokia:"nokia",karak:"karak",mobo:"mobo",date:"dates",camel:"camel",mask:"mask",rice:"rice",shmagh:"shmagh",cd:"cd",remote:"remote",brick:"stone",gum:"gum",lens:"lens",teddy:"teddy",drum:"drum",pan:"lid",brush:"brush",cactus:"cactus",honey:"honey",wand:"wand",balloon:"balloon",coin:"coin",magnet:"magnet",alarm:"alarm",glove:"glove",onion:"onion",plunger:"plunger",flag:"flag",book:"book",lantern:"lantern",pad:"pad",egg:"egg",mirror:"mirror",ladder:"ladder",horn:"horn"};
 /* icon id for an item: by its name first (so "كشاف قوي" is a torch, never a ceiling bulb), then by its own id, then by the sprite it was given */
 function idFor(n,sp,id){const t=String(n||"").replace(/[\u064B-\u0652\u0640]/g,"");for(const [re,k] of MAP)if(re.test(t))return k;if(OLD[id])return OLD[id];if(OLD[sp])return OLD[sp];return null}
-return{I,svg,url,idFor,MAP};
+/* pixel-art conversion: rasterise the drawing at 40x40, hard alpha, posterised palette, then shown with nearest-neighbour scaling */
+const PX={};
+function pixel(id,cb){if(PX[id])return cb(PX[id]);const u=url(id);if(!u)return;const im=new Image();im.onload=()=>{try{const N=40,c=document.createElement("canvas");c.width=c.height=N;const x=c.getContext("2d",{willReadFrequently:true});x.imageSmoothingQuality="high";x.drawImage(im,0,0,N,N);const d=x.getImageData(0,0,N,N),a=d.data;
+ const q=v=>Math.min(255,Math.round(v/36)*36);
+ for(let i=0;i<a.length;i+=4){if(a[i+3]<110){a[i+3]=0;continue}a[i+3]=255;a[i]=q(a[i]);a[i+1]=q(a[i+1]);a[i+2]=q(a[i+2])}
+ x.putImageData(d,0,0);
+ /* crisp 1px dark outline on the outside edge */
+ const o=x.getImageData(0,0,N,N),b=o.data,w=(X,Y)=>X>=0&&Y>=0&&X<N&&Y<N&&b[(Y*N+X)*4+3]>0,add=[];
+ for(let Y=0;Y<N;Y++)for(let X=0;X<N;X++)if(!w(X,Y)&&(w(X+1,Y)||w(X-1,Y)||w(X,Y+1)||w(X,Y-1)))add.push(X,Y);
+ x.fillStyle="#140f22";for(let k=0;k<add.length;k+=2)x.fillRect(add[k],add[k+1],1,1);
+ PX[id]=c.toDataURL();cb(PX[id])}catch(e){}};im.src=u}
+return{I,svg,url,pixel,idFor,MAP};
 })();
