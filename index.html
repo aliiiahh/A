@@ -311,7 +311,7 @@ body.intab #pdock,body:has(#s5.on) #pdock,#pdock:empty{display:none}
 <div id="err" style="position:fixed;inset:auto 8px 8px 8px;background:#e8404f;color:#fff;border:3px solid #000;border-radius:10px;padding:8px;display:none;z-index:9;font-weight:800"></div>
 <script>
 "use strict";
-const VERSION="2.0.0";   // single source: package.json (test/ui.test.mjs keeps them equal; scripts/set-version.mjs bumps both)
+const VERSION="2.1.0";   // single source: package.json (test/ui.test.mjs keeps them equal; scripts/set-version.mjs bumps both)
 const $=s=>document.querySelector(s),W=800,H=450;
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||"";localStorage.setItem(k,v)}catch(e){return ""}};
 const FONT='"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",Tajawal,sans-serif';
