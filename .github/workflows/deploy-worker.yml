@@ -1,0 +1,48 @@
+name: Deploy Cloudflare Worker (ai-faz3ah)
+
+on:
+  push:
+    branches: [claude/optimistic-albattani-qmzx3v]
+    paths:
+      - worker/ai-worker.mjs
+      - worker/wrangler.toml
+      - .github/workflows/deploy-worker.yml
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-worker
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Never ship a worker that fails its tests or drifted from the Netlify function.
+      - name: Tests (worker, parity, bank, invite)
+        run: node --test test/worker.test.mjs test/ai.test.js test/parity.test.mjs test/bank.test.mjs test/invite.test.mjs
+      - name: Check that secrets are configured
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::Missing CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID repository secrets"; exit 1; }
+      - name: Deploy worker/ai-worker.mjs as ai-faz3ah
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worker
+          command: deploy
+      - name: Smoke test the deployed worker
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://ai-faz3ah.ihavetobeali.workers.dev/join/K3THLR.png)
+          echo "GET /join/K3THLR.png -> $code"
+          [ "$code" = "200" ] || { echo "::error::deployed worker did not serve the invite image"; exit 1; }
