@@ -4,7 +4,7 @@
 <title>فزعة</title>
 <meta name="description" content="لعبة حفلات عربية كوميدية اسمها فزعة. يواجه اللاعبون كوارث مضحكة ويحلونها بأغراض من حقيبة بأسلوب ريزدنت إيفل أو بخطة نصية، ثم يشاهدون مشهدا ثنائي الأبعاد متحركا ويصوتون مثل لعبة كلاك. رسوم كرتونية بخطوط سميكة.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%230a0a0f%27/%3E%3Cpath d=%27M36 6 18 36h12l-4 22 20-32H33z%27 fill=%27%23ffe14d%27 stroke=%27%231de9ff%27 stroke-width=%273%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
-<meta name="theme-color" content="#0a0a0f">
+<meta name="theme-color" content="#07070b">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;800;900&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0a0a0f;--ink:#fff8e6;--ac:#ffe14d;--red:#ff2e63;--pan:#15151f;--ln:#000;--neon:#1de9ff;--pink:#ff2e93;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -92,6 +92,46 @@ body{background:radial-gradient(120% 70% at 50% -10%,#2f2347 0%,var(--bg) 62%) f
 #pl .nm{flex:1;min-width:0;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}
 #pl .tgs{display:flex;gap:6px;flex:0 0 auto}.tg{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:900;padding:3px 9px;border-radius:99px;border:2px solid #000;color:#111}
 .tg.h{background:var(--ac)}.tg.m{background:#53d3e6}.tg .px{width:16px;margin:0;display:inline-block}
+
+/* ===== v3 theme: deep black glass, thin borders, controlled neon glow, soft vignette ===== */
+:root{--bg:#07070b;--pan:#0e0e16;--ink:#f6f3ea;--ac:#ffd84a;--neon:#22e6ff;--line:rgba(255,255,255,.12);--glass:rgba(16,16,26,.74)}
+body{background:radial-gradient(110% 62% at 50% -12%,#16162c 0%,#07070b 58%,#000 100%) fixed}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:6;background:radial-gradient(ellipse at 50% 46%,transparent 58%,rgba(0,0,0,.5) 100%)}
+h1{transform:none;-webkit-text-stroke:0;paint-order:normal;text-shadow:none;letter-spacing:-1px;background:linear-gradient(180deg,#fff 8%,var(--ac) 52%,#ff9f1a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 22px rgba(255,216,74,.4)) drop-shadow(0 0 2px rgba(255,46,147,.5))}
+h2{letter-spacing:.2px}.sub{opacity:.78}
+.btn{border:1px solid rgba(255,255,255,.22);box-shadow:0 10px 26px -10px rgba(255,216,74,.65),0 0 0 1px #000;transition:transform .12s,box-shadow .2s,filter .2s}
+.btn:hover{filter:brightness(1.1);box-shadow:0 10px 30px -8px rgba(255,216,74,.85),0 0 0 1px #000}
+.btn.g{background:var(--glass);color:var(--ink);border:1px solid var(--line);box-shadow:inset 0 0 0 1px rgba(34,230,255,.16),0 6px 18px -10px #000}
+.btn.g:hover{box-shadow:inset 0 0 0 1px rgba(34,230,255,.5),0 0 16px rgba(34,230,255,.3)}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 8px -4px rgba(255,216,74,.6),0 0 0 1px #000}.btn:disabled{background:#171722;color:#7c7c92;border-color:var(--line);filter:none;box-shadow:none;cursor:not-allowed;transform:none}
+.btn:focus-visible,.sc:focus-visible,.it:focus-visible,input:focus-visible,#nav button:focus-visible{outline:3px solid var(--neon);outline-offset:2px}
+input[type=text],input[type=url],input[type=password]{background:#0a0a11;color:#fff;border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 2px 8px #000}
+input::placeholder{color:#8e8ea6;opacity:1}input[type=text]:focus{border-color:var(--neon);box-shadow:0 0 0 3px rgba(34,230,255,.22),0 0 18px rgba(34,230,255,.25);outline:none}
+.sc,.vote,.insp,.pcard,dialog{background:var(--glass);border:1px solid var(--line);box-shadow:0 12px 32px -18px #000,inset 0 1px 0 rgba(255,255,255,.05)}
+.sc.on{box-shadow:0 0 0 2px var(--ac),0 0 22px rgba(255,216,74,.35)}
+.pcard{border-color:rgba(34,230,255,.28)}
+.cap{background:var(--glass);color:var(--ac);border:1px solid rgba(255,216,74,.45);box-shadow:0 0 22px -6px rgba(255,216,74,.5)}
+.case{border:1px solid #3a3a46;box-shadow:inset 0 0 0 2px #000,0 16px 36px -18px #000}
+.it{border:2px solid #000}.it.sel{outline:3px solid var(--ac);box-shadow:0 0 18px rgba(255,216,74,.55)}
+canvas{border:1px solid rgba(34,230,255,.5);box-shadow:0 0 0 1px #000,0 0 30px rgba(34,230,255,.2),0 18px 40px -20px #000}
+#qr,#qr2{width:min(260px,72vw);aspect-ratio:1;margin:0 auto;border-radius:14px;border:0;image-rendering:pixelated;box-shadow:0 0 0 5px #fff,0 0 36px rgba(34,230,255,.6)}
+.gcode{border:1px solid rgba(34,230,255,.6);background:rgba(34,230,255,.07);box-shadow:0 0 22px rgba(34,230,255,.3),inset 0 0 14px rgba(34,230,255,.12);text-shadow:0 0 12px rgba(34,230,255,.8)}
+#nav{background:rgba(5,5,9,.8);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(34,230,255,.28);box-shadow:0 8px 24px -14px #000}
+#nav button{background:rgba(255,255,255,.05);border:1px solid var(--line);box-shadow:none;border-radius:10px;transition:background .18s,box-shadow .18s,color .18s}
+#nav button:hover{background:rgba(34,230,255,.14)}#nav button.on{background:var(--neon);color:#00151a;border-color:var(--neon);box-shadow:0 0 16px rgba(34,230,255,.65)}
+#nav #tmenu{background:var(--ac);color:#141000;border-color:rgba(255,255,255,.3);box-shadow:0 0 14px rgba(255,216,74,.4)}#nav #tmenu.arm{background:var(--red);color:#fff;box-shadow:0 0 18px rgba(255,46,99,.7)}
+#nav .ver{border:1px solid var(--line);border-radius:99px;padding:2px 9px;opacity:.9;font-weight:800;color:#cfe;background:rgba(255,255,255,.04)}
+#bar{background:rgba(0,0,0,.6);border-bottom:1px solid var(--line)}
+.kick{border:1px solid rgba(255,255,255,.2)}.kick.arm{box-shadow:0 0 14px rgba(255,46,99,.7)}
+#pl .pc,#pl2 .pc{border:1px solid var(--line);border-width:1px;background:var(--glass);box-shadow:none}
+#pl .pc.host{border-color:rgba(255,216,74,.6);box-shadow:0 0 16px -4px rgba(255,216,74,.5)}#pl .pc.me:not(.host){border-color:rgba(34,230,255,.6)}
+.warn{text-shadow:0 0 10px rgba(255,46,99,.45)}
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);opacity:0;pointer-events:none;z-index:10;background:rgba(8,8,14,.92);color:#fff;border:1px solid var(--neon);border-radius:99px;padding:10px 18px;font-weight:800;box-shadow:0 0 24px rgba(34,230,255,.45);transition:opacity .2s,transform .2s;max-width:92vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@keyframes in{from{opacity:0;transform:translateY(14px) scale(.985);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
+.scr.on,.scr.tab.on{animation:in .32s cubic-bezier(.2,.8,.2,1)}
+@media(prefers-reduced-motion:reduce){.scr.on,.scr.tab.on{animation:none}#toast{transition:none}}
+@media(max-width:480px){body::before{background:radial-gradient(ellipse at 50% 46%,transparent 66%,rgba(0,0,0,.4) 100%)}}
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
 <script src="scenarios.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR" crossorigin="anonymous"></script>
@@ -135,7 +175,7 @@ body{background:radial-gradient(120% 70% at 50% -10%,#2f2347 0%,var(--bg) 62%) f
 </section>
 <section class="scr" id="s5"><h2>الحفلة </h2><p class="sub" id="pm">امسح الكود بالجوال وانضم</p><canvas id="qr"></canvas>
  <div class="gcode" id="gc" dir="ltr" aria-label="كود الحفلة"></div>
- <div class="row"><button class="btn g" id="gcopy">نسخ رابط الدعوة</button></div>
+ <div class="row"><button class="btn" id="gshare" type="button">مشاركة</button></div>
  <p class="sub" dir="ltr" id="lk" style="word-break:break-all"></p><div class="vote" id="pl"></div>
  <button class="btn big ho" id="start">ابدأ أول كارثة</button><button class="btn g" id="leave5">مغادرة المجموعة</button></section>
 <section class="scr" id="s6"><h2>تم! </h2><p class="sub" id="wt"></p><p class="sub">شوف الشاشة… الفزعات جايّة</p><p class="note" id="aist"></p>
@@ -150,7 +190,7 @@ body{background:radial-gradient(120% 70% at 50% -10%,#2f2347 0%,var(--bg) 62%) f
 
 <section class="scr tab" id="tg"><h2>المجموعة</h2><p class="sub" id="tgs"></p>
  <div class="gcode" id="gc2" dir="ltr"></div><canvas id="qr2"></canvas>
- <div class="row"><button class="btn g" id="gcopy2">نسخ رابط الدعوة</button></div>
+ <div class="row"><button class="btn" id="gshare2" type="button">مشاركة</button></div>
  <div class="vote" id="pl2"></div><button class="btn g" id="leave2">مغادرة المجموعة</button></section>
 <section class="scr tab" id="tp"><h2>الملف الشخصي</h2><p class="sub">اسمك وصورتك يظهرون في الحفلة والمشهد</p>
  <input type="text" id="pn" maxlength="14" placeholder="اسمك" aria-label="اسمك"><p class="sub">الصورة</p><div id="avg" role="radiogroup" aria-label="الصورة الرمزية"></div>
@@ -158,6 +198,7 @@ body{background:radial-gradient(120% 70% at 50% -10%,#2f2347 0%,var(--bg) 62%) f
 <section class="scr tab" id="ts"><h2>الإعدادات</h2><div class="row"><button class="btn g" id="snd2">الصوت: يعمل</button></div>
  <p class="sub">الإصدار <b dir="ltr" id="sver"></b></p><button class="btn g" id="leave3">مغادرة المجموعة / القائمة الرئيسية</button></section>
 <section class="scr tab" id="td"><h2>تشخيص</h2><pre id="dbgp" dir="ltr" style="white-space:pre-wrap;word-break:break-all;font-size:12px"></pre></section>
+<div id="toast" role="status" aria-live="polite"></div>
 <div id="err" style="position:fixed;inset:auto 8px 8px 8px;background:#e8404f;color:#fff;border:3px solid #000;border-radius:10px;padding:8px;display:none;z-index:9;font-weight:800"></div>
 <script>
 "use strict";
@@ -453,7 +494,9 @@ function bgRich(sc){const cv=document.createElement("canvas");cv.width=W;cv.heig
  // 4) tint + baked vignette
  R(0,0,W,H,"rgba("+Z.join()+",.07)");const v=x.createRadialGradient(400,215,170,400,225,520);v.addColorStop(0,"rgba(0,0,0,0)");v.addColorStop(1,"rgba(0,0,0,.62)");R(0,0,W,H,v);
  return cv}
-function bg(c,sc){const id=sc.x!=null?sc.x:D.sc.indexOf(sc),k=id+"|"+(sc.t||"");const b=BGC[k]||(BGC[k]=bgRich(sc));c.imageSmoothingEnabled=true;c.drawImage(b,0,0,W,H);c.imageSmoothingEnabled=false}
+let VIG=null;   // cached edge shading, drawn over every background so the eye stays on the stage (never over text)
+function vig(c){if(!VIG){VIG=document.createElement("canvas");VIG.width=W;VIG.height=H;const x=VIG.getContext("2d"),g=x.createRadialGradient(W/2,H*.52,H*.33,W/2,H*.52,H*.84);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,8,.6)");x.fillStyle=g;x.fillRect(0,0,W,H)}c.drawImage(VIG,0,0)}
+function bg(c,sc){const id=sc.x!=null?sc.x:D.sc.indexOf(sc),k=id+"|"+(sc.t||"");const b=BGC[k]||(BGC[k]=bgRich(sc));c.imageSmoothingEnabled=true;c.drawImage(b,0,0,W,H);vig(c);c.imageSmoothingEnabled=false}
 
 /* ===== SCENARIO FACTORY (3,840 procedural + AI + curated) ===== */
 const NC=8,CAT=["road","work","home","animals","tech","work","road","animals"];D.sc.forEach((x,i)=>x.cat=CAT[i]);
@@ -598,7 +641,7 @@ function Stage(plan,sc){
    case"stamp":S.stamp={a:0,hit:0};Snd.snap();break;
    case"result":S.res={t:plan.summary,o:plan.outcome,a:0};Snd.win();mood(plan.outcome==="saved"||plan.outcome==="absurd_win"?"joy":plan.outcome==="backfire"?"dizzy":"sad",0);if(plan.outcome==="chaotic_fail"||plan.outcome==="backfire")S.smoke=1;S.flash=1;break}}
  begin();
- S.update=dt=>{S.t+=dt;S.shake=Math.max(0,S.shake-dt*40);S.wob=Math.max(0,S.wob-dt*1.6);S.flash=Math.max(0,S.flash-dt*1.4);
+ S.update=dt=>{S.t+=dt;Object.values(S.props).forEach(q=>{if(q.tr)while(q.tr.length&&S.t-q.tr[0].t>.14)q.tr.shift()});S.shake=Math.max(0,S.shake-dt*40);S.wob=Math.max(0,S.wob-dt*1.6);S.flash=Math.max(0,S.flash-dt*1.4);
   if(S.moodT>0){S.moodT-=dt;if(S.moodT<=0&&S.mood==="panic")S.mood="idle"}
   S.cos.forEach(o=>o.a+=dt);S.cos=S.cos.filter(o=>o.a<o.l);
   if(S.res)S.res.a+=dt;
@@ -608,7 +651,7 @@ function Stage(plan,sc){
   S.parts.forEach(q=>{q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=(q.k==="s"?-10:700)*dt;q.l-=dt});S.parts=S.parts.filter(q=>q.l>0);if(S.parts.length>260)S.parts.splice(0,S.parts.length-260);
   if(S.fin)return;S.st+=dt;const k=Math.min(1,S.st/cur.dur),p=S.props[cur.prop];
   if(p&&["enter","move_to","aim","launch","jump","attach","pull"].includes(cur.type)){const L=cur.type==="launch",J=cur.type==="jump",e=ease(L?k*k:k);
-   p.x=cur.ox+(cur.x-cur.ox)*e;p.y=cur.oy+(cur.y-cur.oy)*e-(L?Math.sin(k*Math.PI)*70:J?Math.sin(k*Math.PI)*110:0);
+   p.x=cur.ox+(cur.x-cur.ox)*e;p.y=cur.oy+(cur.y-cur.oy)*e-(L?Math.sin(k*Math.PI)*70:J?Math.sin(k*Math.PI)*110:0);(p.tr||(p.tr=[])).push({x:p.x,y:p.y,r:p.r,t:S.t});if(p.tr.length>10)p.tr.shift();
    if(L){p.r+=16*dt;bu(p.x,p.y,1)}
    if(cur.type==="pull"){S.po.x=cur.pox+(p.x-cur.ox);S.po.y=(p.y-cur.oy)*.5}
    if(cur.type==="attach"&&k>=1)p.stuck=1}
@@ -625,7 +668,9 @@ function Stage(plan,sc){
   // the hero (holds the first selected item until he uses it)
   const heldP=S.held&&S.props[S.held];person(c,HERO.x,HERO.y,{m:S.mood,t:S.t,hold:!!(heldP&&heldP.vis)});
   Object.values(S.props).forEach(p=>{if(!p.vis)return;const held=S.held===p.id&&!(cur&&cur.prop===p.id&&cur.type==="enter"),px=held?HAND.x:p.x,py=held?HAND.y+Math.sin(S.t*3)*2:p.y;
-   c.fillStyle="rgba(0,0,0,.3)";c.beginPath();c.ellipse(px,Math.max(py+34,330),26,6,0,0,6.3);c.fill();sp(c,p.icon,px,py,72,held?0:p.r);
+   c.fillStyle="rgba(0,0,0,.3)";c.beginPath();c.ellipse(px,Math.max(py+34,330),26,6,0,0,6.3);c.fill();
+   if(p.tr&&p.tr.length&&!held){p.tr.forEach((g,i)=>{const a=(1-(S.t-g.t)/.14)*.3;if(i%2||a<=0||Math.hypot(g.x-px,g.y-py)<8)return;c.globalAlpha=a;sp(c,p.icon,g.x,g.y,72,g.r)});c.globalAlpha=1}   // light motion trail (sprites only, text is never blurred)
+   sp(c,p.icon,px,py,72,held?0:p.r);
    if(!String(p.label||"").trim())return;const lb=lay(c,p.label,120,2,15,11),ph=lb.Ls.length*lb.z*1.3+12;panel(c,px,py+46+ph/2,Math.min(126,lb.w+18),ph,"rgba(5,5,10,.8)","#1de9ff");txt(c,p.label,px,py+46+ph/2,15,"#fff",null,116,2)});
   S.parts.forEach(q=>{if(q.k==="s"){c.globalAlpha=Math.max(0,q.l/1.5)*.55;c.fillStyle=q.c;c.beginPath();c.arc(q.x,q.y,q.s*(1+(1.5-q.l)*.9),0,6.3);c.fill();c.globalAlpha=1;return}
    c.fillStyle=q.c;c.globalAlpha=Math.max(0,q.l);c.strokeStyle="#000";c.lineWidth=2;{const sx=Math.round(q.x/4)*4,sy=Math.round(q.y/4)*4,ss=Math.max(4,Math.round(q.s/4)*4);c.fillRect(sx,sy,ss,ss);c.strokeRect(sx,sy,ss,ss)}});c.globalAlpha=1;
@@ -887,7 +932,7 @@ function tabTo(n){if(!TABS[n]&&n!=="play")n="play";document.querySelectorAll("#t
  if(n==="group"){N.sg2="";renderGroup()}if(n==="dbg")renderDbg();window.scrollTo(0,0)}
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>tabTo(b.dataset.tab));
 function renderGroup(){const inRoom=!!(N.room&&N.code);$("#tgs").textContent=inRoom?(N.host?"أنت المضيف. تقدر تطرد أي لاعب من القائمة":"أنت داخل الحفلة"):"لست في حفلة الآن. ارجع للقائمة الرئيسية لفتح حفلة أو الانضمام بكود.";
- for(const id of["gc2","qr2","gcopy2","pl2","leave2"])$("#"+id).style.display=inRoom?"":"none";if(!inRoom)return;
+ for(const id of["gc2","qr2","gshare2","pl2","leave2"])$("#"+id).style.display=inRoom?"":"none";if(!inRoom)return;
  $("#gc2").textContent=N.code;const u=QB()+N.code;if(N.qrk!==u){N.qrk=u;qr($("#qr2"),u)}
  const ps=peers(),L=ps.slice().sort((a,b)=>(b.presence.host?1:0)-(a.presence.host?1:0)),sg=L.map(p=>p.peer+"|"+p.presence.n+"|"+p.presence.av+"|"+p.presence.fc+"|"+(p.presence.host?1:0)+(p.isMe?1:0)+(N.host?1:0)).join(",");
  if(sg!==N.sg2){N.sg2=sg;fill($("#pl2"),L,playerRow)}}
@@ -901,7 +946,7 @@ function leaveToMenu(msg){clearInterval(N.poll);N.poll=0;clearTimeout(N.tm);Eng.
 {const mb=$("#tmenu");let at=0;const reset=()=>{mb.classList.remove("arm");mb.textContent="القائمة الرئيسية";at=0};
  mb.onclick=()=>{if(N.room&&N.code&&!at){at=setTimeout(reset,3000);mb.classList.add("arm");mb.textContent="تأكيد الخروج من الحفلة؟";return}clearTimeout(at);reset();leaveToMenu()}}
 for(const id of["leave5","leave2","leave3"])$("#"+id).onclick=()=>leaveToMenu();
-$("#gcopy2").onclick=()=>$("#gcopy").click();
+$("#gshare2").onclick=()=>shareInvite();
 const normCode=h=>{try{h=decodeURIComponent(h||"")}catch(e){}return h.replace(/^#\/?/,"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"")},hc0=normCode(location.hash);let hc=hc0;
 {let sess=null;try{sess=JSON.parse(sessionStorage.getItem("fz_sess")||"null")}catch(e){}
  if(sess){try{sessionStorage.removeItem("fz_sess")}catch(e){}
@@ -913,7 +958,14 @@ if(/^[A-Z0-9]{4,8}$/.test(hc)){$("#host").style.display="none";$("#solo").style.
  gi.addEventListener("paste",e=>{const t=(e.clipboardData||window.clipboardData).getData("text");e.preventDefault();gi.value=GC.parse(t);upd()});
  gi.addEventListener("keydown",e=>{if(e.key==="Enter"&&!gb.disabled)gb.click()});
  gb.onclick=tap(gb,1500,()=>{if(GC.valid(gi.value))enter("join",gi.value)});upd()}
-$("#gcopy").onclick=async()=>{const u=inviteLink(N.code);try{await navigator.clipboard.writeText(u);$("#gcopy").textContent="تم النسخ ✓"}catch(e){$("#gcopy").textContent=u}setTimeout(()=>$("#gcopy").textContent="نسخ رابط الدعوة",2200)};
+// Share: native sheet when available (phones); cancelling is silent; otherwise copy the link and say so.
+let toastT=0;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),2400)}
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){}
+ try{const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;opacity:0;top:0";document.body.appendChild(a);a.select();const ok=document.execCommand("copy");a.remove();return ok}catch(e){return false}}
+async function shareInvite(){if(!N.code||N.shr)return;N.shr=1;const url=inviteLink(N.code),data={title:"فزعة",text:"تعال فزّع معي في فزعة! الكود: "+N.code,url};
+ try{if(typeof navigator.share==="function"){try{await navigator.share(data);return}catch(e){if(e&&e.name==="AbortError")return}}
+  toast(await copyText(url)?"تم نسخ الرابط":"انسخ الرابط يدوياً: "+url)}finally{N.shr=0}}
+$("#gshare").onclick=()=>shareInvite();
 $("#snd").onclick=e=>{Snd.on=!Snd.on;const t=Snd.on?"الصوت: يعمل":"الصوت: متوقف";$("#snd").textContent=t;$("#snd2").textContent=t};
 $("#snd2").onclick=()=>$("#snd").click();Prof.apply();
 $("#skip").onclick=()=>{clearTimeout(N.tm);setG({ph:"plan"})};

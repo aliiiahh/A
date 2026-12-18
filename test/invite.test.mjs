@@ -62,7 +62,7 @@ test("group code input: auto-uppercase, accepts paste of code / link / WhatsApp 
   assert.ok(GC.valid(GC.parse(GC.gen())));
 });
 test("client wiring: code field, join button, barcode and copy exist; no WhatsApp button", () => {
-  for (const id of ['id="gcode"', 'id="gjoin"', 'id="gc"', 'id="gcopy"', 'id="qr"']) assert.ok(html.includes(id), id);
+  for (const id of ['id="gcode"', 'id="gjoin"', 'id="gc"', 'id="gshare"', 'id="qr"']) assert.ok(html.includes(id), id);
   assert.ok(!/wa\.me|واتساب/.test(html)); assert.ok(!html.includes("gwa") && !html.includes("waLink"), "no WhatsApp button"); assert.ok(!/K3THLR|H28SLR|SS23JA/.test(html.slice(html.indexOf("id=\"gcode\""), html.indexOf("id=\"gcode\"") + 400)), "no example code in the field"); assert.ok(!/QR\)/.test(html), "no QR in open-party label"); assert.match(html, /\/join\/"\+c/); assert.match(html, /autocapitalize="characters"/);
 });
 

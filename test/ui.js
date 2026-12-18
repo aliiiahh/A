@@ -96,6 +96,40 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   await pg.click("#tmenu"); ok(await pg.textContent("#tmenu") === "تأكيد الخروج من الحفلة؟", "leaving a live room needs a confirming tap"); await pg.click("#tmenu");
   ok(await pg.evaluate(() => !sessionStorage.getItem("fz_sess") && location.hash === "" && N.room === null), "leaving the group clears the saved code so a refresh cannot bring the dead room back");
 
+  // ---- Share button (replaces copy) ----
+  await go(base);
+  ok(!(await pg.evaluate(() => !!document.querySelector("#gcopy,#gcopy2"))) && await pg.evaluate(() => $("#gshare").textContent.trim() === "مشاركة" && $("#gshare2").textContent.trim() === "مشاركة"), "copy buttons replaced by 'مشاركة'");
+  const sh = await pg.evaluate(async () => { const out = {}; N.code = "ABCD23"; const url = inviteLink("ABCD23");
+    const clip = []; Object.defineProperty(navigator, "clipboard", { value: { writeText: async t => { clip.push(t); } }, configurable: true });
+    const toastTxt = () => document.querySelector("#toast").classList.contains("on") ? document.querySelector("#toast").textContent : "";
+    let args = null; Object.defineProperty(navigator, "share", { value: async d => { args = d; }, configurable: true });
+    await shareInvite(); out.ok = args && args.url === url && /ABCD23/.test(args.text) && !!args.title; out.okClip = clip.length; out.okToast = toastTxt();
+    Object.defineProperty(navigator, "share", { value: async () => { const e = new Error("x"); e.name = "AbortError"; throw e; }, configurable: true });
+    await shareInvite(); out.abortClip = clip.length; out.abortToast = toastTxt(); out.abortErr = document.querySelector("#err").style.display;
+    Object.defineProperty(navigator, "share", { value: async () => { const e = new Error("x"); e.name = "NotAllowedError"; throw e; }, configurable: true });
+    await shareInvite(); out.failClip = clip.length; out.failToast = toastTxt();
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true }); clip.length = 0; await new Promise(r => setTimeout(r, 2600));
+    await shareInvite(); out.fbClip = clip.slice(); out.fbToast = toastTxt(); out.url = url; N.code = ""; return out; });
+  ok(sh.ok && sh.okClip === 0 && sh.okToast === "", "Share uses navigator.share({title,text,url}) with the invite link " + JSON.stringify(sh.ok));
+  ok(sh.abortClip === 0 && sh.abortToast === "" && sh.abortErr !== "block", "cancelling the share sheet (AbortError) is silent");
+  ok(sh.failClip === 1 && sh.failToast === "تم نسخ الرابط", "a real share failure falls back to copying");
+  ok(sh.fbClip.length === 1 && sh.fbClip[0] === sh.url && sh.fbToast === "تم نسخ الرابط", "no navigator.share: link copied + 'تم نسخ الرابط' toast");
+
+  // ---- visual identity: black glass, vignette, reduced motion, canvas trail ----
+  await go(base);
+  const th = await pg.evaluate(() => { const cs = getComputedStyle(document.body), bf = getComputedStyle(document.body, "::before"), h1 = getComputedStyle(document.querySelector("h1")), inp = getComputedStyle(document.querySelector("#nm"));
+    return { bg: cs.backgroundColor, vig: bf.content !== "none" && bf.position === "fixed" && bf.pointerEvents === "none", h1clip: (h1.backgroundClip || h1.webkitBackgroundClip), inp: inp.backgroundColor, ver: getComputedStyle(document.querySelector("#ver")).borderRadius }; });
+  ok(/\b(0|7), (0|7), (0|11)\b/.test(th.bg) && th.vig && th.h1clip === "text" && /rgb\(10, 10, 17\)/.test(th.inp), "deep-black base, CSS vignette overlay (non-blocking), dark inputs " + JSON.stringify(th));
+  ok(await pg.evaluate(() => { const a = getComputedStyle(document.querySelector("#s1")).animationName; return a && a !== "none"; }), "screens animate in (soft blur-in) by default");
+  await pg.emulateMedia({ reducedMotion: "reduce" }); await go(base);
+  ok(await pg.evaluate(() => getComputedStyle(document.querySelector("#s1")).animationName === "none"), "prefers-reduced-motion disables the blur/slide animation");
+  await pg.emulateMedia({ reducedMotion: "no-preference" }); await go(base);
+  const tr = await pg.evaluate(() => { const plan = AI.validate(AI.gen(D.sc[0], [D.it[0]], "ارمي")); const S = Stage(plan, D.sc[0]); let max = 0, steps = 0;
+    for (let i = 0; i < 1200 && !S.fin; i++) { S.update(1 / 60); steps++; Object.values(S.props).forEach(p => { if (p.tr) max = Math.max(max, p.tr.length); }); }
+    const cv = document.createElement("canvas"); cv.width = 800; cv.height = 450; const c = cv.getContext("2d"); let drew = true; try { S.draw(c); } catch (e) { drew = e.message; }
+    const px = c.getImageData(4, 4, 1, 1).data, mid = c.getImageData(400, 225, 1, 1).data; return { max, drew, vigDarker: (px[0] + px[1] + px[2]) < (mid[0] + mid[1] + mid[2]) + 300, fin: !!S.fin }; });
+  ok(tr.max >= 2 && tr.max <= 10 && tr.drew === true, "canvas: fast-moving props leave a short bounded trail " + JSON.stringify(tr));
+
   // ---- phone layouts: no horizontal overflow, menu button + version visible, no WhatsApp / QR wording ----
   const home = await pg.evaluate(() => ({ host: $("#host").textContent.trim(), ph: $("#gcode").placeholder, wa: !!document.querySelector("#gwa,#gwa2"), qrWord: /QR/.test($("#host").textContent) }));
   ok(home.host === "افتح حفلة" && !home.qrWord && home.ph === "أدخل الكود" && !home.wa, "home: clean labels, no example code, no WhatsApp button " + JSON.stringify(home));
