@@ -1,5 +1,6 @@
 // Run: node --test test/
 const test = require("node:test"), assert = require("node:assert");
+const { sceneFx, planFx } = require("./fixtures.cjs");
 process.env.GROQ_API_KEY = "TEST_KEY_NOT_REAL";
 const calls = []; let reply;
 global.fetch = async (url, opt) => { calls.push({ url, opt }); return reply(); };
@@ -13,7 +14,7 @@ test("rejects non-POST and missing key", async () => {
   delete process.env.GROQ_API_KEY; assert.equal((await post(plan)).statusCode, 503); process.env.GROQ_API_KEY = "TEST_KEY_NOT_REAL";
 });
 test("key only in the Authorization Bearer header, never URL/body; plan is cached", async () => {
-  reply = () => ok({ summary_ar: "s", outcome: "saved", props: [], timeline: [] });
+  reply = () => ok(planFx());
   const r1 = await post(plan, "2.2.2.2"), r2 = await post(plan, "2.2.2.2");
   assert.equal(r1.statusCode, 200); assert.equal(JSON.parse(r2.body).cached, true); assert.equal(calls.length, 1);
   assert.equal(calls[0].opt.headers["Authorization"], "Bearer TEST_KEY_NOT_REAL"); assert.equal(calls[0].url, "https://api.groq.com/openai/v1/chat/completions");
@@ -31,7 +32,7 @@ test("bad input handling", async () => {
   assert.equal((await handler({ httpMethod: "POST", headers: {}, body: "x".repeat(7000) })).statusCode, 413);
 });
 test("rate limits: per IP/min and per room/min", async () => {
-  reply = () => ok({ t: "a", items: [] });
+  reply = () => ok(sceneFx("عنوان طويل للكارثة"));
   let last; for (let i = 0; i < 41; i++) last = await post({ mode: "scene", room: "r" + (i % 30), ids: ["tape"], recent: [] }, "9.9.9.9");
   assert.equal(last.statusCode, 429);
   for (let i = 0; i < 15; i++) last = await post({ mode: "scene", room: "same", ids: ["tape"], recent: [] }, "8.8.8." + i);
@@ -39,7 +40,7 @@ test("rate limits: per IP/min and per room/min", async () => {
 });
 
 test("netlify function: same contract, marks its source", async () => {
-  reply = () => ok({ t: "x", items: [] });
+  reply = () => ok(sceneFx("عنوان طويل للكارثة"));
   const r = await post({ mode: "disaster", room: "nf1", ids: ["tape"], recent: [] }, "10.1.1.1"); assert.equal(r.statusCode, 200);
   const bad = await post({ mode: "zzz", room: "nf1", ids: ["tape"] }, "10.1.1.2"), b = JSON.parse(bad.body);
   assert.equal(bad.statusCode, 400); assert.equal(b.src, "netlify-function"); assert.equal(bad.headers["X-Fazaa-Source"], "netlify-function"); assert.match(b.detail, /plan\|scene/);

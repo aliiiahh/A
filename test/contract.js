@@ -1,11 +1,9 @@
 // Run: node test/contract.js — the REAL game page talks to the REAL worker code (Groq upstream mocked). Fails on any 400/non-200 or hidden fallback.
 const { chromium } = require("playwright"); const http = require("http"), fs = require("fs"), path = require("path");
 const root = path.join(__dirname, "..");
-const ICONS = ["tape", "bulb", "shoe", "umb", "fan"];
-const groq = (url, opt) => { const b = JSON.parse(opt.body), sc = /"t":/.test(b.messages[1].content) && /"items"/.test(b.messages[1].content) && !/"timeline"/.test(b.messages[1].content), out = sc ?
-  { t: "كارثة تجريبية", s: "في الاختبار", c: "بوم!", q: "bulb", a: "#223344", b: "#8899aa", k: 1, ok: "انحلّت!", kw: ["شريط", "لزق", "حل"], items: ICONS.slice(0, 4).map((x, i) => ({ n: "غرض" + i, sp: x, d: "وصف", b: "سلوك", g: i < 2 })) } :
-  { summary_ar: "مشهد تجريبي", outcome: "saved", props: [{ id: "tape", label: "شريط", icon: "tape" }], timeline: [{ type: "enter", prop: "tape", x: 300, y: 320, fx: -90, fy: 320, dur: .4 }, { type: "launch", prop: "tape", x: 590, y: 290, dur: .5 }, { type: "result", dur: 1 }] };
-  return Promise.resolve(new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(out) } }] }))); };
+const { sceneFx, planFx } = require("./fixtures.cjs");
+const groq = (url, opt) => { const b = JSON.parse(opt.body), isScene = /"items"/.test(b.messages[1].content) && !/"timeline"/.test(b.messages[1].content);
+  return Promise.resolve(new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(isScene ? sceneFx("كارثة تجريبية للعقد") : planFx()) } }] }))); };
 (async () => {
   const realFetch = global.fetch; global.fetch = (u, o) => String(u).includes("api.groq.com") ? groq(u, o) : realFetch(u, o);
   const { default: worker } = await import("../worker/ai-worker.mjs");

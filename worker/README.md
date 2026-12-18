@@ -59,3 +59,8 @@ curl -i -X POST https://ai-faz3ah.ihavetobeali.workers.dev/api/ai -H "Origin: ht
 ## Groq (بدل Gemini)
 المزوّد الآن Groq: `https://api.groq.com/openai/v1/chat/completions` بالترويسة `Authorization: Bearer <GROQ_API_KEY>`، النموذج `openai/gpt-oss-120b` (مع `reasoning_effort: low`) و`response_format: json_object`. لأن `json_object` لا يفرض مخططاً، يُكتب المخطط داخل الرسالة، ويرفض العامل أي رد ينقصه `timeline/props` (للتمثيل) أو `t/items` (للكارثة) برد 502 `bad_upstream` مع السبب.
 السر الجديد: `GROQ_API_KEY` (Secret). يمكن حذف `GEMINI_API_KEY` و`GEMINI_MODEL` من Cloudflare.
+
+## جودة المحتوى (برومبت سعودي + تحقق صارم)
+- `SYSTEM` في النواة المشتركة يفرض عربية سعودية موقفية ويمنع الترجمة الحرفية والإنجليزية والإيموجي، مع مثال few-shot لكل وضع (`scene` و`plan`).
+- قبل إرجاع 200 يفحص العامل: أطوال النصوص، نسبة الحروف العربية، رفض الأشكال المقطّعة/المعكوسة (`U+FB50–FDFF` و`U+FE70–FEFF`) والحروف المفككة، وجود الأغراض المختارة في `props`، وأن كل غرض يدخل المشهد. عند الرفض يعيد المحاولة مرة واحدة مع سبب الرفض ضمن مهلة الـ8.5ث، وإلا يرجع 502 `bad_upstream` وسببه في `detail`، فتستخدم اللعبة المحتوى المحلي.
+- الفحص لغوي شكلي: لا يكتشف جملة سليمة نحوياً لكنها بلا معنى؛ هذا يعتمد على البرومبت.
