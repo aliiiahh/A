@@ -4,5 +4,5 @@ main = "ai-worker.mjs"
 compatibility_date = "2025-01-01"
 
 [vars]
-ALLOWED_ORIGIN = "https://faz3ah.netlify.app"
+ALLOWED_ORIGIN = "https://aliiiahh.github.io"
 # GEMINI_MODEL = "gemini-2.5-flash"

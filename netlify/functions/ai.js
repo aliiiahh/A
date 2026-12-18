@@ -11,6 +11,8 @@ const POOL_MAX = 60;
 const ROOM_PER_MIN = 14;
 const ROOM_PER_HOUR = 200;
 const IP_PER_MIN = 40;
+// Browsers on these origins may call the API (CORS). ALLOWED_ORIGIN (comma separated) adds more, e.g. a custom domain.
+const DEFAULT_ORIGINS = ["https://aliiiahh.github.io"];
 
 const OUTCOMES = ["saved", "chaotic_fail", "backfire", "absurd_win"];
 const TYPES = ["enter", "move_to", "aim", "launch", "collide", "explode", "shake", "comic_callout", "result", "stamp", "jump", "pull", "spray", "attach", "spin"];
@@ -124,12 +126,20 @@ const MODES = { plan: "plan", act: "plan", acting: "plan", play: "plan", scene: 
 
 // Transport independent: returns { status, obj, extra }. Every error carries status-source info: error, detail (+model) and src (set by the wrapper).
 async function core(ctx, env) {
-  const R = (status, obj, extra) => ({ status, obj, extra });
-  if (ctx.method !== "POST") return R(405, { ok: false, error: "method" }, { Allow: "POST" });
+  const origin = ctx.get("origin");
+  const allowed = DEFAULT_ORIGINS.concat(String(env.ALLOWED_ORIGIN || "").split(",").map(x => x.trim().replace(/\/$/, "")).filter(Boolean));
+  const originOk = !origin || allowed.includes(origin);
+  // CORS: reflect only an allowed origin; expose our diagnostic headers so the game can read them.
+  const cors = origin && originOk ? { "Access-Control-Allow-Origin": origin, "Vary": "Origin", "Access-Control-Expose-Headers": "X-Fazaa-Worker, X-Fazaa-Source, Retry-After" } : {};
+  const R = (status, obj, extra) => ({ status, obj, extra: Object.assign({}, cors, extra) });
+  if (ctx.method === "OPTIONS") {   // preflight
+    if (!originOk) return R(403, { ok: false, error: "origin", detail: "origin not allowed: " + clean(origin, 80) });
+    return R(204, null, { "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "86400" });
+  }
+  if (ctx.method !== "POST") return R(405, { ok: false, error: "method" }, { Allow: "POST, OPTIONS" });
+  if (!originOk) return R(403, { ok: false, error: "origin", detail: "origin not allowed: " + clean(origin, 80) });
   const key = env.GEMINI_API_KEY;
   if (!key) return R(503, { ok: false, error: "not_configured", detail: "GEMINI_API_KEY secret is missing on this runtime" });
-  const origin = ctx.get("origin");
-  if (env.ALLOWED_ORIGIN && origin && origin !== env.ALLOWED_ORIGIN) return R(403, { ok: false, error: "origin" });
   const raw = ctx.raw || "";
   if (raw.length > 6000) return R(413, { ok: false, error: "too_large" });
   let body; try { body = JSON.parse(raw); } catch (e) { return R(400, { ok: false, error: "bad_json" }); }
@@ -181,6 +191,6 @@ exports.handler = async (event) => {
   try { r = await core({ method: event.httpMethod, get: n => h[n] || h[n.toLowerCase()] || "", raw }, process.env); }
   catch (e) { r = { status: 500, obj: { ok: false, error: "internal", detail: clean(e && e.message, 120) } }; }
   if (r.obj && r.obj.ok === false) r.obj.src = SRC;
-  return { statusCode: r.status, headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Fazaa-Source": SRC }, r.extra || {}), body: JSON.stringify(r.obj) };
+  return { statusCode: r.status, headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Fazaa-Source": SRC }, r.extra || {}), body: r.obj === null ? "" : JSON.stringify(r.obj) };
 };
 exports._test = { limited, cache, pool };

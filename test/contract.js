@@ -14,18 +14,20 @@ const gemini = (url, opt) => { const b = JSON.parse(opt.body), sc = b.generation
   const b = await chromium.launch(), pg = await b.newPage(), seen = [], errs = [];
   pg.on("pageerror", e => errs.push(String(e)));
   await pg.route(/cdn\.|fonts\.g/, r => r.fulfill({ status: 200, contentType: "text/javascript", body: "" }));
-  await pg.route("**/api/ai", async r => { const q = r.request(), body = q.postData();
-    const resp = await worker.fetch(new Request("https://w.test/", { method: "POST", headers: { "content-type": "application/json", origin: base.slice(0, -1) }, body }), { GEMINI_API_KEY: "TEST_KEY_NOT_REAL" });
-    const text = await resp.text(); seen.push({ mode: JSON.parse(body).mode, status: resp.status, via: resp.headers.get("x-fazaa-worker") });
-    r.fulfill({ status: resp.status, headers: { "content-type": "application/json", "x-fazaa-worker": resp.headers.get("x-fazaa-worker") }, body: text }); });
+  const API = "https://ai-faz3ah.ihavetobeali.workers.dev/api/ai", pageOrigin = base.slice(0, -1), relative = [];
+  pg.on("request", q => { if (q.url().startsWith(base) && q.url().includes("/api/ai")) relative.push(q.url()); });
+  await pg.route(API, async r => { const q = r.request(), body = q.postData(), h = q.headers();
+    const resp = await worker.fetch(new Request(API, { method: q.method(), headers: h, body: q.method() === "POST" ? body : undefined }), { GEMINI_API_KEY: "TEST_KEY_NOT_REAL", ALLOWED_ORIGIN: pageOrigin });
+    const text = await resp.text(); if (q.method() === "POST") seen.push({ mode: JSON.parse(body).mode, status: resp.status, via: resp.headers.get("x-fazaa-worker") }); else seen.push({ preflight: resp.status });
+    r.fulfill({ status: resp.status, headers: Object.fromEntries(resp.headers.entries()), body: text }); });
   await pg.goto(base + "?debug=1"); await pg.fill("#nm", "اختبار"); await pg.click("#solo");
   await pg.waitForSelector("#s3.on", { timeout: 15000 });
   await pg.fill("#plan", "ارمي الشريط"); await pg.click("#run");
   await pg.waitForSelector("#s4.on", { timeout: 15000 });
   const aist = await pg.evaluate(() => document.querySelector("#aist").textContent);
-  console.log(JSON.stringify({ seen, errs, aist }));
+  console.log(JSON.stringify({ seen, relative, errs, aist }));
   await b.close(); srv.close();
-  const modes = new Set(seen.map(x => x.mode));
-  if (errs.length || !modes.has("scene") || !modes.has("plan") || seen.some(x => x.status !== 200 || x.via !== "ai-faz3ah")) { console.error("CONTRACT FAIL"); process.exit(1); }
+  const modes = new Set(seen.map(x => x.mode)), posts = seen.filter(x => x.mode);
+  if (errs.length || !modes.has("scene") || !modes.has("plan") || posts.some(x => x.status !== 200 || x.via !== "ai-faz3ah") || relative.length) { console.error("CONTRACT FAIL"); process.exit(1); }
   console.log("CONTRACT OK: scene + plan both 200 through the worker code");
 })().catch(e => { console.error(e); process.exit(1); });

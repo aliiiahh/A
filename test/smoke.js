@@ -7,7 +7,7 @@ const srv = http.createServer((q, s) => { const f = q.url.split("?")[0] === "/" 
   const b = await chromium.launch(), pg = await b.newPage(), errs = [], api = [];
   pg.on("pageerror", e => errs.push(String(e)));
   await pg.route(/cdn\.|fonts\.g/, r => r.fulfill({ status: 200, contentType: "text/javascript", body: "" }));
-  await pg.route("**/api/ai", async r => { const q = r.request(); const body = JSON.parse(q.postData()); api.push({ m: q.method(), auth: q.headers()["authorization"] || null, mode: body.mode, keys: Object.keys(body).sort().join() });
+  await pg.route("https://ai-faz3ah.ihavetobeali.workers.dev/**", async r => { const q = r.request(); const body = JSON.parse(q.postData()); api.push({ m: q.method(), auth: q.headers()["authorization"] || null, mode: body.mode, keys: Object.keys(body).sort().join() });
     r.fulfill({ status: 503, contentType: "application/json", body: '{"ok":false,"error":"not_configured"}' }); });
   await pg.goto(base); await pg.fill("#nm", "اختبار"); await pg.click("#solo");
   await pg.waitForSelector("#s3.on", { timeout: 15000 });          // chain: AI fails -> procedural scenario -> intro -> plan screen

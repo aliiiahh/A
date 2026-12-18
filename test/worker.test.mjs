@@ -67,3 +67,24 @@ test("mode aliases are accepted; unknown mode gives 400 with detail and src", as
 test("503 not_configured explains itself", async () => {
   const b = await j(await post(plan, "5.5.5.9", {})); assert.equal(b.error, "not_configured"); assert.match(b.detail, /GEMINI_API_KEY/);
 });
+
+const GH = "https://aliiiahh.github.io";
+test("CORS: preflight from GitHub Pages is allowed", async () => {
+  const r = await worker.fetch(new Request("https://w.test/api/ai", { method: "OPTIONS", headers: { origin: GH, "access-control-request-method": "POST", "access-control-request-headers": "content-type" } }), { GEMINI_API_KEY: "TEST_KEY_NOT_REAL" });
+  assert.equal(r.status, 204); assert.equal(r.headers.get("access-control-allow-origin"), GH);
+  assert.match(r.headers.get("access-control-allow-methods"), /POST/); assert.match(r.headers.get("access-control-allow-headers"), /Content-Type/i);
+  assert.ok(Number(r.headers.get("access-control-max-age")) > 0); assert.equal(await r.text(), "");
+});
+test("CORS: GitHub Pages works even when ALLOWED_ORIGIN still holds the old Netlify value; POST/errors carry ACAO + expose", async () => {
+  reply = () => ok({ t: "cors" }); const rnd = Math.random; Math.random = () => 0.9;
+  const r = await post({ mode: "scene", room: "cors1", ids: ["tape"], recent: [] }, "12.1.1.1", ENV, { origin: GH }); Math.random = rnd;
+  assert.equal(r.status, 200); assert.equal(r.headers.get("access-control-allow-origin"), GH); assert.match(r.headers.get("access-control-expose-headers"), /X-Fazaa-Worker/); assert.equal(r.headers.get("vary"), "Origin");
+  const bad = await post({ mode: "zzz", room: "cors2", ids: ["tape"] }, "12.1.1.2", ENV, { origin: GH }); assert.equal(bad.status, 400); assert.equal(bad.headers.get("access-control-allow-origin"), GH);
+});
+test("CORS: unknown origins are rejected without ACAO; no-origin (curl) still works; extra origins via ALLOWED_ORIGIN list", async () => {
+  const ev = await post(plan, "12.2.2.2", ENV, { origin: "https://evil.example" }); assert.equal(ev.status, 403); assert.equal(ev.headers.get("access-control-allow-origin"), null);
+  const pre = await worker.fetch(new Request("https://w.test/", { method: "OPTIONS", headers: { origin: "https://evil.example" } }), ENV); assert.equal(pre.status, 403);
+  const e2 = { GEMINI_API_KEY: "TEST_KEY_NOT_REAL", ALLOWED_ORIGIN: "https://a.example, https://b.example/" };
+  assert.equal((await post({ mode: "x" }, "12.3.3.3", e2, { origin: "https://b.example" })).status, 400);
+  assert.equal((await post({ mode: "x" }, "12.3.3.4", e2, {})).headers.get("access-control-allow-origin"), null);
+});
