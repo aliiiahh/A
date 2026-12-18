@@ -9,7 +9,7 @@ const groq = (url, opt) => { const b = JSON.parse(opt.body), isScene = /"items"/
   const { default: worker } = await import("../worker/ai-worker.mjs");
   const srv = http.createServer((q, s) => { try { s.end(fs.readFileSync(path.join(root, q.url.split("?")[0] === "/" ? "index.html" : q.url.slice(1)))); } catch (e) { s.statusCode = 404; s.end(); } });
   await new Promise(r => srv.listen(0, r)); const base = "http://127.0.0.1:" + srv.address().port + "/";
-  const b = await chromium.launch(), pg = await b.newPage(), seen = [], errs = [];
+  const b = await chromium.launch(), pg = await (await b.newContext({ reducedMotion: "reduce" })).newPage(), seen = [], errs = [];
   pg.on("pageerror", e => errs.push(String(e)));
   await pg.route(/cdn\.|fonts\.g/, r => r.fulfill({ status: 200, contentType: "text/javascript", body: "" }));
   const API = "https://ai-faz3ah.ihavetobeali.workers.dev/api/ai", pageOrigin = base.slice(0, -1), relative = [];

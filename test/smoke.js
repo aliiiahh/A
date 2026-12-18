@@ -4,7 +4,7 @@ const root = path.join(__dirname, "..");
 const srv = http.createServer((q, s) => { const f = q.url.split("?")[0] === "/" ? "index.html" : q.url.slice(1); try { s.end(fs.readFileSync(path.join(root, f))); } catch (e) { s.statusCode = 404; s.end(); } });
 (async () => {
   await new Promise(r => srv.listen(0, r)); const base = "http://127.0.0.1:" + srv.address().port + "/";
-  const b = await chromium.launch(), pg = await b.newPage(), errs = [], api = [];
+  const b = await chromium.launch(), pg = await (await b.newContext({ reducedMotion: "reduce" })).newPage(), errs = [], api = [];
   pg.on("pageerror", e => errs.push(String(e)));
   await pg.route(/cdn\.|fonts\.g/, r => r.fulfill({ status: 200, contentType: "text/javascript", body: "" }));
   await pg.route("https://ai-faz3ah.ihavetobeali.workers.dev/**", async r => { const q = r.request(); const body = JSON.parse(q.postData()); api.push({ m: q.method(), auth: q.headers()["authorization"] || null, mode: body.mode, keys: Object.keys(body).sort().join() });

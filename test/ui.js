@@ -17,7 +17,7 @@ const FAKE_PEER = `(() => { const hub = {}; let n = 0;
 const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1; } else console.log("ok  :", m); };
 (async () => {
   await new Promise(r => srv.listen(0, r)); const base = "http://127.0.0.1:" + srv.address().port + "/";
-  const b = await chromium.launch(); const ctx = await b.newContext(); const pg = await ctx.newPage(); const errs = [], api = [];
+  const b = await chromium.launch(); const ctx = await b.newContext({ reducedMotion: "reduce" }); const pg = await ctx.newPage(); const errs = [], api = [];
   pg.on("pageerror", e => errs.push(e.message));
   await pg.route(/cdn\.jsdelivr|fonts\.g/, r => r.fulfill({ status: 200, contentType: "text/javascript", body: "" }));
   await pg.route(/cdnjs/, r => r.fulfill({ status: 200, contentType: "text/javascript", body: "" }));
@@ -30,18 +30,19 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   // ---- version + tabs ----
   ok((await pg.textContent("#ver")) === "v" + pkg.version && (await pg.textContent("#sver")) === "v" + pkg.version, "version badge equals package.json (" + pkg.version + ")");
   ok(await pg.isVisible("#tdbg"), "debug tab visible only with ?debug=1");
-  for (const [t, id] of [["group", "tg"], ["prof", "tp"], ["set", "ts"], ["dbg", "td"]]) {
+  for (const [t, id] of [["group", "tg"], ["set", "ts"], ["dbg", "td"]]) {
     await pg.click(`#tabs [data-tab=${t}]`);
     ok(await pg.evaluate(i => document.body.classList.contains("intab") && document.querySelector("#" + i).classList.contains("on") && document.querySelectorAll(".scr.tab.on").length === 1 && !document.querySelector("#s1").offsetParent, id), "tab " + t + " shows only its section");
   }
   await pg.click("#tabs [data-tab=play]"); ok(await pg.isVisible("#s1") && !(await pg.evaluate(() => document.body.classList.contains("intab"))), "play tab returns to the game screen");
 
-  // ---- profile: name + avatar saved and reflected ----
-  await pg.click("#tabs [data-tab=prof]"); await pg.fill("#pn", "  أحمد‏   سعد  "); await pg.click("#avg button:nth-child(4)"); await pg.click("#fcg button:nth-child(3)");
+  // ---- character (home card): name + avatar + frame saved and reflected ----
+  ok(!(await pg.evaluate(() => !!document.querySelector("[data-tab=prof],#tp,#pn,#avg,#fcg"))), "profile tab fully removed");
+  await pg.fill("#nm", "  أحمد‏   سعد  "); await pg.click("#avh button:nth-child(4)"); await pg.click("#fch button:nth-child(3)");
   let prof = await pg.evaluate(() => JSON.parse(localStorage.getItem("fz_prof")));
   ok(prof.n === "أحمد سعد" && prof.a === 3 && prof.c === 2, "profile saved (cleaned name, avatar, frame): " + JSON.stringify(prof));
-  await pg.fill("#pn", "اسم طويل جداً جداً جداً جداً"); prof = await pg.evaluate(() => JSON.parse(localStorage.getItem("fz_prof"))); ok(prof.n.length <= 14, "name limited to 14 chars");
-  await pg.fill("#pn", "أحمد"); await go(base + "?debug=1");
+  await pg.fill("#nm", "اسم طويل جداً جداً جداً جداً"); prof = await pg.evaluate(() => JSON.parse(localStorage.getItem("fz_prof"))); ok(prof.n.length <= 14, "name limited to 14 chars");
+  await pg.fill("#nm", "أحمد"); await go(base + "?debug=1");
   ok((await pg.inputValue("#nm")) === "أحمد" && /أحمد/.test(await pg.textContent("#who")), "profile survives reload and shows in header chip + home input");
 
   // ---- empty-send gate (solo) ----
@@ -120,10 +121,12 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   const th = await pg.evaluate(() => { const cs = getComputedStyle(document.body), bf = getComputedStyle(document.body, "::before"), h1 = getComputedStyle(document.querySelector("h1")), inp = getComputedStyle(document.querySelector("#nm"));
     return { bg: cs.backgroundColor, vig: bf.content !== "none" && bf.position === "fixed" && bf.pointerEvents === "none", h1clip: (h1.backgroundClip || h1.webkitBackgroundClip), inp: inp.backgroundColor, ver: getComputedStyle(document.querySelector("#ver")).borderRadius }; });
   ok(/\b(0|7), (0|7), (0|11)\b/.test(th.bg) && th.vig && th.h1clip === "text" && /rgb\(10, 10, 17\)/.test(th.inp), "deep-black base, CSS vignette overlay (non-blocking), dark inputs " + JSON.stringify(th));
+  await pg.emulateMedia({ reducedMotion: "no-preference" }); await go(base);
+  ok(await pg.evaluate(() => ["#host", "#pcard", "#tabs button.on", "h1", "#avh button .px"].every(q => { const e = document.querySelector(q); return e && getComputedStyle(e).animationName !== "none"; })), "zero-static: buttons, tabs, cards, title and avatars have idle animation");
   ok(await pg.evaluate(() => { const a = getComputedStyle(document.querySelector("#s1")).animationName; return a && a !== "none"; }), "screens animate in (soft blur-in) by default");
   await pg.emulateMedia({ reducedMotion: "reduce" }); await go(base);
   ok(await pg.evaluate(() => getComputedStyle(document.querySelector("#s1")).animationName === "none"), "prefers-reduced-motion disables the blur/slide animation");
-  await pg.emulateMedia({ reducedMotion: "no-preference" }); await go(base);
+  await pg.emulateMedia({ reducedMotion: "reduce" }); await go(base);
   const tr = await pg.evaluate(() => { const plan = AI.validate(AI.gen(D.sc[0], [D.it[0]], "ارمي")); const S = Stage(plan, D.sc[0]); let max = 0, steps = 0;
     for (let i = 0; i < 1200 && !S.fin; i++) { S.update(1 / 60); steps++; Object.values(S.props).forEach(p => { if (p.tr) max = Math.max(max, p.tr.length); }); }
     const cv = document.createElement("canvas"); cv.width = 800; cv.height = 450; const c = cv.getContext("2d"); let drew = true; try { S.draw(c); } catch (e) { drew = e.message; }
@@ -134,15 +137,18 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   const home = await pg.evaluate(() => ({ host: $("#host").textContent.trim(), ph: $("#gcode").placeholder, wa: !!document.querySelector("#gwa,#gwa2"), qrWord: /QR/.test($("#host").textContent) }));
   ok(home.host === "افتح حفلة" && !home.qrWord && home.ph === "أدخل الكود" && !home.wa, "home: clean labels, no example code, no WhatsApp button " + JSON.stringify(home));
   ok(await pg.evaluate(() => { const y = id => document.querySelector(id).getBoundingClientRect().top; return y("#host") < y("#pcard") && y("#solo") < y("#pcard") && y("#gcode") < y("#pcard"); }), "character card sits below the start/join buttons");
-  for (const [w, h] of [[360, 740], [412, 800], [480, 900], [768, 1000]]) {
+  for (const [w, h] of [[360, 640], [360, 740], [412, 800], [480, 900], [768, 1000]]) {
     await pg.setViewportSize({ width: w, height: h }); await go(base);
     const chk = async name => ok(await pg.evaluate(w => { const de = document.documentElement; const r = id => document.querySelector(id).getBoundingClientRect();
       const inView = id => { const q = r(id); return q.width > 0 && q.left >= -1 && q.right <= w + 1; };
       return de.scrollWidth <= w + 1 && inView("#tmenu") && inView("#ver"); }, w), w + "px " + name + ": no horizontal overflow, menu button + version in view");
+    const lk = async name => { const r = await pg.evaluate(() => { const sc = document.querySelector(".scr.on"), de = document.documentElement; return { doc: de.scrollHeight - innerHeight, scr: sc.scrollHeight - sc.clientHeight, ob: getComputedStyle(document.body).overscrollBehaviorY }; }); ok(r.doc <= 1 && r.scr <= 2 && r.ob === "none", w + "x" + h + " " + name + ": locked viewport, no vertical scroll " + JSON.stringify(r)); };
+    await lk("home");
     await chk("home");
-    for (const t of ["group", "prof", "set"]) { await pg.click("#tabs [data-tab=" + t + "]"); await chk(t); }
-    await pg.click("#tabs [data-tab=play]"); await pg.fill("#nm", "لاعب"); await pg.click("#solo"); await pg.waitForSelector("#s3.on"); await chk("case");
+    for (const t of ["group", "set"]) { await pg.click("#tabs [data-tab=" + t + "]"); await chk(t); }
+    await pg.click("#tabs [data-tab=play]"); await pg.fill("#nm", "لاعب"); await pg.click("#solo"); await pg.waitForSelector("#s3.on"); await chk("case"); await lk("case");
   }
+  ok(!(await pg.evaluate(() => /أبعد مشهد/.test(document.documentElement.innerHTML) || !!document.querySelector("#hall,#far,#back4"))), "no 'farthest scene' control anywhere");
   ok(errs.filter(e => !/Peer|qrcode|SRI|integrity/.test(e)).length === 0, "no page errors " + JSON.stringify(errs));
   await b.close(); srv.close();
   console.log(process.exitCode ? "UI FAIL" : "UI OK");
