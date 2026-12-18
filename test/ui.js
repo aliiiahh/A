@@ -51,10 +51,10 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   await pg.fill("#plan", "   "); ok(await pg.isDisabled("#run"), "spaces only keep it disabled");
   await pg.fill("#plan", "اب"); ok(await pg.isDisabled("#run"), "under 3 useful chars keeps it disabled");
   await pg.press("#plan", "Enter");
-  ok((await pg.textContent("#pmsg")).includes("اكتب فزعتك أولاً قبل الإرسال") && api.length === 0 && await pg.isVisible("#s3.on"), "Enter with empty plan shows the Arabic warning and sends nothing");
+  ok((await pg.textContent("#pmsg")).includes("اكتب فزعتك أول قبل ما ترسل") && api.length === 0 && await pg.isVisible("#s3.on"), "Enter with empty plan shows the Arabic warning and sends nothing");
   ok(await pg.isVisible("#nopl"), "separate 'بدون خطة' button exists in solo only");
   await pg.fill("#plan", "ارمي الشريط"); ok(!(await pg.isDisabled("#run")) && (await pg.textContent("#pmsg")) === "", "valid text enables the button and clears the warning");
-  await pg.fill("#plan", ""); await pg.click("#nopl"); ok((await pg.textContent("#pmsg")).includes("اختر غرضاً") && api.length === 0, "'بدون خطة' needs a selected item first");
+  await pg.fill("#plan", ""); await pg.click("#nopl"); ok((await pg.textContent("#pmsg")).includes("اختر غرض") && api.length === 0, "'بدون خطة' needs a selected item first");
   await pg.evaluate(() => { G.sel = [G.sel[0] || D.it[0].id]; }); await pg.click("#nopl"); await pg.waitForSelector("#s4.on, #s6.on", { timeout: 15000 });
   await pg.waitForFunction(() => true); await new Promise(r => setTimeout(r, 400));
   ok(api.length === 1 && api[0].mode === "plan" && api[0].empty_plan === true && api[0].text === "", "'بدون خطة' sends mode=plan with empty_plan:true");
@@ -74,7 +74,7 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
     N.host = false; const row3 = document.createElement("div"); playerRow(row3, { peer: "x", isMe: false, presence: { n: "ز" } }); out.btnGuest = !!row3.querySelector(".kick");
     N.room = null; return out; });
   ok(kick.before === 2 && kick.btnHost && !kick.btnSelf && !kick.btnGuest, "kick button only for the host and never on the host's own row: " + JSON.stringify(kick));
-  ok(kick.armed === "تأكيد الطرد؟" && kick.disabled, "kick needs a confirming second tap and is double-click safe");
+  ok(kick.armed === "تطرده فعلاً؟" && kick.disabled, "kick needs a confirming second tap and is double-click safe");
   ok(kick.after === 1 && kick.kicked === 1 && kick.again === false, "kicked player removed from the room list and notified once");
 
   // ---- kicked client: leaves, cleans state, notice + safe screen ----
@@ -84,17 +84,17 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   await pg.evaluate(async () => { const h = await window.__h; const g = h.peers().find(p => !p.isMe); h.kick(g.peer); });
   await pg.waitForSelector("#s1.on", { timeout: 5000 });
   const k2 = await pg.evaluate(() => ({ msg: $("#msg").textContent, hash: location.hash, sess: sessionStorage.getItem("fz_sess"), room: N.room, code: N.code, host: $("#host").style.display, join: $("#join").style.display, poll: N.poll }));
-  ok(/تم استبعادك من الروم بواسطة المضيف/.test(k2.msg) && k2.hash === "" && !k2.sess && k2.room === null && k2.code === "" && k2.host === "" && k2.join === "none" && !k2.poll, "kicked player: notice, state cleared, back on the main menu " + JSON.stringify(k2));
+  ok(/طردك المضيف من الروم/.test(k2.msg) && k2.hash === "" && !k2.sess && k2.room === null && k2.code === "" && k2.host === "" && k2.join === "none" && !k2.poll, "kicked player: notice, state cleared, back on the main menu " + JSON.stringify(k2));
 
   // ---- refresh: never stuck on a dead join screen ----
   await go(base + "#ZZZ234"); await pg.evaluate(() => sessionStorage.setItem("fz_sess", JSON.stringify({ c: "ZZZ234", r: "join" }))); await pg.reload();
-  ok(await pg.isVisible("#join") && /أعد الانضمام/.test(await pg.textContent("#msg")) && await pg.isVisible("#tmenu"), "refresh with a saved joiner session: join button + always-visible main-menu button");
+  ok(await pg.isVisible("#join") && /ادخل مرة ثانية/.test(await pg.textContent("#msg")) && await pg.isVisible("#tmenu"), "refresh with a saved joiner session: join button + always-visible main-menu button");
   await pg.click("#tmenu"); ok(await pg.isVisible("#s1.on") && await pg.isVisible("#host") && !(await pg.isVisible("#join")) && (await pg.evaluate(() => location.hash)) === "", "main-menu button clears the hash and returns to the start screen");
   await go(base + "#HOST22"); await pg.evaluate(() => sessionStorage.setItem("fz_sess", JSON.stringify({ c: "HOST22", r: "host" }))); await pg.reload();
-  ok((await pg.evaluate(() => location.hash)) === "" && !(await pg.isVisible("#join")) && /انتهت حفلتك السابقة/.test(await pg.textContent("#msg")), "refresh of a dead host room: hash dropped, explanation shown, no stuck screen");
+  ok((await pg.evaluate(() => location.hash)) === "" && !(await pg.isVisible("#join")) && /حفلتك الأولى طارت/.test(await pg.textContent("#msg")), "refresh of a dead host room: hash dropped, explanation shown, no stuck screen");
   await go(base + "#BAD"); ok(!(await pg.isVisible("#join")) || await pg.isVisible("#tmenu"), "short/odd hash never traps the user");
   await pg.evaluate(async () => { const h = await peerRoom("LEAVE2", true); N.room = h; N.code = "LEAVE2"; N.host = true; location.hash = "LEAVE2"; sessionStorage.setItem("fz_sess", "{}"); });
-  await pg.click("#tmenu"); ok(await pg.textContent("#tmenu") === "تأكيد الخروج من الحفلة؟", "leaving a live room needs a confirming tap"); await pg.click("#tmenu");
+  await pg.click("#tmenu"); ok(await pg.textContent("#tmenu") === "متأكد تبي تطلع من الحفلة؟", "leaving a live room needs a confirming tap"); await pg.click("#tmenu");
   ok(await pg.evaluate(() => !sessionStorage.getItem("fz_sess") && location.hash === "" && N.room === null), "leaving the group clears the saved code so a refresh cannot bring the dead room back");
 
   // ---- Share button (replaces copy) ----
@@ -113,8 +113,8 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
     await shareInvite(); out.fbClip = clip.slice(); out.fbToast = toastTxt(); out.url = url; N.code = ""; return out; });
   ok(sh.ok && sh.okClip === 0 && sh.okToast === "", "Share uses navigator.share({title,text,url}) with the invite link " + JSON.stringify(sh.ok));
   ok(sh.abortClip === 0 && sh.abortToast === "" && sh.abortErr !== "block", "cancelling the share sheet (AbortError) is silent");
-  ok(sh.failClip === 1 && sh.failToast === "تم نسخ الرابط", "a real share failure falls back to copying");
-  ok(sh.fbClip.length === 1 && sh.fbClip[0] === sh.url && sh.fbToast === "تم نسخ الرابط", "no navigator.share: link copied + 'تم نسخ الرابط' toast");
+  ok(sh.failClip === 1 && sh.failToast === "نسخنا لك الرابط", "a real share failure falls back to copying");
+  ok(sh.fbClip.length === 1 && sh.fbClip[0] === sh.url && sh.fbToast === "نسخنا لك الرابط", "no navigator.share: link copied + 'نسخنا لك الرابط' toast");
 
   // ---- visual identity: black glass, vignette, reduced motion, canvas trail ----
   await go(base);
@@ -135,7 +135,7 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
 
   // ---- phone layouts: no horizontal overflow, menu button + version visible, no WhatsApp / QR wording ----
   const home = await pg.evaluate(() => ({ host: $("#host").textContent.trim(), ph: $("#gcode").placeholder, wa: !!document.querySelector("#gwa,#gwa2"), qrWord: /QR/.test($("#host").textContent) }));
-  ok(home.host === "افتح حفلة" && !home.qrWord && home.ph === "أدخل الكود" && !home.wa, "home: clean labels, no example code, no WhatsApp button " + JSON.stringify(home));
+  ok(home.host === "افتح حفلة" && !home.qrWord && home.ph === "اكتب الكود" && !home.wa, "home: clean labels, no example code, no WhatsApp button " + JSON.stringify(home));
   ok(await pg.evaluate(() => { const y = id => document.querySelector(id).getBoundingClientRect().top; return y("#host") < y("#pcard") && y("#solo") < y("#pcard") && y("#gcode") < y("#pcard"); }), "character card sits below the start/join buttons");
   for (const [w, h] of [[360, 640], [360, 740], [412, 800], [480, 900], [768, 1000]]) {
     await pg.setViewportSize({ width: w, height: h }); await go(base);
@@ -173,6 +173,9 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   ok(await pg.evaluate(() => ["#pl", "#pl2"].every(q => { const cs = getComputedStyle(document.querySelector(q)); return cs.overflowY === "auto" && getComputedStyle(document.querySelector(q)).minHeight !== ""; })), "player lists scroll vertically inside the locked frame");
   ok(await pg.evaluate(async () => { if (!(await V3.load())) return false; const kinds = [["ولد ضاع في المول", "child"], ["حريق في المطبخ", "fire"], ["انسكبت القهوة", "spill"], ["كلب يطارد الضيف", "chase"], ["إحراج قدام الضيوف", "crowd"], ["السلم سقط", "fall"], ["المكيف خرب", "fix"], ["شي عادي", "obj"]]; const cv = document.createElement("canvas"); cv.width = 800; cv.height = 450; const c = cv.getContext("2d");
     for (const [t, k] of kinds) { const sc = Object.assign({}, D.sc[0], { t, s: "" }), plan = AI.validate(AI.gen(sc, [D.it[0]], "ارمي")), S = Stage(plan, sc); for (let i = 0; i < 90; i++) S.update(1 / 60); const v = V3.make(S, plan, sc); if (!v || v.kind !== k) return false; v.draw(c); v.dispose(); } return true; }), "3D voxel stage: scene composer builds child/fire/spill/chase/crowd/fall/fix/object from the disaster meaning");
+  ok(await pg.evaluate(async () => { await V3.load(); G.sc = 0; let ok = true; for (let k = 0; k < 6; k++) { G.lay = Case.pack(); const cells = new Set(); G.lay.forEach(({ it, r, c }) => { for (let a = 0; a < it.h; a++) for (let b = 0; b < it.w; b++) cells.add((r + a) + "," + (c + b)); }); if (cells.size !== 24) ok = false; if (G.lay.some(({ it }) => !SPEC[it.sp || it.id] || !getItem(it.id) || it.n.length > 30)) ok = false; } return ok; }), "grid is always completely filled (24/24 cells), every item resolvable by id with a matching sprite");
+  ok(await pg.evaluate(() => GEN.every((g, i) => SPEC[g[0]] && g.length === 3 && [0, 1].every(v => { const it = genItem(genId(i, v)); return it && it.n && it.d && it.b && it.n.length <= 16; })) && !!document.querySelector("#bg3d") && V3.icon("tape").startsWith("data:image/png")), "funny item generator is deterministic per id, short names; 3D icon renderer + background diorama canvas present");
+  ok(await pg.evaluate(() => GEN.every(g => [1, 2].every(k => IC.idFor(g[k].split("|")[0], null, null))) && IC.idFor("كشاف قوي") === "torch" && !!IC.url("torch") && itemImg({ id: "zz", n: "كشاف قوي", sp: "bulb" }).includes("image/svg+xml") && [...document.querySelectorAll(".it span")].every(s => s.scrollWidth <= s.clientWidth + 1 || getComputedStyle(s).textOverflow === "ellipsis")), "item icons match names exactly; labels stay inside the card");
   ok(!(await pg.evaluate(() => /أبعد مشهد/.test(document.documentElement.innerHTML) || !!document.querySelector("#hall,#far,#back4"))), "no 'farthest scene' control anywhere");
   ok(errs.filter(e => !/Peer|qrcode|SRI|integrity/.test(e)).length === 0, "no page errors " + JSON.stringify(errs));
   await b.close(); srv.close();

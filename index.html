@@ -205,57 +205,67 @@ body:not(.dbg) #srcb,body:not(.dbg) #aist{display:none!important}
 #pl,#pl2,#vl{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;min-height:0;scrollbar-width:thin}
 #s5.on,#tg.on{min-height:0}
 @media(max-width:768px) and (min-height:560px){#pl,#pl2{flex:1 1 auto;max-height:none;min-height:60px}#s5 .btn,#tg .btn{flex:none}}
+
+/* ===== v8: always-on 3D background diorama behind every menu screen ===== */
+#bg3d{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;opacity:.5;pointer-events:none;image-rendering:pixelated;border:0;box-shadow:none;aspect-ratio:auto;background:#000}
+.scr{position:relative;z-index:2}
+.px.ic,.px3{image-rendering:auto!important;filter:drop-shadow(0 2px 2px #0008)}
+.it b{display:flex;justify-content:center}.it .px.ic{width:clamp(34px,10vw,52px)}
+.it{min-width:0;overflow:hidden}.it span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(9px,2.7vw,12px);line-height:1.25;padding:0 2px}
+.insp .px.ic,#ctt .px.ic{width:48px}
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
 <script src="scenarios.js"></script>
+<script src="icons.js"></script>
 <script src="stage3d.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR" crossorigin="anonymous"></script>
 </head><body>
-<div id="boot" role="status" aria-live="polite"><div class="bl"><i></i><i></i><i></i></div><p>فزعة… نجهّز الكارثة</p></div>
+<canvas id="bg3d" aria-hidden="true"></canvas>
+<div id="boot" role="status" aria-live="polite"><div class="bl"><i></i><i></i><i></i></div><p>لحظة… نجهّز الكارثة</p></div>
 <nav id="nav" aria-label="التنقل"><button id="tmenu" type="button">القائمة الرئيسية</button>
  <div id="tabs" role="tablist"><button type="button" role="tab" data-tab="play" class="on">اللعب</button><button type="button" role="tab" data-tab="group">المجموعة</button><button type="button" role="tab" data-tab="set">الإعدادات</button><button type="button" role="tab" data-tab="dbg" id="tdbg" style="display:none">تشخيص</button></div><span class="cn on" id="cn" role="status" aria-live="polite" title="حالة الاتصال"><i></i><b id="cnt2">متصل</b></span><span class="ver" id="ver"></span></nav>
 <div id="bar"></div>
 
 <section class="scr on" id="s1">
- <h1>فزعة</h1><p class="sub">كارثة عشوائية، شنطة، وخطة بسطر واحد. العبوا مع الربع بالجوال.</p>
+ <h1>فزعة</h1><p class="sub">كارثة عشوائية، شنطة، وخطة بسطر واحد. العبوا مع الشباب والربع بالجوال.</p>
  <button class="btn big" id="host"> افتح حفلة</button>
- <button class="btn big" id="join" style="display:none"> انضم للحفلة</button>
- <button class="btn g" id="solo"> العب لوحدك</button>
- <div class="gj"><input type="text" id="gcode" maxlength="12" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="أدخل الكود" aria-label="كود الحفلة"><button class="btn" id="gjoin" disabled>انضم بالكود</button></div>
- <div class="pcard" id="pcard"><div class="sub">شخصيتك</div><input type="text" id="nm" maxlength="14" placeholder="اسمك في الحفلة" aria-label="اسمك في الحفلة"><div id="avh" role="radiogroup" aria-label="الصورة الرمزية"></div><div id="fch" role="radiogroup" aria-label="لون الإطار"></div></div>
- <div class="row"><button class="btn g" id="snd">الصوت: يعمل</button></div>
- <p class="note" id="msg"></p><button class="btn" id="retry" style="display:none">إعادة المحاولة</button>
+ <button class="btn big" id="join" style="display:none"> ادخل الحفلة</button>
+ <button class="btn g" id="solo"> العب لحالك</button>
+ <div class="gj"><input type="text" id="gcode" maxlength="12" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="اكتب الكود" aria-label="كود الحفلة"><button class="btn" id="gjoin" disabled>ادخل بالكود</button></div>
+ <div class="pcard" id="pcard"><div class="sub">شخصيتك</div><input type="text" id="nm" maxlength="14" placeholder="وش اسمك؟" aria-label="اسمك في الحفلة"><div id="avh" role="radiogroup" aria-label="الصورة الرمزية"></div><div id="fch" role="radiogroup" aria-label="لون الإطار"></div></div>
+ <div class="row"><button class="btn g" id="snd">الصوت: شغّال</button></div>
+ <p class="note" id="msg"></p><button class="btn" id="retry" style="display:none">جرّب مرة ثانية</button>
 </section>
 
 <section class="scr" id="s2">
  <h2>من عينيك أنت </h2><canvas id="c1" width="1600" height="900"></canvas>
- <button class="btn big ho" id="skip">كمّل إلى الحقيبة</button>
+ <button class="btn big ho" id="skip">كمّل للشنطة</button>
 </section>
 
 <section class="scr" id="s3">
  <div class="who" id="who"></div><h2 id="ctt"></h2>
- <div class="row"><button class="btn g" id="shuf"> رتّب الأغراض</button></div>
+ <div class="row"><button class="btn g" id="shuf"> خلّط الأغراض</button></div>
  <div class="case" id="case"></div>
- <div class="row"><span class="note" id="cnt"></span><button class="btn g" id="clr">إلغاء الاختيار</button></div>
- <div class="insp" id="insp">اضغط على غرض لتشوف وش يسوي. تقدر تختار غرضين.</div>
+ <div class="row"><span class="note" id="cnt"></span><button class="btn g" id="clr">شيل الاختيار</button></div>
+ <div class="insp" id="insp">اضغط على غرض وشوف وش يسوي. تقدر تختار غرضين.</div>
  <input type="text" id="plan" maxlength="90" placeholder="خطتك بسطر واحد… حتى لو مو في الحقيبة" aria-describedby="pmsg">
  <p class="note warn" id="pmsg" role="alert"></p><div class="tens" id="tens" aria-hidden="true"><i></i></div>
  <button class="btn big" id="run" disabled>نفّذ الفزعة</button>
- <button class="btn g" id="nopl" style="display:none">جرّب بدون خطة (وضع فردي فقط)</button>
+ <button class="btn g" id="nopl" style="display:none">ادخل بدون خطة (لحالك بس)</button>
  <button class="btn g ho" id="hgo3"> ابدأ العرض الآن</button>
 </section>
 
 <section class="scr" id="s4">
  <canvas id="c2" width="1600" height="900"></canvas><div class="cap" id="cap">…</div>
- <div class="row"><button class="btn g" id="rep">↻ أعد المشهد</button><button class="btn ho" id="hnx4">التالي</button></div>
+ <div class="row"><button class="btn g" id="rep">↻ عيد المشهد</button><button class="btn ho" id="hnx4">اللي بعده</button></div>
 </section>
-<section class="scr" id="s5"><h2>الحفلة </h2><p class="sub" id="pm">امسح الكود بالجوال وانضم</p><canvas id="qr"></canvas>
+<section class="scr" id="s5"><h2>الحفلة </h2><p class="sub" id="pm">امسح الكود بجوالك وادخل</p><canvas id="qr"></canvas>
  <div class="gcode" id="gc" dir="ltr" aria-label="كود الحفلة"></div>
  <div class="row"><button class="btn" id="gshare" type="button">مشاركة</button></div>
  <p class="sub" dir="ltr" id="lk" style="word-break:break-all"></p><div class="vote" id="pl"></div>
- <button class="btn big ho" id="start">ابدأ أول كارثة</button><button class="btn g" id="leave5">مغادرة المجموعة</button></section>
-<section class="scr" id="s6"><h2>تم! </h2><p class="sub" id="wt"></p><p class="sub">شوف الشاشة… الفزعات جايّة</p><p class="note" id="aist"></p><span class="srcb" id="srcb"></span>
+ <button class="btn big ho" id="start">يلا ابدأ أول كارثة</button><button class="btn g" id="leave5">مغادرة المجموعة</button></section>
+<section class="scr" id="s6"><h2>تمّ يا بعدي!</h2><p class="sub" id="wt"></p><p class="sub">طالع الشاشة… الفزعات جايّة</p><p class="note" id="aist"></p><span class="srcb" id="srcb"></span>
  <button class="btn ho" id="hgo"> ابدأ العرض الآن</button></section>
-<section class="scr" id="s7"><h2 id="vt"></h2><div class="grid" id="vl"></div><button class="btn ho" id="hfin">اعرض النتيجة</button></section>
+<section class="scr" id="s7"><h2 id="vt"></h2><div class="grid" id="vl"></div><button class="btn ho" id="hfin">وريني النتيجة</button></section>
 <section class="scr" id="s8"><h2 id="wn"></h2><div class="vote" id="sb"></div>
  <button class="btn big ho" id="hnx">كارثة جديدة</button>
  
@@ -267,7 +277,7 @@ body:not(.dbg) #srcb,body:not(.dbg) #aist{display:none!important}
  <div class="gcode" id="gc2" dir="ltr"></div><canvas id="qr2"></canvas>
  <div class="row"><button class="btn" id="gshare2" type="button">مشاركة</button></div>
  <div class="vote" id="pl2"></div><button class="btn g" id="leave2">مغادرة المجموعة</button></section>
-<section class="scr tab" id="ts"><h2>الإعدادات</h2><div class="row"><button class="btn g" id="snd2">الصوت: يعمل</button></div>
+<section class="scr tab" id="ts"><h2>الإعدادات</h2><div class="row"><button class="btn g" id="snd2">الصوت: شغّال</button></div>
  <p class="sub">الإصدار <b dir="ltr" id="sver"></b></p><button class="btn g" id="leave3">مغادرة المجموعة / القائمة الرئيسية</button></section>
 <section class="scr tab" id="td"><h2>تشخيص</h2><pre id="dbgp" dir="ltr" style="white-space:pre-wrap;word-break:break-all;font-size:12px"></pre></section>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -509,7 +519,9 @@ D.sc.forEach((x,i)=>x.q=PQ[i]);D.ct.forEach((x,i)=>x[1]=CQ[i]);
 const SC={},SU={};
 function sprC(id){if(!SPEC[id])id="bulb";if(SC[id])return SC[id];const px=buildSprite(SPEC[id]),cv=document.createElement("canvas");cv.width=cv.height=24;const x=cv.getContext("2d");
  px.forEach((row,y)=>row.forEach((c,xx)=>{if(c){x.fillStyle=c;x.fillRect(xx,y,1,1)}}));return SC[id]=cv}
-function img(id,cls){if(!SPEC[id])id="bulb";return SU[id]||(SU[id]='<img class="px" alt="" src="'+sprC(id).toDataURL()+'">')}
+function img(id,cls){if(!SPEC[id])id="bulb";if(SU[id])return SU[id];return SU[id]='<img class="px" alt="" src="'+sprC(id).toDataURL()+'">'}
+/* item picture: drawn by what the item IS (matched on its name), never a look-alike sprite */
+const IU={};function itemImg(it){const k=it.id+"|"+it.n;if(IU[k])return IU[k];const ic=window.IC&&IC.idFor(it.n,it.sp,it.id),u=ic&&IC.url(ic);return IU[k]=u?'<img class="px ic" alt="" src="'+u+'">':img(it.sp||it.id)}
 function sp(c,id,x,y,sz,r){c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(x),Math.round(y));if(r)c.rotate(Math.round(r/1.5708)*1.5708);c.drawImage(sprC(id),-sz/2,-sz/2,sz,sz);c.restore()}
 /* ===== SCENE LAYERS: a rich background is painted ONCE per scenario (sky/walls, environment, floor, decor, vignette) and cached; lights/characters/particles are drawn live on top ===== */
 const BGC={};
@@ -844,6 +856,66 @@ function person3d(c,x,y,o){const m=o.m||"idle",t=o.t||0,a=Math.sin(t*(m==="panic
  c.translate(x,0);c.scale(.82+.18*ca,1);c.translate(-x,0);
  for(let i=7;i>=1;i--)c.drawImage(DCV,ox+i*(.55+sx*.9),oy-i*.35);
  c.drawImage(PCV,ox,oy);c.restore()}
+
+/* ===== FUNNY ITEM GENERATOR: every round the free cells of the grid are filled with fresh Saudi-humour props. Each variant is tied to a sprite that really looks like it.
+   Ids are deterministic ("g"+icon+variant) so every device (and the host) rebuilds the same item from the id alone. ===== */
+const GEN=[
+["tape","لزق الجيران|شريط لاصق استلفته ولا رجعته.|يلصق أي شي بالغصب","شريط كهرب مرقّع|أسود ومقطّع من كثر الترقيع.|يرقّع الدنيا كلها"],
+["ruler","مسطرة الأستاذ|مسطرة خشب ضربت أجيال.|تضرب وتقيس وتفزع","متر الحدّاد|متر حديد من ورشة الحارة.|يقيس المصيبة بدقة"],
+["umb","مظلة الجدّة|مظلة كبيرة ثقيلة ومعاندة.|تنفتح من نفسها","شمسية الطلعة|شمسية كشتة مخططة.|تظلّل وتطير مع الهوا"],
+["bat","مضرب الحارة|مضرب كريكت من العيد اللي فات.|يطيّر أي شي","عصا المكنسة|عصا خشب من مكنسة أمي.|ترفع وتضرب وتحرج"],
+["fan","مهفّة الجدّة|مهفّة سعف باقية من زمان.|هوا بطيء وكرامة","مروحة المجلس|مروحة صغيرة من العزيمة.|تحرّك الهوا والنكت"],
+["sock","شراب أبو الريحة|شراب يتيم من أسبوع.|يبعّد الناس","شراب الجمعة|شراب نظيف نادر الوجود.|يرفع المعنويات"],
+["water","قارورة ماي|قارورة نص فاضية من السيارة.|ترش وتبلّل","ماي زمزم|عبوة ماي غالية.|تبرّد الموقف"],
+["rope","حبل الغسيل|حبل متين من السطح.|يربط ويسحب ويتلخبط","حبل القربة|حبل ليف خشن.|يشدّ لين تتعب"],
+["shoe","شبشب أمي|شبشب بيت بتصويب دقيق.|سلاح ردع مضمون","نعال أبو الصوت|حذاء يصرّ مع كل خطوة.|يفضحك قبل لا توصل"],
+["ice","ثلج الفريزر|كيس ثلج من آخر عزيمة.|يبرّد وينقّط","بوظة ذايبة|كيس بوظة سايح.|يلزّق ويحلّي"],
+["papers","أوراق المعاملة|ملف معاملات ما خلصت.|يضيّع الوقت","استمارة ٣ نسخ|مطلوب ختمها ولا أحد يختم.|تغطّي وتشغل"],
+["tissue","علبة محارم|محارم الضيوف الفاخرة.|تمسح وتنقذ","محارم المطعم|رقيقة وتتقطّع.|تمتص وتخون"],
+["fish","سمكة السوق|سمكة ريحتها تجيب القطاوة.|القطط تفزع لها","علبة تونة|تونة مفتوحة من الصبح.|تجذب القطط والجيران"],
+["yarn","كبّة الصوف|كبّة صوف من الجدّة.|تلفّ وتلخبط","خيط الدلو|خيط من بير الجيران.|يطول ويتشابك"],
+["phone","جوال ١٪|جوال بنص شحن ولا شاحن.|يطفي بأسوأ وقت","جوال أبوي|جوال ضخم بشاشة مكسورة.|ينقذ ويحرج"],
+["shirt","قميص العيد|قميص مكوي للمناسبات.|ينقذ المظهر","ثوب الدوام|ثوب مكوي وعليه بقعة.|يغطّي ويفضح"],
+["bone","عظم الكلب|عظم كبير من الذبيحة.|الكلاب تنسى كل شي","ضلع مشوي|ضلع من عزيمة أمس.|يجذب كل حيوان"],
+["nokia","نوكيا الأسطورة|ما انكسر من ٢٠٠٣.|سلاح وجسر وقاعدة","جوال الجدّ|جوال أزرار ثقيل.|ينفع للضرب"],
+["karak","كرك الحارة|كاسة كرك حارّة بالحليب.|يهدّي الأعصاب","شاهي نعناع|إبريق شاهي يفور.|ينسّي الكل المشكلة"],
+["mobo","لوحة أم ميتة|قطعة كمبيوتر خربانة.|تلمع وتخوّف","رام ٢٥٦|رام قديمة عليها غبرة.|ما تسوي شي"],
+["date","تمر سكري|علبة تمر فاخرة.|يرضّي أي زعلان","رطب العصر|طبق رطب من الجيران.|يشغل الفم"],
+["camel","جمل قماش|دمية جمل سنامه مايل.|يصهل بدون سبب","ناقة مكسورة|ناقة بلاستيك ناقصها رجل.|تفتح مواضيع"],
+["mask","قناع المهرّج|قناع من حفلة قديمة.|يخوّف ويضحّك","قناع الفضيحة|قناع يخفي وجهك قدام الناس.|يغطّي المصيبة"],
+["rice","علبة كبسة|كبسة من أمس.|الكل يتراجع","صحن مندي|صحن مندي بارد.|يجمّع ويفرّق"],
+["shmagh","شماغ مكوي|شماغ أحمر بالنشا.|يلفّ ويغطّي ويربط","غترة العيد|غترة بيضا مكوية.|تلفّ وتظلّل"],
+["cd","سي دي ألعاب|سي دي مخدوش.|يلمع ويشتّت","اسطوانة الفرح|أغاني عرس قديمة.|تشغّل الجو"],
+["remote","ريموت ميت|ريموت بدون بطارية.|يضغط بنيّة صافية","ريموت المكيف|ما يشتغل بس يريّح.|يوهمك بالتبريد"],
+["brick","طوبة الجار|طوبة مجهولة المصدر.|تثبّت أو تكسر","بلوكة أسمنت|بلوك من الورشة.|ثقيل ومحرج"],
+["gum","لبان ممضوغ|علكة عمرها ٣ أيام.|تلصق كل شي","علكة الكرسي|علكة من تحت الكرسي.|تلزق بالغلط"],
+["lens","عدسة المحقق|عدسة تكبّر المصيبة.|تكبّر وتفضح","نظارة الجدّ|نظارة سميكة.|تشوف كل شي مقلوب"],
+["teddy","دبدوب الطفل|دبدوب ضخم.|يلهي ويدفّي","دبّ الخطوبة|دبّ أحمر من الهدايا.|يخدع ويحرج"],
+["drum","طبلة العرضة|طبلة شعبية.|توقّف الكل","طبل المسحّراتي|طبل رمضان.|يصحّي الجيران"],
+["pan","مقلاة أمي|مقلاة تفلون محروقة.|ترنّ على الراس","طاسة الكبسة|طاسة ألمنيوم.|تصدّ وتفزع"],
+["brush","فرشاة أسنان|فرشاة مستعملة.|تحكّ وتورّط","فرشة الصحون|فرشاة جلي.|تنظّف وتبلّل"],
+["cactus","صبّار الحارة|صبّار قاسي الطباع.|ما أحد يقرّب","نبتة الصالون|نبتة شوك فاخرة.|تخزّ وتفضح"],
+["honey","عسل سدر|عسل أصلي.|لزج وغالي","دبس التمر|دبس لزج.|يلزق ويحلّي"],
+["wand","عصا سحرية|عصا بلاستيك أطفال.|سحر ٢٪ بس","عصا المدير|عصا الأمر والنهي.|تأمر ولا أحد يسمع"],
+["balloon","بالون الحفلة|بالونة هيليوم.|ترفع وتفرقع","بلونة العيد|بالونة ملوّنة.|تطير وتهرب"],
+["coin","ريال ثقيل|ريال معدني.|يرنّ ويضيع","هللة ضايعة|هللة من تحت الكنب.|تفرّح الأطفال"],
+["magnet","مغناطيس الثلاجة|مغناطيس ثقيل.|يسحب الحديد","مغناطيس الجوال|مغناطيس قوي.|يخرّب كل شي"],
+["alarm","منبّه الفجر|منبّه يرنّ لحاله.|يرنّ بأسوأ لحظة","ساعة المدرسة|ساعة تنبيه قديمة.|تصحّي الحارة"],
+["glove","قفاز ملاكمة|قفاز واحد بس.|لكمة نصفية","جوانتي المطبخ|قفاز مطاط أصفر.|ينظّف ويلكم"],
+["onion","بصلة الطبخ|بصلة كبيرة.|تبكّي الجميع","بصل أخضر|حزمة بصل.|دموع بدون سبب"],
+["plunger","مصاصة الحمام|مصاصة سيفون.|تسحب وتسدّ","أداة الفرج|مصاصة بلاستيك.|تفتح كل شي"],
+["flag","راية استسلام|راية بيضا.|ترفعها وتنسحب","علم الحارة|علم صغير.|يرفع المعنويات"],
+["book","كتاب التسلية|كتاب ما انقرأ.|يثقّل ويغطّي","دفتر الحضور|دفتر التوقيع.|يوقّع ويضيّع"],
+["lantern","فانوس رمضان|فانوس يغنّي.|يضيء ويحرج","كشّاف الجيب|كشّاف صغير.|يضيء الجهة الغلط"],
+["pad","يد البلايستيشن|يد بدون سلك.|تدوس بثقة","يد أتاري|يد قديمة.|تحنّ للزمن"],
+["egg","بيضة طازجة|بيضة مشكوك فيها.|تنكسر عند الصدمة","بيض الصباح|صحن بيض مقلي.|ينسكب أول شي"],
+["mirror","مراية السيارة|مراية صغيرة صادقة.|تعكس المصيبة","مراية الحمام|مراية مكسورة.|سبع سنين نحس"],
+["ladder","سلّم الجيران|سلّم ٣ درجات.|يطلّعك ويوقّعك","سلّم النخلة|سلّم خشب.|يهتز بالغلط"],
+["horn","بوق المباراة|بوق من الملعب.|يصمّ الأذن","كلاكس الشاحنة|كلاكس ثقيل.|يصحّي الحي"]];
+function genItem(id){const m=/^g([0-9a-z]+)([01])$/.exec(id||"");if(!m)return null;const g=GEN[parseInt(m[1],36)];if(!g)return null;const v=g[1+ +m[2]];if(!v||!SPEC[g[0]])return null;const [n,d,b]=v.split("|");return{id,n,sp:g[0],d,b,w:1,h:1,tmp:1,gen:1}}
+const GI={};function getItem(id){return D.it.find(x=>x.id===id)||GI[id]||(GI[id]=genItem(id))||null}
+function genId(i,v){return "g"+i.toString(36)+v}
+
 /* ===== CASE ===== */
 const Case={
  pack(){const sc=D.sc[G.sc],g=Array.from({length:4},()=>Array(6).fill(0)),out=[],
@@ -852,14 +924,18 @@ const Case={
    for(let r=0;r+it.h<=4;r++)for(let c=0;c+it.w<=6;c++){let ok=1;for(let a=0;a<it.h;a++)for(let b=0;b<it.w;b++)if(g[r+a][c+b])ok=0;if(ok)sp.push([r,c])}
    if(!sp.length)continue;const[r,c]=sp[Math.random()*sp.length|0];
    for(let a=0;a<it.h;a++)for(let b=0;b<it.w;b++)g[r+a][c+b]=1;out.push({it,r,c})}
+  // fill EVERY remaining cell with a fresh generated funny prop (no dead cells): distinct icons first
+  const used=new Set(out.map(o=>o.it.sp||o.it.id));
+  for(let r=0;r<4;r++)for(let c=0;c<6;c++)if(!g[r][c]){let it=null;for(let t=0;t<30&&!it;t++){const i=Math.random()*GEN.length|0,v=Math.random()<.5?0:1,x=genItem(genId(i,v));if(x&&(!used.has(x.sp)||t>20)){it=x;used.add(x.sp);GI[x.id]=x}}
+   if(!it){it=genItem("g00");GI[it.id]=it}g[r][c]=1;out.push({it,r,c})}
   return out},
- render(){const el=$("#case");el.textContent="";$("#cnt").textContent="المختار: "+G.sel.length+" / 2";
+ render(){const el=$("#case");el.textContent="";$("#cnt").textContent="اخترت: "+G.sel.length+" / 2";
   for(let r=0;r<4;r++)for(let c=0;c<6;c++){const d=document.createElement("div");d.className="sl";d.style.gridArea=(r+1)+"/"+(c+1);el.appendChild(d)}
   G.lay.forEach(({it,r,c})=>{const b=document.createElement("button");b.className="it"+(G.sel.includes(it.id)?" sel":"");b.style.gridArea=(r+1)+"/"+(c+1)+"/span "+it.h+"/span "+it.w;
-   b.innerHTML="<b>"+img(it.sp||it.id)+"</b><span>"+it.n+"</span>";b.onclick=()=>Case.pick(it);el.appendChild(b)});
+   b.innerHTML="<b>"+itemImg(it)+"</b><span>"+it.n+"</span>";b.onclick=()=>Case.pick(it);el.appendChild(b)});
   {const q=D.sc[G.sc];$("#ctt").textContent=q.t}},
  pick(it){Snd.pop();const i=G.sel.indexOf(it.id);if(i>=0)G.sel.splice(i,1);else{G.sel.push(it.id);if(G.sel.length>2)G.sel.shift()}
-  $("#insp").innerHTML=img(it.sp||it.id)+" <b>"+it.n+"</b> ("+it.w+"×"+it.h+")<br>"+it.d+"<br><small>سلوكه: "+it.b+"</small>";this.render()},
+  $("#insp").innerHTML=itemImg(it)+" <b>"+it.n+"</b> ("+it.w+"×"+it.h+")<br>"+it.d+"<br><small>سلوكه: "+it.b+"</small>";this.render()},
  fresh(){G.lay=this.pack();G.sel=[];this.render()}};
 
 /* ===== AI (real-time scene via the Worker) ===== */
@@ -912,19 +988,25 @@ function cleanAi(j){if(!j||typeof j!=="object")return null;
  return{t:st(j.t,"مصيبة جديدة",50),s:st(j.s,"في مكان غريب",30),c:st(j.c,"بووم!",14),q:SPEC[j.q]?j.q:"bulb",a:hx(j.a,"#3a3358"),b:hx(j.b,"#8e86c9"),k:Math.min(3,Math.max(0,Math.round(+j.k||0))),env:Number.isInteger(j.env)&&j.env>=0&&j.env<8?j.env:undefined,ok:st(j.ok,"انحلّت بقدرة قادر",70),kw:(Array.isArray(j.kw)?j.kw:[]).slice(0,5).map(x=>st(x,"",14)).filter(Boolean),items}}
 /* ===== UI + PARTY (room presence; host is authoritative) ===== */
 const N={used:new Set(),cats:[],room:null,host:false,code:"",key:"",tm:0,deck:[],gl:null,adv:0,plan:null};
-function show(n){Eng.stop();if(n!==4&&curV3){curV3.dispose();curV3=null;stageTok++}clearTimeout(N.tm);document.querySelectorAll(".scr:not(.tab)").forEach(s=>s.classList.toggle("on",s.id==="s"+n));window.scrollTo(0,0)}
+function show(n){Eng.stop();if(n===2||n===4)V3.bgStop();else V3.bgStart();if(n!==4&&curV3){curV3.dispose();curV3=null;stageTok++}clearTimeout(N.tm);document.querySelectorAll(".scr:not(.tab)").forEach(s=>s.classList.toggle("on",s.id==="s"+n));window.scrollTo(0,0)}
 function fill(el,arr,f){el.textContent="";arr.forEach((x,i)=>{const d=document.createElement("div");f(d,x,i);el.appendChild(d)})}
 function stub(){let p={},hs=[];return{presence(x){p=Object.assign({},p);for(const k in x){if(x[k]===null)delete p[k];else p[k]=x[k]}hs.forEach(h=>h());return Promise.resolve()},peers:()=>[{peer:"me",isMe:true,kind:"viewer",presence:p}],onPeers(h){hs.push(h);return()=>{}}}}
 const peers=()=>N.room.peers().filter(p=>p.kind==="viewer"&&p.presence&&p.presence.n);
 const me=()=>N.room.peers().find(p=>p.isMe);
 const subs=(g,ps)=>ps.filter(p=>p.presence.s&&p.presence.s.r===g.r);
-const itemsOf=s=>(s.i||[]).map(i=>D.it.find(x=>x.id===i)).filter(Boolean);
+const itemsOf=s=>(s.i||[]).map(i=>getItem(i)).filter(Boolean);
 const PC={};function planFor(g,p){const s=p.presence.s,k=g.r+"|"+p.peer+"|"+(s.t||"")+"|"+(s.i||[]).join()+"|"+(s.p?1:0);if(PC[k])return PC[k];
  let v=s.p&&AI.validate(dec(s.p));if(v&&AI.OUT.includes(s.p.o))v.outcome=s.p.o;return PC[k]=v||AI.validate(AI.gen(D.sc[matSc(g)],itemsOf(s),String(s.t||"")))}
 function setG(x){N.gl=Object.assign({},N.gl||{},x);Promise.resolve(N.room.presence({g:N.gl})).catch(e=>err("presence: "+e)).then(()=>sync())}
 function qr(el,text){try{const q=qrcode(0,"M");q.addData(text);q.make();const n=q.getModuleCount(),z=8,c=el.getContext("2d");el.width=el.height=(n+8)*z;c.fillStyle="#fff";c.fillRect(0,0,el.width,el.height);c.fillStyle="#000";for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))c.fillRect((k+4)*z,(r+4)*z,z,z)}catch(e){el.style.display="none"}}
-function intro(){show(2);const sk={f:0};let t=0;Eng.start($("#c1"),dt=>{t+=dt},c=>introDraw(c,t,D.sc[G.sc],sk))}
-function toCase(){N.sub=0;{const b=$("#srcb");b.className="srcb local";b.textContent="مشهد محلي"}Snd.pop();G.cont=D.sc[G.sc].k;Case.fresh();$("#plan").value="";gate();$("#nopl").style.display=N.code?"none":"";$("#insp").textContent="اضغط على غرض لتشوف وش يسوي. تقدر تختار غرضين.";show(3)}
+function intro(){show(2);const sc=D.sc[G.sc],tok=++stageTok;if(curV3){curV3.dispose();curV3=null}
+ V3.load().then(ok=>{if(tok!==stageTok)return;const S=V3.stub(),v=ok?V3.make(S,{summary:"",props:[],timeline:[]},sc):null;let t=0;
+  if(!v){const sk={f:0};Eng.start($("#c1"),dt=>{t+=dt},c=>introDraw(c,t,sc,sk));return}
+  curV3=v;const sk={f:0};Eng.start($("#c1"),dt=>{t+=dt;S.t=t;S.mood=t>1.1?"panic":"idle"},c=>{v.draw(c);introOverlay(c,t,sc,sk)})})}
+function introOverlay(c,t,sc,sk){
+ if(t>1.1){if(!sk.f){sk.f=1;Snd.snap()}const s=Math.min(1,(t-1.1)*6);c.save();c.translate(655,150);c.scale(s,s);c.fillStyle="#fff";c.strokeStyle="#000";c.lineWidth=6;burst(c,0,0,90,t*.4,9);c.fill();c.stroke();txt(c,sc.c,0,0,32,"#d3162b","#fff",126,2);c.restore()}
+ const m=lay(c,sc.t,700,2,32,18),ph=Math.max(56,m.Ls.length*m.z*1.3+24);panel(c,400,16+ph/2,732,ph,"rgba(5,5,10,.78)","#1de9ff","#1de9ff");txt(c,sc.t,400,16+ph/2,32,"#fff",null,700,2)}
+function toCase(){N.sub=0;{const b=$("#srcb");b.className="srcb local";b.textContent="مشهد محلي"}Snd.pop();G.cont=D.sc[G.sc].k;Case.fresh();$("#plan").value="";gate();$("#nopl").style.display=N.code?"none":"";$("#insp").textContent="اضغط على غرض وشوف وش يسوي. تقدر تختار غرضين.";show(3)}
 let stageTok=0;
 function stage(){const tok=++stageTok,sc=D.sc[G.sc],S=Stage(N.plan,sc);if(curV3){curV3.dispose();curV3=null}
  const run=v=>{if(tok!==stageTok)return;if(v){curV3=v;Eng.start($("#c2"),dt=>S.update(dt),c=>v.draw(c))}else Eng.start($("#c2"),dt=>S.update(dt),c=>S.draw(c))};
@@ -951,7 +1033,7 @@ function peerRoom(code,host){return new Promise((res,rej)=>{const Pc=window.Peer
  const keep=()=>{let n=0;const rc=()=>{if(closed||!peer||peer.destroyed)return;if(!peer.disconnected){if(LINK.t==="نعيد الاتصال بالخادم…")LINK.t="";fire();return}LINK.t="نعيد الاتصال بالخادم…";fire();try{peer.reconnect()}catch(e){}setTimeout(rc,Math.min(8000,1500*++n))};setTimeout(rc,600)};
  const lock=async()=>{try{if(navigator.wakeLock)await navigator.wakeLock.request("screen")}catch(e){}};
  document.addEventListener("visibilitychange",()=>{if(document.hidden)return;if(peer&&peer.disconnected&&!peer.destroyed)keep();if(host)lock()});
- setTimeout(()=>{if(!done&&!me)bad(new Error("تعذّر الوصول لخادم الاتصال، تأكد من الإنترنت"))},15000);
+ setTimeout(()=>{if(!done&&!me)bad(new Error("ما قدرنا نوصل لخادم الاتصال، تأكد من النت"))},15000);
  if(host){peer=new Pc(pid,opt);
   peer.on("open",()=>{lock();ok()});peer.on("disconnected",keep);
   peer.on("error",e=>{if(!done)return bad(e);if(!["network","server-error","socket-error","socket-closed"].includes(e.type))err("مشكلة اتصال: "+e.type)});
@@ -988,11 +1070,11 @@ async function enter(role,code){
  const nm=Prof.clean($("#nm").value)||Prof.d.n||"لاعب";N.host=role!=="join";
  if(role==="solo")N.room=stub();
  else{let tries=role==="host"?3:1;for(;;){try{N.code=code;N.room=await openRoom(role,code);break}catch(e){if(--tries>0){code=newCode();continue}
-  const em={"peer-unavailable":"الحفلة غير موجودة أو المضيف أغلق الصفحة","network":"تعذّر الوصول لخادم الاتصال","unavailable-id":"الكود مستخدم، جرّب مرة ثانية"};
+  const em={"peer-unavailable":"الحفلة غير موجودة أو المضيف أغلق الصفحة","network":"ما قدرنا نوصل لخادم الاتصال","unavailable-id":"الكود مستخدم، جرّب مرة ثانية"};
   $("#msg").textContent=(e&&(em[e.type]||e.message))||"ما قدرنا نفتح الحفلة";$("#retry").style.display="";$("#retry").onclick=()=>enter(role,code);N.ent=0;return}}}
  document.body.classList.toggle("host",N.host);N.ent=0;
  N.room.onPeers(sync);if(!N.poll)N.poll=setInterval(sync,700);
- if(N.room.onKick){N.room.onKick(()=>leaveToMenu("تم استبعادك من الروم بواسطة المضيف. "+SARC.kick[Math.floor(Math.random()*SARC.kick.length)]));N.room.onLost(()=>leaveToMenu("انقطع الاتصال بالمضيف، الروم منتهية"))}
+ if(N.room.onKick){N.room.onKick(()=>leaveToMenu("طردك المضيف من الروم. "+SARC.kick[Math.floor(Math.random()*SARC.kick.length)]));N.room.onLost(()=>leaveToMenu("انقطع المضيف، الحفلة خلصت"))}
  if(role!=="solo")try{sessionStorage.setItem("fz_sess",JSON.stringify({c:code,r:role}))}catch(e){}
  N.room.presence(Object.assign({n:nm,av:Prof.d.a,fc:Prof.d.c},N.host?{host:1}:{}));
  if(role==="solo"){N.gl={r:0,t:{}};startRound()}
@@ -1023,7 +1105,7 @@ function sync0(){if(!N.room)return;const ps=peers(),h=ps.find(p=>p.presence.host
  const key=g.ph+"|"+g.r+"|"+(g.k||0);if(key!==N.key){N.key=key;N.adv=0;clearTimeout(N.tm);phase(g,ps)}
  live(g,ps)}
 function phase(g,ps){
- if(g.ph==="lobby"){$("#pm").textContent=N.host?"امسح الكود بالجوال وانضم":"أنت داخل! ننتظر المضيف يبدأ";show(5);if(N.host){const u=QB()+N.code;$("#lk").textContent=u;$("#gc").textContent=N.code;qr($("#qr"),u)}else $("#qr").style.display="none"}
+ if(g.ph==="lobby"){$("#pm").textContent=N.host?"امسح الكود بجوالك وادخل":"أنت داخل! ننتظر المضيف يبدأ";show(5);if(N.host){const u=QB()+N.code;$("#lk").textContent=u;$("#gc").textContent=N.code;qr($("#qr"),u)}else $("#qr").style.display="none"}
  else if(g.ph==="intro"){N.room.presence({s:null,v:null});G.sc=matSc(g);intro();if(N.host)N.tm=setTimeout(()=>setG({ph:"plan"}),4500)}
  else if(g.ph==="plan"){G.sc=matSc(g);const m=me();if(m&&m.presence.s&&m.presence.s.r===g.r)show(6);else{$("#run").disabled=false;toCase()}}
  else if(g.ph==="play")play(g,ps);
@@ -1043,7 +1125,7 @@ function playerRow(d,p){const h=!!p.presence.host,m=!!p.isMe;d.className="pc"+(h
  if(h){const t=document.createElement("span");t.className="tg h";t.innerHTML=img("crown")+"المضيف";tg.appendChild(t)}
  if(m){const t=document.createElement("span");t.className="tg m";t.textContent="أنت";tg.appendChild(t)}
  if(N.host&&!h&&!m&&N.room&&N.room.kick){const kb=document.createElement("button");kb.type="button";kb.className="kick";kb.textContent="طرد";kb.setAttribute("aria-label","طرد "+p.presence.n);
-  kb.onclick=()=>{if(kb.disabled)return;if(kb.dataset.armed){kb.disabled=true;N.room.kick(p.peer);toast("طرد "+p.presence.n+". "+SARC.host[Math.floor(Math.random()*SARC.host.length)]);Snd.snap();return}kb.dataset.armed="1";kb.classList.add("arm");kb.textContent="تأكيد الطرد؟";setTimeout(()=>{if(!kb.disabled){delete kb.dataset.armed;kb.classList.remove("arm");kb.textContent="طرد"}},3000)};tg.appendChild(kb)}
+  kb.onclick=()=>{if(kb.disabled)return;if(kb.dataset.armed){kb.disabled=true;N.room.kick(p.peer);toast("طرد "+p.presence.n+". "+SARC.host[Math.floor(Math.random()*SARC.host.length)]);Snd.snap();return}kb.dataset.armed="1";kb.classList.add("arm");kb.textContent="تطرده فعلاً؟";setTimeout(()=>{if(!kb.disabled){delete kb.dataset.armed;kb.classList.remove("arm");kb.textContent="طرد"}},3000)};tg.appendChild(kb)}
  d.appendChild(av);d.appendChild(nm);d.appendChild(tg)}
 function live(g,ps){
 const pn=n=>n===1?"لاعب واحد":n===2?"لاعبان":n<=10?n+" لاعبين":n+" لاعباً";
@@ -1052,7 +1134,7 @@ const pn=n=>n===1?"لاعب واحد":n===2?"لاعبان":n<=10?n+" لاعبي�
  else if(g.ph==="plan"){const sb=subs(g,ps);$("#wt").textContent="وصلت "+sb.length+" من "+ps.length+" خطة";
   if(N.host&&ps.length&&sb.length===ps.length&&!N.adv){N.adv=1;goPlay()}}
  else if(g.ph==="vote"){const m=me(),v=m&&m.presence.v&&m.presence.v.r===g.r,vs=ps.filter(p=>g.o.includes(p.peer));
-  $("#vt").textContent=v?"تم التصويت! ننتظر الباقين…":"مين أضحك فزعة؟ (مو نفسك)";
+  $("#vt").textContent=v?"وصل صوتك! ننتظر الباقين…":"مين أضحك فزعة؟ (مو نفسك)";
   const sg=vs.map(p=>p.peer+(p.presence.s.t||"")).join("|")+(v?1:0);if(sg!==N.vsig){N.vsig=sg;fill($("#vl"),vs.filter(p=>!p.isMe),(d,p)=>{const b=document.createElement("button");b.className="btn";b.disabled=!!v;b.textContent=" "+p.presence.n+": "+(p.presence.s.t||"…");b.onclick=()=>{N.room.presence({v:{r:g.r,f:p.peer}});Snd.win()};d.appendChild(b)})}
   if(N.host&&!N.adv&&vs.every(p=>p.presence.v&&p.presence.v.r===g.r)){N.adv=1;finish()}}
  else if(g.ph==="score"){const t=g.t||{},rp=g.rp||{},L=ps.filter(p=>t[p.peer]!==undefined).sort((a,b)=>t[b.peer]-t[a.peer]);
@@ -1084,6 +1166,8 @@ var fitMO;const fitSoon=()=>{if(!fitQ)fitQ=requestAnimationFrame(fit)};
 addEventListener("resize",fitSoon);addEventListener("orientationchange",fitSoon);
 fitMO=new MutationObserver(fitSoon);fitMO.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["class","style"]});fitSoon();
 
+/* always-on 3D: background diorama behind every menu screen + 3D item icons once WebGL/Three is ready */
+V3.load().then(ok=>{if(!ok)return;V3.bgStart();document.querySelectorAll("#avh button").forEach((b,i)=>{b.innerHTML=img(AV[i])});try{Prof.apply();if(G.lay&&$("#s3").classList.contains("on"))Case.render()}catch(e){}});
 /* connection indicator, boot screen, keyboard shortcuts */
 function cnSet(){const el=$("#cn"),t=$("#cnt2");if(!el)return;let k="on",m="متصل";if(!navigator.onLine){k="off";m="بلا إنترنت"}else if(N.room&&N.code&&LINK.t){k="wait";m="نعيد الاتصال"}el.className="cn "+k;t.textContent=m}
 addEventListener("online",cnSet);addEventListener("offline",cnSet);setInterval(cnSet,2000);cnSet();
@@ -1110,14 +1194,14 @@ function leaveToMenu(msg){clearInterval(N.poll);N.poll=0;clearTimeout(N.tm);Eng.
  $("#bar").textContent="";$("#join").style.display="none";$("#host").style.display="";$("#solo").style.display="";$("#retry").style.display="none";
  tabTo("play");show(1);$("#msg").textContent=msg||"";Prof.apply()}
 {const mb=$("#tmenu");let at=0;const reset=()=>{mb.classList.remove("arm");mb.textContent="القائمة الرئيسية";at=0};
- mb.onclick=()=>{if(N.room&&N.code&&!at){at=setTimeout(reset,3000);mb.classList.add("arm");mb.textContent="تأكيد الخروج من الحفلة؟";return}clearTimeout(at);reset();leaveToMenu()}}
+ mb.onclick=()=>{if(N.room&&N.code&&!at){at=setTimeout(reset,3000);mb.classList.add("arm");mb.textContent="متأكد تبي تطلع من الحفلة؟";return}clearTimeout(at);reset();leaveToMenu()}}
 for(const id of["leave5","leave2","leave3"])$("#"+id).onclick=()=>leaveToMenu();
 $("#gshare2").onclick=()=>shareInvite();
 const normCode=h=>{try{h=decodeURIComponent(h||"")}catch(e){}return h.replace(/^#\/?/,"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"")},hc0=normCode(location.hash);let hc=hc0;
 {let sess=null;try{sess=JSON.parse(sessionStorage.getItem("fz_sess")||"null")}catch(e){}
  if(sess){try{sessionStorage.removeItem("fz_sess")}catch(e){}
-  if(sess.r==="host"){hc="";try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}$("#msg").textContent="انتهت حفلتك السابقة عند إعادة تحميل الصفحة، افتح حفلة جديدة."}
-  else if(hc)$("#msg").textContent="أعد الانضمام بالزر، أو ارجع للقائمة الرئيسية من الأعلى."}}
+  if(sess.r==="host"){hc="";try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}$("#msg").textContent="حفلتك الأولى طارت لما حدّثت الصفحة، افتح وحدة جديدة."}
+  else if(hc)$("#msg").textContent="ادخل مرة ثانية بالزر، أو ارجع للقائمة الرئيسية من فوق."}}
 if(/^[A-Z0-9]{4,8}$/.test(hc)){$("#host").style.display="none";$("#solo").style.display="none";$("#join").style.display="";$("#join").onclick=()=>enter("join",hc)}
 {const gi=$("#gcode"),gb=$("#gjoin"),upd=()=>{gb.disabled=!GC.valid(gi.value)};
  gi.addEventListener("input",()=>{gi.value=GC.norm(gi.value);upd()});
@@ -1131,9 +1215,9 @@ async function copyText(t){try{await navigator.clipboard.writeText(t);return tru
  try{const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;opacity:0;top:0";document.body.appendChild(a);a.select();const ok=document.execCommand("copy");a.remove();return ok}catch(e){return false}}
 async function shareInvite(){if(!N.code||N.shr)return;N.shr=1;const url=inviteLink(N.code),data={title:"فزعة",text:"تعال فزّع معي في فزعة! الكود: "+N.code,url};
  try{if(typeof navigator.share==="function"){try{await navigator.share(data);return}catch(e){if(e&&e.name==="AbortError")return}}
-  toast(await copyText(url)?"تم نسخ الرابط":"انسخ الرابط يدوياً: "+url)}finally{N.shr=0}}
+  toast(await copyText(url)?"نسخنا لك الرابط":"انسخ الرابط يدوياً: "+url)}finally{N.shr=0}}
 $("#gshare").onclick=()=>shareInvite();
-$("#snd").onclick=e=>{Snd.on=!Snd.on;const t=Snd.on?"الصوت: يعمل":"الصوت: متوقف";$("#snd").textContent=t;$("#snd2").textContent=t};
+$("#snd").onclick=e=>{Snd.on=!Snd.on;const t=Snd.on?"الصوت: شغّال":"الصوت: مسكّر";$("#snd").textContent=t;$("#snd2").textContent=t};
 $("#snd2").onclick=()=>$("#snd").click();Prof.apply();
 $("#skip").onclick=()=>{clearTimeout(N.tm);setG({ph:"plan"})};
 $("#clr").onclick=()=>{G.sel=[];Case.render();Snd.pop()};
@@ -1141,14 +1225,14 @@ $("#shuf").onclick=()=>{Case.fresh();Snd.pop()};
 // A plan must have real text (>=3 letters/digits) before it can be sent. The solo-only "بدون خطة" button is the only way to send an empty plan (to the AI's empty_plan path).
 const planText=()=>$("#plan").value.replace(/[\s\u200e\u200f]+/g," ").trim();
 const planOk=()=>planText().replace(/[^\u0621-\u064Aa-zA-Z0-9\u0660-\u0669]/g,"").length>=3;
-function gate(show){const ok=planOk();{const t=$("#tens");if(t){const v=Math.min(1,(G.sel.length*.25)+planText().length/60*.5);t.style.setProperty("--v",v.toFixed(2))}}$("#run").disabled=!ok||!!N.sub;$("#pmsg").textContent=show&&!ok?"اكتب فزعتك أولاً قبل الإرسال. "+SARC.empty[N.emp++%SARC.empty.length]:""}
+function gate(show){const ok=planOk();{const t=$("#tens");if(t){const v=Math.min(1,(G.sel.length*.25)+planText().length/60*.5);t.style.setProperty("--v",v.toFixed(2))}}$("#run").disabled=!ok||!!N.sub;$("#pmsg").textContent=show&&!ok?"اكتب فزعتك أول قبل ما ترسل. "+SARC.empty[N.emp++%SARC.empty.length]:""}
 function gateWarn(){const p=$("#plan");gate(true);p.classList.remove("shk");void p.offsetWidth;p.classList.add("shk");Snd.snap();p.focus()}
 async function submitPlan(empty){if(N.sub)return;
- if(empty){if(N.code||!G.sel.length){$("#pmsg").textContent=G.sel.length?"":"اختر غرضاً أولاً";if(!G.sel.length)Snd.snap();return}}
+ if(empty){if(N.code||!G.sel.length){$("#pmsg").textContent=G.sel.length?"":"اختر غرض أول";if(!G.sel.length)Snd.snap();return}}
  else if(!planOk()){gateWarn();return}
  const text=empty?"":planText();N.sub=1;$("#run").disabled=true;$("#nopl").disabled=true;
- const hp=peers().find(p=>p.presence.host),r=hp&&hp.presence.g?hp.presence.g.r:(N.gl&&N.gl.r)||0,items=G.sel.map(id=>D.it.find(x=>x.id===id)).filter(Boolean),sc=D.sc[G.sc];
- Snd.pop();show(6);$("#aist").textContent="نجهّز المشهد…";
+ const hp=peers().find(p=>p.presence.host),r=hp&&hp.presence.g?hp.presence.g.r:(N.gl&&N.gl.r)||0,items=G.sel.map(id=>getItem(id)).filter(Boolean),sc=D.sc[G.sc];
+ Snd.pop();show(6);$("#aist").textContent="لحظة نجهّز المشهد…";
  let pl=null;try{pl=await Gem.plan(sc,items,text)}catch(e){Gem.why="خطأ: "+e.message}
  const sb={r,i:G.sel.slice(),t:text.slice(0,90)};if(pl){const e=fitPlan(pl);if(e)sb.p=e}
  $("#aist").textContent=sb.p?"المشهد من الذكاء الاصطناعي":"";if(DEBUG){const ln=Gem.dbgLine(!!sb.p);$("#aist").textContent=(sb.p?"المشهد من الذكاء الاصطناعي — ":"")+ln;Gem.lastPlan=ln;console.info(ln,Gem.dg)}{const b=$("#srcb");b.className="srcb "+(sb.p?"ai":"fb");b.textContent=sb.p?"تمثيل ذكاء اصطناعي":"بديل احتياطي"}if(DEBUG&&!sb.p)console.warn("AI plan fallback:",Gem.why);

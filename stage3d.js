@@ -9,9 +9,29 @@ const V3={T:null,p:null,R:null,gl:null,prev:null,
   this.p=new Promise(res=>{const s=document.createElement("script");s.src="vendor/three.min.js";s.onload=()=>{this.T=window.THREE;res(!!this.T)};s.onerror=()=>res(false);document.head.appendChild(s)}).then(ok=>{if(!ok)this.p=null;return ok});return this.p},
  renderer(){const T=this.T;if(this.R)return this.R;try{const cv=document.createElement("canvas"),r=new T.WebGLRenderer({canvas:cv,antialias:false,alpha:false,powerPreference:"high-performance"});
   r.setPixelRatio(1);r.setSize(400,225,false);r.shadowMap.enabled=true;r.shadowMap.type=T.BasicShadowMap;r.setClearColor(0x07070b,1);this.gl=cv;this.R=r;this.prev=document.createElement("canvas");this.prev.width=400;this.prev.height=225;return r}catch(e){return null}},
- make(S,plan,sc){const T=this.T,R=this.renderer();if(!R)return null;return build3d(T,R,this.gl,this.prev,S,plan,sc)}};
+ make(S,plan,sc,opt){const T=this.T,R=this.renderer();if(!R)return null;return build3d(T,R,this.gl,this.prev,S,plan,sc,opt||{})}};
+const SPL={};
+function sprList(id){if(SPL[id])return SPL[id];const px=buildSprite(SPEC[id]||SPEC.bulb),L=[],DP=5;px.forEach((row,y)=>row.forEach((c,x)=>{if(!c)return;for(let z=0;z<DP;z++)L.push([(x-11.5)/24,(11.5-y)/24,(z-(DP-1)/2)/24,1/24,1/24,1/24,z===DP-1?c:hexMix(c,-.14*(DP-1-z))])}));return SPL[id]=L}
 let curV3=null;
-function build3d(T,R,GL,PREV,S,plan,sc){
+Object.assign(V3,{
+ ic:{},ir:null,
+ /* a real 3D render of an item's voxel model (3/4 view, lit), cached as a data URL: used for the grid, the inspector, avatars */
+ icon(id){if(!this.T)return null;if(this.ic[id])return this.ic[id];const T=this.T;try{
+  if(!this.ir){const cv=document.createElement("canvas");this.ir=new T.WebGLRenderer({canvas:cv,antialias:false,alpha:true,preserveDrawingBuffer:true});this.ir.setSize(96,96,false);this.ir.setPixelRatio(1);this.ir.setClearColor(0x000000,0)}
+  const sc=new T.Scene(),cam=new T.PerspectiveCamera(26,1,.1,20),B=new T.BoxGeometry(1,1,1),M=new T.MeshLambertMaterial({color:0xffffff}),L=sprList(id),im=new T.InstancedMesh(B,M,L.length),m4=new T.Matrix4(),q=new T.Quaternion(),C=new T.Color();
+  L.forEach((b,i)=>{m4.compose(new T.Vector3(b[0],b[1],b[2]),q,new T.Vector3(b[3],b[4],b[5]));im.setMatrixAt(i,m4);im.setColorAt(i,C.set(b[6]))});im.rotation.set(.32,-.6,0);sc.add(im);
+  sc.add(new T.HemisphereLight(0xffffff,0x8070a8,1.05));const d=new T.DirectionalLight(0xfff4e0,.7);d.position.set(-2,3,4);sc.add(d);cam.position.set(0,0,3.1);cam.lookAt(0,0,0);
+  this.ir.render(sc,cam);const url=this.ir.domElement.toDataURL("image/png");im.dispose();B.dispose();M.dispose();return this.ic[id]=url}catch(e){return null}},
+ /* minimal simulation state so build3d can run without a plan (menus, intro) */
+ stub(){return{t:0,mood:"idle",props:{},parts:[],shake:0,wob:0,po:{x:0,y:0},res:null,cos:[],stamp:null,flash:0,held:null,i:0,ten:0,tv:0,smoke:0,curStep:()=>null}},
+ bgOn:0,bgTok:0,bgRaf:0,bgv:null,
+ bgStart(){if(this.bgOn)return;this.bgOn=1;const tok=++this.bgTok;this.load().then(ok=>{if(!ok||tok!==this.bgTok||!this.bgOn)return;const cv=document.getElementById("bg3d");if(!cv)return;
+  const S=this.stub(),sc=D.sc[Math.floor(Math.random()*8)],plan={summary:"",props:[],timeline:[]};if(this.bgv){this.bgv.dispose();this.bgv=null}
+  const v=this.make(S,plan,sc,{bare:1});if(!v)return;this.bgv=v;cv.width=W;cv.height=H;const c=cv.getContext("2d");c.imageSmoothingEnabled=false;let last=performance.now();
+  const still=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches,moods=["idle","idle","joy","idle","panic","sad"];
+  const f=n=>{if(!this.bgOn||tok!==this.bgTok)return;if(n-last>=33){S.t+=Math.min(.1,(n-last)/1000);last=n;S.mood=moods[Math.floor(S.t/3)%moods.length];v.draw(c)}if(still&&S.t>.5)return;this.bgRaf=requestAnimationFrame(f)};this.bgRaf=requestAnimationFrame(f)})},
+ bgStop(){this.bgOn=0;this.bgTok++;cancelAnimationFrame(this.bgRaf);if(this.bgv){try{this.bgv.dispose()}catch(e){}this.bgv=null}}});
+function build3d(T,R,GL,PREV,S,plan,sc,opt){
  const disp=[],scene=new T.Scene(),cam=new T.PerspectiveCamera(36,16/9,.1,80),BOX=new T.BoxGeometry(1,1,1),MAT=new T.MeshLambertMaterial({color:0xffffff});
  cam.position.set(0,4.6,20.5);cam.lookAt(0,2.6,0);
  scene.add(new T.HemisphereLight(0xe6ecff,0x8070a8,1.0));
@@ -27,7 +47,6 @@ function build3d(T,R,GL,PREV,S,plan,sc){
  const inst=(list,shadow)=>{const im=new T.InstancedMesh(BOX,MAT,list.length),M=new T.Matrix4(),C=new T.Color(),q=new T.Quaternion();
   list.forEach((b,i)=>{M.compose(new T.Vector3(b[0],b[1],b[2]),q,new T.Vector3(b[3],b[4],b[5]));im.setMatrixAt(i,M);im.setColorAt(i,C.set(b[6]))});im.castShadow=shadow!==false;im.receiveShadow=true;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;disp.push(im);return im};
  const grp=()=>new T.Group(),bx=(w,h,d,col,x,y,z)=>inst([[x||0,y||0,z||0,w,h,d,col]]);
- const SPL={};const sprList=id=>{if(SPL[id])return SPL[id];const px=buildSprite(SPEC[id]||SPEC.bulb),L=[],DP=5;px.forEach((row,y)=>row.forEach((c,x)=>{if(!c)return;for(let z=0;z<DP;z++)L.push([(x-11.5)/24,(11.5-y)/24,(z-(DP-1)/2)/24,1/24,1/24,1/24,z===DP-1?c:hexMix(c,-.14*(DP-1-z))])}));return SPL[id]=L};
  const sprite=(id,size)=>{const L=sprList(id).map(b=>[b[0]*size,b[1]*size,b[2]*size,b[3]*size,b[4]*size,b[5]*size,b[6]]),g=grp();g.add(inst(L));return g};
  // ---- the hero: voxel Saudi character ----
  const hero=grp(),SK=0xd9a273,WH=0xf6f3ec;hero.position.set((HERO.x-400)/40,0,1.9);scene.add(hero);
@@ -120,6 +139,7 @@ function build3d(T,R,GL,PREV,S,plan,sc){
   c.drawImage(GL,0,0,W,H);const pc=PREV.getContext("2d");pc.drawImage(GL,0,0);PREV._ok=1;
   if(res){c.save();c.globalCompositeOperation="lighter";const g=c.createRadialGradient(600,250,10,600,250,380);g.addColorStop(0,ok?"rgba(61,220,132,.18)":"rgba(255,75,92,"+(.15+Math.sin(t*8)*.05)+")");g.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=g;c.fillRect(0,0,W,H);c.restore()}
   vig(c);
+  if(opt.bare)return;
   // labels (projected from 3D positions)
   Object.values(S.props).forEach(p=>{const g=props[p.id];if(!g||!g.visible||!String(p.label||"").trim())return;pr.copy(g.position);pr.y-=.95;pr.project(cam);const lx=(pr.x*.5+.5)*W,ly=(-pr.y*.5+.5)*H,lb=lay(c,p.label,120,2,15,11),ph=lb.Ls.length*lb.z*1.3+12;panel(c,lx,ly+ph/2,Math.min(126,lb.w+18),ph,"rgba(5,5,10,.8)","#1de9ff");txt(c,p.label,lx,ly+ph/2,15,"#fff",null,116,2)});
   S.cos.forEach(o=>{const s=Math.min(1,o.a*7)*(1+Math.sin(o.a*30)*.04);c.save();c.translate(o.x,o.y);c.scale(s,s);c.fillStyle="#fff";c.strokeStyle="#000";c.lineWidth=5;burst(c,0,0,84,o.a*.6,10);c.fill();c.stroke();txt(c,o.t,0,0,26,"#d3162b","#fff",118,2);c.restore()});
