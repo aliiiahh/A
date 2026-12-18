@@ -45,3 +45,12 @@ test("scene is stored in pool and returned", async () => {
   reply = () => ok({ t: "عنوان" }); const rnd = Math.random; Math.random = () => 0.9; const r = await post({ mode: "scene", room: "pool1", ids: ["tape"], recent: [] }, "7.7.7.7");
   Math.random = rnd; assert.equal((await j(r)).data.t, "عنوان"); assert.ok(_test.pool.length >= 1);
 });
+
+test("404 from Gemini: retries once with the fallback model and exposes the reason", async () => {
+  calls.length = 0; reply = () => new Response(JSON.stringify({ error: { status: "NOT_FOUND", message: "models/x is not found" } }), { status: 404 });
+  const r = await post(Object.assign({}, plan, { text: "t404" }), "4.4.4.4"); const b = await j(r);
+  assert.equal(calls.length, 2); assert.ok(calls[1].url.includes("gemini-flash-latest")); assert.ok(!JSON.stringify(calls[1].opt.body).includes("thinkingConfig"));
+  assert.equal(r.status, 502); assert.equal(b.error, "upstream_404"); assert.match(b.detail, /NOT_FOUND/);
+  calls.length = 0; let n = 0; reply = () => (++n === 1 ? new Response("", { status: 404 }) : ok({ summary_ar: "ok", outcome: "saved", props: [], timeline: [] }));
+  const r2 = await post(Object.assign({}, plan, { text: "t404b" }), "4.4.4.5"); assert.equal(r2.status, 200); assert.equal(calls.length, 2);
+});

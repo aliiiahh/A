@@ -89,8 +89,10 @@ function sceneRequest(b) {
 }
 
 // ---------- upstream call (key only in the x-goog-api-key header; no Bearer fallback, see ai.js) ----------
-async function callGemini(env, req) {
-  const model = clean(env.GEMINI_MODEL, 60).replace(/[^a-zA-Z0-9._-]/g, "") || DEFAULT_MODEL;
+const FALLBACK_MODEL = "gemini-flash-latest";   // used once if the configured model answers 404 (renamed/retired)
+async function callOnce(env, req, model, deadline) {
+  const left = deadline - Date.now();
+  if (left < 800) return { status: 504 };
   const url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
   const payload = {
     contents: [{ parts: [{ text: req.prompt }] }],
@@ -99,17 +101,28 @@ async function callGemini(env, req) {
   // 2.5-flash "thinks" by default (often 5-10s); a JSON-schema comic scene does not need it and the client waits only a few seconds.
   if (/^gemini-2\.5-flash/.test(model)) payload.generationConfig.thinkingConfig = { thinkingBudget: 0 };
   const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => ac.abort(), left);
   try {
     const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY }, body: JSON.stringify(payload), signal: ac.signal });
-    if (!r.ok) return { status: r.status };
+    if (!r.ok) {
+      let detail = ""; try { const e = JSON.parse(await r.text()); detail = clean(e && e.error && (e.error.status + ": " + e.error.message), 200); } catch (x) {}
+      return { status: r.status, detail, model };
+    }
     const j = await r.json();
     const part = j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0];
-    if (!part || typeof part.text !== "string") return { status: 502 };
+    if (!part || typeof part.text !== "string") return { status: 502, detail: "empty_response", model };
     return { text: part.text };
   } catch (e) {
     return { status: e && e.name === "AbortError" ? 504 : 502 };
   } finally { clearTimeout(timer); }
+}
+
+async function callGemini(env, req) {
+  const model = clean(env.GEMINI_MODEL, 60).replace(/[^a-zA-Z0-9._-]/g, "") || DEFAULT_MODEL;
+  const deadline = Date.now() + TIMEOUT_MS;
+  let r = await callOnce(env, req, model, deadline);
+  if (r.status === 404 && model !== FALLBACK_MODEL) r = await callOnce(env, req, FALLBACK_MODEL, deadline);
+  return r;
 }
 
 async function handle(request, env) {
@@ -149,7 +162,7 @@ async function handle(request, env) {
       const fresh = pool.filter(s => !req.recent.includes(s.t));
       if (fresh.length) return json(200, { ok: true, data: fresh[Math.floor(Math.random() * fresh.length)], cached: true });
     }
-    return json(r.status === 429 ? 429 : 502, { ok: false, error: "upstream_" + (r.status || 0) });
+    return json(r.status === 429 ? 429 : 502, { ok: false, error: "upstream_" + (r.status || 0), detail: r.detail || undefined, model: r.model || undefined });
   }
   let data; try { data = JSON.parse(r.text); } catch (e) { return json(502, { ok: false, error: "bad_upstream" }); }
   if (mode === "plan") {

@@ -7,7 +7,7 @@ const site = (process.argv[2] || "https://faz3ah.netlify.app").replace(/\/$/, ""
 const worker = (process.argv[3] || "https://ai-faz3ah.ihavetobeali.workers.dev").replace(/\/$/, "");
 const ids = ["tape", "bulb", "shoe", "umb", "fan", "sock"];
 const scene = { mode: "scene", room: "chk1", ids, recent: [] };
-const hint = { 200: "OK", 400: "bad request (fields)", 401: "key rejected", 403: "key blocked OR Origin not allowed (ALLOWED_ORIGIN)", 404: "route/worker not found", 405: "wrong method (expected for GET)", 429: "rate limit / Gemini quota", 502: "Gemini upstream error or worker unreachable from Netlify", 503: "not_configured: GEMINI_API_KEY secret missing on the Worker", 504: "timeout" };
+const hint = { 200: "OK", 400: "bad request (fields)", 401: "key rejected", 403: "key blocked OR Origin not allowed (ALLOWED_ORIGIN)", 404: "route/worker not found", 405: "wrong method (expected for GET)", 429: "rate limit / Gemini quota", 502: "Gemini upstream error: read body.detail (404 = model name not found)", 503: "not_configured: GEMINI_API_KEY secret missing on the Worker", 504: "timeout" };
 async function hit(label, url, opt) {
   const t = Date.now();
   try {

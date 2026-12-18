@@ -37,3 +37,7 @@ foreach($u in 'https://faz3ah.netlify.app/api/ai','https://ai-faz3ah.ihavetobeal
   "$u -> $([int]$r.StatusCode)  worker=$($r.Headers['x-fazaa-worker'])"}
 ```
 داخل اللعبة: افتح `https://faz3ah.netlify.app/?debug=1` وسيظهر سبب فشل الذكاء الاصطناعي (مثل HTTP 502) عند بدء الجولة.
+
+## إذا ظهر `upstream_404` أو `upstream_403`
+العامل الآن يرجع `detail` (رسالة Google) و`model` في الخطأ. `upstream_404` = اسم النموذج غير موجود؛ العامل يجرّب تلقائياً `gemini-flash-latest` مرة واحدة، ويمكنك ضبط `GEMINI_MODEL` في Variables بنموذج موجود فعلاً.
+لمعرفة النماذج المتاحة لمفتاحك: `curl -H "x-goog-api-key: $KEY" https://generativelanguage.googleapis.com/v1beta/models` (لا تلصق المفتاح في أي ملف).
