@@ -153,6 +153,8 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   ok(await pg.evaluate(() => !document.querySelector("#boot") && /متصل|نعيد|بلا/.test(document.querySelector("#cn").textContent + document.querySelector("#cnt2").textContent) && getComputedStyle(document.querySelector("#msg")).display === "none"), "boot screen removed, connection indicator present, empty lines hidden");
   ok(await pg.evaluate(() => ["#host", "#solo", "#tmenu", "#gjoin"].every(q => { const e = document.querySelector(q); return !e || e.offsetParent === null || e.getBoundingClientRect().height >= 43.5; })), "touch targets >= 44px");
   await go(base); await pg.click("#solo"); await pg.waitForSelector("#s3.on");
+  ok(await pg.evaluate(() => !/الكارثة التالية|ذكاء اصطناعي أو/.test(document.body.innerText) && !/←/.test(document.querySelector("#ctt").textContent) && !document.querySelector("#ctt img")), "no next-round AI notice, no bag-source text/icon, no secondary tag on the disaster title");
+  ok(await pg.evaluate(() => getComputedStyle(document.querySelector("#srcb")).display === "none"), "AI/source badge hidden outside ?debug=1");
   ok((await pg.textContent("#srcb")) === "مشهد محلي", "source badge: local scene");
   await go(base);
   const fb = await pg.evaluate(() => { const it = D.it.slice(0, 2), e = AI.gen(D.sc[0], it, ""), w = AI.gen(D.sc[0], it, "ارمي الشريط على الدلة"); return { e: e.summary_ar, w: w.summary_ar, n: it.map(i => i.n), eo: AI.validate(e) && e.props.length === 2 }; });
@@ -163,6 +165,9 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   ok(await pg.evaluate(() => { const cv = document.createElement("canvas"); cv.width = 800; cv.height = 450; const c = cv.getContext("2d"), plan = AI.validate(AI.gen(D.sc[0], [D.it[0]], "ارمي الشريط")), S = Stage(plan, D.sc[0]); let z = 0, d = true;
     for (let i = 0; i < 400 && !S.fin; i++) { S.update(1 / 60); Object.values(S.props).forEach(p => { z = Math.max(z, p.z || 0); }); try { S.draw(c); } catch (e) { d = e.message; } }
     return d === true && z > 0.3 && typeof sp3 === "function" && typeof person3d === "function" && S.parts.concat([]).every(q => q.z == null || (q.z >= 0 && q.z <= 1)); }), "stage is 3D: extruded sprites/hero, props travel in Z, particles carry depth");
+  ok(await pg.evaluate(() => { const bad = []; document.querySelectorAll("*").forEach(e => { if (parseFloat(getComputedStyle(e).borderTopLeftRadius) > 0) bad.push(e.id || e.className || e.tagName); }); return bad.length === 0; }), "pixel UI: no rounded corners / circles anywhere");
+  ok(await pg.evaluate(() => /PX/.test(getComputedStyle(document.body).fontFamily) && /PX/.test(getComputedStyle(document.querySelector("#host")).fontFamily) && /PX/.test(TF)), "pixel font stack (PX/Handjet) on DOM and canvas text");
+  ok(await pg.evaluate(() => { const src = person.toString() + person3d.toString(); return !/\.arc\(|\.ellipse\(/.test(src) && AV.every(id => !["granny", "mom", "cop", "mask"].includes(id) || !/(^|;)e\d/.test(SPEC[id])); }), "no circular shapes on the character or on human avatars");
   ok(!(await pg.evaluate(() => /أبعد مشهد/.test(document.documentElement.innerHTML) || !!document.querySelector("#hall,#far,#back4"))), "no 'farthest scene' control anywhere");
   ok(errs.filter(e => !/Peer|qrcode|SRI|integrity/.test(e)).length === 0, "no page errors " + JSON.stringify(errs));
   await b.close(); srv.close();
