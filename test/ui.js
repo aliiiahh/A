@@ -96,6 +96,19 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   await pg.click("#tmenu"); ok(await pg.textContent("#tmenu") === "تأكيد الخروج من الحفلة؟", "leaving a live room needs a confirming tap"); await pg.click("#tmenu");
   ok(await pg.evaluate(() => !sessionStorage.getItem("fz_sess") && location.hash === "" && N.room === null), "leaving the group clears the saved code so a refresh cannot bring the dead room back");
 
+  // ---- phone layouts: no horizontal overflow, menu button + version visible, no WhatsApp / QR wording ----
+  const home = await pg.evaluate(() => ({ host: $("#host").textContent.trim(), ph: $("#gcode").placeholder, wa: !!document.querySelector("#gwa,#gwa2"), qrWord: /QR/.test($("#host").textContent) }));
+  ok(home.host === "افتح حفلة" && !home.qrWord && home.ph === "أدخل الكود" && !home.wa, "home: clean labels, no example code, no WhatsApp button " + JSON.stringify(home));
+  ok(await pg.evaluate(() => { const y = id => document.querySelector(id).getBoundingClientRect().top; return y("#host") < y("#pcard") && y("#solo") < y("#pcard") && y("#gcode") < y("#pcard"); }), "character card sits below the start/join buttons");
+  for (const [w, h] of [[360, 740], [412, 800], [480, 900], [768, 1000]]) {
+    await pg.setViewportSize({ width: w, height: h }); await go(base);
+    const chk = async name => ok(await pg.evaluate(w => { const de = document.documentElement; const r = id => document.querySelector(id).getBoundingClientRect();
+      const inView = id => { const q = r(id); return q.width > 0 && q.left >= -1 && q.right <= w + 1; };
+      return de.scrollWidth <= w + 1 && inView("#tmenu") && inView("#ver"); }, w), w + "px " + name + ": no horizontal overflow, menu button + version in view");
+    await chk("home");
+    for (const t of ["group", "prof", "set"]) { await pg.click("#tabs [data-tab=" + t + "]"); await chk(t); }
+    await pg.click("#tabs [data-tab=play]"); await pg.fill("#nm", "لاعب"); await pg.click("#solo"); await pg.waitForSelector("#s3.on"); await chk("case");
+  }
   ok(errs.filter(e => !/Peer|qrcode|SRI|integrity/.test(e)).length === 0, "no page errors " + JSON.stringify(errs));
   await b.close(); srv.close();
   console.log(process.exitCode ? "UI FAIL" : "UI OK");

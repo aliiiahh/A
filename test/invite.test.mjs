@@ -61,9 +61,9 @@ test("group code input: auto-uppercase, accepts paste of code / link / WhatsApp 
   assert.equal(GC.parse("تعال فزّع معي في فزعة! الكود: K3THLR\nhttps://ai-faz3ah.x.dev/join/K3THLR"), "K3THLR");
   assert.ok(GC.valid(GC.parse(GC.gen())));
 });
-test("client wiring: code field, join button, QR, copy and WhatsApp buttons exist", () => {
-  for (const id of ['id="gcode"', 'id="gjoin"', 'id="gc"', 'id="gcopy"', 'id="gwa"', 'id="qr"']) assert.ok(html.includes(id), id);
-  assert.match(html, /wa\.me\/\?text=/); assert.match(html, /\/join\/"\+c/); assert.match(html, /autocapitalize="characters"/);
+test("client wiring: code field, join button, barcode and copy exist; no WhatsApp button", () => {
+  for (const id of ['id="gcode"', 'id="gjoin"', 'id="gc"', 'id="gcopy"', 'id="qr"']) assert.ok(html.includes(id), id);
+  assert.ok(!/wa\.me|واتساب/.test(html)); assert.ok(!html.includes("gwa") && !html.includes("waLink"), "no WhatsApp button"); assert.ok(!/K3THLR|H28SLR|SS23JA/.test(html.slice(html.indexOf("id=\"gcode\""), html.indexOf("id=\"gcode\"") + 400)), "no example code in the field"); assert.ok(!/QR\)/.test(html), "no QR in open-party label"); assert.match(html, /\/join\/"\+c/); assert.match(html, /autocapitalize="characters"/);
 });
 
 // ---- invite link + og:image ----

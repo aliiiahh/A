@@ -50,7 +50,7 @@ dialog::backdrop{background:#000a}dialog label{display:block;margin:10px 0 4px;f
 #nav button{font:inherit;font-weight:900;font-size:14px;color:var(--ink);background:#15151f;border:2px solid #000;box-shadow:0 0 0 1px #1de9ff44;border-radius:10px;padding:7px 11px;cursor:pointer;white-space:nowrap}
 #nav button.on{background:var(--neon);color:#001014}#nav #tmenu{background:var(--ac);color:#111}#nav #tmenu.arm{background:var(--red);color:#fff}
 #nav .ver{font-size:12px;opacity:.7;flex:0 0 auto;direction:ltr}
-#bar{top:46px}
+#bar{top:var(--nh,46px)}
 body.intab .scr:not(.tab){display:none!important}.scr.tab{display:none}.scr.tab.on{display:flex}
 .who{display:flex;align-items:center;gap:8px;justify-content:center;font-weight:900;font-size:14px;opacity:.9}.who .av{display:inline-flex;border:2px solid var(--fc,#000);border-radius:10px;background:#0006}.who .px{width:26px;margin:0}
 .warn{color:#ffb4c2;font-weight:800;opacity:1}
@@ -59,6 +59,18 @@ body.intab .scr:not(.tab){display:none!important}.scr.tab{display:none}.scr.tab.
 #avg,#fcg{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 #avg button{background:#15151f;border:3px solid #000;border-radius:12px;padding:4px;cursor:pointer}#avg button .px{width:44px;margin:0}#avg button.on{border-color:var(--neon);box-shadow:0 0 12px var(--neon)}
 #fcg button{width:34px;height:34px;border-radius:50%;border:3px solid #000;cursor:pointer}#fcg button.on{outline:3px solid #fff}
+.pcard{display:flex;flex-direction:column;gap:8px;align-items:center;padding:12px;border:2px solid #1de9ff44;border-radius:16px;background:#12121b}
+#avh{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}#avh button{background:#15151f;border:3px solid #000;border-radius:12px;padding:3px;cursor:pointer}#avh button .px{width:36px;margin:0}#avh button.on{border-color:var(--neon);box-shadow:0 0 10px var(--neon)}
+html,body{overflow-x:hidden}.scr{width:100%;overflow-wrap:anywhere}.scr canvas{max-width:100%;height:auto}
+@media(max-width:768px){.scr{padding:12px;gap:12px}h1{font-size:clamp(44px,14vw,72px)}.btn.big{width:100%}.gj .btn{flex:1 1 120px}.row{flex-wrap:wrap;justify-content:center}}
+@media(max-width:480px){
+ #nav{padding:5px 6px;gap:4px;flex-wrap:wrap;overflow:visible}#nav #tmenu{order:1;margin-inline-end:auto}#nav .ver{order:2}#tabs{order:3;flex:1 1 100%;overflow-x:auto;justify-content:flex-start;scrollbar-width:none}#tabs::-webkit-scrollbar{display:none}#nav button{font-size:13px;padding:6px 9px}#nav .ver{font-size:11px}
+ .scr{padding:10px 10px 24px}.btn{min-height:46px;font-size:16px}.btn.big{font-size:19px}
+ .gj{flex-direction:column;align-items:stretch}.gj input{width:100%}.gj .btn{width:100%;flex:0 0 auto}
+ .gcode{font-size:30px;letter-spacing:.2em;max-width:100%}
+ #pl .pc,#pl2 .pc{flex-wrap:wrap;padding:8px;font-size:16px}#pl .nm,#pl2 .nm{flex:1 1 90px}
+ #avg button .px{width:38px}#avh button .px{width:32px}.pcard{padding:10px}
+ input[type=text]{font-size:16px;min-height:46px}}
 .tab h2{margin:4px 0}.tab input[type=text]{max-width:340px;margin:0 auto;width:100%}
 .ho{display:none}.host .ho{display:inline-block}
 #qr{width:min(78vw,320px);aspect-ratio:1/1;margin:0 auto;background:#fff;border-radius:14px}
@@ -90,11 +102,11 @@ body{background:radial-gradient(120% 70% at 50% -10%,#2f2347 0%,var(--bg) 62%) f
 
 <section class="scr on" id="s1">
  <h1>فزعة</h1><p class="sub">كارثة عشوائية، شنطة، وخطة بسطر واحد. العبوا مع الربع بالجوال.</p>
- <input type="text" id="nm" maxlength="14" placeholder="اسمك في الحفلة">
- <button class="btn big" id="host"> افتح حفلة (QR)</button>
+ <button class="btn big" id="host"> افتح حفلة</button>
  <button class="btn big" id="join" style="display:none"> انضم للحفلة</button>
  <button class="btn g" id="solo"> العب لوحدك</button>
- <div class="gj"><input type="text" id="gcode" maxlength="12" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="كود الحفلة · K3THLR" aria-label="كود الحفلة"><button class="btn" id="gjoin" disabled>انضم بالكود</button></div>
+ <div class="gj"><input type="text" id="gcode" maxlength="12" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="أدخل الكود" aria-label="كود الحفلة"><button class="btn" id="gjoin" disabled>انضم بالكود</button></div>
+ <div class="pcard" id="pcard"><div class="sub">شخصيتك</div><input type="text" id="nm" maxlength="14" placeholder="اسمك في الحفلة" aria-label="اسمك في الحفلة"><div id="avh" role="radiogroup" aria-label="الصورة الرمزية"></div></div>
  <div class="row"><button class="btn g" id="snd">الصوت: يعمل</button></div>
  <p class="note" id="msg"></p><button class="btn" id="retry" style="display:none">إعادة المحاولة</button>
 </section>
@@ -123,7 +135,7 @@ body{background:radial-gradient(120% 70% at 50% -10%,#2f2347 0%,var(--bg) 62%) f
 </section>
 <section class="scr" id="s5"><h2>الحفلة </h2><p class="sub" id="pm">امسح الكود بالجوال وانضم</p><canvas id="qr"></canvas>
  <div class="gcode" id="gc" dir="ltr" aria-label="كود الحفلة"></div>
- <div class="row"><button class="btn g" id="gcopy">نسخ رابط الدعوة</button><button class="btn" id="gwa">إرسال بالواتساب</button></div>
+ <div class="row"><button class="btn g" id="gcopy">نسخ رابط الدعوة</button></div>
  <p class="sub" dir="ltr" id="lk" style="word-break:break-all"></p><div class="vote" id="pl"></div>
  <button class="btn big ho" id="start">ابدأ أول كارثة</button><button class="btn g" id="leave5">مغادرة المجموعة</button></section>
 <section class="scr" id="s6"><h2>تم! </h2><p class="sub" id="wt"></p><p class="sub">شوف الشاشة… الفزعات جايّة</p><p class="note" id="aist"></p>
@@ -138,7 +150,7 @@ body{background:radial-gradient(120% 70% at 50% -10%,#2f2347 0%,var(--bg) 62%) f
 
 <section class="scr tab" id="tg"><h2>المجموعة</h2><p class="sub" id="tgs"></p>
  <div class="gcode" id="gc2" dir="ltr"></div><canvas id="qr2"></canvas>
- <div class="row"><button class="btn g" id="gcopy2">نسخ رابط الدعوة</button><button class="btn" id="gwa2">إرسال بالواتساب</button></div>
+ <div class="row"><button class="btn g" id="gcopy2">نسخ رابط الدعوة</button></div>
  <div class="vote" id="pl2"></div><button class="btn g" id="leave2">مغادرة المجموعة</button></section>
 <section class="scr tab" id="tp"><h2>الملف الشخصي</h2><p class="sub">اسمك وصورتك يظهرون في الحفلة والمشهد</p>
  <input type="text" id="pn" maxlength="14" placeholder="اسمك" aria-label="اسمك"><p class="sub">الصورة</p><div id="avg" role="radiogroup" aria-label="الصورة الرمزية"></div>
@@ -768,8 +780,7 @@ const GC={A:"ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
  parse(t){t=String(t||"");try{t=decodeURIComponent(t)}catch(e){}const m=t.match(/(?:#|\/join\/|[:：]\s*)([A-Za-z0-9]{6})(?![A-Za-z0-9])/)||t.match(/\b([A-Za-z0-9]{6})\b/);return GC.norm(m?m[1]:t)}};
 const newCode=()=>GC.gen();
 const API_BASE=new URL(API).origin;
-const inviteLink=c=>API_BASE+"/join/"+c;   // preview page (og:image = QR) that redirects to the game
-const waLink=c=>"https://wa.me/?text="+encodeURIComponent("تعال فزّع معي في فزعة! الكود: "+c+"\n"+inviteLink(c));
+const inviteLink=c=>API_BASE+"/join/"+c;   // invite preview page (og:image is the barcode); redirects to the game
 async function enter(role,code){
  if(N.ent)return;N.ent=1;$("#retry").style.display="none";$("#msg").textContent="";
  const nm=Prof.clean($("#nm").value)||Prof.d.n||"لاعب";N.host=role!=="join";
@@ -860,12 +871,14 @@ const Prof={d:null,clean:n=>String(n||"").replace(/[\u200e\u200f\u202a-\u202e\u2
  save(x){const d=Object.assign(this.d||this.load(),x);d.n=this.clean(d.n);this.d=d;ls("fz_prof",JSON.stringify(d));this.apply()},
  chip(el){const pr={n:this.d.n||"لاعب",av:this.d.a,fc:this.d.c};el.textContent="";const a=document.createElement("span");a.className="av";a.innerHTML=img(AV[avOf(pr)]);a.style.setProperty("--fc",AVC[this.d.c]);const n=document.createElement("span");n.textContent=pr.n;el.appendChild(a);el.appendChild(n)},
  apply(){const d=this.d;if(document.activeElement!==$("#nm"))$("#nm").value=d.n;if(document.activeElement!==$("#pn"))$("#pn").value=d.n;
-  this.chip($("#who"));this.chip($("#pprev"));document.querySelectorAll("#avg button").forEach((b,i)=>b.classList.toggle("on",i===(d.a<0?avOf({n:d.n||"لاعب"}):d.a)));document.querySelectorAll("#fcg button").forEach((b,i)=>b.classList.toggle("on",i===d.c));
+  this.chip($("#who"));this.chip($("#pprev"));document.querySelectorAll("#avg button,#avh button").forEach((b,i)=>b.classList.toggle("on",i%AV.length===(d.a<0?avOf({n:d.n||"لاعب"}):d.a)));document.querySelectorAll("#fcg button").forEach((b,i)=>b.classList.toggle("on",i===d.c));
   if(N.room&&N.code)Promise.resolve(N.room.presence({n:d.n||"لاعب",av:d.a,fc:d.c})).catch(()=>{});sync()}};
 Prof.load();
 AV.forEach((id,i)=>{const b=document.createElement("button");b.type="button";b.setAttribute("role","radio");b.setAttribute("aria-label","صورة "+(i+1));b.innerHTML=img(id);b.onclick=()=>Prof.save({a:i});$("#avg").appendChild(b)});
+AV.forEach((id,i)=>{const b=document.createElement("button");b.type="button";b.setAttribute("role","radio");b.setAttribute("aria-label","صورة "+(i+1));b.innerHTML=img(id);b.onclick=()=>Prof.save({a:i});$("#avh").appendChild(b)});
 AVC.forEach((c,i)=>{const b=document.createElement("button");b.type="button";b.setAttribute("role","radio");b.setAttribute("aria-label","لون "+(i+1));b.style.background=c;b.onclick=()=>Prof.save({c:i});$("#fcg").appendChild(b)});
 $("#pn").addEventListener("input",()=>Prof.save({n:$("#pn").value}));$("#nm").addEventListener("input",()=>Prof.save({n:$("#nm").value}));
+const navH=()=>document.documentElement.style.setProperty("--nh",$("#nav").offsetHeight+"px");navH();addEventListener("resize",navH);
 $("#ver").textContent="v"+VERSION;$("#sver").textContent="v"+VERSION;if(DEBUG)$("#tdbg").style.display="";
 const T={cur:"play"};
 const TABS={group:"tg",prof:"tp",set:"ts",dbg:"td"};
@@ -874,7 +887,7 @@ function tabTo(n){if(!TABS[n]&&n!=="play")n="play";document.querySelectorAll("#t
  if(n==="group"){N.sg2="";renderGroup()}if(n==="dbg")renderDbg();window.scrollTo(0,0)}
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>tabTo(b.dataset.tab));
 function renderGroup(){const inRoom=!!(N.room&&N.code);$("#tgs").textContent=inRoom?(N.host?"أنت المضيف. تقدر تطرد أي لاعب من القائمة":"أنت داخل الحفلة"):"لست في حفلة الآن. ارجع للقائمة الرئيسية لفتح حفلة أو الانضمام بكود.";
- for(const id of["gc2","qr2","gcopy2","gwa2","pl2","leave2"])$("#"+id).style.display=inRoom?"":"none";if(!inRoom)return;
+ for(const id of["gc2","qr2","gcopy2","pl2","leave2"])$("#"+id).style.display=inRoom?"":"none";if(!inRoom)return;
  $("#gc2").textContent=N.code;const u=QB()+N.code;if(N.qrk!==u){N.qrk=u;qr($("#qr2"),u)}
  const ps=peers(),L=ps.slice().sort((a,b)=>(b.presence.host?1:0)-(a.presence.host?1:0)),sg=L.map(p=>p.peer+"|"+p.presence.n+"|"+p.presence.av+"|"+p.presence.fc+"|"+(p.presence.host?1:0)+(p.isMe?1:0)+(N.host?1:0)).join(",");
  if(sg!==N.sg2){N.sg2=sg;fill($("#pl2"),L,playerRow)}}
@@ -888,7 +901,7 @@ function leaveToMenu(msg){clearInterval(N.poll);N.poll=0;clearTimeout(N.tm);Eng.
 {const mb=$("#tmenu");let at=0;const reset=()=>{mb.classList.remove("arm");mb.textContent="القائمة الرئيسية";at=0};
  mb.onclick=()=>{if(N.room&&N.code&&!at){at=setTimeout(reset,3000);mb.classList.add("arm");mb.textContent="تأكيد الخروج من الحفلة؟";return}clearTimeout(at);reset();leaveToMenu()}}
 for(const id of["leave5","leave2","leave3"])$("#"+id).onclick=()=>leaveToMenu();
-$("#gcopy2").onclick=()=>$("#gcopy").click();$("#gwa2").onclick=()=>$("#gwa").click();
+$("#gcopy2").onclick=()=>$("#gcopy").click();
 const normCode=h=>{try{h=decodeURIComponent(h||"")}catch(e){}return h.replace(/^#\/?/,"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"")},hc0=normCode(location.hash);let hc=hc0;
 {let sess=null;try{sess=JSON.parse(sessionStorage.getItem("fz_sess")||"null")}catch(e){}
  if(sess){try{sessionStorage.removeItem("fz_sess")}catch(e){}
@@ -901,7 +914,6 @@ if(/^[A-Z0-9]{4,8}$/.test(hc)){$("#host").style.display="none";$("#solo").style.
  gi.addEventListener("keydown",e=>{if(e.key==="Enter"&&!gb.disabled)gb.click()});
  gb.onclick=tap(gb,1500,()=>{if(GC.valid(gi.value))enter("join",gi.value)});upd()}
 $("#gcopy").onclick=async()=>{const u=inviteLink(N.code);try{await navigator.clipboard.writeText(u);$("#gcopy").textContent="تم النسخ ✓"}catch(e){$("#gcopy").textContent=u}setTimeout(()=>$("#gcopy").textContent="نسخ رابط الدعوة",2200)};
-$("#gwa").onclick=()=>{window.open(waLink(N.code),"_blank","noopener")};
 $("#snd").onclick=e=>{Snd.on=!Snd.on;const t=Snd.on?"الصوت: يعمل":"الصوت: متوقف";$("#snd").textContent=t;$("#snd2").textContent=t};
 $("#snd2").onclick=()=>$("#snd").click();Prof.apply();
 $("#skip").onclick=()=>{clearTimeout(N.tm);setG({ph:"plan"})};
