@@ -42,6 +42,8 @@ input[type=text],input[type=url],input[type=password]{width:100%;font:800 18px T
 dialog{background:var(--pan);color:var(--ink);border:4px solid #000;border-radius:16px;width:min(92vw,440px);padding:18px}
 dialog::backdrop{background:#000a}dialog label{display:block;margin:10px 0 4px;font-weight:800}
 .note{font-size:13px;opacity:.75;margin-top:8px}
+.gj{display:flex;gap:8px;align-items:stretch;justify-content:center;margin:10px 0;flex-wrap:wrap}.gj input{width:min(230px,60vw);text-align:center;letter-spacing:.25em;font-weight:900;text-transform:uppercase}.gj .btn{margin:0}.btn:disabled{opacity:.45}
+.gcode{font:900 40px/1 ui-monospace,Menlo,monospace;letter-spacing:.3em;color:var(--neon);padding:10px 14px;border:2px dashed var(--neon);border-radius:14px;margin:8px auto;display:inline-block;user-select:all}
 .note:empty,.pill:empty,#err:empty{display:none}
 .ho{display:none}.host .ho{display:inline-block}
 #qr{width:min(78vw,320px);aspect-ratio:1/1;margin:0 auto;background:#fff;border-radius:14px}
@@ -74,6 +76,7 @@ body{background:radial-gradient(120% 70% at 50% -10%,#2f2347 0%,var(--bg) 62%) f
  <button class="btn big" id="host"> افتح حفلة (QR)</button>
  <button class="btn big" id="join" style="display:none"> انضم للحفلة</button>
  <button class="btn g" id="solo"> العب لوحدك</button>
+ <div class="gj"><input type="text" id="gcode" maxlength="12" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="كود الحفلة · K3THLR" aria-label="كود الحفلة"><button class="btn" id="gjoin" disabled>انضم بالكود</button></div>
  <div class="row"><button class="btn g" id="snd">الصوت: يعمل</button></div>
  <p class="note" id="msg"></p><button class="btn" id="retry" style="display:none">إعادة المحاولة</button>
 </section>
@@ -99,6 +102,8 @@ body{background:radial-gradient(120% 70% at 50% -10%,#2f2347 0%,var(--bg) 62%) f
  <div class="row"><button class="btn g" id="rep">↻ أعد المشهد</button><button class="btn ho" id="hnx4">التالي</button><button class="btn g" id="back4" style="display:none">رجوع للنتيجة</button></div>
 </section>
 <section class="scr" id="s5"><h2>الحفلة </h2><p class="sub" id="pm">امسح الكود بالجوال وانضم</p><canvas id="qr"></canvas>
+ <div class="gcode" id="gc" dir="ltr" aria-label="كود الحفلة"></div>
+ <div class="row"><button class="btn g" id="gcopy">نسخ رابط الدعوة</button><button class="btn" id="gwa">إرسال بالواتساب</button></div>
  <p class="sub" dir="ltr" id="lk" style="word-break:break-all"></p><div class="vote" id="pl"></div>
  <button class="btn big ho" id="start">ابدأ أول كارثة</button></section>
 <section class="scr" id="s6"><h2>تم! </h2><p class="sub" id="wt"></p><p class="sub">شوف الشاشة… الفزعات جايّة</p><p class="note" id="aist"></p>
@@ -629,7 +634,7 @@ const DEBUG=/[?&]debug=1/.test(location.search);
 const Gem={why:"",last:"",off:0,
  async call(body){this.why="";if(this.off>Date.now()){this.why="غير متاح الآن"+(this.last?" — آخر خطأ: "+this.last:"");return null}
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),body.mode==="scene"?9000:10000),src=()=>body.mode;
-  try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({room:N.code||"solo"},body)),signal:ac.signal});
+  try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({room:(N.code||"solo").toLowerCase()},body)),signal:ac.signal});
    const via=r.headers.get("x-fazaa-worker")?"worker":r.headers.get("x-fazaa-source")||"?";
    let j=null;try{j=await r.json()}catch(e){}
    if(!r.ok||!j||!j.ok){const st=r.status,why=src()+" HTTP "+st+" ["+via+"] "+((j&&j.error)||"")+((j&&j.detail)?" | "+j.detail:"")+((j&&j.model)?" ("+j.model+")":"");
@@ -639,7 +644,7 @@ const Gem={why:"",last:"",off:0,
    this.last="";return j.data}
   catch(e){this.why=src()+": "+(e.name==="AbortError"?"انتهت المهلة":"تعذّر الاتصال");this.last=this.why;this.off=Date.now()+30000;return null}finally{clearTimeout(tm)}},
  async plan(sc,items,text){const loc=AI.validate(AI.gen(sc,items,text));if(!loc||loc.timeline.some(x=>x.type==="stamp"))return null;
-  const d=await this.call({mode:"plan",sc:{t:sc.t},items:items.map(i=>({id:i.id,n:i.n})),text:text.slice(0,120),outcome:loc.outcome,ids:AIDS(),place:PLC[envOf(sc)]||""});
+  const d=await this.call({mode:"plan",sc:{t:sc.t},items:items.map(i=>({id:i.id,n:i.n})),text:text.slice(0,120),outcome:loc.outcome,ids:AIDS(),place:PLC[envOf(sc)]||"",empty_plan:text.replace(/\s/g,"").length<3});
   if(!d)return null;const v=AI.validate(d);if(!v){this.why="رد غير صالح";return null}
   if(!goodAr(v.summary,10,70)||v.timeline.some(x=>x.type==="comic_callout"&&!goodAr(x.text,2,18,1))||v.props.some(p=>!goodAr(p.label,2,24))){this.why="نص الذكاء الاصطناعي مرفوض (جودة)";return null}
   v.outcome=loc.outcome;
@@ -715,7 +720,17 @@ function peerRoom(code,host){return new Promise((res,rej)=>{const Pc=window.Peer
   peer.on("open",id=>{me=id;list=[{peer:me,kind:"viewer",presence:{}}];attempt(1,true)})}
 })}
 async function openRoom(role,code){return peerRoom(code,role==="host")}
-const newCode=()=>"p"+Math.random().toString(36).slice(2,6);
+// Group code: 6 chars A-Z/2-9 (no 0/O/1/I). Also the PeerJS room suffix and the #hash of the invite link.
+const GC={A:"ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
+ gen(){const a=new Uint8Array(6);(window.crypto||{getRandomValues:x=>x.forEach((_,i)=>x[i]=Math.random()*256)}).getRandomValues(a);return Array.from(a,v=>GC.A[v%32]).join("")},
+ norm(t){return String(t||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6)},
+ valid(c){return /^[A-HJ-NP-Z2-9]{6}$/.test(c)},
+ // accepts a bare code, a pasted invite link (#CODE or /join/CODE) or a whole WhatsApp message
+ parse(t){t=String(t||"");try{t=decodeURIComponent(t)}catch(e){}const m=t.match(/(?:#|\/join\/|[:：]\s*)([A-Za-z0-9]{6})(?![A-Za-z0-9])/)||t.match(/\b([A-Za-z0-9]{6})\b/);return GC.norm(m?m[1]:t)}};
+const newCode=()=>GC.gen();
+const API_BASE=new URL(API).origin;
+const inviteLink=c=>API_BASE+"/join/"+c;   // preview page (og:image = QR) that redirects to the game
+const waLink=c=>"https://wa.me/?text="+encodeURIComponent("تعال فزّع معي في فزعة! الكود: "+c+"\n"+inviteLink(c));
 async function enter(role,code){
  if(N.ent)return;N.ent=1;$("#retry").style.display="none";$("#msg").textContent="";
  const nm=($("#nm").value.trim()||"لاعب").slice(0,14);N.host=role!=="join";
@@ -762,7 +777,7 @@ function sync0(){if(!N.room)return;const ps=peers(),h=ps.find(p=>p.presence.host
  const key=g.ph+"|"+g.r+"|"+(g.k||0);if(key!==N.key){N.key=key;N.adv=0;clearTimeout(N.tm);phase(g,ps)}
  live(g,ps)}
 function phase(g,ps){
- if(g.ph==="lobby"){$("#pm").textContent=N.host?"امسح الكود بالجوال وانضم":"أنت داخل! ننتظر المضيف يبدأ";show(5);if(N.host){const u=QB()+N.code;$("#lk").textContent=u;qr($("#qr"),u)}else $("#qr").style.display="none"}
+ if(g.ph==="lobby"){$("#pm").textContent=N.host?"امسح الكود بالجوال وانضم":"أنت داخل! ننتظر المضيف يبدأ";show(5);if(N.host){const u=QB()+N.code;$("#lk").textContent=u;$("#gc").textContent=N.code;qr($("#qr"),u)}else $("#qr").style.display="none"}
  else if(g.ph==="intro"){N.room.presence({s:null,v:null});G.sc=matSc(g);intro();if(N.host)N.tm=setTimeout(()=>setG({ph:"plan"}),4500)}
  else if(g.ph==="plan"){G.sc=matSc(g);const m=me();if(m&&m.presence.s&&m.presence.s.r===g.r)show(6);else{$("#run").disabled=false;toCase()}}
  else if(g.ph==="play")play(g,ps);
@@ -796,10 +811,17 @@ const pn=n=>n===1?"لاعب واحد":n===2?"لاعبان":n<=10?n+" لاعبي�
   farUI(g);$("#wn").textContent=L.length?"المتصدّر: "+L[0].presence.n+" ":"النتيجة";
   fill($("#sb"),L,(d,p,i)=>{d.textContent=(i+1)+". "+p.presence.n+": "+t[p.peer]+(rp[p.peer]?" (+"+rp[p.peer]+")":"")})}}
 
-$("#host").onclick=()=>enter("host","p"+Math.random().toString(36).slice(2,6));
+$("#host").onclick=()=>enter("host",newCode());
 $("#solo").onclick=()=>enter("solo");
-const normCode=h=>{try{h=decodeURIComponent(h||"")}catch(e){}return h.replace(/^#\/?/,"").trim().toLowerCase().replace(/[^a-z0-9]/g,"")},hc=normCode(location.hash);
-if(/^p[a-z0-9]{3,8}$/.test(hc)){$("#host").style.display="none";$("#solo").style.display="none";$("#join").style.display="";$("#join").onclick=()=>enter("join",hc)}
+const normCode=h=>{try{h=decodeURIComponent(h||"")}catch(e){}return h.replace(/^#\/?/,"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"")},hc=normCode(location.hash);
+if(/^[A-Z0-9]{4,8}$/.test(hc)){$("#host").style.display="none";$("#solo").style.display="none";$("#join").style.display="";$("#join").onclick=()=>enter("join",hc)}
+{const gi=$("#gcode"),gb=$("#gjoin"),upd=()=>{gb.disabled=!GC.valid(gi.value)};
+ gi.addEventListener("input",()=>{gi.value=GC.norm(gi.value);upd()});
+ gi.addEventListener("paste",e=>{const t=(e.clipboardData||window.clipboardData).getData("text");e.preventDefault();gi.value=GC.parse(t);upd()});
+ gi.addEventListener("keydown",e=>{if(e.key==="Enter"&&!gb.disabled)gb.click()});
+ gb.onclick=tap(gb,1500,()=>{if(GC.valid(gi.value))enter("join",gi.value)});upd()}
+$("#gcopy").onclick=async()=>{const u=inviteLink(N.code);try{await navigator.clipboard.writeText(u);$("#gcopy").textContent="تم النسخ ✓"}catch(e){$("#gcopy").textContent=u}setTimeout(()=>$("#gcopy").textContent="نسخ رابط الدعوة",2200)};
+$("#gwa").onclick=()=>{window.open(waLink(N.code),"_blank","noopener")};
 $("#snd").onclick=e=>{Snd.on=!Snd.on;e.target.textContent=Snd.on?"الصوت: يعمل":"الصوت: متوقف"};
 $("#skip").onclick=()=>{clearTimeout(N.tm);setG({ph:"plan"})};
 $("#clr").onclick=()=>{G.sel=[];Case.render();Snd.pop()};

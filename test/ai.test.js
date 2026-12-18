@@ -10,7 +10,7 @@ const post = (b, ip) => handler({ httpMethod: "POST", headers: { "x-nf-client-co
 const plan = { mode: "plan", room: "p1ab", sc: { t: "x" }, items: [{ id: "tape", n: "شريط" }], text: "الصق", outcome: "saved", ids: ["tape", "bulb"] };
 
 test("rejects non-POST and missing key", async () => {
-  assert.equal((await handler({ httpMethod: "GET" })).statusCode, 405);
+  assert.equal((await handler({ httpMethod: "PUT" })).statusCode, 405);
   delete process.env.GROQ_API_KEY; assert.equal((await post(plan)).statusCode, 503); process.env.GROQ_API_KEY = "TEST_KEY_NOT_REAL";
 });
 test("key only in the Authorization Bearer header, never URL/body; plan is cached", async () => {

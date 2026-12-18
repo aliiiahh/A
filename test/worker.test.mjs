@@ -11,7 +11,7 @@ const plan = { mode: "plan", room: "p1ab", sc: { t: "x" }, items: [{ id: "tape",
 const j = async r => JSON.parse(await r.text());
 
 test("method / missing key / origin", async () => {
-  assert.equal((await worker.fetch(new Request("https://w.test/"), ENV)).status, 405);
+  assert.equal((await worker.fetch(new Request("https://w.test/", { method: "PUT" }), ENV)).status, 405); assert.equal((await worker.fetch(new Request("https://w.test/"), ENV)).status, 404);
   assert.equal((await post(plan, "5.5.5.5", {})).status, 503);
   assert.equal((await post(plan, "5.5.5.5", ENV, { origin: "https://evil.example" })).status, 403);
 });
