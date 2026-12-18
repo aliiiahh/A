@@ -42,6 +42,7 @@ input[type=text],input[type=url],input[type=password]{width:100%;font:800 18px T
 dialog{background:var(--pan);color:var(--ink);border:4px solid #000;border-radius:16px;width:min(92vw,440px);padding:18px}
 dialog::backdrop{background:#000a}dialog label{display:block;margin:10px 0 4px;font-weight:800}
 .note{font-size:13px;opacity:.75;margin-top:8px}
+.note:empty,.pill:empty,#err:empty{display:none}
 .ho{display:none}.host .ho{display:inline-block}
 #qr{width:min(78vw,320px);aspect-ratio:1/1;margin:0 auto;background:#fff;border-radius:14px}
 #pl div,#sb div{font-weight:800;font-size:18px;padding:4px 0}
@@ -573,7 +574,7 @@ function Stage(plan,sc){
   const heldP=S.held&&S.props[S.held];person(c,HERO.x,HERO.y,{m:S.mood,t:S.t,hold:!!(heldP&&heldP.vis)});
   Object.values(S.props).forEach(p=>{if(!p.vis)return;const held=S.held===p.id&&!(cur&&cur.prop===p.id&&cur.type==="enter"),px=held?HAND.x:p.x,py=held?HAND.y+Math.sin(S.t*3)*2:p.y;
    c.fillStyle="rgba(0,0,0,.3)";c.beginPath();c.ellipse(px,Math.max(py+34,330),26,6,0,0,6.3);c.fill();sp(c,p.icon,px,py,72,held?0:p.r);
-   const lb=lay(c,p.label,120,2,15,11),ph=lb.Ls.length*lb.z*1.3+12;panel(c,px,py+46+ph/2,Math.min(126,lb.w+18),ph,"rgba(5,5,10,.8)","#1de9ff");txt(c,p.label,px,py+46+ph/2,15,"#fff",null,116,2)});
+   if(!String(p.label||"").trim())return;const lb=lay(c,p.label,120,2,15,11),ph=lb.Ls.length*lb.z*1.3+12;panel(c,px,py+46+ph/2,Math.min(126,lb.w+18),ph,"rgba(5,5,10,.8)","#1de9ff");txt(c,p.label,px,py+46+ph/2,15,"#fff",null,116,2)});
   S.parts.forEach(q=>{if(q.k==="s"){c.globalAlpha=Math.max(0,q.l/1.5)*.55;c.fillStyle=q.c;c.beginPath();c.arc(q.x,q.y,q.s*(1+(1.5-q.l)*.9),0,6.3);c.fill();c.globalAlpha=1;return}
    c.fillStyle=q.c;c.globalAlpha=Math.max(0,q.l);c.strokeStyle="#000";c.lineWidth=2;{const sx=Math.round(q.x/4)*4,sy=Math.round(q.y/4)*4,ss=Math.max(4,Math.round(q.s/4)*4);c.fillRect(sx,sy,ss,ss);c.strokeRect(sx,sy,ss,ss)}});c.globalAlpha=1;
   S.cos.forEach(o=>{const s=Math.min(1,o.a*7)*(1+Math.sin(o.a*30)*.04);c.save();c.translate(o.x,o.y);c.scale(s,s);c.fillStyle="#fff";c.strokeStyle="#000";c.lineWidth=5;burst(c,0,0,84,o.a*.6,10);c.fill();c.stroke();txt(c,o.t,0,0,26,"#d3162b","#fff",118,2);c.restore()});
@@ -618,6 +619,7 @@ function err(m,ok){const e=$("#err");e.style.background=ok?"#3a86ff":"#e8404f";e
 window.addEventListener("error",e=>err(String(e.message)));window.addEventListener("unhandledrejection",e=>err(String(e.reason)));
 const enc=v=>({m:v.summary,o:v.outcome,P:v.props.map(p=>[p.id,p.label,p.icon]),T:v.timeline.map(t=>[t.type,t.prop,Math.round(t.x),Math.round(t.y),+t.dur.toFixed(2),t.text,t.fx,t.fy])});
 const dec=e=>({summary_ar:e.m,outcome:e.o,props:e.P.map(a=>({id:a[0],label:a[1],icon:a[2]})),timeline:e.T.map(a=>({type:a[0],prop:a[1],x:a[2],y:a[3],dur:a[4],text:a[5],fx:a[6],fy:a[7]}))});
+const PLC=["شارع","مكتب","مجلس","حفلة","مول","ورشة","كشتة","مطبخ"];   // index = envOf(); the server uses the same names for its Saudi few-shot bank
 const AIDS=()=>Object.keys(SPEC).filter(i=>!["boom","check","hand","bag","case","pocket","fanny","crown","car","ac","washer","cake","lift","jeep"].includes(i));
 function fitPlan(pl){let t=pl.timeline.slice(),e=enc(Object.assign({},pl,{timeline:t}));const sz=()=>JSON.stringify(e).length;
  for(const ty of["comic_callout","shake","collide","aim","move_to","spin","spray"]){while(sz()>3400){const i=t.map(x=>x.type).lastIndexOf(ty);if(i<0)break;t.splice(i,1);e=enc(Object.assign({},pl,{timeline:t}))}}
@@ -637,12 +639,18 @@ const Gem={why:"",last:"",off:0,
    this.last="";return j.data}
   catch(e){this.why=src()+": "+(e.name==="AbortError"?"انتهت المهلة":"تعذّر الاتصال");this.last=this.why;this.off=Date.now()+30000;return null}finally{clearTimeout(tm)}},
  async plan(sc,items,text){const loc=AI.validate(AI.gen(sc,items,text));if(!loc||loc.timeline.some(x=>x.type==="stamp"))return null;
-  const d=await this.call({mode:"plan",sc:{t:sc.t},items:items.map(i=>({id:i.id,n:i.n})),text:text.slice(0,120),outcome:loc.outcome,ids:AIDS()});
+  const d=await this.call({mode:"plan",sc:{t:sc.t},items:items.map(i=>({id:i.id,n:i.n})),text:text.slice(0,120),outcome:loc.outcome,ids:AIDS(),place:PLC[envOf(sc)]||""});
   if(!d)return null;const v=AI.validate(d);if(!v){this.why="رد غير صالح";return null}
   if(!goodAr(v.summary,10,70)||v.timeline.some(x=>x.type==="comic_callout"&&!goodAr(x.text,2,18,1))||v.props.some(p=>!goodAr(p.label,2,24))){this.why="نص الذكاء الاصطناعي مرفوض (جودة)";return null}
-  v.outcome=loc.outcome;const ent=new Set(v.timeline.filter(x=>x.type==="enter").map(x=>x.prop));
+  v.outcome=loc.outcome;
+  // the chosen items must be on stage with their own icon + name, and be used in an action (never an empty card or a missing item)
+  items.forEach((it,k)=>{const ic=SPEC[it.sp]?it.sp:SPEC[it.id]?it.id:null;let p=v.props.find(q=>q.id===it.id);
+   if(!p){p={id:it.id,label:it.n,icon:ic||"bulb"};v.props.unshift(p)}else{if(ic)p.icon=ic;if(it.n)p.label=it.n}
+   if(!v.timeline.some(x=>x.type!=="enter"&&x.prop===it.id)){const at=v.timeline.findIndex(x=>x.type==="result");v.timeline.splice(at<0?v.timeline.length:at,0,{type:"move_to",prop:it.id,x:430+k*60,y:300,dur:.5})}});
+  v.props.forEach(p=>{if(!String(p.label||"").trim())p.label="شيء"});
+  const ent=new Set(v.timeline.filter(x=>x.type==="enter").map(x=>x.prop));
   v.props.forEach((p,i)=>{if(!ent.has(p.id))v.timeline.unshift({type:"enter",prop:p.id,x:130+i*100,y:330,dur:.4,text:"!",fx:-90,fy:330})});return v},
- async scene(){const d=await this.call({mode:"scene",recent:D.sc.slice(-8).map(x=>x.t),ids:AIDS()});if(!d)return null;const o=cleanAi(d);if(!o)this.why="رد غير صالح";return o}};
+ async scene(){const d=await this.call({mode:"scene",recent:D.sc.slice(-8).map(x=>x.t),ids:AIDS(),place:PLC[Math.floor(Math.random()*PLC.length)]});if(!d)return null;const o=cleanAi(d);if(!o)this.why="رد غير صالح";return o}};
 const BRK=/[\uFFFD\uFB50-\uFDFF\uFE70-\uFEFF\u0000-\u001f\u007f<>]/;
 function goodAr(s,min,max,rep){if(typeof s!=="string")return false;const t=s.trim();if(t.length<min||t.length>max||BRK.test(t))return false;
  const ar=(t.match(/[\u0621-\u064A]/g)||[]).length,lat=(t.match(/[A-Za-z]/g)||[]).length;if(ar<Math.min(2,min)||lat>ar*.15)return false;if(!rep&&/(.)\1{3,}/.test(t))return false;

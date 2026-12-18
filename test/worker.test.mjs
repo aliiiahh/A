@@ -104,7 +104,7 @@ test("GROQ_MODEL override is used; non-JSON / wrong-shape replies are 502 bad_up
 test("prompt: Saudi system prompt + few-shot example, in both modes", async () => {
   calls.length = 0; reply = () => ok(planFx());
   await post(Object.assign({}, plan, { text: "fs1" }), "14.1.1.1");
-  const m = JSON.parse(calls[0].opt.body).messages; assert.match(m[0].content, /Saudi Arabic/); assert.match(m[0].content, /FORBIDDEN/); assert.match(m[0].content, /الحارة/);
+  const m = JSON.parse(calls[0].opt.body).messages; assert.match(m[0].content, /Saudi dialect/); assert.match(m[0].content, /BANNED/); assert.match(m[0].content, /ترقيع/); assert.ok(m[0].content.length < 1400); assert.ok(JSON.parse(calls[0].opt.body).temperature <= 0.45);
   assert.match(m[1].content, /Example of a good reply/); assert.match(m[1].content, /لزّقت الفيوز بالشريط/);
 });
 test("quality gate: junk Arabic is rejected, one retry names the problem, second bad reply = 502 with reason", async () => {
@@ -112,7 +112,7 @@ test("quality gate: junk Arabic is rejected, one retry names the problem, second
   calls.length = 0; let n = 0; reply = () => ok(++n === 1 ? junk() : sceneFx("عنوان بعد التصحيح"));
   const rnd = Math.random; Math.random = () => 0.9;
   let r = await post({ mode: "scene", room: "qg1", ids: ["tape"], recent: [] }, "14.2.2.1"); Math.random = rnd;
-  assert.equal(r.status, 200); assert.equal(calls.length, 2); assert.match(JSON.parse(calls[1].opt.body).messages[1].content, /PREVIOUS ANSWER WAS REJECTED: rejected: bad title/);
+  assert.equal(r.status, 200); assert.equal(calls.length, 2); assert.match(JSON.parse(calls[1].opt.body).messages[1].content, /reject_reason: rejected: bad title/);
   assert.equal((await j(r)).data.t, "عنوان بعد التصحيح");
   _test.pool.length = 0; calls.length = 0; reply = () => ok(Object.assign(sceneFx(), { t: "English only title" }));
   r = await post({ mode: "scene", room: "qg2", ids: ["tape"], recent: ["x1"] }, "14.2.2.2"); const b = await j(r);
