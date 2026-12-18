@@ -35,6 +35,7 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
     ok(await pg.evaluate(i => document.body.classList.contains("intab") && document.querySelector("#" + i).classList.contains("on") && document.querySelectorAll(".scr.tab.on").length === 1 && !document.querySelector("#s1").offsetParent, id), "tab " + t + " shows only its section");
   }
   await pg.click("#tabs [data-tab=play]"); ok(await pg.isVisible("#s1") && !(await pg.evaluate(() => document.body.classList.contains("intab"))), "play tab returns to the game screen");
+  await pg.click("#ntg"); ok(await pg.evaluate(() => document.querySelector("#nav").classList.contains("off") && getComputedStyle(document.querySelector("#tabs")).display === "none"), "top menu collapses with the toggle button"); await pg.click("#ntg"); ok(await pg.isVisible("#tabs"), "top menu expands again");
 
   // ---- character (home card): name + avatar + frame saved and reflected ----
   ok(!(await pg.evaluate(() => !!document.querySelector("[data-tab=prof],#tp,#pn,#avg,#fcg"))), "profile tab fully removed");
@@ -141,7 +142,7 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
     await pg.setViewportSize({ width: w, height: h }); await go(base);
     const chk = async name => ok(await pg.evaluate(w => { const de = document.documentElement; const r = id => document.querySelector(id).getBoundingClientRect();
       const inView = id => { const q = r(id); return q.width > 0 && q.left >= -1 && q.right <= w + 1; };
-      return de.scrollWidth <= w + 1 && inView("#tmenu") && inView("#ver"); }, w), w + "px " + name + ": no horizontal overflow, menu button + version in view");
+      return de.scrollWidth <= w + 1 && inView("#tmenu") && inView("#ntg") && (w < 600 || inView("#ver")); }, w), w + "px " + name + ": no horizontal overflow, menu button + collapse toggle in view");
     const lk = async name => { const r = await pg.evaluate(() => { const sc = document.querySelector(".scr.on"), de = document.documentElement; return { doc: de.scrollHeight - innerHeight, scr: sc.scrollHeight - sc.clientHeight, ob: getComputedStyle(document.body).overscrollBehaviorY }; }); ok(r.doc <= 1 && r.scr <= 2 && r.ob === "none", w + "x" + h + " " + name + ": locked viewport, no vertical scroll " + JSON.stringify(r)); };
     await lk("home");
     await chk("home");

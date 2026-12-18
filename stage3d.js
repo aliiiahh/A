@@ -138,6 +138,11 @@ function build3d(T,R,GL,PREV,S,plan,sc,opt){
   if(fast&&PREV._ok){c.globalAlpha=.3;c.drawImage(PREV,0,0,W,H);c.globalAlpha=1}
   c.drawImage(GL,0,0,W,H);const pc=PREV.getContext("2d");pc.drawImage(GL,0,0);PREV._ok=1;
   if(res){c.save();c.globalCompositeOperation="lighter";const g=c.createRadialGradient(600,250,10,600,250,380);g.addColorStop(0,ok?"rgba(61,220,132,.18)":"rgba(255,75,92,"+(.15+Math.sin(t*8)*.05)+")");g.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=g;c.fillRect(0,0,W,H);c.restore()}
+  {const wt=(sc.t||"")+" "+(sc.s||""),rain=/مطر|غيم|سيل|عاصف|رعد|ماطر/.test(wt),dust=/غبار|عجاج|هبوب|رمال/.test(wt),dark=/ظلام|انقطع|كهرب|ليل|عتمة/.test(wt);
+   if(rain||dust||dark){c.save();c.fillStyle=rain?"rgba(20,32,60,.38)":dust?"rgba(170,130,70,.28)":"rgba(0,0,10,.5)";c.fillRect(0,0,W,H);
+    if(rain){c.fillStyle="rgba(10,14,28,.55)";for(let i=0;i<7;i++){const cx=(i*140+((t*14)%140))%(W+120)-60;c.fillRect(cx,0,110,34+(i%3)*10);c.fillRect(cx+20,24,80,22)}
+     c.strokeStyle="rgba(190,225,255,.75)";c.lineWidth=2;c.beginPath();for(let i=0;i<70;i++){const ph=(t*1.6+i*.137)%1,x0=(i*97)%W+ph*26,y0=ph*H*1.1-20;c.moveTo(x0,y0);c.lineTo(x0-7,y0+20)}c.stroke()}
+    c.restore()}}
   vig(c);
   if(opt.bare)return;
   // labels (projected from 3D positions)

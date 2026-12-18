@@ -220,17 +220,37 @@ body:not(.dbg) #srcb,body:not(.dbg) #aist{display:none!important}
 .pbar{height:18px;border:3px solid #000;background:#0a0a14;padding:2px;box-sizing:border-box;box-shadow:inset 0 0 0 1px #ffffff22}.pbar i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--ac) 0 6px,#e0a800 6px 8px);transition:width 1s steps(14,end)}
 #sb .sbr:first-child .pbar i{background:repeating-linear-gradient(90deg,#7cff6b 0 6px,#2fb81f 6px 8px)}#sb .sbr.me .pbar{border-color:var(--neon)}
 .px.ic{image-rendering:pixelated!important;image-rendering:crisp-edges!important;filter:none}
+/* v10: compact one-row menu with a collapse button, unclipped title, roomy item cards, players dock */
+#nav{flex-wrap:nowrap!important;gap:5px!important;padding:5px 6px!important;overflow:visible!important}
+#nav #tmenu{order:0!important;margin:0!important;font-size:12px;padding:6px 8px}#nav #tabs{order:1!important;flex:1 1 auto!important;min-width:0;overflow-x:auto;justify-content:flex-start}
+#nav #tabs button{font-size:13px;padding:6px 9px}#nav .cn{order:2}#nav .ver{order:3;display:none}@media(min-width:600px){#nav .ver{display:inline}}
+#nav #ntg{order:-1;min-width:44px;padding:6px 0;font-size:14px;background:#15151f}
+#nav.off{background:transparent;border-bottom:0;position:fixed;top:0;inset-inline-start:0;width:auto;padding:4px!important;z-index:9}#nav.off>*:not(#ntg){display:none!important}#nav.off #ntg{opacity:.75;background:#000a}
+body.nvoff .scr{padding-top:44px}
+h1{line-height:1.55!important;padding:6px 10px 14px;overflow:visible!important;margin-top:0}
+.case{grid-auto-rows:clamp(66px,19vw,84px)!important;gap:5px!important;padding:10px!important}
+.it{padding:4px 3px!important;gap:2px;justify-content:space-between!important;overflow:hidden}
+.it b{flex:1 1 auto;display:flex!important;align-items:center;justify-content:center;min-height:0}.it .px.ic,.it .px{width:auto!important;height:100%;max-height:44px;max-width:100%;aspect-ratio:1/1;object-fit:contain}
+.it span{flex:none;white-space:normal!important;overflow:hidden;text-overflow:clip;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:clamp(9px,2.6vw,11px)!important;line-height:1.2;text-align:center;width:100%;min-height:2.4em;padding:0 1px}
+#pl2 .pc,#pdock .pc{display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);background:var(--glass)}
+#pl2 .pc.host,#pdock .pc.host{border-color:rgba(255,216,74,.6)}#pl2 .pc.me:not(.host),#pdock .pc.me:not(.host){border-color:rgba(34,230,255,.6)}
+#pl2 .av,#pdock .av{flex:0 0 auto;background:#0004;padding:2px}#pl2 .av .px{width:36px;margin:0}
+#pl2 .nm{flex:1 1 auto!important;min-width:0;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}
+#pl2 .tgs,#pdock .tgs{display:flex;gap:6px;flex:0 0 auto}
+#pdock{margin:0 8px;direction:rtl}#pdock summary{cursor:pointer;font-weight:900;font-size:13px;padding:6px 10px;background:#15151f;border:2px solid #000;border-radius:10px;width:max-content;margin-left:auto;list-style:none;min-height:32px}
+#pdock summary::-webkit-details-marker{display:none}#pdock .pdl{display:flex;flex-direction:column;gap:6px;margin-top:6px;max-height:34dvh;overflow-y:auto}#pdock .pc{display:flex;align-items:center;gap:8px;padding:5px 8px;background:var(--glass);border:1px solid var(--line);font-size:15px}#pdock .pc .av .px{width:28px}#pdock .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:900}#pdock .kick,#pdock .tg{font-size:11px}
+body.intab #pdock,body:has(#s5.on) #pdock,#pdock:empty{display:none}
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
 <script src="scenarios.js"></script>
 <script src="icons.js"></script>
 <script src="stage3d.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR" crossorigin="anonymous"></script>
 </head><body>
-<canvas id="bg3d" aria-hidden="true"></canvas>
+<canvas id="bg3d" style="display:none" aria-hidden="true"></canvas>
 <div id="boot" role="status" aria-live="polite"><div class="bl"><i></i><i></i><i></i></div><p>لحظة… نجهّز الكارثة</p></div>
-<nav id="nav" aria-label="التنقل"><button id="tmenu" type="button">القائمة الرئيسية</button>
+<nav id="nav" aria-label="التنقل"><button id="ntg" type="button" aria-expanded="true" aria-controls="tabs" aria-label="إخفاء القائمة العلوية">▲</button><button id="tmenu" type="button">القائمة الرئيسية</button>
  <div id="tabs" role="tablist"><button type="button" role="tab" data-tab="play" class="on">اللعب</button><button type="button" role="tab" data-tab="group">المجموعة</button><button type="button" role="tab" data-tab="set">الإعدادات</button><button type="button" role="tab" data-tab="dbg" id="tdbg" style="display:none">تشخيص</button></div><span class="cn on" id="cn" role="status" aria-live="polite" title="حالة الاتصال"><i></i><b id="cnt2">متصل</b></span><span class="ver" id="ver"></span></nav>
-<div id="bar"></div>
+<div id="bar"></div><details id="pdock" hidden><summary id="pdsum"></summary><div class="pdl" id="pdl"></div></details>
 
 <section class="scr on" id="s1">
  <h1>فزعة</h1><p class="sub">كارثة عشوائية، شنطة، وخطة بسطر واحد. العبوا مع الشباب والربع بالجوال.</p>
@@ -621,8 +641,8 @@ function pix3d(src,e,Z,HY){
  g=t.createRadialGradient(W*.55,40,10,W*.55,40,430);g.addColorStop(0,"rgba(255,236,190,.2)");g.addColorStop(1,"rgba(255,236,190,0)");t.fillStyle=g;t.fillRect(0,0,W,H);
  g=t.createLinearGradient(0,HY,0,H);g.addColorStop(0,"rgba(255,255,255,.05)");g.addColorStop(1,"rgba(0,0,10,.3)");t.fillStyle=g;t.fillRect(0,HY,W,H-HY);
  x.imageSmoothingEnabled=true;x.drawImage(src,0,0,LW,LH);
- const id=x.getImageData(0,0,LW,LH),d=id.data,L=8,k=(L-1)/255;
- for(let y=0;y<LH;y++)for(let xx=0;xx<LW;xx++){const i=(y*LW+xx)*4,b=(BAY[(y&3)*4+(xx&3)]/16-.5)*.55;for(let c=0;c<3;c++)d[i+c]=Math.max(0,Math.min(255,Math.round(Math.floor(d[i+c]*k+.5+b)/k)))}
+ const id=x.getImageData(0,0,LW,LH),d=id.data,L=14,k=(L-1)/255;
+ for(let y=0;y<LH;y++)for(let xx=0;xx<LW;xx++){const i=(y*LW+xx)*4,b=(BAY[(y&3)*4+(xx&3)]/16-.5)*.22;for(let c=0;c<3;c++)d[i+c]=Math.max(0,Math.min(255,Math.round(Math.floor(d[i+c]*k+.5+b)/k)))}
  x.putImageData(id,0,0);
  // isometric floor lattice (2:1 diamonds) that fades in with depth
  for(let x0=-130;x0<LW+130;x0+=14)for(let tt=0;tt<LH-HL;tt++){const a=.05+tt/(LH-HL)*.12;x.fillStyle="rgba(0,0,12,"+a.toFixed(3)+")";const y=HL+tt;x.fillRect(x0+2*tt,y,2,1);x.fillRect(x0-2*tt+14,y,2,1)}
@@ -1139,6 +1159,7 @@ function playerRow(d,p){const h=!!p.presence.host,m=!!p.isMe;d.className="pc"+(h
  d.appendChild(av);d.appendChild(nm);d.appendChild(tg)}
 function live(g,ps){
 const pn=n=>n===1?"لاعب واحد":n===2?"لاعبان":n<=10?n+" لاعبين":n+" لاعباً";
+ {const dk=$("#pdock");if(N.code&&ps.length){dk.hidden=false;$("#pdsum").textContent="اللاعبين ("+ps.length+") ▾";const L=ps.slice().sort((a,b)=>(b.presence.host?1:0)-(a.presence.host?1:0)),sg=L.map(p=>p.peer+"|"+p.presence.n+"|"+(p.presence.host?1:0)).join(",");if(sg!==N.dsg){N.dsg=sg;fill($("#pdl"),L,playerRow)}}else{dk.hidden=true;N.dsg=""}}
  $("#bar").innerHTML=N.code?"الكود: <bdi dir=\"ltr\">"+N.code+"</bdi> · "+pn(ps.length)+(g.r?" · الجولة "+g.r:"")+(LINK.t?" · "+LINK.t:""):"";
  if(g.ph==="lobby"){const L=ps.slice().sort((a,b)=>(b.presence.host?1:0)-(a.presence.host?1:0)),sg=L.map(p=>p.peer+"|"+p.presence.n+"|"+(p.presence.host?1:0)+(p.isMe?1:0)).join(",");if(sg!==N.psg){N.psg=sg;fill($("#pl"),L,playerRow)}}
  else if(g.ph==="plan"){const sb=subs(g,ps);$("#wt").textContent="وصلت "+sb.length+" من "+ps.length+" خطة";
@@ -1180,7 +1201,7 @@ addEventListener("resize",fitSoon);addEventListener("orientationchange",fitSoon)
 fitMO=new MutationObserver(fitSoon);fitMO.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["class","style"]});fitSoon();
 
 /* always-on 3D: background diorama behind every menu screen + 3D item icons once WebGL/Three is ready */
-V3.load().then(ok=>{if(!ok)return;V3.bgStart();document.querySelectorAll("#avh button").forEach((b,i)=>{b.innerHTML=img(AV[i])});try{Prof.apply();if(G.lay&&$("#s3").classList.contains("on"))Case.render()}catch(e){}});
+V3.load().then(ok=>{if(!ok)return;document.querySelectorAll("#avh button").forEach((b,i)=>{b.innerHTML=img(AV[i])});try{Prof.apply();if(G.lay&&$("#s3").classList.contains("on"))Case.render()}catch(e){}});
 /* connection indicator, boot screen, keyboard shortcuts */
 function cnSet(){const el=$("#cn"),t=$("#cnt2");if(!el)return;let k="on",m="متصل";if(!navigator.onLine){k="off";m="بلا إنترنت"}else if(N.room&&N.code&&LINK.t){k="wait";m="نعيد الاتصال"}el.className="cn "+k;t.textContent=m}
 addEventListener("online",cnSet);addEventListener("offline",cnSet);setInterval(cnSet,2000);cnSet();
@@ -1188,6 +1209,9 @@ addEventListener("online",cnSet);addEventListener("offline",cnSet);setInterval(c
 addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;const tg=e.target,typing=tg&&(tg.tagName==="INPUT"||tg.tagName==="TEXTAREA");
  if(e.key==="Escape"){if(typing){tg.blur();return}if(T.cur!=="play")tabTo("play");return}
  if(typing||e.key!=="Enter")return;const on=document.querySelector(".scr.on .btn:not(:disabled):not(.g)");if(on&&tg.tagName!=="BUTTON"){e.preventDefault();on.click()}});
+
+{const nv=$("#nav"),tg=$("#ntg"),set=o=>{nv.classList.toggle("off",o);document.body.classList.toggle("nvoff",o);tg.textContent=o?"☰":"▲";tg.setAttribute("aria-expanded",String(!o));tg.setAttribute("aria-label",o?"إظهار القائمة العلوية":"إخفاء القائمة العلوية");try{localStorage.setItem("fz_nvoff",o?"1":"0")}catch(e){}};
+ tg.onclick=()=>set(!nv.classList.contains("off"));try{if(localStorage.getItem("fz_nvoff")==="1")set(true)}catch(e){}}
 const T={cur:"play"};N.emp=0;
 const TABS={group:"tg",set:"ts",dbg:"td"};
 function tabTo(n){if(!TABS[n]&&n!=="play")n="play";document.querySelectorAll("#tabs button").forEach(b=>{const on=b.dataset.tab===n;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});
