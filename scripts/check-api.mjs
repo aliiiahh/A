@@ -4,7 +4,7 @@
 const worker = (process.argv[2] || "https://ai-faz3ah.ihavetobeali.workers.dev").replace(/\/$/, "") + "/api/ai";
 const origin = process.argv[3] || "https://aliiiahh.github.io";
 const body = JSON.stringify({ mode: "scene", room: "chk1", ids: ["tape", "bulb", "shoe", "umb", "fan", "sock"], recent: [] });
-const hint = { 200: "OK", 204: "preflight OK", 400: "bad request (see detail)", 403: "origin not allowed / key blocked", 404: "not found", 405: "wrong method", 429: "rate limit / quota", 502: "Gemini upstream error: read detail", 503: "not_configured (secret missing) or Gemini overloaded" };
+const hint = { 200: "OK", 204: "preflight OK", 400: "bad request (see detail)", 403: "origin not allowed / key blocked", 404: "not found", 405: "wrong method", 429: "rate limit / quota", 502: "upstream (Groq) error: read detail", 503: "not_configured (secret missing) or upstream overloaded" };
 async function hit(label, opt) {
   const t = Date.now();
   try {

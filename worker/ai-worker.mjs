@@ -1,10 +1,10 @@
 // worker/ai-worker.mjs
-// Cloudflare Worker ("ai-faz3ah") = Gemini proxy for "فزعة". Same core as netlify/functions/ai.js.
-// Secrets/vars (set in Cloudflare, never in code): GEMINI_API_KEY (secret, required), GEMINI_MODEL (optional),
+// Cloudflare Worker ("ai-faz3ah") = Groq proxy for "فزعة". Same core as netlify/functions/ai.js.
+// Secrets/vars (set in Cloudflare, never in code): GROQ_API_KEY (secret, required), GROQ_MODEL (optional, default openai/gpt-oss-120b),
 // ALLOWED_ORIGIN (optional, e.g. https://faz3ah.netlify.app). Every response carries X-Fazaa-Worker; errors also carry src:"worker".
 
 // ===== CORE START (identical in worker/ai-worker.mjs and netlify/functions/ai.js; test/parity.test.mjs enforces it) =====
-const DEFAULT_MODEL = "gemini-2.5-flash";
+const DEFAULT_MODEL = "openai/gpt-oss-120b";   // override with env.GROQ_MODEL
 const TIMEOUT_MS = 8500;
 const CACHE_TTL = 10 * 60 * 1000;
 const CACHE_MAX = 300;
@@ -85,37 +85,45 @@ function sceneRequest(b) {
   return { prompt, schema, temperature: 1.1, recent };
 }
 
-// ---------- upstream call (key only in the x-goog-api-key header; deliberately NO Bearer fallback) ----------
-const FALLBACK_MODEL = "gemini-flash-latest";   // used once if the configured model answers 404 (renamed/retired)
+// ---------- upstream call: Groq (OpenAI-compatible chat completions). Key only in the Authorization header. ----------
+const ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
+const FALLBACK_MODEL = "llama-3.3-70b-versatile";   // used once if the configured model answers 404 (renamed/retired)
+// The prompts' schemas were written with upper-case types; json_object mode does not enforce a schema, so we print it into the prompt.
+const toJsonSchema = n => Array.isArray(n) ? n.map(toJsonSchema) : (n && typeof n === "object") ? Object.fromEntries(Object.entries(n).map(([k, v]) => [k, k === "type" && typeof v === "string" ? v.toLowerCase() : toJsonSchema(v)])) : n;
 async function callOnce(env, req, model, deadline) {
   const left = deadline - Date.now();
   if (left < 800) return { status: 504 };
-  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
   const payload = {
-    contents: [{ parts: [{ text: req.prompt }] }],
-    generationConfig: { responseMimeType: "application/json", responseSchema: req.schema, temperature: req.temperature }
+    model,
+    messages: [
+      { role: "system", content: "You are a JSON API. Reply with exactly one valid JSON object and nothing else (no markdown fences, no commentary)." },
+      { role: "user", content: req.prompt + "\n\nReturn ONLY a JSON object that conforms to this JSON schema (all required fields present):\n" + JSON.stringify(toJsonSchema(req.schema)) }
+    ],
+    response_format: { type: "json_object" },
+    temperature: Math.min(req.temperature, 1),
+    max_completion_tokens: 3000
   };
-  // 2.5-flash "thinks" by default (often 5-10s); a JSON-schema comic scene does not need it and the client waits only a few seconds.
-  if (/^gemini-2\.5-flash/.test(model)) payload.generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  // gpt-oss models reason before answering; "low" keeps the reply inside the few seconds the game waits.
+  if (/^openai\/gpt-oss/.test(model)) payload.reasoning_effort = "low";
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), left);
   try {
-    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY }, body: JSON.stringify(payload), signal: ac.signal });
+    const r = await fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + env.GROQ_API_KEY }, body: JSON.stringify(payload), signal: ac.signal });
     if (!r.ok) {
-      let detail = ""; try { const e = JSON.parse(await r.text()); detail = clean(e && e.error && (e.error.status + ": " + e.error.message), 200); } catch (x) {}
+      let detail = ""; try { const e = JSON.parse(await r.text()); detail = clean(e && e.error && ((e.error.type || e.error.code || "error") + ": " + e.error.message), 200); } catch (x) {}
       return { status: r.status, detail, model };
     }
     const j = await r.json();
-    const part = j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0];
-    if (!part || typeof part.text !== "string") return { status: 502, detail: "empty_response", model };
-    return { text: part.text };
+    const text = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+    if (typeof text !== "string" || !text.trim()) return { status: 502, detail: "empty_response", model };
+    return { text, model };
   } catch (e) {
-    return { status: e && e.name === "AbortError" ? 504 : 502 };
+    return { status: e && e.name === "AbortError" ? 504 : 502, detail: e && e.name === "AbortError" ? "timeout" : "network", model };
   } finally { clearTimeout(timer); }
 }
 
-async function callGemini(env, req) {
-  const model = clean(env.GEMINI_MODEL, 60).replace(/[^a-zA-Z0-9._-]/g, "") || DEFAULT_MODEL;
+async function callModel(env, req) {
+  const model = clean(env.GROQ_MODEL, 60).replace(/[^a-zA-Z0-9._\/-]/g, "") || DEFAULT_MODEL;
   const deadline = Date.now() + TIMEOUT_MS;
   let r = await callOnce(env, req, model, deadline);
   if (r.status === 404 && model !== FALLBACK_MODEL) r = await callOnce(env, req, FALLBACK_MODEL, deadline);
@@ -139,8 +147,8 @@ async function core(ctx, env) {
   }
   if (ctx.method !== "POST") return R(405, { ok: false, error: "method" }, { Allow: "POST, OPTIONS" });
   if (!originOk) return R(403, { ok: false, error: "origin", detail: "origin not allowed: " + clean(origin, 80) });
-  const key = env.GEMINI_API_KEY;
-  if (!key) return R(503, { ok: false, error: "not_configured", detail: "GEMINI_API_KEY secret is missing on this runtime" });
+  const key = env.GROQ_API_KEY;
+  if (!key) return R(503, { ok: false, error: "not_configured", detail: "GROQ_API_KEY secret is missing on this runtime" });
   const raw = ctx.raw || "";
   if (raw.length > 6000) return R(413, { ok: false, error: "too_large" });
   let body; try { body = JSON.parse(raw); } catch (e) { return R(400, { ok: false, error: "bad_json" }); }
@@ -165,7 +173,7 @@ async function core(ctx, env) {
     if (fresh.length) return R(200, { ok: true, data: fresh[Math.floor(Math.random() * fresh.length)], cached: true });
   }
 
-  const r = await callGemini(env, req);
+  const r = await callModel(env, req);
   if (!r.text) {
     if (mode === "scene" && pool.length) {
       const fresh = pool.filter(s => !req.recent.includes(s.t));
@@ -173,7 +181,9 @@ async function core(ctx, env) {
     }
     return R(r.status === 429 ? 429 : 502, { ok: false, error: "upstream_" + (r.status || 0), detail: r.detail || undefined, model: r.model || undefined });
   }
-  let data; try { data = JSON.parse(r.text); } catch (e) { return R(502, { ok: false, error: "bad_upstream", detail: "Gemini returned non-JSON text" }); }
+  let data; try { data = JSON.parse(r.text); } catch (e) { return R(502, { ok: false, error: "bad_upstream", detail: "model returned non-JSON text", model: r.model }); }
+  const shapeOk = data && typeof data === "object" && (mode === "plan" ? Array.isArray(data.timeline) && Array.isArray(data.props) : typeof data.t === "string" && Array.isArray(data.items));
+  if (!shapeOk) return R(502, { ok: false, error: "bad_upstream", detail: "JSON missing required fields for " + mode, model: r.model });
   if (mode === "plan") {
     cache.set(req.cacheKey, { t: now, data });
     if (cache.size > CACHE_MAX) { const old = [...cache.entries()].sort((a, b) => a[1].t - b[1].t).slice(0, 60); old.forEach(e => cache.delete(e[0])); }

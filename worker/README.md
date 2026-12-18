@@ -7,11 +7,11 @@
    ```
    npx wrangler login
    npx wrangler deploy
-   npx wrangler secret put GEMINI_API_KEY     # الصق المفتاح عند الطلب، لا يُكتب في أي ملف
+   npx wrangler secret put GROQ_API_KEY     # الصق المفتاح عند الطلب، لا يُكتب في أي ملف
    ```
    (بدلاً من الأمر الأخير: Workers & Pages ← ai-faz3ah ← Settings ← Variables and Secrets ← Add ← النوع Secret.)
 2. انسخ رابط الـ Worker الذي يطبعه `deploy` (مثل `https://ai-faz3ah.ihavetobeali.workers.dev`) وضعه في `_redirects` مكان الرابط القديم (الحالي: `https://ai-faz3ah.ihavetobeali.workers.dev`)، ثم ادفع التغيير ليُنشر Netlify.
-3. اختياري: `GEMINI_MODEL` (الافتراضي `gemini-2.5-flash`) و`ALLOWED_ORIGIN` (مضبوط في `wrangler.toml` على `https://faz3ah.netlify.app`؛ غيّره إن استخدمت نطاقاً آخر).
+3. اختياري: `GROQ_MODEL` (الافتراضي `openai/gpt-oss-120b`، وعند 404 يجرّب `llama-3.3-70b-versatile` مرة واحدة) و`ALLOWED_ORIGIN` (مضبوط في `wrangler.toml` على `https://faz3ah.netlify.app`؛ غيّره إن استخدمت نطاقاً آخر).
 4. اختبار: `https://faz3ah.netlify.app/api/ai` في المتصفح يجب أن يعطي `{"ok":false,"error":"method"}`. و`503 not_configured` يعني أن السر لم يُضبط في الـ Worker.
 
 ## هل يلزم تعديل؟
@@ -39,11 +39,11 @@ foreach($u in 'https://faz3ah.netlify.app/api/ai','https://ai-faz3ah.ihavetobeal
 داخل اللعبة: افتح `https://faz3ah.netlify.app/?debug=1` وسيظهر سبب فشل الذكاء الاصطناعي (مثل HTTP 502) عند بدء الجولة.
 
 ## إذا ظهر `upstream_404` أو `upstream_403`
-العامل الآن يرجع `detail` (رسالة Google) و`model` في الخطأ. `upstream_404` = اسم النموذج غير موجود؛ العامل يجرّب تلقائياً `gemini-flash-latest` مرة واحدة، ويمكنك ضبط `GEMINI_MODEL` في Variables بنموذج موجود فعلاً.
+العامل الآن يرجع `detail` (رسالة Groq) و`model` في الخطأ. `upstream_404` = اسم النموذج غير موجود؛ العامل يجرّب تلقائياً `gemini-flash-latest` مرة واحدة، ويمكنك ضبط `GROQ_MODEL` في Variables بنموذج موجود فعلاً.
 لمعرفة النماذج المتاحة لمفتاحك: `curl -H "x-goog-api-key: $KEY" https://generativelanguage.googleapis.com/v1beta/models` (لا تلصق المفتاح في أي ملف).
 
 ## بعد كل رفع: قائمة الخطوات اليدوية
-**Cloudflare (ai-faz3ah):** (1) Settings ← Variables and Secrets: تأكد من السر `GEMINI_API_KEY` (Production) وأن `GEMINI_MODEL` غير مضبوط بقيمة قديمة (احذفه أو اجعله نموذجاً موجوداً). (2) أعد النشر: `npx wrangler deploy` من `worker/` (الملف الآن بدون استيرادات، ويمكن لصقه أيضاً في Quick edit). (3) تحقق: `curl -i https://ai-faz3ah.ihavetobeali.workers.dev` يعطي 405 مع `x-fazaa-worker`.
+**Cloudflare (ai-faz3ah):** (1) Settings ← Variables and Secrets: تأكد من السر `GROQ_API_KEY` (Production) وأن `GROQ_MODEL` غير مضبوط بقيمة قديمة (احذفه أو اجعله نموذجاً موجوداً). (2) أعد النشر: `npx wrangler deploy` من `worker/` (الملف الآن بدون استيرادات، ويمكن لصقه أيضاً في Quick edit). (3) تحقق: `curl -i https://ai-faz3ah.ihavetobeali.workers.dev` يعطي 405 مع `x-fazaa-worker`.
 **Netlify (faz3ah):** (1) تأكد أن Branch to deploy هو `claude/optimistic-albattani-qmzx3v` ثم Trigger deploy ← Clear cache and deploy site. (2) تحقق: `curl -i https://faz3ah.netlify.app/api/ai` يجب أن يحمل `x-fazaa-worker` (وليس `x-fazaa-source: netlify-function`)، وإلا فالنسخة القديمة ما زالت منشورة.
 **المتصفح:** `https://faz3ah.netlify.app/?debug=1` بتحديث قوي؛ يظهر سبب الفشل بالشكل `scene HTTP 502 [worker] upstream_503 | detail (model)`، ويُكتب في الكونسول أيضاً. إن بقي 502 فخذ Status وResponse من Network.
 
@@ -55,3 +55,7 @@ CORS: العامل يسمح بـ `https://aliiiahh.github.io` دائماً (ثا
 curl -i -X OPTIONS https://ai-faz3ah.ihavetobeali.workers.dev/api/ai -H "Origin: https://aliiiahh.github.io" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: content-type"
 curl -i -X POST https://ai-faz3ah.ihavetobeali.workers.dev/api/ai -H "Origin: https://aliiiahh.github.io" -H "Content-Type: application/json" -d '{"mode":"scene","room":"chk1","ids":["tape","bulb","shoe"],"recent":[]}'
 ```
+
+## Groq (بدل Gemini)
+المزوّد الآن Groq: `https://api.groq.com/openai/v1/chat/completions` بالترويسة `Authorization: Bearer <GROQ_API_KEY>`، النموذج `openai/gpt-oss-120b` (مع `reasoning_effort: low`) و`response_format: json_object`. لأن `json_object` لا يفرض مخططاً، يُكتب المخطط داخل الرسالة، ويرفض العامل أي رد ينقصه `timeline/props` (للتمثيل) أو `t/items` (للكارثة) برد 502 `bad_upstream` مع السبب.
+السر الجديد: `GROQ_API_KEY` (Secret). يمكن حذف `GEMINI_API_KEY` و`GEMINI_MODEL` من Cloudflare.

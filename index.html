@@ -502,7 +502,7 @@ const Case={
   $("#insp").innerHTML=img(it.sp||it.id)+" <b>"+it.n+"</b> ("+it.w+"×"+it.h+")<br>"+it.d+"<br><small>سلوكه: "+it.b+"</small>";this.render()},
  fresh(){G.lay=this.pack();G.sel=[];this.render()}};
 
-/* ===== GEMINI (real-time AI scene) ===== */
+/* ===== AI (real-time scene via the Worker) ===== */
 function err(m,ok){const e=$("#err");e.style.background=ok?"#3a86ff":"#e8404f";e.textContent=m;e.style.display="block";clearTimeout(err.t);err.t=setTimeout(()=>e.style.display="none",6000)}
 window.addEventListener("error",e=>err(String(e.message)));window.addEventListener("unhandledrejection",e=>err(String(e.reason)));
 const enc=v=>({m:v.summary,o:v.outcome,P:v.props.map(p=>[p.id,p.label,p.icon]),T:v.timeline.map(t=>[t.type,t.prop,Math.round(t.x),Math.round(t.y),+t.dur.toFixed(2),t.text,t.fx,t.fy])});
