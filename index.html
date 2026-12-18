@@ -246,8 +246,12 @@ body.intab #pdock,body:has(#s5.on) #pdock,#pdock:empty{display:none}
 @media(max-width:768px) and (min-height:560px){#s5.scr.on,#tg.scr.on{overflow-y:auto!important;overflow-x:hidden;-webkit-overflow-scrolling:touch;justify-content:flex-start}#s5.scr.on>*,#tg.scr.on>*{flex:none}}
 .insp{overflow:hidden;overflow-wrap:anywhere;word-break:break-word;box-sizing:border-box;max-width:100%;height:auto;min-height:74px}.insp *{max-width:100%;overflow-wrap:anywhere}.insp small{display:block}
 .it span{overflow-wrap:anywhere;word-break:break-word}
+.insp .ib{display:flex;flex-direction:row;align-items:center;gap:12px;direction:ltr;width:100%}.insp .ib p{flex:1 1 auto;min-width:0;margin:0;direction:rtl;text-align:right;font-size:16px;line-height:1.5;font-weight:700;overflow-wrap:anywhere}
+.insp .ii{flex:0 0 96px;display:flex;flex-direction:column;align-items:center;gap:4px;direction:rtl;text-align:center}.insp .ii .px{width:52px!important;height:52px;margin:0}.insp .ii b{font-size:13px;line-height:1.25;overflow-wrap:anywhere}.insp .ii small{opacity:.6;font-size:11px}
+.insp{overflow:visible!important;flex:none!important;height:auto!important}
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
 <script src="scenarios.js"></script>
+<script src="icongrid.js"></script>
 <script src="icons.js"></script>
 <script src="stage3d.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR" crossorigin="anonymous"></script>
@@ -317,7 +321,7 @@ body.intab #pdock,body:has(#s5.on) #pdock,#pdock:empty{display:none}
 <div id="err" style="position:fixed;inset:auto 8px 8px 8px;background:#e8404f;color:#fff;border:3px solid #000;border-radius:10px;padding:8px;display:none;z-index:9;font-weight:800"></div>
 <script>
 "use strict";
-const VERSION="2.1.1";   // single source: package.json (test/ui.test.mjs keeps them equal; scripts/set-version.mjs bumps both)
+const VERSION="2.1.2";   // single source: package.json (test/ui.test.mjs keeps them equal; scripts/set-version.mjs bumps both)
 const $=s=>document.querySelector(s),W=800,H=450;
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||"";localStorage.setItem(k,v)}catch(e){return ""}};
 const FONT='"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",Tajawal,sans-serif';
@@ -534,6 +538,7 @@ boom:"e12,12,5,5,o;r10,1,4,22,y;r1,10,22,4,y;l3,3,20,20,y;l20,3,3,20,y;e12,12,3,
 check:"l4,12,9,18,g;l9,18,20,5,g",crown:"t2,4,2,14,8,14,y;t8,3,8,14,16,14,y;t16,4,16,14,22,14,y;r2,13,20,8,y;r2,13,20,2,o;r4,16,3,2,r;r10,16,4,2,b;r17,16,3,2,r"};
 function hexMix(h,f){const n=parseInt(h.slice(1),16),a=[n>>16&255,n>>8&255,n&255].map(v=>Math.max(0,Math.min(255,Math.round(f>0?v+(255-v)*f:v*(1+f)))));return"#"+a.map(v=>v.toString(16).padStart(2,"0")).join("")}
 function buildSprite(spec){const S=24,g=Array.from({length:S},()=>Array(S).fill(null));
+ if(spec&&spec.g){const CH="0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";spec.g.r.forEach((r,y)=>{for(let x=0;x<S;x++){const ch=r[x];if(ch&&ch!=="."){const k=CH.indexOf(ch);if(k>=0)g[y][x]=spec.g.p[k]}}});return g}
  const put=(x,y,c)=>{if(x>=0&&y>=0&&x<S&&y<S)g[y][x]=c};
  spec.split(";").forEach(o=>{const t=o[0],a=o.slice(1).split(","),c=PAL[a[a.length-1]],n=a.map(Number);
   if(t==="r"||t==="x"){for(let y=n[1];y<n[1]+n[3];y++)for(let x=n[0];x<n[0]+n[2];x++)put(x,y,t==="x"?null:c)}
@@ -554,7 +559,7 @@ function sprC(id){if(!SPEC[id])id="bulb";if(SC[id])return SC[id];const px=buildS
  px.forEach((row,y)=>row.forEach((c,xx)=>{if(c){x.fillStyle=c;x.fillRect(xx,y,1,1)}}));return SC[id]=cv}
 function img(id,cls){if(!SPEC[id])id="bulb";if(SU[id])return SU[id];return SU[id]='<img class="px" alt="" src="'+sprC(id).toDataURL()+'">'}
 /* item picture: drawn by what the item IS (matched on its name), never a look-alike sprite */
-const IU={},IP={};function itemImg(it){const k=it.id+"|"+it.n;if(IU[k])return IU[k];const ic=window.IC&&IC.idFor(it.n,it.sp,it.id);if(!ic||!IC.url(ic))return IU[k]=img(it.sp||it.id);
+const IU={},IP={};function itemImg(it){const k=it.id+"|"+it.n;if(IU[k])return IU[k];const ic=it.cat?it.sp.slice(2):window.IC&&IC.idFor(it.n,it.sp,it.id);if(!ic||!IC.url(ic))return IU[k]=img(it.sp||it.id);
  if(IP[ic])return IU[k]='<img class="px ic" alt="" data-ic="'+ic+'" src="'+IP[ic]+'">';
  IC.pixel(ic,u=>{IP[ic]=u;for(const k2 in IU)if(IU[k2].includes('data-ic="'+ic+'"'))IU[k2]=IU[k2].replace(/src="[^"]*"/,'src="'+u+'"');document.querySelectorAll('img[data-ic="'+ic+'"]').forEach(e=>e.src=u)});
  return IU[k]='<img class="px ic" alt="" data-ic="'+ic+'" src="'+IC.url(ic)+'">'}
@@ -717,8 +722,8 @@ function makeSc(sd,pre){const w=sd%16,c=Math.floor(sd/16)%8,I=ISS[Math.floor(sd/
  const bad=rot(CHAOS.filter(x=>!good.includes(x)),sd).slice(0,2);
  let t=I[0]+(TW[w]?" "+TW[w]:"");if(pre)t="بعد «"+pre+"»… "+t;
  return{t,q:I[1],c:I[3],bg:C[3],k:C[1],s:C[0],dec:C[2],cat:I[4],good,bad,kw:good.map(id=>D.it.find(x=>x.id===id).n).concat(I[5]),ok:I[6],fx:I[7]}}
-function makeAi(o,key){const its=(o.items||[]).slice(0,4).map((x,i)=>({id:"x"+key+i,n:x.n,sp:x.sp,d:x.d,b:x.b,w:1,h:1,tmp:1,g:x.g}));
- its.forEach(x=>{if(!D.it.some(y=>y.id===x.id))D.it.push(x)});
+function makeAi(o,key){const its=[],seen={};(o.items||[]).slice(0,6).forEach(x=>{const ic=window.IC&&IC.idFor(x.n,null,null),it=ic&&citem(ic);if(!it||seen[it.id])return;seen[it.id]=1;it.g=!!x.g;its.push(it)});
+ its.slice(0,4);its.forEach(x=>{if(!D.it.some(y=>y.id===x.id))D.it.push(x);else{const y=D.it.find(z=>z.id===x.id);y.g=x.g}});
  const good=its.filter(x=>x.g).map(x=>x.id);
  return{t:o.t,s:o.s,c:o.c,q:o.q,bg:[o.a,o.b],k:o.k,dec:[0,1,2,3][o.k],env:Number.isInteger(o.env)?o.env:undefined,cat:"ai",good:good.length?good:["tape"],bad:its.filter(x=>!x.g).map(x=>x.id),kw:(o.kw||[]).concat(its.filter(x=>x.g).map(x=>x.n)),ok:o.ok,fx:"launch"}}
 const Loc={pick(){if(!window.SCN)return null;let H;try{H=JSON.parse(ls("fz_s")||"[]")}catch(e){H=[]}
@@ -949,7 +954,10 @@ const GEN=[
 ["ladder","سلّم الجيران|سلّم ٣ درجات.|يطلّعك ويوقّعك","سلّم النخلة|سلّم خشب.|يهتز بالغلط"],
 ["horn","بوق المباراة|بوق من الملعب.|يصمّ الأذن","كلاكس الشاحنة|كلاكس ثقيل.|يصحّي الحي"]];
 function genItem(id){const m=/^g([0-9a-z]+)([01])$/.exec(id||"");if(!m)return null;const g=GEN[parseInt(m[1],36)];if(!g)return null;const v=g[1+ +m[2]];if(!v||!SPEC[g[0]])return null;const [n,d,b]=v.split("|");return{id,n,sp:g[0],d,b,w:1,h:1,tmp:1,gen:1}}
-const GI={};function getItem(id){return D.it.find(x=>x.id===id)||GI[id]||(GI[id]=genItem(id))||null}
+/* ITEM CATALOG: every non-base item is drawn from this fixed local list (name + description + drawing written together). Nothing here is made up by the AI. */
+if(window.ICG)Object.keys(ICG).forEach(k=>{SPEC["c_"+k]={g:ICG[k]}});
+function citem(ic){const c=window.IC&&IC.cat[ic];return c&&SPEC["c_"+ic]?{id:"c"+ic,n:c[0],d:c[1],b:"حسب الموقف",sp:"c_"+ic,w:1,h:1,tmp:1,cat:1}:null}
+const GI={};function getItem(id){const b=D.it.find(x=>x.id===id);if(b)return b;if(GI[id])return GI[id];if(/^c[a-z]+$/.test(id||"")){const x=citem(id.slice(1));if(x)return GI[id]=x}return null}
 function genId(i,v){return "g"+i.toString(36)+v}
 
 /* ===== CASE ===== */
@@ -960,10 +968,9 @@ const Case={
    for(let r=0;r+it.h<=4;r++)for(let c=0;c+it.w<=6;c++){let ok=1;for(let a=0;a<it.h;a++)for(let b=0;b<it.w;b++)if(g[r+a][c+b])ok=0;if(ok)sp.push([r,c])}
    if(!sp.length)continue;const[r,c]=sp[Math.random()*sp.length|0];
    for(let a=0;a<it.h;a++)for(let b=0;b<it.w;b++)g[r+a][c+b]=1;out.push({it,r,c})}
-  // fill EVERY remaining cell with a fresh generated funny prop (no dead cells): distinct icons first
-  const used=new Set(out.map(o=>o.it.sp||o.it.id));
-  for(let r=0;r<4;r++)for(let c=0;c<6;c++)if(!g[r][c]){let it=null;for(let t=0;t<30&&!it;t++){const i=Math.random()*GEN.length|0,v=Math.random()<.5?0:1,x=genItem(genId(i,v));if(x&&(!used.has(x.sp)||t>20)){it=x;used.add(x.sp);GI[x.id]=x}}
-   if(!it){it=genItem("g00");GI[it.id]=it}g[r][c]=1;out.push({it,r,c})}
+  // fill EVERY remaining cell with a catalog item (exact drawing + its own name), distinct ones first
+  const key=it=>(window.IC&&IC.idFor(it.n,it.sp,it.id))||it.sp||it.id,used=new Set(out.map(o=>key(o.it))),cp=Object.keys(IC.cat).filter(k=>SPEC["c_"+k]).sort(()=>Math.random()-.5);
+  for(let r=0;r<4;r++)for(let c=0;c<6;c++)if(!g[r][c]){let ic=cp.find(k=>!used.has(k)&&!out.some(o=>o.it.n===IC.cat[k][0]));if(!ic)ic=cp.find(k=>!out.some(o=>o.it.n===IC.cat[k][0]))||cp[0];used.add(ic);const it=getItem("c"+ic);g[r][c]=1;out.push({it,r,c})}
   return out},
  render(){const el=$("#case");el.textContent="";$("#cnt").textContent="اخترت: "+G.sel.length+" / 2";
   for(let r=0;r<4;r++)for(let c=0;c<6;c++){const d=document.createElement("div");d.className="sl";d.style.gridArea=(r+1)+"/"+(c+1);el.appendChild(d)}
@@ -971,7 +978,7 @@ const Case={
    b.innerHTML="<b>"+itemImg(it)+"</b><span>"+it.n+"</span>";b.onclick=()=>Case.pick(it);el.appendChild(b)});
   {const q=D.sc[G.sc];$("#ctt").textContent=q.t}},
  pick(it){Snd.pop();const i=G.sel.indexOf(it.id);if(i>=0)G.sel.splice(i,1);else{G.sel.push(it.id);if(G.sel.length>2)G.sel.shift()}
-  $("#insp").innerHTML=itemImg(it)+" <b>"+it.n+"</b> ("+it.w+"×"+it.h+")<br>"+it.d+"<br><small>سلوكه: "+it.b+"</small>";this.render()},
+  $("#insp").innerHTML='<div class="ib"><div class="ii">'+itemImg(it)+'<b>'+it.n+'</b></div><p>'+it.d+'</p></div>';this.render()},
  fresh(){G.lay=this.pack();G.sel=[];this.render()}};
 
 /* ===== AI (real-time scene via the Worker) ===== */
@@ -980,7 +987,7 @@ window.addEventListener("error",e=>err(String(e.message)));window.addEventListen
 const enc=v=>({m:v.summary,o:v.outcome,P:v.props.map(p=>[p.id,p.label,p.icon]),T:v.timeline.map(t=>[t.type,t.prop,Math.round(t.x),Math.round(t.y),+t.dur.toFixed(2),t.text,t.fx,t.fy])});
 const dec=e=>({summary_ar:e.m,outcome:e.o,props:e.P.map(a=>({id:a[0],label:a[1],icon:a[2]})),timeline:e.T.map(a=>({type:a[0],prop:a[1],x:a[2],y:a[3],dur:a[4],text:a[5],fx:a[6],fy:a[7]}))});
 const PLC=["شارع","مكتب","مجلس","حفلة","مول","ورشة","كشتة","مطبخ"];   // index = envOf(); the server uses the same names for its Saudi few-shot bank
-const AIDS=()=>Object.keys(SPEC).filter(i=>!["boom","check","hand","bag","case","pocket","fanny","crown","car","ac","washer","cake","lift","jeep"].includes(i));
+const AIDS=()=>Object.keys(SPEC).filter(i=>!i.startsWith("c_")&&!["boom","check","hand","bag","case","pocket","fanny","crown","car","ac","washer","cake","lift","jeep"].includes(i));
 function fitPlan(pl){let t=pl.timeline.slice(),e=enc(Object.assign({},pl,{timeline:t}));const sz=()=>JSON.stringify(e).length;
  for(const ty of["comic_callout","shake","collide","aim","move_to","spin","spray"]){while(sz()>3400){const i=t.map(x=>x.type).lastIndexOf(ty);if(i<0)break;t.splice(i,1);e=enc(Object.assign({},pl,{timeline:t}))}}
  return sz()<=3400?e:null}
