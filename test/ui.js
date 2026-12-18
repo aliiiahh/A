@@ -159,6 +159,10 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   ok(fb.n.some(x => fb.e.includes(x)) && /خطة/.test(fb.e) && fb.eo, "local fallback (empty plan) teases the missing plan and names the chosen item: " + fb.e);
   ok(fb.n.some(x => fb.w.includes(x)), "local fallback (written plan) names the chosen item: " + fb.w);
   ok(await pg.evaluate(() => { Gem.dg = { attempts: 2, rejected: ["rejected: x"], sent: { place: "مجلس" } }; const l = Gem.dbgLine(false); return /fallback محلي/.test(l) && /محاولات 2/.test(l) && /rejected: x/.test(l) && /مجلس/.test(l); }), "debug line shows source, attempts, reject reason and what was sent");
+  ok(await pg.evaluate(() => { const names = new Set(); document.querySelectorAll("*").forEach(e => { const n = getComputedStyle(e).animationName; if (n && n !== "none") n.split(",").forEach(x => names.add(x.trim())); }); return !names.has("glowp"); }), "no flashing glow animation behind buttons");
+  ok(await pg.evaluate(() => { const cv = document.createElement("canvas"); cv.width = 800; cv.height = 450; const c = cv.getContext("2d"), plan = AI.validate(AI.gen(D.sc[0], [D.it[0]], "ارمي الشريط")), S = Stage(plan, D.sc[0]); let z = 0, d = true;
+    for (let i = 0; i < 400 && !S.fin; i++) { S.update(1 / 60); Object.values(S.props).forEach(p => { z = Math.max(z, p.z || 0); }); try { S.draw(c); } catch (e) { d = e.message; } }
+    return d === true && z > 0.3 && typeof sp3 === "function" && typeof person3d === "function" && S.parts.concat([]).every(q => q.z == null || (q.z >= 0 && q.z <= 1)); }), "stage is 3D: extruded sprites/hero, props travel in Z, particles carry depth");
   ok(!(await pg.evaluate(() => /أبعد مشهد/.test(document.documentElement.innerHTML) || !!document.querySelector("#hall,#far,#back4"))), "no 'farthest scene' control anywhere");
   ok(errs.filter(e => !/Peer|qrcode|SRI|integrity/.test(e)).length === 0, "no page errors " + JSON.stringify(errs));
   await b.close(); srv.close();
