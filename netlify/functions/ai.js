@@ -92,6 +92,10 @@ function sceneRequest(b) {
 }
 
 // ---------- upstream call (key goes only in the x-goog-api-key header, never in the URL) ----------
+// NOTE: there is deliberately NO "Authorization: Bearer <key>" fallback. Standard AI Studio API keys
+// authenticate via x-goog-api-key only; retrying with Bearer on 401/403 just doubled the upstream
+// requests (and quota use) for every bad/blocked key. If 401/403 shows up after deploy, fix the key
+// (restrictions, project, key type) instead of re-adding a retry.
 async function callGemini(key, req) {
   const payload = {
     contents: [{ parts: [{ text: req.prompt }] }],
