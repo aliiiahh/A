@@ -240,6 +240,12 @@ h1{line-height:1.55!important;padding:6px 10px 14px;overflow:visible!important;m
 #pdock{margin:0 8px;direction:rtl}#pdock summary{cursor:pointer;font-weight:900;font-size:13px;padding:6px 10px;background:#15151f;border:2px solid #000;border-radius:10px;width:max-content;margin-left:auto;list-style:none;min-height:32px}
 #pdock summary::-webkit-details-marker{display:none}#pdock .pdl{display:flex;flex-direction:column;gap:6px;margin-top:6px;max-height:34dvh;overflow-y:auto}#pdock .pc{display:flex;align-items:center;gap:8px;padding:5px 8px;background:var(--glass);border:1px solid var(--line);font-size:15px}#pdock .pc .av .px{width:28px}#pdock .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:900}#pdock .kick,#pdock .tg{font-size:11px}
 body.intab #pdock,body:has(#s5.on) #pdock,#pdock:empty{display:none}
+/* v11: players box never scrolls on its own; the whole lobby/group screen scrolls instead. Item text stays inside its box */
+#pl,#pl2{overflow:visible!important;max-height:none!important;flex:none!important;min-height:0}
+#pl.vote,#pl2.vote{overflow:visible}
+@media(max-width:768px) and (min-height:560px){#s5.scr.on,#tg.scr.on{overflow-y:auto!important;overflow-x:hidden;-webkit-overflow-scrolling:touch;justify-content:flex-start}#s5.scr.on>*,#tg.scr.on>*{flex:none}}
+.insp{overflow:hidden;overflow-wrap:anywhere;word-break:break-word;box-sizing:border-box;max-width:100%;height:auto;min-height:74px}.insp *{max-width:100%;overflow-wrap:anywhere}.insp small{display:block}
+.it span{overflow-wrap:anywhere;word-break:break-word}
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
 <script src="scenarios.js"></script>
 <script src="icons.js"></script>
@@ -289,7 +295,7 @@ body.intab #pdock,body:has(#s5.on) #pdock,#pdock:empty{display:none}
  <div class="gcode" id="gc" dir="ltr" aria-label="كود الحفلة"></div>
  <div class="row"><button class="btn" id="gshare" type="button">مشاركة</button></div>
  <p class="sub" dir="ltr" id="lk" style="word-break:break-all"></p><div class="vote" id="pl"></div>
- <button class="btn big ho" id="start">يلا ابدأ أول كارثة</button><button class="btn g" id="leave5">مغادرة المجموعة</button></section>
+ <button class="btn big ho" id="start">ابدأ</button><button class="btn g" id="leave5">مغادرة المجموعة</button></section>
 <section class="scr" id="s6"><h2>تمّ يا بعدي!</h2><p class="sub" id="wt"></p><p class="sub">طالع الشاشة… الفزعات جايّة</p><p class="note" id="aist"></p><span class="srcb" id="srcb"></span>
  <button class="btn ho" id="hgo"> ابدأ العرض الآن</button></section>
 <section class="scr" id="s7"><h2 id="vt"></h2><div class="grid" id="vl"></div><button class="btn ho" id="hfin">وريني النتيجة</button></section>
@@ -311,7 +317,7 @@ body.intab #pdock,body:has(#s5.on) #pdock,#pdock:empty{display:none}
 <div id="err" style="position:fixed;inset:auto 8px 8px 8px;background:#e8404f;color:#fff;border:3px solid #000;border-radius:10px;padding:8px;display:none;z-index:9;font-weight:800"></div>
 <script>
 "use strict";
-const VERSION="2.1.0";   // single source: package.json (test/ui.test.mjs keeps them equal; scripts/set-version.mjs bumps both)
+const VERSION="2.1.1";   // single source: package.json (test/ui.test.mjs keeps them equal; scripts/set-version.mjs bumps both)
 const $=s=>document.querySelector(s),W=800,H=450;
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||"";localStorage.setItem(k,v)}catch(e){return ""}};
 const FONT='"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",Tajawal,sans-serif';
@@ -1194,7 +1200,7 @@ $("#ver").textContent="v"+VERSION;$("#sver").textContent="v"+VERSION;if(DEBUG){$
 
 /* locked-viewport fit: scale the active screen's content down (never scroll) when it is taller than the phone */
 const LOCK=matchMedia("(max-width:768px) and (min-height:560px)");let fitQ=0;
-function fit(){fitQ=0;const s=document.querySelector(".scr.on");if(!s)return;s.style.removeProperty("--z");if(!LOCK.matches)return;let z=1;
+function fit(){fitQ=0;const s=document.querySelector(".scr.on");if(!s)return;s.style.removeProperty("--z");if(!LOCK.matches||s.id==="s5"||s.id==="tg")return;let z=1;
  for(let i=0;i<6&&s.scrollHeight>s.clientHeight+1&&z>.55;i++){z=Math.max(.55,z*(s.clientHeight-1)/s.scrollHeight*.985);s.style.setProperty("--z",z.toFixed(3))}fitMO.takeRecords()}
 var fitMO;const fitSoon=()=>{if(!fitQ)fitQ=requestAnimationFrame(fit)};
 addEventListener("resize",fitSoon);addEventListener("orientationchange",fitSoon);
