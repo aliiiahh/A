@@ -1,9 +1,9 @@
 // worker/ai-worker.mjs
-// Cloudflare Worker version of netlify/functions/ai.js ("فزعة" Gemini proxy).
-// Secrets/vars (set in Cloudflare, never in code):  GEMINI_API_KEY (secret, required),
-//   GEMINI_MODEL (optional, default gemini-2.5-flash), ALLOWED_ORIGIN (optional, e.g. https://faz3ah.netlify.app).
-// Same request/response shapes, limits and error codes as the Netlify function.
+// Cloudflare Worker ("ai-faz3ah") = Gemini proxy for "فزعة". Same core as netlify/functions/ai.js.
+// Secrets/vars (set in Cloudflare, never in code): GEMINI_API_KEY (secret, required), GEMINI_MODEL (optional),
+// ALLOWED_ORIGIN (optional, e.g. https://faz3ah.netlify.app). Every response carries X-Fazaa-Worker; errors also carry src:"worker".
 
+// ===== CORE START (identical in worker/ai-worker.mjs and netlify/functions/ai.js; test/parity.test.mjs enforces it) =====
 const DEFAULT_MODEL = "gemini-2.5-flash";
 const TIMEOUT_MS = 8500;
 const CACHE_TTL = 10 * 60 * 1000;
@@ -16,13 +16,8 @@ const IP_PER_MIN = 40;
 const OUTCOMES = ["saved", "chaotic_fail", "backfire", "absurd_win"];
 const TYPES = ["enter", "move_to", "aim", "launch", "collide", "explode", "shake", "comic_callout", "result", "stamp", "jump", "pull", "spray", "attach", "spin"];
 
-// In-memory state (per isolate; blunts abuse and saves quota, resets when the isolate recycles).
+// In-memory state (per warm instance/isolate; blunts abuse and saves quota, resets on recycle).
 const cache = new Map(), hits = new Map(), pool = [];
-
-const json = (status, obj, extra) => new Response(JSON.stringify(obj), {
-  status,
-  headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Fazaa-Worker": "ai-faz3ah" }, extra || {})
-});
 
 function limited(key, perMin, perHour) {
   const now = Date.now();
@@ -88,7 +83,7 @@ function sceneRequest(b) {
   return { prompt, schema, temperature: 1.1, recent };
 }
 
-// ---------- upstream call (key only in the x-goog-api-key header; no Bearer fallback, see ai.js) ----------
+// ---------- upstream call (key only in the x-goog-api-key header; deliberately NO Bearer fallback) ----------
 const FALLBACK_MODEL = "gemini-flash-latest";   // used once if the configured model answers 404 (renamed/retired)
 async function callOnce(env, req, model, deadline) {
   const left = deadline - Date.now();
@@ -125,54 +120,68 @@ async function callGemini(env, req) {
   return r;
 }
 
-async function handle(request, env) {
-  if (request.method !== "POST") return json(405, { ok: false, error: "method" }, { Allow: "POST" });
+// Accepts the canonical names plus a few aliases so a stale/odd client never gets a 400 "mode".
+const MODES = { plan: "plan", act: "plan", acting: "plan", play: "plan", scene: "scene", disaster: "scene", scenario: "scene", catastrophe: "scene" };
+
+// Transport independent: returns { status, obj, extra }. Every error carries status-source info: error, detail (+model) and src (set by the wrapper).
+async function core(ctx, env) {
+  const R = (status, obj, extra) => ({ status, obj, extra });
+  if (ctx.method !== "POST") return R(405, { ok: false, error: "method" }, { Allow: "POST" });
   const key = env.GEMINI_API_KEY;
-  if (!key) return json(503, { ok: false, error: "not_configured" });
-  const origin = request.headers.get("origin");
-  if (env.ALLOWED_ORIGIN && origin && origin !== env.ALLOWED_ORIGIN) return json(403, { ok: false, error: "origin" });
-  const raw = await request.text();
-  if (raw.length > 6000) return json(413, { ok: false, error: "too_large" });
-  let body; try { body = JSON.parse(raw); } catch (e) { return json(400, { ok: false, error: "bad_json" }); }
-  if (!body || typeof body !== "object") return json(400, { ok: false, error: "bad_body" });
+  if (!key) return R(503, { ok: false, error: "not_configured", detail: "GEMINI_API_KEY secret is missing on this runtime" });
+  const origin = ctx.get("origin");
+  if (env.ALLOWED_ORIGIN && origin && origin !== env.ALLOWED_ORIGIN) return R(403, { ok: false, error: "origin" });
+  const raw = ctx.raw || "";
+  if (raw.length > 6000) return R(413, { ok: false, error: "too_large" });
+  let body; try { body = JSON.parse(raw); } catch (e) { return R(400, { ok: false, error: "bad_json" }); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return R(400, { ok: false, error: "bad_body" });
 
-  // Behind the Netlify proxy the visitor IP arrives in x-nf-client-connection-ip / x-forwarded-for; cf-connecting-ip is the fallback for direct calls.
-  const h = request.headers;
-  const ip = clean(h.get("x-nf-client-connection-ip") || (h.get("x-forwarded-for") || "").split(",")[0] || h.get("cf-connecting-ip") || "?", 60);
+  // Visitor IP: Netlify proxy headers first, Cloudflare's as the fallback for direct calls.
+  const ip = clean(ctx.get("x-nf-client-connection-ip") || (ctx.get("x-forwarded-for") || "").split(",")[0] || ctx.get("cf-connecting-ip") || ctx.get("client-ip") || "?", 60);
   const room = /^[a-z0-9]{1,12}$/.test(body.room || "") ? body.room : "solo";
-  if (limited("ip:" + ip, IP_PER_MIN, 0) || limited("room:" + room, ROOM_PER_MIN, ROOM_PER_HOUR)) return json(429, { ok: false, error: "rate" }, { "Retry-After": "30" });
+  if (limited("ip:" + ip, IP_PER_MIN, 0) || limited("room:" + room, ROOM_PER_MIN, ROOM_PER_HOUR)) return R(429, { ok: false, error: "rate" }, { "Retry-After": "30" });
 
-  const mode = body.mode;
-  if (mode !== "plan" && mode !== "scene") return json(400, { ok: false, error: "mode" });
+  const mode = MODES[String(body.mode == null ? "" : body.mode).trim().toLowerCase()];
+  if (!mode) return R(400, { ok: false, error: "mode", detail: "expected plan|scene, got " + clean(body.mode, 20) });
   const req = mode === "plan" ? planRequest(body) : sceneRequest(body);
-  if (!req) return json(400, { ok: false, error: "fields" });
+  if (!req) return R(400, { ok: false, error: "fields", detail: "ids missing or invalid" });
 
   const now = Date.now();
   if (mode === "plan") {
     const c = cache.get(req.cacheKey);
-    if (c && now - c.t < CACHE_TTL) return json(200, { ok: true, data: c.data, cached: true });
+    if (c && now - c.t < CACHE_TTL) return R(200, { ok: true, data: c.data, cached: true });
   } else if (pool.length >= 20 && Math.random() < 0.5) {
     const fresh = pool.filter(s => !req.recent.includes(s.t));
-    if (fresh.length) return json(200, { ok: true, data: fresh[Math.floor(Math.random() * fresh.length)], cached: true });
+    if (fresh.length) return R(200, { ok: true, data: fresh[Math.floor(Math.random() * fresh.length)], cached: true });
   }
 
   const r = await callGemini(env, req);
   if (!r.text) {
     if (mode === "scene" && pool.length) {
       const fresh = pool.filter(s => !req.recent.includes(s.t));
-      if (fresh.length) return json(200, { ok: true, data: fresh[Math.floor(Math.random() * fresh.length)], cached: true });
+      if (fresh.length) return R(200, { ok: true, data: fresh[Math.floor(Math.random() * fresh.length)], cached: true });
     }
-    return json(r.status === 429 ? 429 : 502, { ok: false, error: "upstream_" + (r.status || 0), detail: r.detail || undefined, model: r.model || undefined });
+    return R(r.status === 429 ? 429 : 502, { ok: false, error: "upstream_" + (r.status || 0), detail: r.detail || undefined, model: r.model || undefined });
   }
-  let data; try { data = JSON.parse(r.text); } catch (e) { return json(502, { ok: false, error: "bad_upstream" }); }
+  let data; try { data = JSON.parse(r.text); } catch (e) { return R(502, { ok: false, error: "bad_upstream", detail: "Gemini returned non-JSON text" }); }
   if (mode === "plan") {
     cache.set(req.cacheKey, { t: now, data });
     if (cache.size > CACHE_MAX) { const old = [...cache.entries()].sort((a, b) => a[1].t - b[1].t).slice(0, 60); old.forEach(e => cache.delete(e[0])); }
   } else if (data && typeof data.t === "string") {
     pool.push(data); if (pool.length > POOL_MAX) pool.shift();
   }
-  return json(200, { ok: true, data });
+  return R(200, { ok: true, data });
 }
+// ===== CORE END =====
 
-export default { fetch: (request, env) => handle(request, env) };
+const SRC = "worker";
+export default {
+  async fetch(request, env) {
+    let r;
+    try { r = await core({ method: request.method, get: n => request.headers.get(n), raw: request.method === "POST" ? await request.text() : "" }, env || {}); }
+    catch (e) { r = { status: 500, obj: { ok: false, error: "internal", detail: clean(e && e.message, 120) } }; }
+    if (r.obj && r.obj.ok === false) r.obj.src = SRC;
+    return new Response(JSON.stringify(r.obj), { status: r.status, headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Fazaa-Worker": "ai-faz3ah", "X-Fazaa-Source": SRC }, r.extra || {}) });
+  }
+};
 export const _test = { limited, cache, pool };

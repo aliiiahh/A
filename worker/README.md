@@ -41,3 +41,8 @@ foreach($u in 'https://faz3ah.netlify.app/api/ai','https://ai-faz3ah.ihavetobeal
 ## إذا ظهر `upstream_404` أو `upstream_403`
 العامل الآن يرجع `detail` (رسالة Google) و`model` في الخطأ. `upstream_404` = اسم النموذج غير موجود؛ العامل يجرّب تلقائياً `gemini-flash-latest` مرة واحدة، ويمكنك ضبط `GEMINI_MODEL` في Variables بنموذج موجود فعلاً.
 لمعرفة النماذج المتاحة لمفتاحك: `curl -H "x-goog-api-key: $KEY" https://generativelanguage.googleapis.com/v1beta/models` (لا تلصق المفتاح في أي ملف).
+
+## بعد كل رفع: قائمة الخطوات اليدوية
+**Cloudflare (ai-faz3ah):** (1) Settings ← Variables and Secrets: تأكد من السر `GEMINI_API_KEY` (Production) وأن `GEMINI_MODEL` غير مضبوط بقيمة قديمة (احذفه أو اجعله نموذجاً موجوداً). (2) أعد النشر: `npx wrangler deploy` من `worker/` (الملف الآن بدون استيرادات، ويمكن لصقه أيضاً في Quick edit). (3) تحقق: `curl -i https://ai-faz3ah.ihavetobeali.workers.dev` يعطي 405 مع `x-fazaa-worker`.
+**Netlify (faz3ah):** (1) تأكد أن Branch to deploy هو `claude/optimistic-albattani-qmzx3v` ثم Trigger deploy ← Clear cache and deploy site. (2) تحقق: `curl -i https://faz3ah.netlify.app/api/ai` يجب أن يحمل `x-fazaa-worker` (وليس `x-fazaa-source: netlify-function`)، وإلا فالنسخة القديمة ما زالت منشورة.
+**المتصفح:** `https://faz3ah.netlify.app/?debug=1` بتحديث قوي؛ يظهر سبب الفشل بالشكل `scene HTTP 502 [worker] upstream_503 | detail (model)`، ويُكتب في الكونسول أيضاً. إن بقي 502 فخذ Status وResponse من Network.

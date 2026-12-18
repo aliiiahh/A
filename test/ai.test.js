@@ -37,3 +37,10 @@ test("rate limits: per IP/min and per room/min", async () => {
   for (let i = 0; i < 15; i++) last = await post({ mode: "scene", room: "same", ids: ["tape"], recent: [] }, "8.8.8." + i);
   assert.equal(last.statusCode, 429);
 });
+
+test("netlify function: same contract, marks its source", async () => {
+  reply = () => ok({ t: "x" });
+  const r = await post({ mode: "disaster", room: "nf1", ids: ["tape"], recent: [] }, "10.1.1.1"); assert.equal(r.statusCode, 200);
+  const bad = await post({ mode: "zzz", room: "nf1", ids: ["tape"] }, "10.1.1.2"), b = JSON.parse(bad.body);
+  assert.equal(bad.statusCode, 400); assert.equal(b.src, "netlify-function"); assert.equal(bad.headers["X-Fazaa-Source"], "netlify-function"); assert.match(b.detail, /plan\|scene/);
+});

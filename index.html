@@ -512,13 +512,18 @@ function fitPlan(pl){let t=pl.timeline.slice(),e=enc(Object.assign({},pl,{timeli
  for(const ty of["comic_callout","shake","collide","aim","move_to","spin","spray"]){while(sz()>3400){const i=t.map(x=>x.type).lastIndexOf(ty);if(i<0)break;t.splice(i,1);e=enc(Object.assign({},pl,{timeline:t}))}}
  return sz()<=3400?e:null}
 const DEBUG=/[?&]debug=1/.test(location.search);
-const Gem={why:"",off:0,
- async call(body){this.why="";if(this.off>Date.now()){this.why="غير متاح الآن";return null}
-  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),body.mode==="scene"?9000:10000);
+const Gem={why:"",last:"",off:0,
+ async call(body){this.why="";if(this.off>Date.now()){this.why="غير متاح الآن"+(this.last?" — آخر خطأ: "+this.last:"");return null}
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),body.mode==="scene"?9000:10000),src=()=>body.mode;
   try{const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({room:N.code||"solo"},body)),signal:ac.signal});
-   if(!r.ok){this.why="HTTP "+r.status;if(DEBUG){try{const e=await r.json();this.why+=" "+(e.error||"")+" "+(e.detail||"")+" "+(e.model||"")}catch(x){}}if(r.status===404||r.status===405||r.status===503)this.off=Date.now()+600000;else if(r.status===429)this.off=Date.now()+30000;else if(r.status>=500)this.off=Date.now()+60000;return null}
-   const j=await r.json();if(j&&j.ok)return j.data;this.why=(j&&j.error)||"رد غير صالح";return null}
-  catch(e){this.why=e.name==="AbortError"?"انتهت المهلة":"تعذّر الاتصال";this.off=Date.now()+30000;return null}finally{clearTimeout(tm)}},
+   const via=r.headers.get("x-fazaa-worker")?"worker":r.headers.get("x-fazaa-source")||"?";
+   let j=null;try{j=await r.json()}catch(e){}
+   if(!r.ok||!j||!j.ok){const st=r.status,why=src()+" HTTP "+st+" ["+via+"] "+((j&&j.error)||"")+((j&&j.detail)?" | "+j.detail:"")+((j&&j.model)?" ("+j.model+")":"");
+    this.why=why;this.last=why;
+    if(st===404||st===405||(st===503&&j&&j.error==="not_configured"))this.off=Date.now()+600000;else if(st===429)this.off=Date.now()+30000;else if(st>=500)this.off=Date.now()+20000;
+    if(DEBUG)console.warn("AI error:",why);return null}
+   this.last="";return j.data}
+  catch(e){this.why=src()+": "+(e.name==="AbortError"?"انتهت المهلة":"تعذّر الاتصال");this.last=this.why;this.off=Date.now()+30000;return null}finally{clearTimeout(tm)}},
  async plan(sc,items,text){const loc=AI.validate(AI.gen(sc,items,text));if(!loc||loc.timeline.some(x=>x.type==="stamp"))return null;
   const d=await this.call({mode:"plan",sc:{t:sc.t},items:items.map(i=>({id:i.id,n:i.n})),text:text.slice(0,120),outcome:loc.outcome,ids:AIDS()});
   if(!d)return null;const v=AI.validate(d);if(!v){this.why="رد غير صالح";return null}
@@ -678,7 +683,7 @@ $("#run").onclick=async()=>{if($("#run").disabled)return;const text=$("#plan").v
  $("#run").disabled=true;Snd.pop();show(6);$("#aist").textContent="نجهّز المشهد…";
  let pl=null;try{pl=await Gem.plan(sc,items,text)}catch(e){Gem.why="خطأ: "+e.message}
  const sb={r,i:G.sel.slice(),t:text.slice(0,90)};if(pl){const e=fitPlan(pl);if(e)sb.p=e}
- $("#aist").textContent=sb.p?"المشهد من الذكاء الاصطناعي":"";
+ $("#aist").textContent=sb.p?"المشهد من الذكاء الاصطناعي":(DEBUG?"AI: "+(Gem.why||"المشهد محلي"):"");if(DEBUG&&!sb.p)console.warn("AI plan fallback:",Gem.why);
  N.room.presence({s:sb})};
 $("#plan").addEventListener("keydown",e=>{if(e.key==="Enter")$("#run").click()});
 $("#hgo").onclick=$("#hgo3").onclick=goPlay;

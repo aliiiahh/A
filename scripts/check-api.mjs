@@ -13,7 +13,7 @@ async function hit(label, url, opt) {
   try {
     const r = await fetch(url, Object.assign({ signal: AbortSignal.timeout(20000) }, opt));
     const body = (await r.text()).slice(0, 160).replace(/\s+/g, " ");
-    const who = r.headers.get("x-fazaa-worker") ? "Cloudflare Worker (" + r.headers.get("x-fazaa-worker") + ")" : r.headers.get("x-nf-request-id") ? "Netlify (no worker header!)" : "unknown";
+    const who = r.headers.get("x-fazaa-source") === "netlify-function" ? "Netlify FUNCTION (old deploy: redirect not applied)" : r.headers.get("x-fazaa-worker") ? "Cloudflare Worker (" + r.headers.get("x-fazaa-worker") + ")" : r.headers.get("x-nf-request-id") ? "Netlify (no worker header!)" : "unknown";
     console.log(`${label}\n  ${opt.method} ${url}\n  status ${r.status} ${hint[r.status] || ""} | ${Date.now() - t}ms | answered by: ${who}\n  body: ${body}\n`);
   } catch (e) { console.log(`${label}\n  ${opt.method} ${url}\n  FAILED: ${e.cause && e.cause.code || e.message}\n`); }
 }

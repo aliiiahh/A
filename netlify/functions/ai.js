@@ -1,31 +1,22 @@
 // netlify/functions/ai.js
-// Gemini proxy for "فزعة". The key lives ONLY in the Netlify env var GEMINI_API_KEY.
-// The browser never sends or receives a key, and never sends a free-form prompt:
-// it sends small structured fields and this function builds the prompt itself.
+// Netlify Function fallback for "فزعة" (the live site proxies /api/ai to the Cloudflare Worker via _redirects; this runs only if that rule is removed).
+// Key comes ONLY from the Netlify env var GEMINI_API_KEY. Same core as worker/ai-worker.mjs. Errors carry src:"netlify-function".
 
-const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
-const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent";
-const TIMEOUT_MS = 8500;            // total budget for the upstream call(s); Netlify kills functions at 10s by default
-const CACHE_TTL = 10 * 60 * 1000;   // plan cache lifetime
+// ===== CORE START (identical in worker/ai-worker.mjs and netlify/functions/ai.js; test/parity.test.mjs enforces it) =====
+const DEFAULT_MODEL = "gemini-2.5-flash";
+const TIMEOUT_MS = 8500;
+const CACHE_TTL = 10 * 60 * 1000;
 const CACHE_MAX = 300;
-const POOL_MAX = 60;                // generated scenes kept for quota-saving reuse
-const ROOM_PER_MIN = 14;            // requests per room per minute
+const POOL_MAX = 60;
+const ROOM_PER_MIN = 14;
 const ROOM_PER_HOUR = 200;
 const IP_PER_MIN = 40;
 
 const OUTCOMES = ["saved", "chaotic_fail", "backfire", "absurd_win"];
 const TYPES = ["enter", "move_to", "aim", "launch", "collide", "explode", "shake", "comic_callout", "result", "stamp", "jump", "pull", "spray", "attach", "spin"];
 
-// In-memory state (per warm function instance; good enough to blunt abuse and save quota).
-const cache = new Map();   // key -> {t, data}
-const hits = new Map();    // "room:xxx" | "ip:xxx" -> number[] timestamps
-const pool = [];           // previously generated scenes
-
-const json = (status, obj, extra) => ({
-  statusCode: status,
-  headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, extra || {}),
-  body: JSON.stringify(obj)
-});
+// In-memory state (per warm instance/isolate; blunts abuse and saves quota, resets on recycle).
+const cache = new Map(), hits = new Map(), pool = [];
 
 function limited(key, perMin, perHour) {
   const now = Date.now();
@@ -91,75 +82,105 @@ function sceneRequest(b) {
   return { prompt, schema, temperature: 1.1, recent };
 }
 
-// ---------- upstream call (key goes only in the x-goog-api-key header, never in the URL) ----------
-// NOTE: there is deliberately NO "Authorization: Bearer <key>" fallback. Standard AI Studio API keys
-// authenticate via x-goog-api-key only; retrying with Bearer on 401/403 just doubled the upstream
-// requests (and quota use) for every bad/blocked key. If 401/403 shows up after deploy, fix the key
-// (restrictions, project, key type) instead of re-adding a retry.
-async function callGemini(key, req) {
+// ---------- upstream call (key only in the x-goog-api-key header; deliberately NO Bearer fallback) ----------
+const FALLBACK_MODEL = "gemini-flash-latest";   // used once if the configured model answers 404 (renamed/retired)
+async function callOnce(env, req, model, deadline) {
+  const left = deadline - Date.now();
+  if (left < 800) return { status: 504 };
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
   const payload = {
     contents: [{ parts: [{ text: req.prompt }] }],
     generationConfig: { responseMimeType: "application/json", responseSchema: req.schema, temperature: req.temperature }
   };
-  if (/^gemini-2\.5-flash/.test(MODEL)) payload.generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  // 2.5-flash "thinks" by default (often 5-10s); a JSON-schema comic scene does not need it and the client waits only a few seconds.
+  if (/^gemini-2\.5-flash/.test(model)) payload.generationConfig.thinkingConfig = { thinkingBudget: 0 };
   const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => ac.abort(), left);
   try {
-    const r = await fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(payload), signal: ac.signal });
-    if (!r.ok) return { status: r.status };
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY }, body: JSON.stringify(payload), signal: ac.signal });
+    if (!r.ok) {
+      let detail = ""; try { const e = JSON.parse(await r.text()); detail = clean(e && e.error && (e.error.status + ": " + e.error.message), 200); } catch (x) {}
+      return { status: r.status, detail, model };
+    }
     const j = await r.json();
     const part = j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0];
-    if (!part || typeof part.text !== "string") return { status: 502 };
+    if (!part || typeof part.text !== "string") return { status: 502, detail: "empty_response", model };
     return { text: part.text };
   } catch (e) {
     return { status: e && e.name === "AbortError" ? 504 : 502 };
   } finally { clearTimeout(timer); }
 }
 
-exports.handler = async (event) => {
-  if (event.httpMethod !== "POST") return json(405, { ok: false, error: "method" }, { Allow: "POST" });
-  const key = process.env.GEMINI_API_KEY;               // the ONLY place a key is read from
-  if (!key) return json(503, { ok: false, error: "not_configured" });
-  const raw = event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : (event.body || "");
-  if (raw.length > 6000) return json(413, { ok: false, error: "too_large" });
-  let body; try { body = JSON.parse(raw); } catch (e) { return json(400, { ok: false, error: "bad_json" }); }
-  if (!body || typeof body !== "object") return json(400, { ok: false, error: "bad_body" });
+async function callGemini(env, req) {
+  const model = clean(env.GEMINI_MODEL, 60).replace(/[^a-zA-Z0-9._-]/g, "") || DEFAULT_MODEL;
+  const deadline = Date.now() + TIMEOUT_MS;
+  let r = await callOnce(env, req, model, deadline);
+  if (r.status === 404 && model !== FALLBACK_MODEL) r = await callOnce(env, req, FALLBACK_MODEL, deadline);
+  return r;
+}
 
-  const h = event.headers || {};
-  const ip = clean(h["x-nf-client-connection-ip"] || h["client-ip"] || (h["x-forwarded-for"] || "").split(",")[0] || "?", 60);
+// Accepts the canonical names plus a few aliases so a stale/odd client never gets a 400 "mode".
+const MODES = { plan: "plan", act: "plan", acting: "plan", play: "plan", scene: "scene", disaster: "scene", scenario: "scene", catastrophe: "scene" };
+
+// Transport independent: returns { status, obj, extra }. Every error carries status-source info: error, detail (+model) and src (set by the wrapper).
+async function core(ctx, env) {
+  const R = (status, obj, extra) => ({ status, obj, extra });
+  if (ctx.method !== "POST") return R(405, { ok: false, error: "method" }, { Allow: "POST" });
+  const key = env.GEMINI_API_KEY;
+  if (!key) return R(503, { ok: false, error: "not_configured", detail: "GEMINI_API_KEY secret is missing on this runtime" });
+  const origin = ctx.get("origin");
+  if (env.ALLOWED_ORIGIN && origin && origin !== env.ALLOWED_ORIGIN) return R(403, { ok: false, error: "origin" });
+  const raw = ctx.raw || "";
+  if (raw.length > 6000) return R(413, { ok: false, error: "too_large" });
+  let body; try { body = JSON.parse(raw); } catch (e) { return R(400, { ok: false, error: "bad_json" }); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return R(400, { ok: false, error: "bad_body" });
+
+  // Visitor IP: Netlify proxy headers first, Cloudflare's as the fallback for direct calls.
+  const ip = clean(ctx.get("x-nf-client-connection-ip") || (ctx.get("x-forwarded-for") || "").split(",")[0] || ctx.get("cf-connecting-ip") || ctx.get("client-ip") || "?", 60);
   const room = /^[a-z0-9]{1,12}$/.test(body.room || "") ? body.room : "solo";
-  if (limited("ip:" + ip, IP_PER_MIN, 0) || limited("room:" + room, ROOM_PER_MIN, ROOM_PER_HOUR)) return json(429, { ok: false, error: "rate" }, { "Retry-After": "30" });
+  if (limited("ip:" + ip, IP_PER_MIN, 0) || limited("room:" + room, ROOM_PER_MIN, ROOM_PER_HOUR)) return R(429, { ok: false, error: "rate" }, { "Retry-After": "30" });
 
-  const mode = body.mode;
-  if (mode !== "plan" && mode !== "scene") return json(400, { ok: false, error: "mode" });
+  const mode = MODES[String(body.mode == null ? "" : body.mode).trim().toLowerCase()];
+  if (!mode) return R(400, { ok: false, error: "mode", detail: "expected plan|scene, got " + clean(body.mode, 20) });
   const req = mode === "plan" ? planRequest(body) : sceneRequest(body);
-  if (!req) return json(400, { ok: false, error: "fields" });
+  if (!req) return R(400, { ok: false, error: "fields", detail: "ids missing or invalid" });
 
   const now = Date.now();
   if (mode === "plan") {
     const c = cache.get(req.cacheKey);
-    if (c && now - c.t < CACHE_TTL) return json(200, { ok: true, data: c.data, cached: true });
-  } else if (pool.length >= 20 && Math.random() < 0.5) {            // save quota: reuse an older scene not shown recently
+    if (c && now - c.t < CACHE_TTL) return R(200, { ok: true, data: c.data, cached: true });
+  } else if (pool.length >= 20 && Math.random() < 0.5) {
     const fresh = pool.filter(s => !req.recent.includes(s.t));
-    if (fresh.length) return json(200, { ok: true, data: fresh[Math.floor(Math.random() * fresh.length)], cached: true });
+    if (fresh.length) return R(200, { ok: true, data: fresh[Math.floor(Math.random() * fresh.length)], cached: true });
   }
 
-  const r = await callGemini(key, req);
+  const r = await callGemini(env, req);
   if (!r.text) {
-    if (mode === "scene" && pool.length) {                           // upstream trouble: serve a pooled scene instead of failing
+    if (mode === "scene" && pool.length) {
       const fresh = pool.filter(s => !req.recent.includes(s.t));
-      if (fresh.length) return json(200, { ok: true, data: fresh[Math.floor(Math.random() * fresh.length)], cached: true });
+      if (fresh.length) return R(200, { ok: true, data: fresh[Math.floor(Math.random() * fresh.length)], cached: true });
     }
-    return json(r.status === 429 ? 429 : 502, { ok: false, error: "upstream_" + (r.status || 0) });
+    return R(r.status === 429 ? 429 : 502, { ok: false, error: "upstream_" + (r.status || 0), detail: r.detail || undefined, model: r.model || undefined });
   }
-  let data; try { data = JSON.parse(r.text); } catch (e) { return json(502, { ok: false, error: "bad_upstream" }); }
+  let data; try { data = JSON.parse(r.text); } catch (e) { return R(502, { ok: false, error: "bad_upstream", detail: "Gemini returned non-JSON text" }); }
   if (mode === "plan") {
     cache.set(req.cacheKey, { t: now, data });
     if (cache.size > CACHE_MAX) { const old = [...cache.entries()].sort((a, b) => a[1].t - b[1].t).slice(0, 60); old.forEach(e => cache.delete(e[0])); }
   } else if (data && typeof data.t === "string") {
     pool.push(data); if (pool.length > POOL_MAX) pool.shift();
   }
-  return json(200, { ok: true, data });
-};
+  return R(200, { ok: true, data });
+}
+// ===== CORE END =====
 
+const SRC = "netlify-function";
+exports.handler = async (event) => {
+  const h = event.headers || {};
+  const raw = event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : (event.body || "");
+  let r;
+  try { r = await core({ method: event.httpMethod, get: n => h[n] || h[n.toLowerCase()] || "", raw }, process.env); }
+  catch (e) { r = { status: 500, obj: { ok: false, error: "internal", detail: clean(e && e.message, 120) } }; }
+  if (r.obj && r.obj.ok === false) r.obj.src = SRC;
+  return { statusCode: r.status, headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Fazaa-Source": SRC }, r.extra || {}), body: JSON.stringify(r.obj) };
+};
 exports._test = { limited, cache, pool };

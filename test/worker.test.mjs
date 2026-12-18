@@ -54,3 +54,16 @@ test("404 from Gemini: retries once with the fallback model and exposes the reas
   calls.length = 0; let n = 0; reply = () => (++n === 1 ? new Response("", { status: 404 }) : ok({ summary_ar: "ok", outcome: "saved", props: [], timeline: [] }));
   const r2 = await post(Object.assign({}, plan, { text: "t404b" }), "4.4.4.5"); assert.equal(r2.status, 200); assert.equal(calls.length, 2);
 });
+
+test("mode aliases are accepted; unknown mode gives 400 with detail and src", async () => {
+  reply = () => ok({ t: "alias" });
+  const rnd = Math.random; Math.random = () => 0.9;
+  for (const m of ["scene", "SCENE", "disaster", " scenario "]) assert.equal((await post({ mode: m, room: "al1", ids: ["tape"], recent: [] }, "6.6.6." + m.length)).status, 200, m);
+  Math.random = rnd;
+  const r = await post({ mode: "bogus", room: "al2", ids: ["tape"] }, "6.6.7.7"), b = await j(r);
+  assert.equal(r.status, 400); assert.equal(b.error, "mode"); assert.match(b.detail, /plan\|scene/); assert.equal(b.src, "worker");
+  assert.equal(r.headers.get("x-fazaa-source"), "worker");
+});
+test("503 not_configured explains itself", async () => {
+  const b = await j(await post(plan, "5.5.5.9", {})); assert.equal(b.error, "not_configured"); assert.match(b.detail, /GEMINI_API_KEY/);
+});
