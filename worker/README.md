@@ -18,3 +18,22 @@
 - **الواجهة (`index.html`): لا.** تستدعي `/api/ai` نفسه وما زال يعمل عبر إعادة التوجيه.
 - **`netlify/functions/ai.js`: لا.** يصير غير مستخدم (قاعدة `_redirects` تسبقه) ويمكن تركه كاحتياط أو حذفه.
 - حدود المعدل والكاش في الذاكرة لكل نسخة Worker، مثل الدالة السابقة. للحماية الأقوى استخدم Cloudflare Rate Limiting على الرابط.
+
+## فحص التوصيل
+```
+node scripts/check-api.mjs                       # يفحص الموقع والعامل ويطبع الحالة الحقيقية ومن أجاب
+```
+بدون Node:
+```
+curl -i https://faz3ah.netlify.app/api/ai                                  # متوقع 405 مع ترويسة x-fazaa-worker
+curl -i -X POST https://faz3ah.netlify.app/api/ai -H "Content-Type: application/json" -d '{"mode":"scene","room":"chk1","ids":["tape","bulb","shoe"],"recent":[]}'
+curl -i -X POST https://ai-faz3ah.ihavetobeali.workers.dev -H "Content-Type: application/json" -d '{"mode":"scene","room":"chk1","ids":["tape","bulb","shoe"],"recent":[]}'
+```
+PowerShell:
+```
+$b='{"mode":"scene","room":"chk1","ids":["tape","bulb","shoe"],"recent":[]}'
+foreach($u in 'https://faz3ah.netlify.app/api/ai','https://ai-faz3ah.ihavetobeali.workers.dev'){
+  try{$r=Invoke-WebRequest $u -Method POST -ContentType 'application/json' -Body $b -UseBasicParsing}catch{$r=$_.Exception.Response}
+  "$u -> $([int]$r.StatusCode)  worker=$($r.Headers['x-fazaa-worker'])"}
+```
+داخل اللعبة: افتح `https://faz3ah.netlify.app/?debug=1` وسيظهر سبب فشل الذكاء الاصطناعي (مثل HTTP 502) عند بدء الجولة.

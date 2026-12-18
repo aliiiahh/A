@@ -21,7 +21,7 @@ const cache = new Map(), hits = new Map(), pool = [];
 
 const json = (status, obj, extra) => new Response(JSON.stringify(obj), {
   status,
-  headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, extra || {})
+  headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Fazaa-Worker": "ai-faz3ah" }, extra || {})
 });
 
 function limited(key, perMin, perHour) {
@@ -96,6 +96,8 @@ async function callGemini(env, req) {
     contents: [{ parts: [{ text: req.prompt }] }],
     generationConfig: { responseMimeType: "application/json", responseSchema: req.schema, temperature: req.temperature }
   };
+  // 2.5-flash "thinks" by default (often 5-10s); a JSON-schema comic scene does not need it and the client waits only a few seconds.
+  if (/^gemini-2\.5-flash/.test(model)) payload.generationConfig.thinkingConfig = { thinkingBudget: 0 };
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), TIMEOUT_MS);
   try {

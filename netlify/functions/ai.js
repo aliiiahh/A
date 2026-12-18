@@ -101,6 +101,7 @@ async function callGemini(key, req) {
     contents: [{ parts: [{ text: req.prompt }] }],
     generationConfig: { responseMimeType: "application/json", responseSchema: req.schema, temperature: req.temperature }
   };
+  if (/^gemini-2\.5-flash/.test(MODEL)) payload.generationConfig.thinkingConfig = { thinkingBudget: 0 };
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), TIMEOUT_MS);
   try {

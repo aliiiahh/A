@@ -22,6 +22,8 @@ test("key only in header, plan cached, same response shape", async () => {
   assert.equal(calls[0].opt.headers["x-goog-api-key"], "TEST_KEY_NOT_REAL");
   assert.ok(!calls[0].url.includes("TEST_KEY") && !calls[0].opt.body.includes("TEST_KEY") && !JSON.stringify(b1).includes("TEST_KEY"));
   assert.ok(calls[0].url.includes("gemini-2.5-flash"));
+  assert.equal(r1.headers.get("x-fazaa-worker"), "ai-faz3ah");
+  assert.equal(JSON.parse(calls[0].opt.body).generationConfig.thinkingConfig.thinkingBudget, 0);
 });
 test("upstream errors and bad input", async () => {
   calls.length = 0; reply = () => new Response("", { status: 403 });

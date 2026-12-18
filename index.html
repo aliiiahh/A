@@ -511,8 +511,9 @@ const AIDS=()=>Object.keys(SPEC).filter(i=>!["boom","check","hand","bag","case",
 function fitPlan(pl){let t=pl.timeline.slice(),e=enc(Object.assign({},pl,{timeline:t}));const sz=()=>JSON.stringify(e).length;
  for(const ty of["comic_callout","shake","collide","aim","move_to","spin","spray"]){while(sz()>3400){const i=t.map(x=>x.type).lastIndexOf(ty);if(i<0)break;t.splice(i,1);e=enc(Object.assign({},pl,{timeline:t}))}}
  return sz()<=3400?e:null}
+const DEBUG=/[?&]debug=1/.test(location.search);
 const Gem={why:"",off:0,
- async call(body){if(this.off>Date.now()){this.why="غير متاح الآن";return null}
+ async call(body){this.why="";if(this.off>Date.now()){this.why="غير متاح الآن";return null}
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),body.mode==="scene"?9000:10000);
   try{const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({room:N.code||"solo"},body)),signal:ac.signal});
    if(!r.ok){this.why="HTTP "+r.status;if(r.status===404||r.status===405||r.status===503)this.off=Date.now()+600000;else if(r.status===429)this.off=Date.now()+30000;else if(r.status>=500)this.off=Date.now()+60000;return null}
@@ -602,7 +603,8 @@ async function startRound(){if(N.busy)return;N.busy=1;
  try{const g=N.gl,r=(g.r||0)+1;let sk=null,ai=null,pre=null;
   // 1) AI via /api/ai, only if it answers quickly
   const tt=setTimeout(()=>err("نبتكر كارثة جديدة…",1),1200);
-  const o=await Promise.race([Gem.scene(),new Promise(res=>setTimeout(()=>res(null),4500))]);clearTimeout(tt);$("#err").style.display="none";
+  const o=await Promise.race([Gem.scene(),new Promise(res=>setTimeout(()=>{if(!Gem.why)Gem.why="لسا ينتظر الرد (>6.5ث)";res(null)},6500))]);clearTimeout(tt);$("#err").style.display="none";
+  if(!o&&DEBUG)err("AI: "+Gem.why,1);
   if(o){sk="a"+r;ai=o}
   // 2) a combo not tried in this room or on this device (3,840 combos, category diversity)
   if(!sk)sk=Pick.next(N);
