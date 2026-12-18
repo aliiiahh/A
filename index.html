@@ -198,8 +198,16 @@ img,canvas,.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .btn{box-shadow:inset 0 -4px 0 rgba(0,0,0,.35),0 0 0 2px #000,0 0 14px rgba(255,216,74,.35)!important}.btn:active{box-shadow:inset 0 2px 0 rgba(0,0,0,.4),0 0 0 2px #000!important}
 .cn i{width:8px;height:8px}.tens,.tens i{height:10px}
 body:not(.dbg) #srcb,body:not(.dbg) #aist{display:none!important}
+
+/* ===== v7: centred buttons that never leak text; scrollable player lists inside the locked frame ===== */
+.btn,#nav button,.kick,.tg{display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;overflow:hidden;text-overflow:ellipsis;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+#nav button{white-space:nowrap;overflow-wrap:normal}
+#pl,#pl2,#vl{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;min-height:0;scrollbar-width:thin}
+#s5.on,#tg.on{min-height:0}
+@media(max-width:768px) and (min-height:560px){#pl,#pl2{flex:1 1 auto;max-height:none;min-height:60px}#s5 .btn,#tg .btn{flex:none}}
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
 <script src="scenarios.js"></script>
+<script src="stage3d.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR" crossorigin="anonymous"></script>
 </head><body>
 <div id="boot" role="status" aria-live="polite"><div class="bl"><i></i><i></i><i></i></div><p>فزعة… نجهّز الكارثة</p></div>
@@ -764,7 +772,7 @@ function Stage(plan,sc){
    case"comic_callout":S.cos.push({t:cur.text,x:cur.x,y:cur.y,a:0,l:cur.dur+.3});Snd.pop();break;
    case"stamp":S.stamp={a:0,hit:0};Snd.snap();break;
    case"result":S.res={t:plan.summary,o:plan.outcome,a:0};{const g=plan.outcome==="saved"||plan.outcome==="absurd_win";if(g){Snd.win();bu(600,250,46);S.ten=0}else{Snd.fail();S.shake=Math.max(S.shake,14);bu(600,260,24);S.ten=1}try{navigator.vibrate&&navigator.vibrate(g?[30,40,30]:[120,50,120])}catch(e){}const cv=document.getElementById("c2");if(cv){cv.classList.remove("hit","win");void cv.offsetWidth;cv.classList.add(g?"win":"hit")}toast((g?SARC.win:SARC.bad)[Math.floor(Math.random()*5)%(g?SARC.win:SARC.bad).length])}mood(plan.outcome==="saved"||plan.outcome==="absurd_win"?"joy":plan.outcome==="backfire"?"dizzy":"sad",0);if(plan.outcome==="chaotic_fail"||plan.outcome==="backfire")S.smoke=1;S.flash=1;break}}
- begin();
+ begin();S.curStep=()=>cur;
  S.update=dt=>{S.t+=dt;Object.values(S.props).forEach(q=>{q.z=(q.z||0)*(1-Math.min(1,dt*6));if(q.tr)while(q.tr.length&&S.t-q.tr[0].t>.14)q.tr.shift()});S.shake=Math.max(0,S.shake-dt*40);S.wob=Math.max(0,S.wob-dt*1.6);S.flash=Math.max(0,S.flash-dt*1.4);
   if(S.moodT>0){S.moodT-=dt;if(S.moodT<=0&&S.mood==="panic")S.mood="idle"}
   S.cos.forEach(o=>o.a+=dt);S.cos=S.cos.filter(o=>o.a<o.l);
@@ -904,7 +912,7 @@ function cleanAi(j){if(!j||typeof j!=="object")return null;
  return{t:st(j.t,"مصيبة جديدة",50),s:st(j.s,"في مكان غريب",30),c:st(j.c,"بووم!",14),q:SPEC[j.q]?j.q:"bulb",a:hx(j.a,"#3a3358"),b:hx(j.b,"#8e86c9"),k:Math.min(3,Math.max(0,Math.round(+j.k||0))),env:Number.isInteger(j.env)&&j.env>=0&&j.env<8?j.env:undefined,ok:st(j.ok,"انحلّت بقدرة قادر",70),kw:(Array.isArray(j.kw)?j.kw:[]).slice(0,5).map(x=>st(x,"",14)).filter(Boolean),items}}
 /* ===== UI + PARTY (room presence; host is authoritative) ===== */
 const N={used:new Set(),cats:[],room:null,host:false,code:"",key:"",tm:0,deck:[],gl:null,adv:0,plan:null};
-function show(n){Eng.stop();clearTimeout(N.tm);document.querySelectorAll(".scr:not(.tab)").forEach(s=>s.classList.toggle("on",s.id==="s"+n));window.scrollTo(0,0)}
+function show(n){Eng.stop();if(n!==4&&curV3){curV3.dispose();curV3=null;stageTok++}clearTimeout(N.tm);document.querySelectorAll(".scr:not(.tab)").forEach(s=>s.classList.toggle("on",s.id==="s"+n));window.scrollTo(0,0)}
 function fill(el,arr,f){el.textContent="";arr.forEach((x,i)=>{const d=document.createElement("div");f(d,x,i);el.appendChild(d)})}
 function stub(){let p={},hs=[];return{presence(x){p=Object.assign({},p);for(const k in x){if(x[k]===null)delete p[k];else p[k]=x[k]}hs.forEach(h=>h());return Promise.resolve()},peers:()=>[{peer:"me",isMe:true,kind:"viewer",presence:p}],onPeers(h){hs.push(h);return()=>{}}}}
 const peers=()=>N.room.peers().filter(p=>p.kind==="viewer"&&p.presence&&p.presence.n);
@@ -917,7 +925,11 @@ function setG(x){N.gl=Object.assign({},N.gl||{},x);Promise.resolve(N.room.presen
 function qr(el,text){try{const q=qrcode(0,"M");q.addData(text);q.make();const n=q.getModuleCount(),z=8,c=el.getContext("2d");el.width=el.height=(n+8)*z;c.fillStyle="#fff";c.fillRect(0,0,el.width,el.height);c.fillStyle="#000";for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))c.fillRect((k+4)*z,(r+4)*z,z,z)}catch(e){el.style.display="none"}}
 function intro(){show(2);const sk={f:0};let t=0;Eng.start($("#c1"),dt=>{t+=dt},c=>introDraw(c,t,D.sc[G.sc],sk))}
 function toCase(){N.sub=0;{const b=$("#srcb");b.className="srcb local";b.textContent="مشهد محلي"}Snd.pop();G.cont=D.sc[G.sc].k;Case.fresh();$("#plan").value="";gate();$("#nopl").style.display=N.code?"none":"";$("#insp").textContent="اضغط على غرض لتشوف وش يسوي. تقدر تختار غرضين.";show(3)}
-function stage(){const S=Stage(N.plan,D.sc[G.sc]);Eng.start($("#c2"),dt=>S.update(dt),c=>S.draw(c))}
+let stageTok=0;
+function stage(){const tok=++stageTok,sc=D.sc[G.sc],S=Stage(N.plan,sc);if(curV3){curV3.dispose();curV3=null}
+ const run=v=>{if(tok!==stageTok)return;if(v){curV3=v;Eng.start($("#c2"),dt=>S.update(dt),c=>v.draw(c))}else Eng.start($("#c2"),dt=>S.update(dt),c=>S.draw(c))};
+ // real 3D (Three.js voxel scene). If WebGL is unavailable the 2D pixel stage is used so the round is never lost.
+ Promise.resolve().then(()=>V3.load()).then(ok=>ok?V3.make(S,N.plan,sc):null).catch(e=>{console.warn("3D stage failed:",e&&e.message);return null}).then(run)}
 
 const QB=()=>(/^https?:/.test(location.origin)?location.origin+location.pathname.replace(/index\.html$/,""):location.href.split("#")[0])+"#";
 const mergeP=(m,x)=>{m.presence=Object.assign({},m.presence);for(const k in x){if(x[k]===null)delete m.presence[k];else m.presence[k]=x[k]}};
