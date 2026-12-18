@@ -9,8 +9,8 @@
    npx wrangler deploy
    npx wrangler secret put GEMINI_API_KEY     # الصق المفتاح عند الطلب، لا يُكتب في أي ملف
    ```
-   (بدلاً من الأمر الأخير: Workers & Pages ← fazaa-ai ← Settings ← Variables and Secrets ← Add ← النوع Secret.)
-2. انسخ رابط الـ Worker الذي يطبعه `deploy` (مثل `https://fazaa-ai.abc.workers.dev`) وضعه في `_redirects` مكان `https://fazaa-ai.YOUR-SUBDOMAIN.workers.dev`، ثم ادفع التغيير ليُنشر Netlify.
+   (بدلاً من الأمر الأخير: Workers & Pages ← ai-faz3ah ← Settings ← Variables and Secrets ← Add ← النوع Secret.)
+2. انسخ رابط الـ Worker الذي يطبعه `deploy` (مثل `https://ai-faz3ah.ihavetobeali.workers.dev`) وضعه في `_redirects` مكان الرابط القديم (الحالي: `https://ai-faz3ah.ihavetobeali.workers.dev`)، ثم ادفع التغيير ليُنشر Netlify.
 3. اختياري: `GEMINI_MODEL` (الافتراضي `gemini-2.5-flash`) و`ALLOWED_ORIGIN` (مضبوط في `wrangler.toml` على `https://faz3ah.netlify.app`؛ غيّره إن استخدمت نطاقاً آخر).
 4. اختبار: `https://faz3ah.netlify.app/api/ai` في المتصفح يجب أن يعطي `{"ok":false,"error":"method"}`. و`503 not_configured` يعني أن السر لم يُضبط في الـ Worker.
 
