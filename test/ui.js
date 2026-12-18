@@ -147,7 +147,14 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
     await chk("home");
     for (const t of ["group", "set"]) { await pg.click("#tabs [data-tab=" + t + "]"); await chk(t); }
     await pg.click("#tabs [data-tab=play]"); await pg.fill("#nm", "لاعب"); await pg.click("#solo"); await pg.waitForSelector("#s3.on"); await chk("case"); await lk("case");
+  await go(base);
   }
+  await pg.waitForSelector("#boot", { state: "detached" });
+  ok(await pg.evaluate(() => !document.querySelector("#boot") && /متصل|نعيد|بلا/.test(document.querySelector("#cn").textContent + document.querySelector("#cnt2").textContent) && getComputedStyle(document.querySelector("#msg")).display === "none"), "boot screen removed, connection indicator present, empty lines hidden");
+  ok(await pg.evaluate(() => ["#host", "#solo", "#tmenu", "#gjoin"].every(q => { const e = document.querySelector(q); return !e || e.offsetParent === null || e.getBoundingClientRect().height >= 43.5; })), "touch targets >= 44px");
+  await go(base); await pg.click("#solo"); await pg.waitForSelector("#s3.on");
+  ok((await pg.textContent("#srcb")) === "مشهد محلي", "source badge: local scene");
+  await go(base);
   ok(!(await pg.evaluate(() => /أبعد مشهد/.test(document.documentElement.innerHTML) || !!document.querySelector("#hall,#far,#back4"))), "no 'farthest scene' control anywhere");
   ok(errs.filter(e => !/Peer|qrcode|SRI|integrity/.test(e)).length === 0, "no page errors " + JSON.stringify(errs));
   await b.close(); srv.close();
