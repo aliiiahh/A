@@ -1,6 +1,6 @@
 // Run: node test/render.js — Arabic canvas text: fits its box, wraps, RTL, no emoji-font space blow-up; quality gate rejects junk.
 const { chromium } = require("playwright"); const http = require("http"), fs = require("fs"), path = require("path");
-const srv = http.createServer((q, s) => s.end(fs.readFileSync(path.join(__dirname, "..", "index.html"))));
+const srv = http.createServer((q, s) => { const f = q.url.split("?")[0] === "/" ? "index.html" : q.url.slice(1); try { s.end(fs.readFileSync(path.join(__dirname, "..", f))); } catch (e) { s.statusCode = 404; s.end(); } });
 (async () => {
   await new Promise(r => srv.listen(0, r)); const b = await chromium.launch(), pg = await b.newPage(), errs = [];
   pg.on("pageerror", e => errs.push(String(e)));

@@ -26,6 +26,6 @@ const groq = (url, opt) => { const b = JSON.parse(opt.body), isScene = /"items"/
   console.log(JSON.stringify({ seen, relative, errs, aist }));
   await b.close(); srv.close();
   const modes = new Set(seen.map(x => x.mode)), posts = seen.filter(x => x.mode);
-  if (errs.length || !modes.has("scene") || !modes.has("plan") || posts.some(x => x.status !== 200 || x.via !== "ai-faz3ah") || relative.length) { console.error("CONTRACT FAIL"); process.exit(1); }
-  console.log("CONTRACT OK: scene + plan both 200 through the worker code");
+  if (errs.length || modes.has("scene") || !modes.has("plan") || posts.some(x => x.status !== 200 || x.via !== "ai-faz3ah") || relative.length) { console.error("CONTRACT FAIL"); process.exit(1); }
+  console.log("CONTRACT OK: scenarios are local (no scene call), plan is 200 through the worker code");
 })().catch(e => { console.error(e); process.exit(1); });
