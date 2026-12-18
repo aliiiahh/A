@@ -379,14 +379,22 @@ function sanitizeIds(a) {
 }
 
 // ---------- prompts + schemas (built here, not in the browser) ----------
-const SYSTEM =
+const SYSTEM_BASE =
   "You write for 'فزعة', a Saudi party game: everyday disasters and quick funny fixes. Reply with ONE valid JSON object only, no markdown. " +
-  "VOICE: everyday spoken Saudi dialect, short and sharp, like friends joking in a majlis or on a kashta. Funny situations with a clear cause and effect: who messed up, what the player did, why it saved or ruined things. " +
-  "Use real Saudi life: ترقيع, إحراج قدام الضيوف, فزعة الجيران, جبت العيد, تبي تكحّلها عميتها, الكهرب فصل, المكيف يقطر, الدوام, العزيمة. " +
+  "VOICE: everyday spoken Saudi dialect, short and sharp, like friends joking in a majlis or on a kashta. Real cause and effect, never filler. " +
+  "Use real Saudi life where it fits: ترقيع, إحراج قدام الضيوف, فزعة الجيران, جبت العيد, الكهرب فصل, المكيف يقطر, الدوام, العزيمة. " +
   "BANNED: literal translation from English, poetic clichés (المطر يرقص, السماء فطائر), cut-off arrow lines (الطلب جاهز → جيبك), Latin letters, emoji, vulgarity, politics, religion, repeating the player's text. " +
-  "scene: t = 3 to 7 word title, s = the immediate predicament in that place. plan: summary_ar = ONE sentence linking the chosen items to the disaster with a clever comic result. " +
-  "Never invent tools, actions or events the player did not write and that are not among the selected items. If empty_plan is true the player wrote NO plan: use only the selected items and tease that he rushed in without a plan. " +
-  "Plain correct Arabic, no tashkeel except inside sound words like طخّ.";
+  "Plain correct Arabic, no tashkeel except inside sound words like طخّ. ";
+// scene prompt (disaster generator)
+const SYSTEM = SYSTEM_BASE + "scene: t = 3 to 7 word title, s = the immediate predicament in that place. Never invent anything outside the requested fields.";
+// plan prompt (acting only): two separate contracts so the model never mixes them
+const SYSTEM_PLAN_WRITTEN = SYSTEM_BASE +
+  "ROLE: you only DIRECT the acting of the player's plan as quick situational comedy. Build strictly on three things: the player's own text, the selected items, and the place. " +
+  "Write 3 to 4 short physical beats that follow his text in order (one short action each), then ONE funny summary_ar with a clear meaning (what he did, what happened, why it was funny) that names a selected item. " +
+  "No literal translation, no padding. Never invent tools, actions or events that are not in his text or the selected items.";
+const SYSTEM_PLAN_EMPTY = SYSTEM_BASE +
+  "ROLE: you only DIRECT the acting. The player entered with NO plan (empty_plan=true). Give ONE short, direct Saudi tease about walking in without a plan, tied only to the selected items. " +
+  "props = only the selected items. Never invent tools, actions or events. summary_ar must contain the word خطة and name a selected item.";
 
 const EX_PLAN = {"summary_ar":"لزّقت الفيوز بالشريط… والعزيمة نجت بأعجوبة!","outcome":"absurd_win","props":[{"id":"tape","label":"شريط لاصق","icon":"tape"},{"id":"n1","label":"كشاف","icon":"bulb"}],"timeline":[{"type":"enter","prop":"tape","x":200,"y":330,"fx":-90,"fy":330,"dur":0.4},{"type":"enter","prop":"n1","x":330,"y":320,"fx":-90,"fy":320,"dur":0.4},{"type":"aim","prop":"tape","x":330,"y":220,"dur":0.35},{"type":"launch","prop":"tape","x":590,"y":290,"dur":0.5},{"type":"collide","x":590,"y":290,"dur":0.25},{"type":"comic_callout","text":"لزّقناها!","x":330,"y":120,"dur":0.7},{"type":"move_to","prop":"n1","x":520,"y":260,"dur":0.5},{"type":"shake","dur":0.3},{"type":"comic_callout","text":"رجع النور!","x":540,"y":110,"dur":0.9},{"type":"result","dur":1.2}]};
 
@@ -406,6 +414,7 @@ function arOk(s, min, max, allowRepeat) {
 }
 // ---- extra comedy/quality gate (applies to every visible string) ----
 const ARROWS = /[\u2190-\u21FF\u27F5-\u27FF]|->|=>|<-/;
+const EMOJI = /\p{Extended_Pictographic}/u;
 const BAD_PHRASES = /الطلب جاهز|يرقص فوق|المطر يرقص|فطائر/;
 const TENT_OK = /كشت|مقلط|صحرا|رمل|شواء|طلعة|برية/;
 const DANGLING = new Set(["و", "في", "على", "من", "الى", "إلى", "عن", "مع", "ثم", "لكن", "أو", "بس", "لأن", "اللي", "الي"]);
@@ -414,6 +423,7 @@ function textIssues(strs, ctx) {
   const list = strs.filter(x => typeof x === "string");
   const all = list.join(" | ");
   if (ARROWS.test(all)) return "arrow or truncated line";
+  if (EMOJI.test(all)) return "emoji inside text";
   const m = all.match(BAD_PHRASES);
   if (m) return "banned phrase: " + m[0];
   if (/خيمة|خيام/.test(all) && !TENT_OK.test(all + " " + (ctx || ""))) return "خيمة outside كشتة";
@@ -436,6 +446,12 @@ function mentions(text, names) {
   return names.some(n => String(n).split(/\s+/).map(w => w.replace(/[^\u0621-\u064A]/g, "")).filter(w => w.length >= 3).some(w => String(text).includes(stem(w))));
 }
 // Returns null when fine, otherwise a short reason. Mutates nothing except normalising the outcome/result of a plan.
+// Looser link between a label and the player's text: any word pair sharing the same first 3 letters (spelling/dialect variants of the same thing).
+function loosePrefix(text, label) {
+  const pre = x => String(x).split(/\s+/).map(w => w.replace(/[^\u0621-\u064A]/g, "").replace(/^(ال|و|ب|ل|ف)+/, "")).filter(w => w.length >= 3).map(w => w.slice(0, 3));
+  const a = new Set(pre(text));
+  return pre(label).some(p => a.has(p));
+}
 function validScene(d, ids, place) {
   if (!d || typeof d !== "object") return "not an object";
   if (!arOk(d.t, 5, 45)) return "bad title t";
@@ -474,7 +490,7 @@ function validPlan(d, req) {
     pid.add(p.id);
   }
   for (const id of req.itemIds) if (!pid.has(id)) return "selected item missing from props: " + id;
-  if (!Array.isArray(d.timeline) || d.timeline.length < 6 || d.timeline.length > 30) return "timeline length";
+  if (!Array.isArray(d.timeline) || d.timeline.length < 5 || d.timeline.length > 30) return "timeline length";
   const entered = new Set();
   for (const st of d.timeline) {
     if (!st || !TYPES.includes(st.type) || !(+st.dur >= 0.1 && +st.dur <= 3)) return "bad timeline step";
@@ -486,9 +502,9 @@ function validPlan(d, req) {
   const extra = d.props.filter(p => !req.itemIds.includes(p.id));
   if (req.emptyPlan) {
     if (extra.length) return "empty plan: invented prop " + extra[0].label;
-    if (!/خطة/.test(d.summary_ar)) return "empty plan: summary must tease the missing خطة";
+    if (!/خط[ةه]|بدون|بلا|ارتجل|ارتجال/.test(d.summary_ar)) return "empty plan: summary must tease the missing خطة";
   } else {
-    const bad = extra.find(p => !mentions(req.text, [p.label]));
+    const bad = extra.find(p => !mentions(req.text, [p.label]) && !loosePrefix(req.text, p.label));
     if (bad) return "invented prop not in the player's text: " + bad.label;
   }
   const acted = new Set(d.timeline.filter(st => st.type !== "enter" && st.prop).map(st => st.prop));
@@ -519,8 +535,8 @@ function planRequest(b) {
     "Selected items (id=name): " + (items.map(i => i.id + "=" + i.n).join(", ") || "none") + ".\n" +
     "Allowed icon ids: " + ids.join(",") + ".\n" +
     "Rules: props must include every selected item using its exact id as prop id, plus up to 3 new objects mentioned in the plan (ids n1,n2,n3; icon = closest allowed id; short Saudi Arabic label). " +
-    "timeline: 8 to 22 steps in order. First an 'enter' for EVERY prop (fx,fy = off-screen start such as -90; x,y = resting spot on the floor around y 300-350). " +
-    "Then actions that literally follow the plan text and use the selected items: aim, launch (throw at the disaster), move_to, jump, attach (stick to the disaster), pull (drag the disaster to x,y), spray, spin, collide, explode, shake, comic_callout (a short funny Saudi exclamation, max 18 chars). End with exactly one 'result'. dur 0.2-1.2 seconds. " +
+    "timeline in order: first an 'enter' for EVERY prop (fx,fy = off-screen start such as -90; x,y = resting spot on the floor around y 300-350). " +
+    "Then ONLY 3 to 4 short action beats (a beat can be aim+launch+collide) that follow the plan text and use every selected item. Action types: aim, launch (throw at the disaster), move_to, jump, attach (stick to the disaster), pull (drag the disaster to x,y), spray, spin, collide, explode, shake, comic_callout (a short funny Saudi exclamation, max 18 chars). End with exactly one 'result'. dur 0.2-1.2 seconds. " +
     "The outcome is FIXED to '" + outcome + "' (saved=solved, absurd_win=solved by silly luck, chaotic_fail=made worse, backfire=the item rebounds at the player near x=150). The summary_ar must explain the outcome with a clear cause and effect, in one funny Saudi sentence under 60 characters, tied to the disaster and the chosen items.\n" +
     (place >= 0 ? "Place: " + PLACES[place] + ".\n" : "") +
     "Tone examples of one-sentence summaries (style only, do NOT copy):\n" + shots.map(x => "- " + x.disaster + " | " + x.items.join("+") + " | " + x.outcome + " | " + x.summary_ar).join("\n") + "\n" +
@@ -534,7 +550,7 @@ function planRequest(b) {
     },
     required: ["summary_ar", "outcome", "props", "timeline"]
   };
-  return { prompt, schema, temperature: TEMP, outcome, ids, place, emptyPlan, text, itemNames: items.map(i => i.n).filter(Boolean), itemIds: items.map(i => i.id), cacheKey: "plan|" + sc + "|" + items.map(i => i.id).join(",") + "|" + text + "|" + outcome };
+  return { prompt, system: emptyPlan ? SYSTEM_PLAN_EMPTY : SYSTEM_PLAN_WRITTEN, schema, temperature: TEMP, outcome, ids, place, emptyPlan, text, itemNames: items.map(i => i.n).filter(Boolean), itemIds: items.map(i => i.id), cacheKey: "plan|" + sc + "|" + items.map(i => i.id).join(",") + "|" + text + "|" + outcome };
 }
 
 function sceneRequest(b) {
@@ -576,7 +592,7 @@ async function callOnce(env, req, model, deadline) {
   const payload = {
     model,
     messages: [
-      { role: "system", content: SYSTEM },
+      { role: "system", content: req.system || SYSTEM },
       { role: "user", content: req.prompt + (req.retryNote ? "\n\nYour previous answer was rejected. reject_reason: " + req.retryNote + ". Return a corrected JSON object." : "") + "\n\nReturn ONLY a JSON object that conforms to this JSON schema (all required fields present):\n" + JSON.stringify(toJsonSchema(req.schema)) }
     ],
     response_format: { type: "json_object" },
@@ -653,12 +669,14 @@ async function core(ctx, env) {
   if (!req) return R(400, { ok: false, error: "fields", detail: "ids missing or invalid" });
 
   const now = Date.now();
+  // diag: why a reply was accepted/rejected, how many model calls it took, who produced it, and a short echo of what was sent (shown only by the game under ?debug=1)
+  const diag = { mode, attempts: 0, rejected: [], src: "groq", sent: mode === "plan" ? { place: req.place >= 0 ? PLACES[req.place] : "", ids: req.ids.length, empty_plan: !!req.emptyPlan, items: req.itemIds, text: clean(req.text, 40) } : { place: req.place >= 0 ? PLACES[req.place] : "", ids: req.ids.length } };
   if (mode === "plan") {
     const c = cache.get(req.cacheKey);
-    if (c && now - c.t < CACHE_TTL) return R(200, { ok: true, data: c.data, cached: true });
+    if (c && now - c.t < CACHE_TTL) return R(200, { ok: true, data: c.data, cached: true, diag: Object.assign({}, diag, { src: "cache" }) });
   } else if (pool.length >= 20 && Math.random() < 0.5) {
     const fresh = pool.filter(s => !req.recent.includes(s.t));
-    if (fresh.length) return R(200, { ok: true, data: fresh[Math.floor(Math.random() * fresh.length)], cached: true });
+    if (fresh.length) return R(200, { ok: true, data: fresh[Math.floor(Math.random() * fresh.length)], cached: true, diag: Object.assign({}, diag, { src: "pool" }) });
   }
 
   const deadline = Date.now() + TIMEOUT_MS;   // one budget shared by the first call, the 404 fallback and the quality retry
@@ -671,25 +689,27 @@ async function core(ctx, env) {
     return bad ? { why: "rejected: " + bad } : { d };
   };
   if (r.text) {
+    diag.attempts = 1;
     let j = judge(r);
     const first = j.why;
+    if (first) diag.rejected.push(first);
     if (first && deadline - Date.now() > 2500) {   // one retry telling the model reject_reason
       req.retryNote = first;
       const r2 = await callModel(env, req, deadline);
-      if (r2.text) { r = r2; j = judge(r2); }
+      if (r2.text) { r = r2; j = judge(r2); diag.attempts = 2; if (j.why) diag.rejected.push(j.why); }
     }
     if (j.d) data = j.d; else why = first && j.why !== first ? j.why + " | first: " + first : j.why;
   }
   if (!data) {
     // Quality rejection twice: tell the game (502 + detail) so it shows its own clean local scenario. Model down: serve the pool/bank for scenes.
-    if (r.text) return R(502, { ok: false, error: "bad_upstream", detail: why, model: r.model });
+    if (r.text) return R(502, { ok: false, error: "bad_upstream", detail: why, model: r.model, diag: Object.assign({}, diag, { src: "rejected" }) });
     if (mode === "scene") {
       const fresh = pool.filter(s => !req.recent.includes(s.t));
       if (fresh.length) return R(200, { ok: true, data: fresh[Math.floor(Math.random() * fresh.length)], cached: true });
       const bs = bankScene({ ids: req.ids, room: req.place, recent: req.recent, seed: String(now) });
-      if (!validScene(bs, req.ids, req.place)) return R(200, { ok: true, data: bs, fallback: "bank" });
+      if (!validScene(bs, req.ids, req.place)) return R(200, { ok: true, data: bs, fallback: "bank", diag: Object.assign({}, diag, { src: "bank" }) });
     }
-    return R(r.status === 429 ? 429 : 502, { ok: false, error: "upstream_" + (r.status || 0), detail: r.detail || undefined, model: r.model || undefined });
+    return R(r.status === 429 ? 429 : 502, { ok: false, error: "upstream_" + (r.status || 0), detail: r.detail || undefined, model: r.model || undefined, diag: Object.assign({}, diag, { src: "upstream_down", status: r.status || 0 }) });
   }
   if (mode === "plan") {
     cache.set(req.cacheKey, { t: now, data });
@@ -697,7 +717,8 @@ async function core(ctx, env) {
   } else if (data && typeof data.t === "string") {
     pool.push(data); if (pool.length > POOL_MAX) pool.shift();
   }
-  return R(200, { ok: true, data });
+  diag.model = r.model;
+  return R(200, { ok: true, data, diag });
 }
 // ===== CORE END =====
 

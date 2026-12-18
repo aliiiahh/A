@@ -155,6 +155,10 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   await go(base); await pg.click("#solo"); await pg.waitForSelector("#s3.on");
   ok((await pg.textContent("#srcb")) === "مشهد محلي", "source badge: local scene");
   await go(base);
+  const fb = await pg.evaluate(() => { const it = D.it.slice(0, 2), e = AI.gen(D.sc[0], it, ""), w = AI.gen(D.sc[0], it, "ارمي الشريط على الدلة"); return { e: e.summary_ar, w: w.summary_ar, n: it.map(i => i.n), eo: AI.validate(e) && e.props.length === 2 }; });
+  ok(fb.n.some(x => fb.e.includes(x)) && /خطة/.test(fb.e) && fb.eo, "local fallback (empty plan) teases the missing plan and names the chosen item: " + fb.e);
+  ok(fb.n.some(x => fb.w.includes(x)), "local fallback (written plan) names the chosen item: " + fb.w);
+  ok(await pg.evaluate(() => { Gem.dg = { attempts: 2, rejected: ["rejected: x"], sent: { place: "مجلس" } }; const l = Gem.dbgLine(false); return /fallback محلي/.test(l) && /محاولات 2/.test(l) && /rejected: x/.test(l) && /مجلس/.test(l); }), "debug line shows source, attempts, reject reason and what was sent");
   ok(!(await pg.evaluate(() => /أبعد مشهد/.test(document.documentElement.innerHTML) || !!document.querySelector("#hall,#far,#back4"))), "no 'farthest scene' control anywhere");
   ok(errs.filter(e => !/Peer|qrcode|SRI|integrity/.test(e)).length === 0, "no page errors " + JSON.stringify(errs));
   await b.close(); srv.close();

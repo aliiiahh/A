@@ -380,7 +380,11 @@ const AI={
   if(oc==="backfire")tl.push({type:"launch",prop:props[0].id,x:150,y:300,dur:.5},{type:"explode",x:150,y:290,dur:.5});
   else if(oc==="chaotic_fail")tl.push({type:"explode",x:X,y:270,dur:.5});else tl.push({type:"collide",x:X,y:260,dur:.3});
   tl.push({type:"shake",dur:.3},{type:"comic_callout",text:co,x:540,y:110,dur:.9},{type:"result",dur:1.2});
-  return{summary_ar:T[oc],outcome:oc,props,timeline:tl}}
+  const nm0=items.map(i=>i.n).filter(Boolean),nm=nm0.join(" و ").length<=26?nm0.join(" و "):nm0[0]||"",emp=!text.trim();
+  const SM=emp?{saved:["دخلت بدون خطة وفزعت بـ{n}… ونجحت بالحظ!","بدون خطة؟ بس {n} جاب العيد!"],absurd_win:["بدون خطة وبـ{n} بس… وانحلّت بالصدفة!","ما في خطة، في {n} وحظ فقط!"],chaotic_fail:["دخلت بدون خطة، و{n} ما يكفي!","بدون خطة ولا {n} أنقذك… كارثة!"],backfire:["بدون خطة، و{n} ارتدّ عليك!","{n} رجع لك لأنك بدون خطة!"]}
+   :{saved:["{n} نزل بالوقت المناسب والموقف انحلّ!","استخدمت {n} صح، والربع يصفقون!"],absurd_win:["{n} نجّح الخطة بالصدفة… وقلت قصدي!","ما أحد فاهم كيف {n} حلّها، بس انحلّت!"],chaotic_fail:["{n} زاد الطين بلّة والكل يصوّر!","فكرة {n} حلوة بس المصيبة كبرت!"],backfire:["{n} ارتدّ عليك وطلعت أنت المصيبة!","{n} رجع لك مثل البومرنغ!"]};
+  const smy=nm?P(SM[oc]).replace("{n}",nm):T[oc];
+  return{summary_ar:smy,outcome:oc,props,timeline:tl}}
 };
 
 const PAL={k:"#2b2b36",d:"#59607a",s:"#b8c0d4",w:"#ffffff",r:"#e8404f",o:"#f28a2a",y:"#ffcb33",g:"#3ddc84",G:"#1f8a4c",b:"#3a86ff",B:"#24428f",c:"#53d3e6",p:"#ff7eb6",u:"#8e5ad7",n:"#9a6636",N:"#55341a",t:"#e8bd82",m:"#a3203a",h:"#ffeccd",l:"#c9f0ff"};
@@ -823,12 +827,14 @@ function fitPlan(pl){let t=pl.timeline.slice(),e=enc(Object.assign({},pl,{timeli
  return sz()<=3400?e:null}
 const API="https://ai-faz3ah.ihavetobeali.workers.dev/api/ai";   // Cloudflare Worker (GitHub Pages has no redirects)
 const DEBUG=/[?&]debug=1/.test(location.search);
-const Gem={why:"",last:"",off:0,
- async call(body){this.why="";if(this.off>Date.now()){this.why="غير متاح الآن"+(this.last?" — آخر خطأ: "+this.last:"");return null}
+const Gem={why:"",last:"",off:0,dg:null,sent:null,
+ dbgLine(ok){const d=this.dg||{};return "plan: "+(ok?"Groq ("+((d.model)||"?")+")":"fallback محلي")+" | محاولات "+(d.attempts==null?"-":d.attempts)+" | رفض: "+((d.rejected||[]).join(" ¦ ")||(ok?"-":this.why||"-"))+" | أُرسل: "+JSON.stringify(d.sent||this.sent||{})},
+ async call(body){this.why="";this.dg=null;this.sent={place:body.place||"",ids:(body.ids||[]).length,empty_plan:!!body.empty_plan,items:(body.items||[]).map(i=>i.id)};if(this.off>Date.now()){this.why="غير متاح الآن"+(this.last?" — آخر خطأ: "+this.last:"");return null}
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),body.mode==="scene"?9000:10000),src=()=>body.mode;
   try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({room:(N.code||"solo").toLowerCase()},body)),signal:ac.signal});
    const via=r.headers.get("x-fazaa-worker")?"worker":r.headers.get("x-fazaa-source")||"?";
    let j=null;try{j=await r.json()}catch(e){}
+   this.dg=j&&j.diag||null;
    if(!r.ok||!j||!j.ok){const st=r.status,why=src()+" HTTP "+st+" ["+via+"] "+((j&&j.error)||"")+((j&&j.detail)?" | "+j.detail:"")+((j&&j.model)?" ("+j.model+")":"");
     this.why=why;this.last=why;
     if(st===404||st===405||(st===503&&j&&j.error==="not_configured"))this.off=Date.now()+600000;else if(st===429)this.off=Date.now()+30000;else if(st>=500)this.off=Date.now()+20000;
@@ -1045,7 +1051,7 @@ function renderGroup(){const inRoom=!!(N.room&&N.code);$("#tgs").textContent=inR
  $("#gc2").textContent=N.code;const u=QB()+N.code;if(N.qrk!==u){N.qrk=u;qr($("#qr2"),u)}
  const ps=peers(),L=ps.slice().sort((a,b)=>(b.presence.host?1:0)-(a.presence.host?1:0)),sg=L.map(p=>p.peer+"|"+p.presence.n+"|"+p.presence.av+"|"+p.presence.fc+"|"+(p.presence.host?1:0)+(p.isMe?1:0)+(N.host?1:0)).join(",");
  if(sg!==N.sg2){N.sg2=sg;fill($("#pl2"),L,playerRow)}}
-function renderDbg(){$("#dbgp").textContent=["version v"+VERSION,"api "+API,"last error: "+(Gem.last||"-"),"room "+(N.code||"-")+" host="+N.host,"peers "+(N.room?peers().length:0),"scenarios "+(window.SCN?SCN.count:"NOT LOADED")+" used(session) "+(N.usedS||[]).length].join("\n")}
+function renderDbg(){$("#dbgp").textContent=["version v"+VERSION,"api "+API,"last error: "+(Gem.last||"-"),"last plan: "+(Gem.lastPlan||"-"),"room "+(N.code||"-")+" host="+N.host,"peers "+(N.room?peers().length:0),"scenarios "+(window.SCN?SCN.count:"NOT LOADED")+" used(session) "+(N.usedS||[]).length].join("\n")}
 function leaveToMenu(msg){clearInterval(N.poll);N.poll=0;clearTimeout(N.tm);Eng.stop();try{N.room&&N.room.leave&&N.room.leave()}catch(e){}
  N.room=null;N.gl=null;N.code="";N.host=false;N.psg="";N.sg2="";N.qrk="";N.used=new Set();N.cats=[];N.usedS=[];N.placesS=[];N.ent=0;N.busy=0;N.sub=0;G.sel=[];LINK.t="";
  document.body.classList.remove("host");try{sessionStorage.removeItem("fz_sess")}catch(e){}
@@ -1094,7 +1100,7 @@ async function submitPlan(empty){if(N.sub)return;
  Snd.pop();show(6);$("#aist").textContent="نجهّز المشهد…";
  let pl=null;try{pl=await Gem.plan(sc,items,text)}catch(e){Gem.why="خطأ: "+e.message}
  const sb={r,i:G.sel.slice(),t:text.slice(0,90)};if(pl){const e=fitPlan(pl);if(e)sb.p=e}
- $("#aist").textContent=sb.p?"المشهد من الذكاء الاصطناعي":(DEBUG?"AI: "+(Gem.why||"المشهد محلي"):"");{const b=$("#srcb");b.className="srcb "+(sb.p?"ai":"fb");b.textContent=sb.p?"تمثيل ذكاء اصطناعي":"بديل احتياطي"}if(DEBUG&&!sb.p)console.warn("AI plan fallback:",Gem.why);
+ $("#aist").textContent=sb.p?"المشهد من الذكاء الاصطناعي":"";if(DEBUG){const ln=Gem.dbgLine(!!sb.p);$("#aist").textContent=(sb.p?"المشهد من الذكاء الاصطناعي — ":"")+ln;Gem.lastPlan=ln;console.info(ln,Gem.dg)}{const b=$("#srcb");b.className="srcb "+(sb.p?"ai":"fb");b.textContent=sb.p?"تمثيل ذكاء اصطناعي":"بديل احتياطي"}if(DEBUG&&!sb.p)console.warn("AI plan fallback:",Gem.why);
  $("#nopl").disabled=false;if(N.room)N.room.presence({s:sb})}
 $("#run").onclick=()=>submitPlan(false);$("#nopl").onclick=()=>submitPlan(true);
 $("#plan").addEventListener("input",()=>gate(false));
