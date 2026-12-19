@@ -12,8 +12,10 @@ const PC={};function planFor(g,p){const s=p.presence.s,k=g.r+"|"+p.peer+"|"+(s.t
  let v=s.p&&AI.validate(dec(s.p));if(v&&AI.OUT.includes(s.p.o))v.outcome=s.p.o;return PC[k]=v||AI.validate(AI.gen(D.sc[matSc(g)],itemsOf(s),String(s.t||"")))}
 function setG(x){N.gl=Object.assign({},N.gl||{},x);Promise.resolve(N.room.presence({g:N.gl})).catch(e=>err("presence: "+e)).then(()=>sync())}
 function qr(el,text){try{const q=qrcode(0,"M");q.addData(text);q.make();const n=q.getModuleCount(),z=8,c=el.getContext("2d");el.width=el.height=(n+8)*z;c.fillStyle="#fff";c.fillRect(0,0,el.width,el.height);c.fillStyle="#000";for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))c.fillRect((k+4)*z,(r+4)*z,z,z)}catch(e){el.style.display="none"}}
+/* the round's 3D scene (packed by the host into g.z once the AI director answered, or the verified bank scene) */
+function curZ(){const g=N.lastG;return g&&g.zr===g.r&&g.z?SSPEC.unpack(g.z):null}
 function intro(){show(2);const sc=D.sc[G.sc],tok=++stageTok;if(curV3){curV3.dispose();curV3=null}
- V3.load().then(ok=>{if(tok!==stageTok)return;const S=V3.stub(),v=ok?V3.make(S,{summary:"",props:[],timeline:[]},sc):null;let t=0;
+ V3.load().then(ok=>{if(tok!==stageTok)return;const S=V3.stub(),z=curZ(),v=ok?V3.make(S,{summary:"",props:[],timeline:[]},sc,{intro:1,spec:z}):null;N.zOn=z?N.lastG.z:"";let t=0;
   if(!v){const sk={f:0};Eng.start($("#c1"),dt=>{t+=dt},c=>introDraw(c,t,sc,sk));return}
   curV3=v;const sk={f:0};Eng.start($("#c1"),dt=>{t+=dt;S.t=t;S.mood=t>1.1?"panic":"idle"},c=>{v.draw(c);introOverlay(c,t,sc,sk)})})}
 function introOverlay(c,t,sc,sk){
@@ -27,7 +29,7 @@ let stageTok=0;
 function stage(){const tok=++stageTok,sc=D.sc[G.sc],S=Stage(N.plan,sc);if(curV3){curV3.dispose();curV3=null}
  const run=v=>{if(tok!==stageTok)return;if(v){curV3=v;Eng.start($("#c2"),dt=>S.update(dt),c=>v.draw(c))}else Eng.start($("#c2"),dt=>S.update(dt),c=>S.draw(c))};
  // real 3D (Three.js voxel scene). If WebGL is unavailable the 2D pixel stage is used so the round is never lost.
- Promise.resolve().then(()=>V3.load()).then(ok=>ok?V3.make(S,N.plan,sc):null).catch(e=>{console.warn("3D stage failed:",e&&e.message);return null}).then(run)}
+ Promise.resolve().then(()=>V3.load()).then(ok=>ok?V3.make(S,N.plan,sc,{spec:curZ()}):null).catch(e=>{console.warn("3D stage failed:",e&&e.message);return null}).then(run)}
 
 const QB=()=>(/^https?:/.test(location.origin)?location.origin+location.pathname.replace(/index\.html$/,""):location.href.split("#")[0])+"#";
 const mergeP=(m,x)=>{m.presence=Object.assign({},m.presence);for(const k in x){if(x[k]===null)delete m.presence[k];else m.presence[k]=x[k]}};
@@ -107,7 +109,9 @@ async function startRound(){if(N.busy)return;N.busy=1;const bs=[$("#start"),$("#
   if(!sk)sk=Pick.next(N);
   // 3) everything tried: build on the furthest plan, then recycle the memory for the next rounds
   if(!sk){sk="p"+(Math.random()*ISS.length*128|0);Pick.reset(N)}
-  const over=Object.values(g.t||{}).some(v=>v>=WIN);setG(Object.assign({ph:"intro",sk,ai,pre,r,k:0,o:[]},over?{t:{}}:{}))}finally{N.busy=0;[$("#start"),$("#hnx")].forEach(b=>b&&(b.disabled=false))}}
+  const over=Object.values(g.t||{}).some(v=>v>=WIN);setG(Object.assign({ph:"intro",sk,ai,pre,r,k:0,o:[],z:"",zr:0},over?{t:{}}:{}));
+  // the AI directs this round's 3D scene in the background; every player gets the same packed spec
+  {const sc=D.sc[matSc(N.gl)];Z3.get(sc).then(sp=>{if(N.gl&&N.gl.r===r)setG({z:SSPEC.pack(sp),zr:r})}).catch(()=>{if(N.gl&&N.gl.r===r)setG({z:SSPEC.pack(SSPEC.forScenario(sc)),zr:r})})}}finally{N.busy=0;[$("#start"),$("#hnx")].forEach(b=>b&&(b.disabled=false))}}
 function goPlay(){const g=N.gl;if(!g||g.ph!=="plan")return;const o=subs(g,peers()).map(p=>p.peer);if(!o.length){err("ما وصلت أي خطة بعد");return}setG({ph:"play",o,k:0})}
 let WIN=24;const PLACES_ALL=["مجلس","شارع","مكتب","حفلة","مول","ورشة","كشتة","مطبخ"];
 function finish(){const g=N.gl,ps=peers(),t=Object.assign({},g.t),rp={};
@@ -117,13 +121,13 @@ function finish(){const g=N.gl,ps=peers(),t=Object.assign({},g.t),rp={};
 function advance(){clearTimeout(N.tm);const g=N.gl;if(g.k+1<g.o.length)setG({k:g.k+1});else if(g.o.length>1)setG({ph:"vote"});else finish()}
 
 function sync(){try{sync0()}catch(e){err("خطأ: "+e.message)}}
-function sync0(){if(!N.room)return;const ps=peers(),h=ps.find(p=>p.presence.host),g=h&&h.presence.g;if(T.cur==="group")renderGroup();else if(T.cur==="dbg")renderDbg();
+function sync0(){if(!N.room)return;const ps=peers(),h=ps.find(p=>p.presence.host),g=h&&h.presence.g;N.lastG=g||null;if(T.cur==="group")renderGroup();else if(T.cur==="dbg")renderDbg();
  if(!g){$("#pm").textContent="ننتظر المضيف…";if(!document.querySelector("#s5.on"))show(5);return}
  if(g.win)WIN=g.win;const key=g.ph+"|"+g.r+"|"+(g.k||0);if(key!==N.key){N.key=key;N.adv=0;clearTimeout(N.tm);phase(g,ps)}
  live(g,ps)}
 function phase(g,ps){
  if(g.ph==="lobby"){$("#pm").textContent=N.tv?"امسحوا الكود بجوالاتكم وادخلوا":N.host?"امسح الكود بجوالك وادخل":"أنت داخل! ننتظر المضيف يبدأ";show(5);hset();if(N.host||N.tv){const u=QB()+N.code;$("#lk").textContent=u;$("#gc").textContent=N.code;qr($("#qr"),u)}else $("#qr").style.display="none"}
- else if(g.ph==="intro"){N.room.presence({s:null,v:null});G.sc=matSc(g);intro();if(N.host)N.tm=setTimeout(()=>setG({ph:"plan"}),4500)}
+ else if(g.ph==="intro"){N.room.presence({s:null,v:null});G.sc=matSc(g);intro();if(N.host){const r=g.r,t0=Date.now(),go=()=>{const q=N.gl;if(!q||q.ph!=="intro"||q.r!==r)return;if(q.zr===r||Date.now()-t0>7500)setG({ph:"plan"});else N.tm=setTimeout(go,300)};N.tm=setTimeout(go,4500)}}
  else if(g.ph==="plan"){G.sc=matSc(g);const m=me();if(N.tv)show(6);else if(m&&m.presence.s&&m.presence.s.r===g.r)show(6);else{$("#run").disabled=false;toCase()}}
  else if(g.ph==="play")play(g,ps);
  else if(g.ph==="vote"){N.vsig="";show(7)}
@@ -165,6 +169,7 @@ function hset(){const b=$("#hset");if(!b)return;b.hidden=!N.host;if(!N.host)retu
  mk("#hs-places",PLACES_ALL.map((t,i)=>[i,t]),k=>c.places.includes(k),k=>{const i=c.places.indexOf(k);if(i>=0){if(c.places.length>1)c.places.splice(i,1)}else c.places.push(k)});
  $("#tvlk").textContent=QB().replace(/#$/,"")+"?tv=1#"+N.code}
 function live(g,ps){
+ if(g.ph==="intro"&&g.zr===g.r&&g.z&&N.zOn!==g.z&&curV3&&curV3.setSpec&&document.querySelector("#s2.on")){N.zOn=g.z;const sp=SSPEC.unpack(g.z);if(sp)curV3.setSpec(sp)}
 const pn=n=>n===1?"لاعب واحد":n===2?"لاعبان":n<=10?n+" لاعبين":n+" لاعباً";
  {const dk=$("#pdock");if(N.code&&ps.length){dk.hidden=false;$("#pdsum").textContent="اللاعبين ("+ps.length+") ▾";const L=ps.slice().sort((a,b)=>(b.presence.host?1:0)-(a.presence.host?1:0)),sg=L.map(pk).join(",");if(sg!==N.dsg){N.dsg=sg;fill($("#pdl"),L,playerRow)}}else{dk.hidden=true;N.dsg=""}}
  $("#bar").innerHTML=N.code?"الكود: <bdi dir=\"ltr\">"+N.code+"</bdi> · "+pn(ps.length)+(g.r?" · الجولة "+g.r:"")+(LINK.t?" · "+LINK.t:""):"";
@@ -235,7 +240,7 @@ function renderGroup(){const inRoom=!!(N.room&&N.code);$("#tgs").textContent=inR
  $("#gc2").textContent=N.code;const u=QB()+N.code;if(N.qrk!==u){N.qrk=u;qr($("#qr2"),u)}
  const ps=peers(),L=ps.slice().sort((a,b)=>(b.presence.host?1:0)-(a.presence.host?1:0)),sg=L.map(p=>pk(p)+(p.isMe?1:0)+(N.host?1:0)).join(",");
  if(sg!==N.sg2){N.sg2=sg;fill($("#pl2"),L,playerRow)}}
-function renderDbg(){$("#dbgp").textContent=["version v"+VERSION,"api "+API,"last error: "+(Gem.last||"-"),"last plan: "+(Gem.lastPlan||"-"),"room "+(N.code||"-")+" host="+N.host,"peers "+(N.room?peers().length:0),"scenarios "+(window.SCN?SCN.count:"NOT LOADED")+" used(session) "+(N.usedS||[]).length].join("\n")}
+function renderDbg(){$("#dbgp").textContent=["version v"+VERSION,"api "+API,"last error: "+(Gem.last||"-"),"last plan: "+(Gem.lastPlan||"-"),Z3.line(),"room "+(N.code||"-")+" host="+N.host,"peers "+(N.room?peers().length:0),"scenarios "+(window.SCN?SCN.count:"NOT LOADED")+" used(session) "+(N.usedS||[]).length].join("\n")}
 function leaveToMenu(msg){clearInterval(N.poll);N.poll=0;clearTimeout(N.tm);Eng.stop();try{N.room&&N.room.leave&&N.room.leave()}catch(e){}
  N.room=null;N.gl=null;N.code="";N.host=false;N.psg="";N.sg2="";N.qrk="";N.used=new Set();N.cats=[];N.usedS=[];N.placesS=[];N.pw={};N.tv=0;N.cfg=null;document.body.classList.remove("tv");N.ent=0;N.busy=0;N.sub=0;G.sel=[];LINK.t="";
  document.body.classList.remove("host");try{sessionStorage.removeItem("fz_sess")}catch(e){}
@@ -285,7 +290,7 @@ async function submitPlan(empty){if(N.sub)return;
  Snd.pop();show(6);$("#aist").textContent="لحظة نجهّز المشهد…";sync();
  let pl=null;try{pl=await Gem.plan(sc,items,text)}catch(e){Gem.why="خطأ: "+e.message}
  const sb={r,i:G.sel.slice(),t:text.slice(0,90)};if(pl){const e=fitPlan(pl);if(e)sb.p=e}
- $("#aist").textContent=sb.p?"المشهد من الذكاء الاصطناعي":"";if(DEBUG){const ln=Gem.dbgLine(!!sb.p);$("#aist").textContent=(sb.p?"المشهد من الذكاء الاصطناعي — ":"")+ln;Gem.lastPlan=ln;console.info(ln,Gem.dg)}{const b=$("#srcb");b.className="srcb "+(sb.p?"ai":"fb");b.textContent=sb.p?"تمثيل ذكاء اصطناعي":"بديل احتياطي"}if(DEBUG&&!sb.p)console.warn("AI plan fallback:",Gem.why);
+ $("#aist").textContent=sb.p?"المشهد من الذكاء الاصطناعي":"";if(DEBUG){const ln=Gem.dbgLine(!!sb.p);$("#aist").textContent=(sb.p?"المشهد من الذكاء الاصطناعي — ":"")+ln;Gem.lastPlan=ln;$("#aist").textContent+=" | "+Z3.line();console.info(ln,Gem.dg)}{const b=$("#srcb");b.className="srcb "+(sb.p?"ai":"fb");b.textContent=sb.p?"تمثيل ذكاء اصطناعي":"بديل احتياطي"}if(DEBUG&&!sb.p)console.warn("AI plan fallback:",Gem.why);
  if(N.room)N.room.presence({s:sb})}
 $("#run").onclick=()=>submitPlan(false);
 $("#plan").addEventListener("input",()=>gate(false));

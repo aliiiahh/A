@@ -60,6 +60,26 @@ const Gem={why:"",last:"",off:0,dg:null,sent:null,
   const v=force?AI.validate(AI.gen(sc,items,text,force)):loc;if(!v){this.why="رد غير صالح";return null}
   this.und=un;v.summary=cm;v.verdict=vd;v.understanding=un;return v},
  async scene(){const d=await this.call({mode:"scene",recent:D.sc.slice(-8).map(x=>x.t),ids:AIDS(),place:PLC[Math.floor(Math.random()*PLC.length)]});if(!d)return null;const o=cleanAi(d);if(!o)this.why="رد غير صالح";return o}};
+/* ===== 3D DIRECTOR: the AI writes the disaster as a SceneSpec (real 3D model kinds + states + positions).
+   Accepted only after SSPEC.repair() and only if it contains the verified scene's core (the stuck car is stuck, the dallah is spilled…);
+   otherwise the verified bank scene is used. Cached per disaster on this device so a repeat costs nothing. ===== */
+const Z3={why:"",src:"",chain:"",off:0,fixes:[],
+ ck:sc=>"fz_z3|"+sc.t+"|"+(sc.s||""),
+ load(sc){try{const a=JSON.parse(ls("fz_z3")||"{}");return a[this.ck(sc)]||null}catch(e){return null}},
+ save(sc,data){try{const a=JSON.parse(ls("fz_z3")||"{}"),k=Object.keys(a);if(k.length>60)delete a[k[0]];a[this.ck(sc)]=data;ls("fz_z3",JSON.stringify(a))}catch(e){}},
+ accept(data,bank,sc){const r=SSPEC.repair(data,{place:bank.place,time:bank.time});if(!r)return null;if(!SSPEC.covers(r.spec,bank.core||[]))return null;r.spec.src="ai";
+  SSPEC.bystanders(sc&&sc.s).forEach(b=>{if(r.spec.objects.length<12&&!r.spec.objects.some(o=>o.k===b.k))r.spec.objects.push(b)});r.spec.core=bank.core||[];this.fixes=r.fixes;return r.spec},
+ async get(sc){const bank=SSPEC.forScenario(sc);this.why="";this.chain="";this.fixes=[];
+  const hit=this.load(sc),cs=hit&&this.accept(hit,bank,sc);if(cs){this.src="ai (cache)";return cs}
+  if(this.off>Date.now()){this.why="غير متاح الآن";this.src=bank.src;return bank}
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),9000);
+  try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"scene3d",room:(N.code||"solo").toLowerCase(),t:sc.t,s:sc.s||"",place:PLC[envOf(sc)]||"",core:bank.core||[]}),signal:ac.signal});
+   let j=null;try{j=await r.json()}catch(e){}const d=j&&j.diag;this.chain=d&&d.chain?d.chain.map(c=>c.p+(c.model?"("+c.model+")":"")+" "+(c.r==="ok"?"✓":"✗ "+c.r)+" "+c.ms+"ms").join(" → "):"";
+   if(!r.ok||!j||!j.ok){this.why="HTTP "+r.status+" "+((j&&j.error)||"")+((j&&j.detail)?" | "+j.detail:"");if(r.status===404||r.status===405||r.status===503)this.off=Date.now()+600000;else if(r.status===429||r.status>=500)this.off=Date.now()+20000;this.src=bank.src;return bank}
+   const sp=this.accept(j.data,bank,sc);if(!sp){this.why="مشهد الذكاء ناقص (ما فيه: "+(bank.core||[]).join(" ")+")";this.src=bank.src;return bank}
+   this.save(sc,j.data);this.src=d&&d.src==="cache"?"ai (worker cache)":"ai ("+((d&&d.model)||"?")+")";return sp}
+  catch(e){this.why=e.name==="AbortError"?"انتهت المهلة":"تعذّر الاتصال";this.off=Date.now()+30000;this.src=bank.src;return bank}finally{clearTimeout(tm)}},
+ line(){return "المشهد ثلاثي الأبعاد: "+(this.src||"-")+(this.why?" — "+this.why:"")+(this.fixes.length?" | تصحيحات: "+this.fixes.slice(0,4).join("، "):"")+(this.chain?" | السلسلة: "+this.chain:"")}};
 const BRK=/[\uFFFD\uFB50-\uFDFF\uFE70-\uFEFF\u0000-\u001f\u007f<>]/;
 function goodAr(s,min,max,rep){if(typeof s!=="string")return false;const t=s.trim();if(t.length<min||t.length>max||BRK.test(t))return false;
  const ar=(t.match(/[\u0621-\u064A]/g)||[]).length,lat=(t.match(/[A-Za-z]/g)||[]).length;if(ar<Math.min(2,min)||lat>ar*.15)return false;if(!rep&&/(.)\1{3,}/.test(t))return false;

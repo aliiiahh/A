@@ -1,129 +1,182 @@
 "use strict";
-/* ===== SceneSpec: builds the REAL voxel scene a model describes (named actors with state + position + effects), never "the nearest icon" =====
-   spec = { actors:[{t:type,k:kind,st:state,x:-4..4,z:-2..2,s:.5..1.8,c:"#rrggbb",fx:[...],name,parts,anim}], fx:[...] }
-   types: vehicle person animal prop terrain custom.   The same vocabulary is used by the game's local scene templates. */
-const SSPEC={
- T:{vehicle:["pickup","sedan","bus","bike"],person:["boy","girl","man","elder","guest","police","worker"],animal:["camel","dog","cat","goat"],
-  prop:["dallah","sofa","table","tent","ac","door","carpet","cup","pot","fire_pit","tree","barrel"],terrain:["sand","asphalt","water","grass","carpet_floor"],custom:["custom"]},
- S:{vehicle:["idle","stuck","smoking","flat","leaking"],person:["stand","cry","panic","laugh","run","sit","point"],animal:["idle","run","angry"],
-  prop:["idle","spill","burning","broken","leaking","fallen"],terrain:["flat","dunes","puddle"],custom:["idle"]},
- FX:["tears","smoke","fire","drip","sparks","dust","steam","stars"],
- /* Deterministic, LOCAL scene: the scene is picked by rules on the scenario text (title + situation + place), never written by a model.
-    Always returns a valid cleaned spec: terrain by place, then up to 2 matching disaster templates, then a bystander. */
- TERRAIN:["asphalt","carpet_floor","carpet_floor","carpet_floor","carpet_floor","asphalt","sand","carpet_floor"],   // index = envOf(): شارع مكتب مجلس حفلة مول ورشة كشتة مطبخ
- RULES:[
-  [/غرز|غرزت|طعس|رمل|الرمل|عالق|علقت السيارة/,[{t:"vehicle",k:"pickup",st:"stuck",x:0,z:.4,fx:["dust"]},{t:"person",k:"man",st:"panic",x:-3,z:1.2}],"sand"],
-  [/كفر|بنشر|بنشرت|الاطار|الإطار/,[{t:"vehicle",k:"sedan",st:"flat",x:0,z:.3},{t:"person",k:"man",st:"stand",x:-2.8,z:1}]],
-  [/دباب|دراجة|سكوتر/,[{t:"vehicle",k:"bike",st:"idle",x:0,z:.3},{t:"person",k:"boy",st:"cry",x:-2.6,z:1,fx:["tears"]}]],
-  [/باص|حافلة|المدرسة/,[{t:"vehicle",k:"bus",st:"idle",x:0,z:.2},{t:"person",k:"boy",st:"panic",x:-3,z:1.2}]],
-  [/سيارة|السيارة|مكينة|محرك|بنزين|وقود|فرامل|إشارة|ازدحام|دوار|صراف|موقف|باركنق|مخالفة|ساهر|دورية/,[{t:"vehicle",k:"sedan",st:"smoking",x:0,z:.3,fx:["smoke"]},{t:"person",k:"man",st:"panic",x:-3,z:1.2}]],
-  [/جمل|ناقة|إبل|الابل|الإبل/,[{t:"animal",k:"camel",st:"angry",x:0,z:.2},{t:"person",k:"man",st:"panic",x:-3,z:1}]],
-  [/كلب|الكلب/,[{t:"animal",k:"dog",st:"angry",x:0,z:.4},{t:"person",k:"guest",st:"run",x:-2.8,z:1}]],
-  [/(?:^|\s)(?:ال)?(?:قط|قطة|بسه|بسة)(?:\s|$)/,[{t:"animal",k:"cat",st:"run",x:0,z:.4},{t:"person",k:"girl",st:"cry",x:-2.8,z:1,fx:["tears"]}]],
-  [/خروف|غنم|ماعز|ذبيحة|الخروف/,[{t:"animal",k:"goat",st:"run",x:0,z:.4},{t:"person",k:"man",st:"panic",x:-2.8,z:1}]],
-  [/ثعلب|عقرب|أفعى|حشرة|صرصور|الصرصور/,[{t:"animal",k:"cat",st:"angry",x:0,z:.4},{t:"person",k:"guest",st:"panic",x:-2.8,z:1}]],
-  [/ولد|طفل|ضاع|الولد|الأطفال|الاطفال|صغير|بكى|بكاء/,[{t:"person",k:"boy",st:"cry",x:.8,z:0,s:1.25,fx:["tears"]},{t:"person",k:"guest",st:"panic",x:-2.6,z:.8}]],
-  [/بنت|البنت|بنات/,[{t:"person",k:"girl",st:"cry",x:.8,z:0,s:1.2,fx:["tears"]},{t:"person",k:"elder",st:"panic",x:-2.6,z:.8}]],
-  [/جدة|جدتي|الجدة|عمتي|خالتي|أمي|الوالدة|جدو/,[{t:"person",k:"elder",st:"point",x:.6,z:0,s:1.1},{t:"person",k:"boy",st:"panic",x:-2.6,z:.8}]],
-  [/حريق|يحترق|احتراق|انفجار|ينفجر|دخان|فحم|جمر|مشواة|شواء|اللحم|حرق|شيّ/,[{t:"prop",k:"fire_pit",st:"burning",x:0,z:.2,fx:["fire","smoke"]},{t:"person",k:"man",st:"panic",x:-3,z:1}]],
-  [/قدر|(?:^|\s)(?:ال)?رز(?:\s|$)|طبخ|طبيخ|مطبخ|زيت|برياني|كبسة|مقلى|قلاية|فرن|الغاز/,[{t:"prop",k:"pot",st:"spill",x:0,z:.2,fx:["steam"]},{t:"person",k:"elder",st:"panic",x:-2.8,z:1}]],
-  [/دلة|قهوة|شاهي|شاي|فنجان|كاسة|انكب|انكبت|سكب|عصير|مشروب/,[{t:"prop",k:"carpet",st:"spill",x:0,z:.2},{t:"prop",k:"dallah",st:"fallen",x:-1.2,z:.6},{t:"person",k:"guest",st:"laugh",x:2.6,z:0}]],
-  [/مكيف|المكيف|تكييف|يقطر|حر |الحر/,[{t:"prop",k:"ac",st:"leaking",x:0,z:-.6,fx:["drip"]},{t:"person",k:"guest",st:"panic",x:-2.6,z:1}]],
-  [/ماء|مويه|مياه|تسريب|سباك|غرق|غرقان|فاض|طفح|مغسلة|حنفية|مطر|المطر|سيل/,[{t:"prop",k:"barrel",st:"leaking",x:0,z:-.2,fx:["drip"]},{t:"person",k:"man",st:"panic",x:-2.8,z:1}],"water"],
-  [/كهرب|الكهرب|فصل|ظلام|فيوز|مفتاح الكهرب|لمبة|الإنارة/,[{t:"prop",k:"table",st:"broken",x:0,z:.2,fx:["sparks"]},{t:"person",k:"guest",st:"panic",x:-2.8,z:1}]],
-  [/خيمة|مقلط|كشتة|طلعة|الكشتة/,[{t:"prop",k:"tent",st:"fallen",x:0,z:-.2},{t:"person",k:"man",st:"panic",x:-2.8,z:1}]],
-  [/باب|الباب|مفتاح|قفل|مصعد|علقنا|علق|مقفل/,[{t:"prop",k:"door",st:"broken",x:0,z:-.4},{t:"person",k:"man",st:"panic",x:-2.8,z:1}]],
-  [/كنب|الكنب|سجاد|السجاد|سجادة|بخور|مجلس/,[{t:"prop",k:"sofa",st:"idle",x:0,z:-.3},{t:"person",k:"guest",st:"sit",x:2.4,z:.8}]],
-  [/عروس|عريس|فرح|حفلة|كيكة|ميكروفون|دي جي|فستان|زفة|مناسبة|عزيمة|ضيوف|ضيف/,[{t:"prop",k:"table",st:"idle",x:0,z:-.2},{t:"person",k:"guest",st:"laugh",x:-2.6,z:1},{t:"person",k:"guest",st:"point",x:2.6,z:.6}]],
-  [/مكتب|اجتماع|طابعة|مدير|موظف|إيميل|ايميل|دوام|عرض|لابتوب|حاسوب|مشروع|تقرير/,[{t:"prop",k:"table",st:"idle",x:0,z:-.2},{t:"person",k:"worker",st:"panic",x:-2.4,z:.8}]],
-  [/ورشة|مثقاب|مسمار|مطرقة|صبغ|ريشة|سلم|عدة|نجار|سباكة/,[{t:"prop",k:"barrel",st:"fallen",x:0,z:.1},{t:"person",k:"worker",st:"panic",x:-2.6,z:1}]],
-  [/مول|كاشير|عربة|المحل|متجر|سوق|بقالة|تخفيضات|طابور/,[{t:"prop",k:"table",st:"idle",x:0,z:-.1},{t:"person",k:"guest",st:"panic",x:-2.6,z:1},{t:"person",k:"worker",st:"stand",x:2.6,z:.4}]],
-  [/شجرة|نخلة|الشجرة|النخلة|عشب|مزرعة/,[{t:"prop",k:"tree",st:"fallen",x:0,z:-.3},{t:"person",k:"man",st:"panic",x:-2.8,z:1}]],
-  [/شرطة|رقيب|دورية|الشرطي|شرطي/,[{t:"person",k:"police",st:"point",x:0,z:.2},{t:"person",k:"man",st:"panic",x:-2.6,z:1}]]
- ],
- DEFAULT:[{t:"person",k:"man",st:"panic",x:-.6,z:.4},{t:"person",k:"guest",st:"laugh",x:2.6,z:.8}],
- BYPLACE:[{t:"vehicle",k:"sedan",st:"smoking",x:0,z:.3,fx:["smoke"]},{t:"prop",k:"table",st:"broken",x:0,z:-.1},{t:"prop",k:"sofa",st:"idle",x:0,z:-.3},{t:"prop",k:"table",st:"idle",x:0,z:-.2},{t:"prop",k:"table",st:"broken",x:0,z:-.1},{t:"prop",k:"barrel",st:"fallen",x:0,z:.1},{t:"prop",k:"tent",st:"fallen",x:0,z:-.2},{t:"prop",k:"pot",st:"spill",x:0,z:.2,fx:["steam"]}],
- forScenario(sc){sc=sc||{};const txt=" "+[sc.t,sc.s].join(" ")+" ",env=Number.isInteger(sc.env)&&sc.env>=0&&sc.env<8?sc.env:6;
-  const hits=[];for(const r of this.RULES){if(r[0].test(txt)&&!hits.some(h=>h[1][0].t===r[1][0].t&&(r[1][0].t==='vehicle'||r[1][0].t==='animal'))){hits.push(r);if(hits.length>=2)break}}
-  const terrain=hits.map(h=>h[2]).find(Boolean)||this.TERRAIN[env],actors=[{t:"terrain",k:terrain,st:terrain==="sand"?"dunes":terrain==="water"?"puddle":"flat",x:0,z:0}];
-  if(hits.length){hits.forEach((h,i)=>h[1].forEach(a=>{if(i&&a.t!=="person"){a=Object.assign({},a,{x:Math.max(-4.2,(a.x||0)+(i?2.9:0)),s:.8})}else if(i)a=Object.assign({},a,{x:-(a.x||0)*.6});actors.push(a)}))}
-  else{actors.push(this.BYPLACE[env]);this.DEFAULT.forEach(a=>actors.push(a))}
-  if(!actors.some(a=>a.t==="person"))actors.push({t:"person",k:"guest",st:"panic",x:-2.8,z:1});
-  return this.clean({actors:actors.slice(0,8)})},
- /* returns a cleaned spec or null (used by the game before it trusts a model reply) */
- clean(j){if(!j||typeof j!=="object"||!Array.isArray(j.actors))return null;const num=(v,a,b,d)=>Number.isFinite(+v)?Math.min(b,Math.max(a,+v)):d,hx=v=>/^#[0-9a-fA-F]{6}$/.test(v)?v:null,out=[];
-  for(const a of j.actors.slice(0,8)){if(!a||!this.T[a.t])return null;const t=a.t,k=t==="custom"?"custom":a.k;if(!this.T[t].includes(k))return null;
-   const o={t,k,st:this.S[t].includes(a.st)?a.st:this.S[t][0],x:num(a.x,-4.5,4.5,0),z:num(a.z,-2.2,2.2,0),s:num(a.s,.5,1.8,1),c:hx(a.c),fx:(Array.isArray(a.fx)?a.fx:[]).filter(f=>this.FX.includes(f)).slice(0,3)};
-   if(t==="custom"){const ps=(Array.isArray(a.parts)?a.parts:[]).slice(0,24).map(p=>p&&Array.isArray(p.s)&&Array.isArray(p.p)&&hx(p.c)?{s:p.s.slice(0,3).map(v=>num(v,.1,4,.5)),p:p.p.slice(0,3).map(v=>num(v,-4,4,0)),c:p.c}:null).filter(Boolean);if(!ps.length)return null;
-    o.parts=ps;o.name=String(a.name||"").slice(0,24);o.anim=["bob","spin","shake","none"].includes(a.anim)?a.anim:"none"}
-   out.push(o)}
-  return out.length?{actors:out,fx:(Array.isArray(j.fx)?j.fx:[]).filter(f=>this.FX.includes(f)).slice(0,3)}:null},
- /* builds the actors into group `root`; returns update(t). h = {T,inst,bx,grp} from the 3D stage */
- build(h,spec,root){const {inst,bx,grp}=h,ups=[],SK=0xd9a273;
-  const box=(g,w,hh,d,c,x,y,z)=>{const m=bx(w,hh,d,c,x,y,z);g.add(m);return m};
-  const col=(a,d)=>a.c?parseInt(a.c.slice(1),16):d;
-  const wheel=(g,x,z,r)=>{box(g,r,r,.34,0x15151c,x,r/2,z);box(g,r*.45,r*.45,.38,0x9aa3b5,x,r/2,z)};
-  const fxOf=(g,a,top)=>{const fx=(a.fx||[]).concat(spec.fx||[]),ps=[];
-   fx.forEach(f=>{const n=f==="tears"?8:6,c={tears:0x7fd6ff,smoke:0x777788,fire:0xf28a2a,drip:0x7fd6ff,sparks:0xffe14d,dust:0xb9a47a,steam:0xe8eef5,stars:0xffcb33}[f];
-    for(let i=0;i<n;i++){const m=bx(f==="smoke"||f==="steam"?.35:.1,f==="tears"||f==="drip"?.16:.1,f==="smoke"||f==="steam"?.35:.1,c,0,0,0);g.add(m);ps.push({m,f,i,n})}});
-   return t=>ps.forEach(({m,f,i,n})=>{const ph=(t*(f==="tears"?1.6:1.1)+i/n)%1;
-    if(f==="tears"){const sd=i%2?1:-1;m.position.set(sd*.2,top-.1-ph*ph*1.2,.34);m.scale.setScalar(ph<.95?1:0)}
-    else if(f==="drip"){m.position.set((i%3-1)*.4,top*.6-ph*ph*top*.6,.5);m.scale.setScalar(ph<.95?1:0)}
-    else if(f==="smoke"||f==="steam"){m.position.set(Math.sin(i*2.1)*.4,top+ph*2.2,Math.cos(i*1.3)*.3);m.scale.setScalar(.5+ph*1.1*(ph<.95?1:0))}
-    else if(f==="fire"){m.position.set(Math.sin(i*2.3)*.4,top*.7+ph*1.6,Math.cos(i*1.7)*.3);m.scale.setScalar(1.6*(1-ph))}
-    else if(f==="stars"){const an=t*3+i*1.05;m.position.set(Math.cos(an)*.55,top+.3,Math.sin(an)*.55);m.scale.setScalar(1.3)}
-    else{m.position.set(Math.sin(i*2.4)*.9*ph,.3+ph*1.1,(i%3-1)*.5);m.scale.setScalar(ph<.9?1:0)}})};
-  const person=a=>{const g=grp(),b=grp(),K=a.k,long=/man|elder|guest/.test(K),sh=col(a,{boy:0xd3162b,girl:0xe86aa6,man:0xf6f3ec,elder:0xf1ece0,guest:0xf6f3ec,police:0x3a5a8a,worker:0xe8a33a}[K]),pa=long?sh:{police:0x23304a,worker:0x2c3e5a}[K]||0x3a86ff,hr={boy:0x2a1a10,girl:0x1a1010,elder:0xe8e8e8}[K]||0x111118,sc=(K==="boy"||K==="girl")?.75:K==="elder"?.95:1.05;
-   g.add(b);b.add(inst([[-.2,.15,0,.3,.3,.4,0x222233],[.2,.15,0,.3,.3,.4,0x222233],[0,.55,0,.7,.5,.45,pa],[0,1.1,0,.75,.7,.45,sh],[0,1.85,0,.62,.62,.6,SK],[0,2.2,0,.68,.2,.64,K==="police"?0x23304a:hr]].concat(long?[[0,2.28,0,.8,.14,.74,0xffffff],[0,2.0,.0,.82,.1,.7,0xffffff]]:[])));
-   const arm=s=>{const r=grp();r.position.set(s*.5,1.35,0);r.add(inst([[0,-.3,0,.2,.65,.2,sh],[0,-.7,0,.2,.2,.2,SK]]));b.add(r);return r},l=arm(-1),r=arm(1);
-   const face=grp();face.add(inst([[-.14,1.9,.31,.1,.1,.04,0x111111],[.14,1.9,.31,.1,.1,.04,0x111111],[0,1.68,.31,a.st==="laugh"?.3:.2,a.st==="laugh"?.14:.05,.04,0x5a1520]]));b.add(face);
-   g.scale.setScalar(sc*a.s);let cry=a.st==="cry";if(cry&&!(a.fx||[]).includes("tears")){a.fx=(a.fx||[]).concat("tears")}
-   const tf=fxOf(g,a,1.85);
-   return{g,upd:t=>{const S=a.st;
-    if(S==="cry"){b.rotation.x=.12+Math.sin(t*9)*.05;l.rotation.z=-2.4+Math.sin(t*10)*.12;r.rotation.z=2.4-Math.sin(t*10+1)*.12;g.position.y=0}
-    else if(S==="panic"){l.rotation.z=-2.7+Math.sin(t*28)*.4;r.rotation.z=2.7+Math.sin(t*28)*.4;b.position.x=Math.sin(t*40)*.05}
-    else if(S==="laugh"){b.rotation.x=-.15+Math.sin(t*12)*.1;l.rotation.z=-.5;r.rotation.z=.5;g.position.y=Math.abs(Math.sin(t*8))*.12}
-    else if(S==="run"){g.position.x=a.x+Math.sin(t*1.8)*2;g.rotation.y=Math.cos(t*1.8)>0?1.2:-1.2;l.rotation.z=-Math.sin(t*14)*1.1;r.rotation.z=Math.sin(t*14)*1.1;g.position.y=Math.abs(Math.sin(t*12))*.15}
-    else if(S==="point"){r.rotation.z=1.6;r.rotation.x=-.2;l.rotation.z=-.2;b.rotation.z=Math.sin(t*2)*.04}
-    else if(S==="sit"){b.position.y=-.35;l.rotation.z=-.3;r.rotation.z=.3}
-    else{l.rotation.z=-.2;r.rotation.z=.2;b.rotation.z=Math.sin(t*2)*.03}
-    tf(t)}}};
-  const vehicle=a=>{const g=grp(),K=a.k,cb=col(a,{pickup:0x4f86c6,sedan:0x3a86ff,bus:0xffcb33,bike:0xd3162b}[K]),sink=a.st==="stuck"?.2:0;
-   const body=grp();g.add(body);
-   if(K==="pickup"){box(body,3.8,.7,1.7,cb,0,.85,0);box(body,1.5,.85,1.6,cb,.7,1.55,0);box(body,1.2,.45,1.62,0x8fd0ff,.7,1.65,0);box(body,1.9,.5,.12,cb,-1.0,1.4,.8);box(body,1.9,.5,.12,cb,-1.0,1.4,-.8);box(body,.12,.5,1.6,cb,-1.95,1.4,0);box(body,.2,.2,1.5,0x333,-1.9,.55,0);
-    [[1.2,.8],[1.2,-.8],[-1.2,.8],[-1.2,-.8]].forEach(p=>wheel(body,p[0],p[1],a.st==="flat"&&p[0]<0&&p[1]>0?.55:.95));box(body,.12,.2,.35,0xfff2a8,1.95,1.0,.5);box(body,.12,.2,.35,0xfff2a8,1.95,1.0,-.5)}
-   else if(K==="sedan"){box(body,3.6,.7,1.6,cb,0,.8,0);box(body,2,.7,1.5,cb,-.2,1.5,0);box(body,1.7,.4,1.52,0x8fd0ff,-.2,1.55,0);[[1.1,.8],[1.1,-.8],[-1.1,.8],[-1.1,-.8]].forEach(p=>wheel(body,p[0],p[1],a.st==="flat"&&p[0]<0&&p[1]>0?.5:.85))}
-   else if(K==="bus"){box(body,5.2,1.9,1.9,cb,0,1.5,0);for(let i=0;i<5;i++)box(body,.7,.5,1.94,0x8fd0ff,-2+i*1,1.9,0);[[1.7,.9],[1.7,-.9],[-1.7,.9],[-1.7,-.9]].forEach(p=>wheel(body,p[0],p[1],1))}
-   else{[[-.85],[.85]].forEach(p=>wheel(body,p[0],0,1.1));box(body,1.8,.14,.14,cb,0,1.15,0);box(body,.14,1,.14,cb,-.2,1.55,0);box(body,.5,.14,.14,0x222,.55,2.0,0);box(body,.14,.14,.7,0x222,.8,2.0,0)}
-   body.position.y=-sink;if(a.st==="stuck"){body.rotation.z=.12;[[-1.3,.95],[1.3,.95],[-1.3,-.95],[1.3,-.95],[0,1.25],[0,-1.25]].forEach(m=>box(g,1.3,.5,.9,0xd9b872,m[0],.25,m[1]));box(g,3.4,.4,2.6,0xd9b872,0,.2,0)}
-   g.scale.setScalar(a.s);const tf=fxOf(g,a,1.9);
-   return{g,upd:t=>{if(a.st==="stuck")body.position.x=Math.sin(t*14)*.025;if(a.st==="smoking")body.position.y=Math.sin(t*30)*.015;tf(t)}}};
-  const animal=a=>{const g=grp(),c=a.k==="camel"?0xc79a5a:a.k==="goat"?0xeeeeee:a.k==="cat"?0xe8a33a:0x9a6636,sc=a.k==="camel"?1.4:a.k==="cat"?.55:.85,legs=[];
-   g.add(inst([[0,1.3,0,1.8,.9,.8,c],[1.1,2.2,0,.5,1.2,.5,c],[1.45,2.75,0,.8,.45,.45,c],[0,2,0,.6,.5,.6,c]].concat(a.k==="camel"?[]:[[0,1.3,0,1.8,.9,.8,c]])));
-   [[-.65,.3],[.65,.3],[-.65,-.3],[.65,-.3]].forEach(p=>{const l=bx(.25,1,.25,c,p[0],.5,p[1]);g.add(l);legs.push(l)});g.scale.setScalar(sc*a.s);
-   return{g,upd:t=>{if(a.st==="run"){g.position.x=a.x+Math.sin(t*2)*2.5;g.rotation.y=Math.cos(t*2)>0?0:Math.PI}legs.forEach((l,i)=>{l.position.y=.5+(a.st==="run"?Math.max(0,Math.sin(t*14+i*1.6))*.25:0)});g.rotation.z=a.st==="angry"?Math.sin(t*20)*.05:0}}};
-  const prop=a=>{const g=grp(),K=a.k,c=col(a,{dallah:0xd9a63a,sofa:0x8a2f3c,table:0x8a5a2b,tent:0xe8d8b0,ac:0xf1f4f8,door:0x7a4a22,carpet:0xb3262e,cup:0xf1ece0,pot:0x555566,fire_pit:0x55341a,tree:0x6b4a22,barrel:0x3a6ea5}[K]);let tf=()=>{};
-   if(K==="dallah"){box(g,1,.8,1,c,0,.6,0);box(g,.7,.7,.7,c,0,1.3,0);box(g,.4,.3,.4,c,0,1.8,0);box(g,.8,.14,.14,c,.8,1.1,0);box(g,.14,.7,.14,c,-.6,1.1,0);if(a.st==="spill"||a.st==="fallen"){g.rotation.z=1.2;box(g,2.4,.05,1.6,0x4a2a14,.9,.03,0)}}
-   else if(K==="sofa"){box(g,3,.6,1.3,c,0,.5,0);box(g,3,.9,.4,c,0,1.2,-.5);box(g,.4,.8,1.3,c,-1.4,.9,0);box(g,.4,.8,1.3,c,1.4,.9,0);if(a.st==="broken")g.rotation.z=.25}
-   else if(K==="table"){box(g,2.4,.2,1.4,c,0,1.1,0);[[-1,.5],[1,.5],[-1,-.5],[1,-.5]].forEach(p=>box(g,.2,1.1,.2,c,p[0],.55,p[1]));if(a.st==="broken"){g.rotation.z=.3;g.position.y=-.1}}
-   else if(K==="tent"){for(let i=0;i<5;i++)box(g,3.2-i*.6,.5,2.4-i*.4,c,0,.25+i*.5,0);box(g,.14,1,.14,0x333,0,3,0)}
-   else if(K==="ac"){box(g,2.2,.8,.7,c,0,2.8,0);box(g,2,.1,.4,0x9aa3b5,0,2.35,.1);if(a.st==="leaking"){a.fx=(a.fx||[]).concat("drip");tf=fxOf(g,a,2.3)}}
-   else if(K==="door"){box(g,1.4,2.8,.2,c,0,1.4,0);box(g,.14,.14,.3,0xffcb33,.45,1.3,.1);if(a.st==="broken")g.rotation.z=.2}
-   else if(K==="carpet"){box(g,3.4,.08,2.2,c,0,.05,0);box(g,3,.1,.18,0xffd94a,0,.07,.7);box(g,3,.1,.18,0xffd94a,0,.07,-.7);if(a.st==="spill")box(g,1.2,.1,.9,0x4a2a14,.4,.1,0)}
-   else if(K==="cup"){box(g,.6,.7,.6,c,0,.35,0);if(a.st==="spill"){g.rotation.z=1.4;box(g,1.4,.04,1,0x3a86ff,.6,.03,0)}}
-   else if(K==="pot"){box(g,1.2,.9,1.2,c,0,.5,0);box(g,1.3,.12,1.3,0x333,0,1,0);box(g,.14,.14,.5,0x333,.9,.9,0)}
-   else if(K==="fire_pit"){box(g,2,.3,1.4,c,0,.15,0);a.fx=(a.fx||[]).concat("fire");tf=fxOf(g,a,.5)}
-   else if(K==="tree"){box(g,.5,2.4,.5,c,0,1.2,0);box(g,2,1.2,2,0x2f8f3a,0,2.8,0);box(g,1.3,1,1.3,0x3da84a,0,3.6,0)}
-   else{box(g,1.1,1.5,1.1,c,0,.75,0);box(g,1.14,.12,1.14,0x222,0,.4,0);box(g,1.14,.12,1.14,0x222,0,1.1,0);if(a.st==="leaking"){a.fx=(a.fx||[]).concat("drip");tf=fxOf(g,a,1.4)}}
-   if(a.st==="burning"){a.fx=(a.fx||[]).concat("fire","smoke");tf=fxOf(g,a,1.1)}
-   g.scale.setScalar(a.s);return{g,upd:t=>{if(a.st==="burning")g.position.y=Math.sin(t*20)*.02;tf(t)}}};
-  const terrain=a=>{const g=grp(),K=a.k,c=col(a,{sand:0xd9b872,asphalt:0x3a3a46,water:0x3a86ff,grass:0x3da84a,carpet_floor:0xb3262e}[K]);box(g,9,.06,5,c,0,.04,0);
-   if(K==="sand"&&a.st==="dunes")[[-3,1.6,.7],[0,1.2,1.1],[3.2,2,.6],[-1.5,-1.5,.5]].forEach(d=>{box(g,2.6,d[2],1.8,0xe2c382,d[0],d[2]/2,d[1]);box(g,1.5,d[2]*.6,1.1,0xedd59a,d[0],d[2]+.1,d[1])});
-   if(K==="asphalt"){for(let i=0;i<5;i++)box(g,.9,.02,.2,0xf1ece0,-3.6+i*1.8,.08,0)}
-   if(a.st==="puddle"||K==="water")[[0,0,2.8,1.8],[1.6,.8,1.4,1]].forEach(p=>box(g,p[2],.05,p[3],0x3a86ff,p[0],.09,p[1]));g.scale.setScalar(a.s);return{g,upd:()=>{}}};
-  const custom=a=>{const g=grp();a.parts.forEach(p=>box(g,p.s[0],p.s[1],p.s[2],parseInt(p.c.slice(1),16),p.p[0],p.p[1],p.p[2]));g.scale.setScalar(a.s);const tf=fxOf(g,a,2);
-   return{g,upd:t=>{if(a.anim==="bob")g.position.y=Math.abs(Math.sin(t*3))*.3;else if(a.anim==="spin")g.rotation.y=t*2;else if(a.anim==="shake")g.position.x=a.x+Math.sin(t*30)*.06;tf(t)}}};
-  const B={person,vehicle,animal,prop,terrain,custom};
-  spec.actors.forEach(a=>{const o=B[a.t](a);o.g.position.x=a.x;o.g.position.z=a.z;if(a.t==="terrain")o.g.position.z=0;root.add(o.g);ups.push(o.upd)});
-  return t=>ups.forEach(u=>u(t))}
-};
+/* ===== SceneSpec v2: the language every disaster is written in (by the AI live, or by the verified bank) =====
+   spec = { place, time, weather, objects:[{k,st,x,z,rot,s,c,on,to,fx,n,parts}], focus }
+     k     kind of real 3D model (KINDS below; anything else -> "custom" built from parts, or a labelled crate)
+     st    state that changes the model itself (stuck = sinks into a mound, fallen = lies on its side, spill = tipped + puddle...)
+     x,z   position in the disaster area: x -4.5..4.5 (left..right), z -3..3 (back..front). rot = degrees around the vertical axis.
+     on    index of an earlier object this one stands on (a cup on the table).  to = index of an object this one chases/faces.
+   repair() NEVER throws and NEVER rejects a usable reply: unknown kinds/states are mapped by aliases and spelling distance,
+   numbers are clamped, junk is dropped, and every fix is listed (shown under ?debug=1). The same file runs in Node for tests. */
+const SSPEC=(()=>{
+const FAM={
+ vehicle:"pickup sedan suv bus truck bike motorbike police_car cart",
+ person:"man woman boy girl elder grandma guest police worker chef bride groom boss security dj",
+ animal:"camel goat sheep cat dog falcon chicken fox ants bird",
+ home:"dallah finjan tray dates incense sofa cushion carpet curtain tv ac lamp chandelier door window table chair bed shoe clock fan mirror plant wall",
+ food:"rice_tray teapot kettle cup plate bowl cake bread milk juice egg onion food sweets",
+ party:"balloon gift speaker mic camera kosha fireworks round_table dj_booth",
+ office:"phone laptop desk printer papers keyboard monitor water_cooler elevator escalator atm cashier shelf screen podium",
+ kitchen:"fridge stove oven sink pot pan toaster gas_cylinder knife cutting_board trash bucket",
+ work:"barrel ladder drill toolbox hammer saw vise pipe paint_can plank nail cable fuse_box bulb jack tire wrench",
+ street:"traffic_light lamp_post sign cone manhole bus_stop",
+ nature:"tent fire_pit firewood tree palm bush rock dune puddle cloud",
+ misc:"umbrella bag box money card ball toy book flashlight lantern candle compass rope blanket crate custom"};
+const FAMOF={},KINDS=[];for(const f in FAM)FAM[f].split(" ").forEach(k=>{FAMOF[k]=f;KINDS.push(k)});
+const ST={
+ obj:"idle stuck flat fallen spill broken burning smoking leaking flooded frozen floating flying shaking spinning moving open dirty torn ringing empty hot off on jammed exploded melted",
+ person:"stand cry panic laugh run walk sit point angry faint dance sleep shocked clap phone film cough sweat eat carry wave hide shiver stuck",
+ animal:"idle run angry eat sleep sit fly"};
+const STS={obj:ST.obj.split(" "),person:ST.person.split(" "),animal:ST.animal.split(" ")};
+const FX=["smoke","fire","drip","tears","sparks","dust","steam","stars","splash","bubbles","confetti","zzz","notes","sweat","foam","paper","heat","electric","jet","smell"];
+const PLACES=["majlis","street","office","party","mall","workshop","desert","kitchen","home","park","beach","school","farm","parking"];
+const TIMES=["day","sunset","night"],WEATHER=["clear","rain","dust","fog","wind"];
+// game place index (envOf: شارع مكتب مجلس حفلة مول ورشة كشتة مطبخ) -> environment
+const ENV_PLACE=["street","office","majlis","party","mall","workshop","desert","kitchen"];
+const AL={};const A=(s,k)=>s.split("|").forEach(w=>{AL[w]=k});
+// ---- kind aliases (English + Arabic + common model spellings) ----
+[["car|automobile|camry|vehicle|taxi|سيارة|السيارة|كامري|تاكسي","sedan"],["hilux|pick_up|pickup_truck|هايلوكس|ونيت|الونيت|غمارتين","pickup"],["jeep|landcruiser|land_cruiser|4x4|جيب|الجيب|جمس|شاص|لاندكروزر","suv"],
+ ["schoolbus|school_bus|coach|باص|الباص|حافلة","bus"],["lorry|tanker|water_truck|وايت|شاحنة|تريلا","truck"],["bicycle|cycle|دراجة|الدراجة|سيكل|بسكليت","bike"],["motorcycle|scooter|motor|دباب|دبّاب|موتر","motorbike"],
+ ["patrol|patrol_car|دورية|الدورية","police_car"],["trolley|shopping_cart|basket_cart|عربة|عربية|عربة_التسوق","cart"],
+ ["person|guy|male|father|dad|uncle|brother|friend|driver|customer|employee|colleague|player|hero|رجل|الرجل|ابو|أبو|العم|عم|خال|اخو|أخو|زميل|موظف|زبون|سواق|صاحبك","man"],
+ ["lady|mother|mom|aunt|female|wife|sister|امرأة|المرأة|ام|أم|الأم|خالة|عمة|اخت|أخت","woman"],["child|kid|son|baby|toddler|ولد|الولد|طفل|الطفل|ابن|صغير","boy"],["daughter|little_girl|بنت|البنت|طفلة","girl"],
+ ["old_man|grandfather|grandpa|sheikh|شايب|الشايب|جد|الجد|شيبه","elder"],["grandmother|granny|old_woman|جدة|الجدة|عجوز","grandma"],["visitor|guests|ضيف|الضيف|الضيوف|معازيم","guest"],
+ ["policeman|cop|officer|traffic_police|شرطي|الشرطي|شرطة|مرور","police"],["builder|plumber|mechanic|electrician|carpenter|laborer|labourer|عامل|العامل|سباك|نجار|كهربائي|مقاول|ميكانيكي","worker"],
+ ["cook|baker|طباخ|الطباخ|شيف","chef"],["عروس|العروس","bride"],["عريس|العريس","groom"],["manager|director|مدير|المدير","boss"],["guard|security_guard|امن|الأمن|حارس","security"],["disc_jockey|دي_جي|الدي_جي","dj"],
+ ["ناقة|جمل|الجمل|بعير|ابل|الإبل","camel"],["ماعز|عنز|تيس","goat"],["lamb|خروف|الخروف|غنم|نعجة","sheep"],["kitten|قط|قطة|بسة|بسه","cat"],["puppy|saluki|كلب|الكلب|سلوقي|الكلاب","dog"],["hawk|صقر|الصقر|شاهين","falcon"],["hen|rooster|دجاجة|ديك","chicken"],["ثعلب|الثعلب","fox"],["ant|insects|نمل|النمل|نملة","ants"],["pigeon|crow|حمامة|طير|عصفور","bird"],
+ ["coffee_pot|arabic_coffee_pot|dalla|دلة|الدلة","dallah"],["coffee_cup|cups|فنجان|فناجين|فنجال","finjan"],["serving_tray|صينية","tray"],["date|tamr|تمر|التمر","dates"],["incense_burner|mabkhara|bakhoor|مبخرة|بخور|المبخرة","incense"],
+ ["couch|settee|majlis_sofa|كنب|الكنب|كنبة","sofa"],["pillow|floor_cushion|وسادة|مركى|مخدة","cushion"],["rug|mat|سجادة|السجاد|زولية","carpet"],["drape|curtains|ستارة|الستارة","curtain"],["television|tele|تلفزيون","tv"],
+ ["air_conditioner|aircon|air_conditioning|split_ac|مكيف|المكيف","ac"],["floor_lamp|light|ضوء|اضاءة|إضاءة","lamp"],["ceiling_light|ثريا|نجفة","chandelier"],["gate|باب|الباب","door"],["شباك|نافذة","window"],["طاولة|الطاولة","table"],["seat|stool|كرسي|الكرسي","chair"],["سرير","bed"],
+ ["shoes|sandal|sandals|slipper|slippers|نعال|النعال|حذاء|الحذاء|جزمة","shoe"],["alarm|alarm_clock|watch|ساعة|منبه|المنبه","clock"],["electric_fan|مروحة|المروحة","fan"],["مراية|مرآة","mirror"],["plant_pot|flower|flowers|زرع|نبتة|ورد|زهرة","plant"],
+ ["kabsa|rice|rice_plate|mandi|platter|رز|الرز|كبسة|صحن_الرز|مندي","rice_tray"],["tea_pot|ابريق|براد","teapot"],["electric_kettle|غلاية","kettle"],["glass|mug|tea_glass|كوب|الكوب|كاسة|استكانة","cup"],["dish|صحن|الصحن|صحون|طبق","plate"],["زبدية","bowl"],
+ ["birthday_cake|كيكة|الكيكة|كيك|تورتة","cake"],["toast|خبز|الخبز|صامولي","bread"],["حليب|الحليب","milk"],["عصير|العصير","juice"],["eggs|بيض|البيض","egg"],["onions|بصل|البصل","onion"],["meal|dinner|lunch|أكل|الأكل|عشا|العشا|غداء","food"],["candy|dessert|halawa|حلاوة|الحلاوة|حلويات","sweets"],
+ ["baloon|balloons|بالونة|البالونة|بالون|البالون","balloon"],["present|هدية","gift"],["loudspeaker|speakers|سماعة|السماعة|سماعات","speaker"],["microphone|ميكروفون|الميكروفون|مايك","mic"],["video_camera|كاميرا|الكاميرا","camera"],["wedding_stage|كوشة|الكوشة","kosha"],["firework|fire_works|ألعاب_نارية|الألعاب_النارية|العاب_نارية|طراطيع","fireworks"],
+ ["mobile|smartphone|cellphone|cell_phone|iphone|جوال|الجوال|موبايل|تلفون","phone"],["computer|pc|notebook|لابتوب|كمبيوتر|الجهاز","laptop"],["office_desk","desk"],["طابعة|الطابعة","printer"],["paper|documents|files|file|folder|report|ورق|الورق|أوراق|ملف|الملف|ملفات","papers"],["كيبورد|لوحة_المفاتيح","keyboard"],["display|شاشة","monitor"],["برادة|برادة_ماء","water_cooler"],
+ ["lift|مصعد|المصعد","elevator"],["escalators|moving_stairs|سلم_كهربائي|السلم_الكهربائي","escalator"],["cash_machine|صراف|الصراف|صراف_آلي","atm"],["checkout|register|cash_register|كاشير|الكاشير","cashier"],["shelves|rack|رف|رفوف","shelf"],["projector|projector_screen|whiteboard|board|presentation|سبورة|بروجكتر","screen"],["lectern","podium"],
+ ["refrigerator|freezer|ثلاجة|الثلاجة","fridge"],["cooker|gas_stove|burner|غاز|الغاز|موقد|البوتاجاز","stove"],["فرن|الفرن","oven"],["basin|kitchen_sink|مغسلة|المغسلة|حوض","sink"],["cooking_pot|saucepan|قدر|القدر|جدر","pot"],["frying_pan|wok|مقلاة|طاوة","pan"],["محمصة|المحمصة","toaster"],["gas_bottle|propane|اسطوانة|أسطوانة|جرة_الغاز","gas_cylinder"],["سكين|السكين","knife"],["لوح_التقطيع","cutting_board"],
+ ["bin|trash_can|garbage|زبالة","trash"],["pail|دلو|سطل","bucket"],["drum|oil_drum|برميل","barrel"],["stepladder|سلم|السلم","ladder"],["power_drill|مثقاب|المثقاب|دريل","drill"],["tool_box|tools|عدة|العدة|شنطة_العدة","toolbox"],["مطرقة|شاكوش","hammer"],
+ ["table_saw|circular_saw|ريشة|الريشة|منشار","saw"],["press|clamp|bench_vise|مكبس|المكبس|ملزمة","vise"],["pipes|water_pipe|أنبوب|الأنبوب|ماسورة|بايب","pipe"],["paint|paint_bucket|صبغة|الصبغة|دهان|بوية","paint_can"],["wood|board|plank_wood|خشبة|الخشبة|لوح","plank"],["مسمار|المسمار","nail"],["wire|extension_cord|cord|كابل|سلك|التمديد","cable"],["fusebox|breaker|electric_panel|طبلون|فيوز","fuse_box"],
+ ["light_bulb|لمبة|اللمبة|مصباح","bulb"],["car_jack|جاك|الجاك","jack"],["wheel|tyre|spare_tire|كفر|الكفر|إطار|الإطار|كفرات","tire"],["spanner|مفتاح_ربط","wrench"],
+ ["traffic_signal|signal|إشارة|الإشارة|اشارة","traffic_light"],["street_light|streetlight|عمود_إنارة","lamp_post"],["road_sign|signboard|لوحة","sign"],["traffic_cone|قمع|كون","cone"],["drain|sewer|بالوعة|البالوعة|مجرى","manhole"],["bus_station|محطة|المحطة","bus_stop"],
+ ["camp_tent|bedouin_tent|خيمة|الخيمة|بيت_شعر","tent"],["campfire|bonfire|fireplace|embers|coals|نار|النار|جمر|الجمر|شبة|فحم","fire_pit"],["logs|wood_pile|حطب|الحطب","firewood"],["شجرة|الشجرة","tree"],["palm_tree|نخلة|النخلة|نخل","palm"],["shrub|شجيرة","bush"],["stone|boulder|حجر|صخرة","rock"],
+ ["sand_dune|sand|dunes|طعس|الطعس|كثيب|رمل|الرمل","dune"],["water|flood|water_puddle|ماء|الماء|مويه|بركة|مستنقع","puddle"],["rain_cloud|storm_cloud|غيمة|سحابة|الغيم","cloud"],
+ ["parasol|مظلة|المظلة|شمسية","umbrella"],["suitcase|briefcase|backpack|handbag|شنطة|الشنطة|حقيبة","bag"],["carton|package|كرتون|صندوق","box"],["cash|riyal|riyals|bill|bills|coins|فلوس|ريال|الفاتورة|فاتورة","money"],["credit_card|bank_card|بطاقة|البطاقة","card"],["football|soccer_ball|كرة|الكورة","ball"],["teddy|teddy_bear|doll|plush|دبدوب|دمية|لعبة|اللعبة","toy"],["كتاب","book"],
+ ["torch|كشاف|الكشاف","flashlight"],["fanoos|فانوس|الفانوس","lantern"],["شمعة","candle"],["بوصلة","compass"],["حبل|الحبل","rope"],["sufra|tablecloth|picnic_mat|بطانية|سفرة|السفرة|فرشة|الفرش","blanket"]].forEach(p=>A(p[0],p[1]));
+// ---- state aliases ----
+const SAL={};[["sunk|sinking|buried|trapped|bogged|stranded|sink|غارز|غرزت|عالق","stuck"],["flat_tire|punctured|deflated|blowout|popped_tire|مبنشر","flat"],["toppled|knocked_over|tipped|overturned|lying|collapsed|down|fell|fall|طايح|طاحت","fallen"],
+ ["spilled|spilling|pouring|overflow|overflowing|boiled_over|boiling_over|انكب|انسكب","spill"],["cracked|smashed|shattered|damaged|bent|snapped|ripped_off|detached|out_of_order|مكسور|خربان","broken"],
+ ["on_fire|fire|flames|aflame|ablaze|burnt|burned|charred|يحترق|محترق","burning"],["smoke|smoky|يدخن","smoking"],["dripping|drip|leak|leaky|wet|يقطر|يسرب","leaking"],["flood|flooding|submerged|غرقان|غرق","flooded"],["icy|ice","frozen"],
+ ["float|hovering|in_air|airborne|levitating","floating"],["fly|flying_away|blown_away|blowing_away|lifted|طار|طارت","flying"],["shake|wobbling|wobbly|vibrating|slipping|sliding|rattling|يهتز","shaking"],["spin|rotating|turning","spinning"],["driving|leaving|passing|departing|rolling|ماشي","moving"],
+ ["opened|ajar","open"],["stained|messy|filthy","dirty"],["ripped|tear|tearing|split|unstitched|انفتق","torn"],["ring|beeping|howling|feedback|loud|buzzing|يرن","ringing"],["finished|out|run_out|ran_out|blank|فاضي|خلص","empty"],["overheating|heat|boiling","hot"],
+ ["dead|dark|not_working|unplugged|no_power|power_cut|blackout|switched_off|dead_battery|طافي|فصل","off"],["lit|switched_on|working|glowing|shining","on"],["stuck_paper|paper_jam|clogged|blocked|jam|انسد|علق","jammed"],["explode|explosion|blown_up|burst|popped","exploded"],["melting|molten|ذايب","melted"],
+ ["crying|sad|tears|weeping|sobbing|يبكي","cry"],["scared|panicked|panicking|screaming|afraid|terrified|frightened|worried|nervous|خايف","panic"],["laughing|happy|smiling|giggling|يضحك","laugh"],["running|fleeing|rushing|chasing|يركض","run"],["walking","walk"],
+ ["sitting|seated","sit"],["pointing","point"],["mad|furious|barking|growling|yelling|shouting|زعلان","angry"],["fainted|unconscious|lying_down|passed_out","faint"],["dancing","dance"],["sleeping|asleep|napping|نايم","sleep"],["surprised|stunned|amazed|embarrassed|مصدوم","shocked"],
+ ["clapping|cheering","clap"],["calling|on_phone|talking_on_phone|on_the_phone","phone"],["filming|recording|photographing|taking_photo|taking_photos|يصور","film"],["coughing|choking|يسعل","cough"],["sweating|يتعرق","sweat"],["eating","eat"],["carrying|holding","carry"],["waving","wave"],["hiding|covering_face|ashamed","hide"],["shivering|cold","shiver"],
+ ["standing|waiting|watching|looking|still","stand"],["grazing","eat"],["resting","sleep"]].forEach(p=>p[0].split("|").forEach(w=>{SAL[w]=p[1]}));
+const FXAL={flames:"fire",flame:"fire",smoking:"smoke",water:"drip",drops:"drip",drop:"drip",crying:"tears",tear:"tears",spark:"sparks",dirt:"dust",sand:"dust",vapor:"steam",vapour:"steam",star:"stars",music:"notes",note:"notes",papers:"paper",electricity:"electric",shock:"electric",spray:"jet",stink:"smell",odor:"smell",smells:"smell",sweating:"sweat",bubble:"bubbles",sleep:"zzz",z:"zzz",heatwave:"heat"};
+const PLAL={"مجلس":"majlis","شارع":"street","مكتب":"office","حفلة":"party","مول":"mall","ورشة":"workshop","كشتة":"desert","مطبخ":"kitchen",living_room:"home",house:"home",room:"home",bedroom:"home",road:"street",highway:"street",city:"street",desert_camp:"desert",camp:"desert",wilderness:"desert",sand:"desert",wedding:"party",wedding_hall:"party",hall:"party",shop:"mall",store:"mall",supermarket:"mall",garage:"workshop",factory:"workshop",construction:"workshop",restaurant:"kitchen",classroom:"school",garden:"park",sea:"beach",parking_lot:"parking",car_park:"parking"};
+const TAL={morning:"day",noon:"day",afternoon:"day",evening:"sunset",dusk:"sunset",dawn:"sunset",midnight:"night",dark:"night"},WAL={rainy:"rain",storm:"rain",dusty:"dust",sandstorm:"dust",foggy:"fog",windy:"wind",sunny:"clear",hot:"clear"};
+const COLN={red:"#d3262b",white:"#f2f2f2",black:"#1c1c20",blue:"#2f6fd8",green:"#2f9e44",yellow:"#f5c518",orange:"#f08c2a",brown:"#7a4a26",grey:"#8a8f98",gray:"#8a8f98",gold:"#d4a531",silver:"#c0c4cc",pink:"#f06aa8",purple:"#8a4fd8",beige:"#d9c7a0",cream:"#efe3c8",tan:"#c8a165",navy:"#1f2f5a"};
+const PGEO={box:"box",cube:"box",rect:"box",cuboid:"box",cyl:"cyl",cylinder:"cyl",tube:"cyl",pipe:"cyl",ball:"ball",sphere:"ball",globe:"ball",cone:"cone",pyramid:"cone"};
+const norm=s=>String(s==null?"":s).trim().toLowerCase().replace(/[\s\-]+/g,"_").replace(/[^\p{L}\p{N}_]/gu,"");
+function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m||!n)return m+n;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const q=[i];for(let j=1;j<=n;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[n]}
+const ALL_NAMES=KINDS.concat(Object.keys(AL));
+function kindOf(raw){const w=norm(raw);if(!w)return null;if(FAMOF[w])return w;if(AL[w])return AL[w];
+ const s1=w.replace(/(es|s)$/,"");if(FAMOF[s1])return s1;if(AL[s1])return AL[s1];
+ const parts=w.split("_");for(let i=parts.length-1;i>=0;i--){if(FAMOF[parts[i]])return parts[i];if(AL[parts[i]])return AL[parts[i]]}   // "white_pickup" -> pickup
+ if(w.length>=4){let best=null,bd=9;for(const n of ALL_NAMES){if(Math.abs(n.length-w.length)>2)continue;const d=lev(w,n);if(d<bd){bd=d;best=n}}if(best&&bd<=(w.length>=7?2:1))return FAMOF[best]?best:AL[best]}
+ return null}
+function stateOf(raw,fam){const set=fam==="person"?STS.person:fam==="animal"?STS.animal:STS.obj,w=norm(raw);if(!w)return null;if(set.includes(w))return w;
+ let a=SAL[w]||SAL[w.replace(/(ing|ed)$/,"")]||(STS.obj.includes(w)||STS.person.includes(w)||STS.animal.includes(w)?w:null);
+ if(!a)for(const p of w.split("_"))if(set.includes(p)||SAL[p]){a=set.includes(p)?p:SAL[p];break}
+ if(!a)return null;if(set.includes(a))return a;
+ // cross-family meanings
+ const X={person:{burning:"panic",smoking:"cough",fallen:"faint",shaking:"shiver",flying:"panic",hot:"sweat",off:"sleep",broken:"faint",flooded:"panic",frozen:"shiver",moving:"walk",idle:"stand",jammed:"stuck",fly:"panic"},
+  animal:{stand:"idle",walk:"run",panic:"run",laugh:"idle",cry:"idle",point:"idle",faint:"sleep",flying:"fly",floating:"fly",moving:"run",shocked:"angry",stuck:"idle"},
+  obj:{run:"moving",walk:"moving",panic:"shaking",cry:"leaking",laugh:"idle",sit:"idle",stand:"idle",sleep:"off",angry:"shaking",faint:"fallen",fly:"flying",sweat:"hot",shiver:"frozen",dance:"shaking",phone:"ringing",eat:"idle"}}[fam==="person"||fam==="animal"?fam:"obj"];
+ return X[a]&&set.includes(X[a])?X[a]:null}
+const num=(v,a,b,d)=>{const n=typeof v==="string"?parseFloat(v):v;return Number.isFinite(n)?Math.min(b,Math.max(a,n)):d};
+const colorOf=v=>{if(typeof v!=="string")return null;const s=v.trim().toLowerCase();if(/^#[0-9a-f]{6}$/.test(s))return s;if(/^#[0-9a-f]{3}$/.test(s))return "#"+s[1]+s[1]+s[2]+s[2]+s[3]+s[3];return COLN[s]||null};
+const textOf=(v,n)=>typeof v==="string"?v.replace(/[\u0000-\u001f<>]/g," ").trim().slice(0,n):"";
+function partsOf(arr,fix){if(!Array.isArray(arr))return [];const out=[];for(const p of arr.slice(0,40)){if(!p||typeof p!=="object")continue;
+  const sz0=p.s!=null?p.s:p.size,sz=Array.isArray(sz0)?sz0:[sz0||.5,sz0||.5,sz0||.5],ps0=p.p!=null?p.p:p.pos,ps=Array.isArray(ps0)?ps0:[0,0,0];
+  out.push({g:PGEO[norm(p.g||p.shape||p.type)]||"box",s:[0,1,2].map(i=>num(sz[i],.04,5,.5)),p:[num(ps[0],-3,3,0),num(ps[1],0,7,0),num(ps[2],-3,3,0)],c:colorOf(p.c||p.color)||"#b0a48a"});if(out.length>=30)break}
+ if(Array.isArray(arr)&&arr.length&&out.length<arr.length)fix.push("custom parts trimmed/repaired");return out}
+/* repair(raw, ctx) -> {spec, fixes} or null when nothing usable is left (then the caller uses the verified bank scene). */
+function repair(raw,ctx){ctx=ctx||{};const fixes=[];let j=raw;
+ try{if(typeof j==="string")j=JSON.parse(j)}catch(e){return null}
+ if(Array.isArray(j))j={objects:j};if(!j||typeof j!=="object")return null;
+ const list=Array.isArray(j.objects)?j.objects:Array.isArray(j.actors)?j.actors:Array.isArray(j.items)?j.items:(j.scene&&Array.isArray(j.scene.objects))?j.scene.objects:null;
+ if(!list)return null;
+ const pl=norm(j.place||j.env||j.environment||j.location||"");let place=PLACES.includes(pl)?pl:PLAL[pl]||PLAL[String(j.place||"").trim()]||null;
+ if(!place){place=ctx.place&&PLACES.includes(ctx.place)?ctx.place:"desert";if(j.place)fixes.push("place "+textOf(String(j.place),20)+" -> "+place)}
+ const tm=norm(j.time),time=TIMES.includes(tm)?tm:TAL[tm]||ctx.time||"day";
+ const we=norm(j.weather),weather=WEATHER.includes(we)?we:WAL[we]||ctx.weather||"clear";
+ const objects=[],map={};
+ list.slice(0,16).forEach((o,i)=>{if(!o||typeof o!=="object"){fixes.push("object "+i+" dropped");return}
+  const rawK=o.k!=null?o.k:o.kind!=null?o.kind:(o.type!=null&&o.type!=="custom")?o.type:(o.t!=null&&!["vehicle","person","animal","prop","terrain","custom"].includes(o.t))?o.t:o.name!=null?o.name:o.n;
+  if(o.t==="terrain")return;   // old v1 terrain actors: the environment draws the ground now
+  let k=o.t==="custom"||o.k==="custom"?"custom":kindOf(rawK);const n=textOf(o.n||o.name||o.label,24),parts=partsOf(o.parts,fixes);
+  if(k==="custom"&&!parts.length){k="crate";fixes.push("custom without parts -> crate")}
+  if(!k){k=parts.length?"custom":"crate";fixes.push("unknown kind "+textOf(String(rawK),20)+" -> "+k)}
+  else if(k!=="custom"&&norm(rawK)!==k)fixes.push(textOf(String(rawK),20)+" -> "+k);
+  const fam=FAMOF[k],def=fam==="person"?"stand":"idle",rawSt=o.st!=null?o.st:o.state!=null?o.state:o.status;
+  let st=stateOf(rawSt,fam);if(!st){st=def;if(rawSt!=null&&rawSt!=="")fixes.push("state "+textOf(String(rawSt),16)+" -> "+st)}
+  const fx=[];(Array.isArray(o.fx)?o.fx:typeof o.fx==="string"?[o.fx]:[]).forEach(f=>{const w=norm(f),v=FX.includes(w)?w:FXAL[w];if(v&&!fx.includes(v)&&fx.length<3)fx.push(v)});
+  const out={k,st,x:num(o.x!=null?o.x:Array.isArray(o.pos)?o.pos[0]:null,-4.5,4.5,null),z:num(o.z!=null?o.z:Array.isArray(o.pos)?o.pos[2]:null,-3,3,0),rot:num(o.rot!=null?o.rot:o.r,-360,360,0),s:num(o.s!=null?o.s:o.scale,.35,2.4,1)};
+  const c=colorOf(o.c||o.color);if(c)out.c=c;if(fx.length)out.fx=fx;if(n)out.n=n;if(k==="custom")out.parts=parts;if(o.by)out.by=1;
+  out._i=i;out._on=o.on;out._to=o.to!=null?o.to:o.target;objects.push(out)});
+ if(!objects.length)return null;
+ list.forEach((o,i)=>{if(o&&o.id!=null)map[String(o.id)]=i});
+ const idx=v=>{if(v==null||v==="")return null;let n=null;if(typeof v==="number"||/^\d+$/.test(String(v)))n=+v;else if(map[String(v)]!=null)n=map[String(v)];if(n==null)return null;const k=objects.findIndex(o=>o._i===n);return k>=0?k:null};
+ objects.forEach((o,i)=>{const on=idx(o._on),to=idx(o._to);if(on!=null&&on<i)o.on=on;else if(o._on!=null)fixes.push("on ignored for "+o.k);if(to!=null&&to!==i)o.to=to});
+ objects.forEach(o=>{delete o._on;delete o._to;delete o._i});
+ // spread objects that have no x so nothing stands inside something else
+ const free=objects.filter(o=>o.x==null);free.forEach((o,i)=>{o.x=free.length<2?0:+(-3.2+6.4*i/(free.length-1)).toFixed(2)});
+ for(let i=0;i<objects.length;i++)for(let k=0;k<i;k++){const a=objects[i],b=objects[k];if(a.on!=null||b.on!=null||a.by||b.by)continue;if(Math.abs(a.x-b.x)<.6&&Math.abs(a.z-b.z)<.6){a.x=Math.max(-4.5,Math.min(4.5,a.x+(a.x>=0?-1.1:1.1)));a.z=Math.max(-3,Math.min(3,a.z+.7))}}
+ if(objects.length>14){objects.length=14;fixes.push("max 14 objects")}
+ const focus=num(j.focus,0,objects.length-1,0)|0;
+ return{spec:{v:2,place,time,weather,objects,focus},fixes}}
+/* Coverage check used to accept or override a live AI scene: core = ["pickup/sedan/suv@stuck", "boy@cry/panic", "vehicle@stuck"] */
+function covers(spec,core){if(!spec||!core||!core.length)return true;const os=spec.objects||[];return core.every(c=>{const [ks,ss]=c.split("@"),K=ks.split("/"),S=ss?ss.split("/"):null;return os.some(o=>(K.includes(o.k)||K.includes(FAMOF[o.k]))&&(!S||S.includes(o.st)))})}
+/* ---- verified bank lines: "place time weather | kind@state x,z key=val ...; ... | core" ---- */
+function parseLine(line){const seg=String(line).split("|").map(s=>s.trim()),h=(seg[0]||"").split(/\s+/),objects=[];
+ (seg[1]||"").split(";").map(s=>s.trim()).filter(Boolean).forEach(tok=>{const w=tok.split(/\s+/),ks=w[0].split("@"),o={k:ks[0],st:ks[1]||undefined};
+  w.slice(1).forEach(a=>{if(/^-?[\d.]+,-?[\d.]+$/.test(a)){const xz=a.split(",");o.x=+xz[0];o.z=+xz[1]}else{const e=a.indexOf("=");if(e<0)return;const key=a.slice(0,e),v=a.slice(e+1);
+   if(key==="fx")o.fx=v.split("+");else if(key==="n")o.n=v.replace(/_/g," ");else if(key==="c")o.c=v;
+   else if(key==="parts")o.parts=v.split("/").map(p=>{const q=p.split(":");return{g:q[0],s:q[1].split(",").map(Number),p:q[2].split(",").map(Number),c:q[3]}});else o[key]=isNaN(+v)?v:+v}});
+  objects.push(o)});
+ const r=repair({place:h[0],time:h[1],weather:h[2],focus:0,objects},{});if(!r)return null;r.spec.core=seg[2]?seg[2].split(/\s+/).filter(Boolean):[];return r}
+/* Situation line -> bystanders (the third party of each scenario: "والشرطي يقترب", "والكل يصوّر"...) */
+const BY=[[/الشرطي|الشرطة|المرور/,"police","point"],[/الأمن|حارس/,"security","point"],[/المدير/,"boss","angry"],[/العريس/,"groom","shocked"],[/العروس/,"bride","shocked"],[/الجدة|جدتك|الجدّة/,"grandma","point"],
+ [/المقاول|العامل|المفتش|السباك|عاملة/,"worker","stand"],[/الدي جي/,"dj","shocked"],[/المصوّر|الكاميرا|تصوّر|يصوّر|يصور|تصور|ستوري|يسجّل|يلقط/,"woman","film"],[/يضحك|يضحكون|ضحكة|ما يبطل ضحك/,"guest","laugh"],
+ [/العم|أبو |أبوك|الشيّاب|الشياب|المعلم|صاحب|الكبار/,"elder","stand"],[/يبوّق|يبوق|الزحمة|السيارات|الطابور/,"man","angry"],[/الضيوف|المعازيم|الزبائن|الناس|المارة|الكل|البنات|زميلك|الجيران/,"guest","stand"],[/ينتظر|ينتظرون|واقف|يطالع|يراقب|يتفرج|يتفرجون|يسأل|يعلّق|ساكت/,"man","stand"]];
+function bystanders(s){if(!s)return [];const out=[];for(const r of BY){if(r[0].test(s)&&!out.some(o=>o.k===r[1])){out.push({k:r[1],st:r[2]});if(out.length>=2)break}}
+ return out.map((o,i)=>({k:o.k,st:o.st,x:i?-4.3:4.4,z:-2.5,s:1,rot:i?30:-30,by:1}))}
+/* Rule fallback (only for disasters that are neither in the verified bank nor built by the AI) */
+const RULES=[[/غرز|طعس|رمل|عالق|علقت السيارة/,"desert","pickup@stuck 0,0 fx=dust; man@panic -3,1.5","vehicle@stuck"],[/كفر|بنشر|الإطار|الاطار/,"street","sedan@flat 0,0; tire@flat 2.6,1.4; man@sweat -3,1.2",""],
+ [/دباب|دراجة|سكوتر/,"street","bike@fallen 0,.5; boy@cry -2.6,1",""],[/باص|حافلة/,"street","bus@moving 1,-1; man@run -3,1.2",""],[/سيارة|مكينة|محرك|بنزين|فرامل|إشارة|ازدحام|دوار/,"street","sedan@smoking 0,0 fx=smoke; man@panic -3,1.2",""],
+ [/جمل|ناقة|إبل/,"desert","camel@angry 0,0; man@run -3,1",""],[/كلب|الكلاب/,"street","dog@angry 0,.4; guest@run -2.8,1",""],[/(^|\s)(ال)?(قط|قطة|بسه|بسة)(\s|$)/,"home","cat@run 0,.4; girl@cry -2.8,1",""],[/خروف|غنم|ماعز/,"desert","sheep@run 0,.4; man@panic -2.8,1",""],
+ [/ولد|طفل|ضاع|الأطفال|الاطفال/,"mall","boy@cry .8,0 s=1.1; woman@panic -2.6,.8",""],[/حريق|يحترق|احتراق|انفجار|دخان|احترق/,"kitchen","pot@burning 0,0; man@panic -3,1",""],
+ [/دلة|قهوة|شاهي|شاي|فنجان|انكب|انسكب/,"majlis","carpet 0,.3; dallah@spill 0,.3; guest@shocked 2.6,0",""],[/مكيف|المكيف|يقطر/,"majlis","ac@leaking 0,-1.5; elder@shocked 0,.8",""],
+ [/ماء|مويه|تسريب|غرق|غرقان|مغسلة|مطر|سيل/,"street","puddle 0,.5; pipe@leaking 0,-1.5; man@panic -2.8,1",""],[/كهرب|الكهرب|فصل|ظلام|الإضاءة|الأضواء/,"home","fuse_box@broken 0,-1.5 fx=sparks; guest@phone -2.6,1",""],
+ [/خيمة|كشتة/,"desert","tent@flying 0,-1; man@panic -2.8,1",""],[/باب|مفتاح|قفل|مصعد/,"office","elevator@stuck 0,-1; man@panic 2.6,1",""],[/كنب|سجاد|بخور/,"majlis","sofa@torn 0,-1; guest@shocked 2.6,.6",""],
+ [/عروس|عريس|فرح|حفلة|كيكة|ميكروفون/,"party","round_table 0,-.5; cake@fallen 0,1; guest@film -3,1",""],[/مكتب|اجتماع|طابعة|مدير|موظف|إيميل|ملف|الجهاز/,"office","desk 0,-.6; printer@jammed 0,-.6 on=0; boss@angry -2.8,1",""],
+ [/ورشة|مثقاب|مسمار|مطرقة|صبغ|سلم/,"workshop","ladder@shaking 0,-.5; worker@panic 0,.8",""],[/مول|كاشير|عربة|المحل|طابور|سوق/,"mall","cart@fallen 0,.3; egg@broken 1.4,1; guest@shocked -2.6,1",""],
+ [/قدر|رز|طبخ|زيت|فرن|الغاز|ثلاجة|مطبخ/,"kitchen","stove 0,-1; pot@smoking 0,-1 on=0 fx=smoke; chef@panic -2.8,1",""]];
+let BANK=null;function bank(){if(BANK)return BANK;BANK={};const src=typeof SCENES3D!=="undefined"?SCENES3D:(typeof globalThis!=="undefined"&&globalThis.SCENES3D)||null;if(src)for(const t in src){const r=parseLine(src[t]);if(r)BANK[t]=r.spec}return BANK}
+const NIGHT_RE=/الليل|ليل |العتمة|ظلام|الظلام/;
+/* The verified scene for a scenario (bank by title -> rules -> generic), with the situation's bystanders added. Never null. */
+function forScenario(sc){sc=sc||{};const env=Number.isInteger(sc.env)&&sc.env>=0&&sc.env<8?ENV_PLACE[sc.env]:null;let spec=null,src="bank";
+ const b=bank()[sc.t];if(b)spec=JSON.parse(JSON.stringify(b));
+ if(!spec){src="rules";const txt=" "+[sc.t,sc.s].join(" ")+" ",r=RULES.find(x=>x[0].test(txt));
+  spec=(r?parseLine((env||r[1])+" day clear | "+r[2]+" | "+r[3]):parseLine((env||"desert")+" day clear | man@panic -1,.5; crate@shaking 1.6,0 | ")).spec;if(!r)src="generic"}
+ if(NIGHT_RE.test((sc.t||"")+" "+(sc.s||"")+" ")&&spec.time==="day")spec.time="night";
+ const by=bystanders(sc.s).filter(o=>!spec.objects.some(x=>x.k===o.k));spec.objects=spec.objects.concat(by).slice(0,14);spec.src=src;return spec}
+// compact transport for the group presence (host -> players)
+const r2=v=>Math.round(v*100)/100;
+const pack=sp=>sp?JSON.stringify({p:sp.place,t:sp.time,w:sp.weather,f:sp.focus,s:sp.src,o:sp.objects.map(o=>{const a=[o.k,o.st,r2(o.x),r2(o.z)],e={};if(o.rot)e.r=Math.round(o.rot);if(o.s!==1)e.s=r2(o.s);if(o.c)e.c=o.c;if(o.on!=null)e.on=o.on;if(o.to!=null)e.to=o.to;if(o.fx)e.fx=o.fx;if(o.n)e.n=o.n;if(o.parts)e.parts=o.parts;if(o.by)e.by=1;if(Object.keys(e).length)a.push(e);return a})}):"";
+function unpack(s){try{const j=typeof s==="string"?JSON.parse(s):s;if(!j||!Array.isArray(j.o))return null;const r=repair({place:j.p,time:j.t,weather:j.w,focus:j.f,objects:j.o.map(a=>Object.assign({k:a[0],st:a[1],x:a[2],z:a[3]},a[4]||{}))},{});if(!r)return null;r.spec.src=j.s||"ai";return r.spec}catch(e){return null}}
+return{FAM,FAMOF,KINDS,STS,FX,PLACES,TIMES,WEATHER,ENV_PLACE,kindOf,stateOf,repair,covers,parseLine,bystanders,forScenario,bank,pack,unpack,
+ /* the vocabulary exactly as the Worker prompt lists it (a test compares them) */
+ vocab:()=>({kinds:KINDS.join(" "),obj:ST.obj,person:ST.person,animal:ST.animal,fx:FX.join(" "),places:PLACES.join(" ")})}})();
+if(typeof module!=="undefined")module.exports=SSPEC;

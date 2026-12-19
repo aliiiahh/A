@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>فزعة</title>
+<meta name="description" content="لعبة حفلات عربية كوميدية اسمها فزعة. يواجه اللاعبون كوارث مضحكة ويحلونها بأغراض من حقيبة بأسلوب ريزدنت إيفل أو بخطة نصية، ثم يشاهدون مشهدا ثنائي الأبعاد متحركا ويصوتون مثل لعبة كلاك. رسوم كرتونية بخطوط سميكة.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%230a0a0f%27/%3E%3Cpath d=%27M36 6 18 36h12l-4 22 20-32H33z%27 fill=%27%23ffe14d%27 stroke=%27%231de9ff%27 stroke-width=%273%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<meta name="theme-color" content="#07070b">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;800;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="app.css"><script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
+<script defer src="scenarios.js"></script>
+<script defer src="icongrid.js"></script>
+<script defer src="icons.js"></script>
+<script defer src="scenespec.js"></script>
+<script defer src="stage3d.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR" crossorigin="anonymous"></script>
+</head><body>
+
+<div id="boot" role="status" aria-live="polite"><div class="bl"><i></i><i></i><i></i></div><p>لحظة… نجهّز الكارثة</p></div>
+<nav id="nav" aria-label="التنقل"><button id="ntg" type="button" aria-expanded="true" aria-controls="tabs" aria-label="إخفاء القائمة العلوية">▲</button><button id="tmenu" type="button">القائمة الرئيسية</button>
+ <div id="tabs" role="tablist"><button type="button" role="tab" data-tab="play" class="on">اللعب</button><button type="button" role="tab" data-tab="group">المجموعة</button><button type="button" role="tab" data-tab="set">الإعدادات</button><button type="button" role="tab" data-tab="dbg" id="tdbg" style="display:none">تشخيص</button></div><span class="cn on" id="cn" role="status" aria-live="polite" title="حالة الاتصال"><i></i><b id="cnt2">متصل</b></span><span class="ver" id="ver"></span></nav>
+<div id="bar"></div><details id="pdock" hidden><summary id="pdsum"></summary><div class="pdl" id="pdl"></div></details>
+
+<section class="scr on" id="s1">
+ <h1>فزعة</h1><p class="sub">كارثة عشوائية، شنطة، وخطة بسطر واحد. العبوا مع الشباب والربع بالجوال.</p>
+ <button class="btn big" id="host"> افتح حفلة</button>
+ <button class="btn big" id="join" style="display:none"> ادخل الحفلة</button>
+ <button class="btn g" id="solo"> العب لحالك</button>
+ <div class="gj"><input type="text" id="gcode" maxlength="12" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="اكتب الكود" aria-label="كود الحفلة"><button class="btn" id="gjoin" disabled>ادخل بالكود</button></div><div class="row"><button class="btn g" id="gtv" type="button">📺 افتحها كشاشة ديوانية (تلفزيون)</button></div>
+ <div class="pcard" id="pcard"><div class="sub">شخصيتك</div><input type="text" id="nm" maxlength="14" placeholder="وش اسمك؟" aria-label="اسمك في الحفلة"><div id="avh" role="radiogroup" aria-label="الصورة الرمزية"></div><div id="fch" role="radiogroup" aria-label="لون الإطار"></div><details id="custo"><summary>تخصيص أكثر: خلفية، إكسسوار، لون الاسم</summary><div class="sub sm">الخلفية</div><div id="bgh" class="opt" role="radiogroup" aria-label="لون الخلفية"></div><div class="sub sm">الإكسسوار</div><div id="ach" class="opt" role="radiogroup" aria-label="الإكسسوار"></div><div class="sub sm">لون الاسم</div><div id="nch" class="opt" role="radiogroup" aria-label="لون الاسم"></div></details></div>
+ <div class="row"><button class="btn g" id="snd">الصوت: شغّال</button></div>
+ <p class="note" id="msg"></p><button class="btn" id="retry" style="display:none">جرّب مرة ثانية</button>
+</section>
+
+<section class="scr" id="s2">
+ <h2>من عينيك أنت </h2><canvas id="c1" width="1600" height="900"></canvas>
+ <button class="btn big ho" id="skip">كمّل للشنطة</button>
+</section>
+
+<section class="scr" id="s3">
+ <div class="who" id="who"></div><h2 id="ctt"></h2>
+ <div class="case" id="case"></div>
+ <div class="row"><span class="mbd" id="mbd"></span><span class="note" id="cnt"></span><button class="btn g" id="clr">شيل الاختيار</button></div>
+ <div class="insp" id="insp">اضغط على غرض وشوف وش يسوي. تقدر تختار غرضين.</div>
+ <input type="text" id="plan" maxlength="90" placeholder="خطتك بسطر واحد… حتى لو مو في الحقيبة" aria-describedby="pmsg">
+ <p class="note warn" id="pmsg" role="alert"></p>
+ <button class="btn big" id="run" disabled>نفّذ الفزعة</button>
+</section>
+
+<section class="scr" id="s4">
+ <canvas id="c2" width="1600" height="900"></canvas><div class="cap" id="cap">…</div>
+ <div class="row"><button class="btn g" id="rep">↻ عيد المشهد</button><button class="btn ho" id="hnx4">اللي بعده</button></div>
+</section>
+<section class="scr" id="s5"><h2>الحفلة </h2><p class="sub" id="pm">امسح الكود بجوالك وادخل</p><canvas id="qr"></canvas>
+ <div class="gcode" id="gc" dir="ltr" aria-label="كود الحفلة"></div>
+ <div class="row"><button class="btn" id="gshare" type="button">مشاركة</button></div>
+ <p class="sub" dir="ltr" id="lk" style="word-break:break-all"></p><div class="vote" id="pl"></div>
+ <details id="hset" class="hset" hidden><summary>إعدادات المضيف</summary><p class="sub">النقاط للفوز</p><div class="chips" id="hs-win"></div><p class="sub">أنواع الجولات</p><div class="chips" id="hs-modes"></div><p class="sub">الأماكن</p><div class="chips" id="hs-places"></div><p class="sub">📺 شاشة الديوانية: افتح هذا الرابط على التلفزيون<br><bdi dir="ltr" id="tvlk" style="word-break:break-all"></bdi></p></details>
+ <button class="btn big ho" id="start">ابدأ</button><button class="btn g" id="leave5">مغادرة المجموعة</button></section>
+<section class="scr" id="s6"><h2>تمّ يا بعدي!</h2><p class="sub" id="wt"></p><p class="sub">طالع الشاشة… الفزعات جايّة</p><p class="note" id="aist"></p><span class="srcb" id="srcb"></span>
+ <button class="btn ho" id="hgo"> ابدأ العرض الآن</button></section>
+<section class="scr" id="s7"><h2 id="vt"></h2><div class="grid" id="vl"></div><button class="btn ho" id="hfin">وريني النتيجة</button></section>
+<section class="scr" id="s8"><h2 id="wn"></h2><div class="vote" id="sb"></div>
+ <button class="btn big ho" id="hnx">كارثة جديدة</button>
+ 
+ </section>
+
+
+
+<section class="scr tab" id="tg"><h2>المجموعة</h2><p class="sub" id="tgs"></p>
+ <div class="gcode" id="gc2" dir="ltr"></div><canvas id="qr2"></canvas>
+ <div class="row"><button class="btn" id="gshare2" type="button">مشاركة</button></div>
+ <div class="vote" id="pl2"></div><button class="btn g" id="leave2">مغادرة المجموعة</button></section>
+<section class="scr tab" id="ts"><h2>الإعدادات</h2><div class="row"><button class="btn g" id="snd2">الصوت: شغّال</button></div><div class="row"><button class="btn g" id="dbgsw">وضع الاختبار (Debug): مقفل</button></div>
+ <p class="sub">الإصدار <b dir="ltr" id="sver"></b></p><button class="btn g" id="leave3">مغادرة المجموعة / القائمة الرئيسية</button></section>
+<section class="scr tab" id="td"><h2>تشخيص</h2><div id="dgpanel"><div class="row"><button class="btn" id="dgrun">فحص شامل</button><button class="btn g" id="dgcopy">نسخ التقرير</button></div><div id="dgs" role="status"></div><div id="dgr"></div></div><pre id="dbgp" dir="ltr" style="white-space:pre-wrap;word-break:break-all;font-size:12px"></pre></section>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="err" style="position:fixed;inset:auto 8px 8px 8px;background:#e8404f;color:#fff;border:3px solid #000;border-radius:10px;padding:8px;display:none;z-index:9;font-weight:800"></div>
+<script defer src="js/01-data.js"></script><script defer src="js/02-ai-schema.js"></script><script defer src="js/03-scene.js"></script><script defer src="js/04-engine.js"></script><script defer src="js/05-case-ai.js"></script><script defer src="js/06-ui-party.js"></script>
+<script defer src="js/07-diag.js"></script></body></html>
