@@ -22,13 +22,11 @@
 <div id="bar"></div><details id="pdock" hidden><summary id="pdsum"></summary><div class="pdl" id="pdl"></div></details>
 
 <section class="scr on" id="s1">
- <header class="logo"><h1>فزعة</h1><p class="sub">كارثة عشوائية، شنطة، وخطة بسطر واحد. العبوا مع الشباب والربع بالجوال.</p></header>
- <div class="menu">
+ <h1>فزعة</h1><p class="sub">كارثة عشوائية، شنطة، وخطة بسطر واحد. العبوا مع الشباب والربع بالجوال.</p>
  <button class="btn big" id="host"> افتح حفلة</button>
  <button class="btn big" id="join" style="display:none"> ادخل الحفلة</button>
  <button class="btn g" id="solo"> العب لحالك</button>
- <div class="gj"><input type="text" id="gcode" maxlength="12" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="اكتب الكود" aria-label="كود الحفلة"><button class="btn" id="gjoin" disabled>ادخل بالكود</button></div><div class="row tvrow"><button class="btn g" id="gtv" type="button">📺 افتحها كشاشة ديوانية (تلفزيون)</button></div>
- </div>
+ <div class="gj"><input type="text" id="gcode" maxlength="12" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="اكتب الكود" aria-label="كود الحفلة"><button class="btn" id="gjoin" disabled>ادخل بالكود</button></div><div class="row"><button class="btn g" id="gtv" type="button">📺 افتحها كشاشة ديوانية (تلفزيون)</button></div>
  <div class="pcard" id="pcard"><div class="sub">شخصيتك</div><input type="text" id="nm" maxlength="14" placeholder="وش اسمك؟" aria-label="اسمك في الحفلة"><div id="avh" role="radiogroup" aria-label="الصورة الرمزية"></div><div id="fch" role="radiogroup" aria-label="لون الإطار"></div><details id="custo"><summary>تخصيص أكثر: خلفية، إكسسوار، لون الاسم</summary><div class="sub sm">الخلفية</div><div id="bgh" class="opt" role="radiogroup" aria-label="لون الخلفية"></div><div class="sub sm">الإكسسوار</div><div id="ach" class="opt" role="radiogroup" aria-label="الإكسسوار"></div><div class="sub sm">لون الاسم</div><div id="nch" class="opt" role="radiogroup" aria-label="لون الاسم"></div></details></div>
  <div class="row"><button class="btn g" id="snd">الصوت: شغّال</button></div>
  <p class="note" id="msg"></p><button class="btn" id="retry" style="display:none">جرّب مرة ثانية</button>
@@ -40,25 +38,23 @@
 </section>
 
 <section class="scr" id="s3">
- <header class="mission"><div class="who" id="who"></div><h2 id="ctt"></h2></header>
+ <div class="who" id="who"></div><h2 id="ctt"></h2>
  <div class="case" id="case"></div>
  <div class="row"><span class="mbd" id="mbd"></span><span class="note" id="cnt"></span><button class="btn g" id="clr">شيل الاختيار</button></div>
  <div class="insp" id="insp">اضغط على غرض وشوف وش يسوي. تقدر تختار غرضين.</div>
- <div class="dock">
  <input type="text" id="plan" maxlength="90" placeholder="خطتك بسطر واحد… حتى لو مو في الحقيبة" aria-describedby="pmsg">
  <p class="note warn" id="pmsg" role="alert"></p>
  <button class="btn big" id="run" disabled>نفّذ الفزعة</button>
- </div>
 </section>
 
 <section class="scr" id="s4">
- <div class="tv"><canvas id="c2" width="1600" height="900"></canvas><div class="cap" id="cap">…</div></div>
+ <canvas id="c2" width="1600" height="900"></canvas><div class="cap" id="cap">…</div>
  <div class="row"><button class="btn g" id="rep">↻ عيد المشهد</button><button class="btn ho" id="hnx4">اللي بعده</button></div>
 </section>
-<section class="scr" id="s5"><h2>الحفلة </h2><p class="sub" id="pm">امسح الكود بجوالك وادخل</p><div class="ticket"><canvas id="qr"></canvas>
+<section class="scr" id="s5"><h2>الحفلة </h2><p class="sub" id="pm">امسح الكود بجوالك وادخل</p><canvas id="qr"></canvas>
  <div class="gcode" id="gc" dir="ltr" aria-label="كود الحفلة"></div>
  <div class="row"><button class="btn" id="gshare" type="button">مشاركة</button></div>
- <p class="sub" dir="ltr" id="lk" style="word-break:break-all"></p></div><div class="vote" id="pl"></div>
+ <p class="sub" dir="ltr" id="lk" style="word-break:break-all"></p><div class="vote" id="pl"></div>
  <details id="hset" class="hset" hidden><summary>إعدادات المضيف</summary><p class="sub">النقاط للفوز</p><div class="chips" id="hs-win"></div><p class="sub">أنواع الجولات</p><div class="chips" id="hs-modes"></div><p class="sub">الأماكن</p><div class="chips" id="hs-places"></div><p class="sub">📺 شاشة الديوانية: افتح هذا الرابط على التلفزيون<br><bdi dir="ltr" id="tvlk" style="word-break:break-all"></bdi></p></details>
  <button class="btn big ho" id="start">ابدأ</button><button class="btn g" id="leave5">مغادرة المجموعة</button></section>
 <section class="scr" id="s6"><h2>تمّ يا بعدي!</h2><p class="sub" id="wt"></p><p class="sub">طالع الشاشة… الفزعات جايّة</p><p class="note" id="aist"></p><span class="srcb" id="srcb"></span>

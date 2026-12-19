@@ -398,150 +398,16 @@ body.tv .scr{font-size:1.25em}body.tv #qr{width:min(60vh,70vw) !important;height
 /* ===== desktop layout (wide screens): use the width instead of one narrow column ===== */
 @media (min-width:1024px) and (hover:hover){
  .scr{max-width:1180px;padding:28px 32px}
- #s2 canvas,#s4 canvas{max-height:70vh}
+ #s1.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:40px;align-content:start;max-width:1040px}
+ #s1.on>*{grid-column:1}
+ #s1.on>h1,#s1.on>.sub{grid-column:1/-1;text-align:center}
+ #s1.on>.pcard{grid-column:2;grid-row:3/12;align-self:start}
+ #s3.on{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);column-gap:28px;row-gap:12px;align-content:start}
+ #s3.on>#who,#s3.on>#ctt{grid-column:1/-1}
+ #s3.on>#case{grid-column:1;grid-row:3/9;grid-auto-rows:clamp(110px,13vh,140px) !important;align-self:start}
+ #s3.on>.row,#s3.on>#insp,#s3.on>#plan,#s3.on>#pmsg,#s3.on>#run{grid-column:2}
+ #s3.on>#insp{min-height:120px}
+ #s2 canvas,#s4 canvas{max-height:70vh;width:auto;margin:0 auto}
  .it span{font-size:15px}
 }
 @media (min-width:1600px) and (hover:hover){.scr{max-width:1400px}#s3.on>#case{grid-auto-rows:150px !important}}
-
-/* ===== v3 look: flat modern pixel-arcade (desert palette, hard edges, hard shadows). No glow, glass, blur, neon or gradients on UI. ===== */
-:root{--bg:#1b1410;--pan:#2d2117;--pan2:#43321f;--ink:#f6ebd0;--ac:#ffc83d;--neon:#46d39a;--red:#e4572e;--line:#000;--glass:#2d2117;--sh:#000}
-html{background:var(--bg)}
-body{background-color:var(--bg);background-image:linear-gradient(#0000001c 2px,transparent 2px),linear-gradient(90deg,#0000001c 2px,transparent 2px);background-size:8px 8px;background-attachment:fixed;color:var(--ink)}
-body::before{display:none !important}
-*{text-shadow:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
-h1{background:none !important;-webkit-background-clip:border-box !important;background-clip:border-box !important;color:var(--ac) !important;filter:none !important;letter-spacing:0;text-shadow:4px 4px 0 #000,-2px 0 0 #000,2px 0 0 #000,0 -2px 0 #000,0 2px 0 #000 !important;-webkit-text-stroke:0}
-h2{text-shadow:2px 2px 0 #000 !important}
-.sub{opacity:.85}
-/* panels = solid blocks with a thick black border and a hard offset shadow */
-.sc,.vote,.insp,.pcard,dialog,.cap,#pl .pc,#pl2 .pc,.score div{background:var(--pan) !important;border:4px solid #000 !important;box-shadow:5px 5px 0 #000 !important;color:var(--ink)}
-.sc.on{background:var(--pan2) !important;box-shadow:5px 5px 0 var(--ac) !important;outline:0}
-.cap{color:var(--ac);background:#000 !important;box-shadow:5px 5px 0 var(--pan2) !important}
-#pl .pc.host,#pl2 .pc.host{border-color:var(--ac) !important;background:var(--pan2) !important}
-#pl .pc.me:not(.host),#pl2 .pc.me:not(.host),#pdock .pc.me:not(.host){border-color:var(--neon) !important;background:var(--pan2) !important}
-/* buttons: chunky keys that physically press down */
-.btn{background:var(--ac) !important;color:#1b1410 !important;border:4px solid #000 !important;box-shadow:0 6px 0 #000 !important;transition:none;filter:none !important;font-family:var(--px);letter-spacing:.3px}
-.btn:hover{filter:none !important;background:#ffd868 !important;box-shadow:0 6px 0 #000 !important}
-.btn:active:not(:disabled){transform:translateY(5px);box-shadow:0 1px 0 #000 !important}
-.btn.g{background:var(--pan2) !important;color:var(--ink) !important}
-.btn.g:hover{background:#56402a !important}
-.btn:disabled{background:#4a4036 !important;color:#8d7f6c !important;box-shadow:0 6px 0 #000 !important;border-color:#000 !important}
-.btn:focus-visible,.sc:focus-visible,.it:focus-visible,input:focus-visible,#nav button:focus-visible{outline:4px solid var(--neon) !important;outline-offset:3px}
-input[type=text],input[type=url],input[type=password]{background:#120d09 !important;color:var(--ink) !important;border:4px solid #000 !important;box-shadow:inset 0 4px 0 #0008 !important}
-input[type=text]:focus{border-color:var(--neon) !important;box-shadow:inset 0 4px 0 #0008 !important}
-input::placeholder{color:#9a8a70}
-/* shelf: wooden crate, flat tiles */
-.case{background:#5a3c22 !important;border:4px solid #000 !important;box-shadow:5px 5px 0 #000 !important}
-.sl{border:2px solid #0006 !important;background:#4a311b !important}
-.it{background:#a98456 !important;border:3px solid #000 !important;box-shadow:inset -3px -3px 0 #0003,inset 3px 3px 0 #ffffff33 !important}
-.it.sel{background:var(--ac) !important;color:#1b1410 !important;outline:3px solid #fff !important;box-shadow:inset -3px -3px 0 #0003 !important}
-/* screens + stage */
-canvas{border:4px solid #000 !important;box-shadow:6px 6px 0 #000 !important;image-rendering:pixelated}
-#qr,#qr2{border:0 !important;box-shadow:0 0 0 6px #fff,0 0 0 10px #000,10px 10px 0 10px #000 !important}
-.gcode{background:#000 !important;color:var(--ac) !important;border:4px solid var(--ac) !important;box-shadow:5px 5px 0 #000 !important}
-/* top bar */
-#nav{background:#0f0b08 !important;border-bottom:4px solid #000 !important;box-shadow:0 4px 0 var(--pan2) !important}
-#nav button{background:var(--pan2) !important;border:3px solid #000 !important;box-shadow:0 3px 0 #000 !important;color:var(--ink)}
-#nav button:hover{background:#56402a !important}
-#nav button.on{background:var(--ac) !important;color:#1b1410 !important;border-color:#000 !important;box-shadow:0 3px 0 #000 !important}
-#nav #tmenu{background:var(--pan2) !important;border-color:#000 !important}
-#nav #tmenu.arm{background:var(--red) !important;color:#fff !important;box-shadow:0 3px 0 #000 !important}
-#nav .ver{background:#000 !important;border:2px solid var(--pan2) !important;color:#cdbb95 !important}
-#bar{background:#0f0b08 !important;border-bottom:4px solid #000 !important}
-.kick{background:#7a2b1a !important;border:3px solid #000 !important;box-shadow:0 3px 0 #000 !important}
-.kick.arm{background:var(--red) !important;box-shadow:0 3px 0 #000 !important}
-.warn{color:#ff9a7e}
-.srcb.local{color:#ffe08a !important;border-color:#000 !important}
-#toast{background:#000 !important;color:var(--ac) !important;border:4px solid var(--ac) !important;box-shadow:5px 5px 0 #000 !important;border-radius:0 !important}
-/* scoreboard bars + score chips stay flat */
-.pbar{border:3px solid #000 !important;background:#120d09 !important}
-.pbar i{background:var(--ac) !important;transition:width 1s steps(14,end)}
-#sb .sbr.win .pbar i{background:var(--neon) !important}
-/* motion: stepped like sprite frames, no blur or fade-scale */
-@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.scr.on,.scr.tab.on{animation:in .24s steps(4,end) both}
-@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-.mbd{background:#000 !important;border:3px solid #000 !important;box-shadow:3px 3px 0 var(--pan2);color:var(--ac)}
-.mbd[data-m=hard]{color:#ff8a6a !important}.mbd[data-m=luck]{color:var(--neon) !important}.mbd[data-m=timed]{color:#ffb84a !important}
-
-/* ===== v4 layout: arcade title menu, mission banner + inventory + command dock, CRT stage, ticket lobby ===== */
-*,*::before,*::after{animation-name:none}
-.scr.on,.scr.tab.on{animation:in .24s steps(4,end) both}
-.shk{animation:sh .3s}
-h2{display:flex;align-items:center;gap:10px;align-self:stretch;justify-content:flex-start;font-size:20px;color:var(--ink);border-bottom:4px solid #000;padding-bottom:6px;box-shadow:0 4px 0 var(--pan2)}
-h2::before{content:"";width:14px;height:14px;background:var(--red);box-shadow:3px 3px 0 #000;flex:none}
-/* --- home = title screen --- */
-.logo{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0 10px;border-bottom:4px dashed var(--pan2)}
-.logo h1{margin:0}
-.menu{display:flex;flex-direction:column;gap:12px;counter-reset:m}
-.menu>.btn,.menu .gj .btn{counter-increment:m;position:relative}
-.menu>.btn{display:flex;justify-content:flex-start;text-align:start;padding-inline-start:54px;min-height:56px;font-size:22px}
-.menu>.btn::before{content:counter(m);position:absolute;inset-inline-start:10px;top:50%;transform:translateY(-50%);width:30px;height:30px;line-height:24px;text-align:center;background:#000;color:var(--ac);font-size:20px}
-.menu>.btn.g{background:var(--pan) !important;color:var(--ink) !important}
-.menu>.btn.g::before{color:var(--ink)}
-.menu>.btn:hover::after{content:"◀";position:absolute;inset-inline-end:14px}
-.menu .gj{margin:0;display:grid;grid-template-columns:1fr auto;gap:0;border:4px solid #000;box-shadow:5px 5px 0 #000;background:#000}
-.menu .gj input{width:100% !important;border:0 !important;box-shadow:none !important;letter-spacing:.3em}
-.menu .gj .btn{border:0 !important;border-inline-start:4px solid #000 !important;box-shadow:none !important}
-.tvrow{justify-content:flex-start}
-.pcard{display:grid;grid-template-columns:1fr;gap:8px}
-.pcard>.sub{text-align:start;font-size:14px;color:var(--ac);text-transform:uppercase}
-#avh{display:flex !important;flex-wrap:nowrap !important;overflow-x:auto;gap:6px;padding-bottom:6px;scrollbar-width:thin;justify-content:flex-start !important}
-#avh button{flex:none}
-#fch{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:4px}
-/* --- game round: mission banner, inventory, command dock --- */
-.mission{background:var(--red);border:4px solid #000;box-shadow:5px 5px 0 #000;padding:8px 12px 10px;display:flex;flex-direction:column;align-items:stretch;gap:4px;position:relative}
-.mission::before{content:"المهمة";position:absolute;inset-inline-end:10px;top:-14px;background:#000;color:var(--ac);padding:2px 10px;font-size:15px}
-.mission h2{border:0;box-shadow:none;padding:0;color:#fff;font-size:clamp(20px,5.4vw,30px);line-height:1.15;justify-content:center;text-align:center;text-shadow:3px 3px 0 #000 !important}
-.mission h2::before{display:none}
-.mission .who{justify-content:flex-start;font-size:13px;opacity:1}
-#s3 .row:has(#mbd){justify-content:space-between;background:#000;border:4px solid #000;padding:6px 10px;gap:8px;flex-wrap:nowrap}
-#s3 .row:has(#mbd) .btn{min-height:34px !important;padding:4px 10px;font-size:15px;box-shadow:0 3px 0 #1b1410 !important}
-#s3 .row #cnt{flex:1;text-align:center;opacity:1;color:var(--ac);margin:0}
-.insp{border-inline-start:10px solid var(--ac) !important;min-height:64px;font-size:16px}
-.dock{position:sticky;bottom:0;z-index:4;display:grid;grid-template-columns:1fr auto;gap:8px;background:#0f0b08;border-top:4px solid #000;box-shadow:0 -4px 0 var(--pan2);padding:10px 12px;margin:auto -12px 0}
-.dock #pmsg{grid-column:1/-1;order:-1;margin:0}
-.dock #plan{margin:0;min-width:0}
-.dock #run{margin:0;font-size:20px;padding-inline:20px}
-.dock #plan::placeholder{font-size:15px}
-/* --- the stage = a TV set --- */
-.tv{position:relative;background:#000;border:6px solid #000;outline:4px solid var(--pan2);box-shadow:8px 8px 0 #000}
-.tv canvas{border:0 !important;box-shadow:none !important;max-height:62vh;width:100%}
-.tv .cap{position:absolute;inset:auto 8px 8px 8px;min-height:0;font-size:clamp(15px,4.2vw,22px);padding:8px 12px;background:#000 !important;border:3px solid var(--ac) !important;box-shadow:none !important;text-align:start}
-#s4 .row{justify-content:space-between}
-#s4 .row .btn{flex:1}
-/* --- lobby = ticket + player slots --- */
-.ticket{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center;background:var(--pan);border:4px solid #000;box-shadow:5px 5px 0 #000;padding:12px;position:relative}
-.ticket::before{content:"";position:absolute;inset-inline:0;top:50%;border-top:0}
-.ticket #qr{grid-row:1/4;width:min(150px,36vw) !important;margin:0}
-.ticket .gcode{margin:0;font-size:30px;text-align:center}
-.ticket .row{justify-content:stretch}.ticket .row .btn{flex:1}
-.ticket .sub{grid-column:1/-1;font-size:12px}
-#pl,#pl2{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;background:transparent !important;border:0 !important;box-shadow:none !important;padding:0 !important}
-#pl .pc,#pl2 .pc{flex-direction:column;text-align:center;padding:10px 6px}
-#start,#leave5{width:100%}
-/* --- voting + scoreboard --- */
-#vl{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
-@media (min-width:1024px) and (hover:hover){
- .scr{max-width:1240px}
- #s1.on{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"logo pcard" "menu pcard" "snd pcard" "msg .";column-gap:48px;row-gap:24px;align-content:center;min-height:calc(100vh - 70px)}
- #s1.on .logo{grid-area:logo;align-self:end;border-bottom:0}
- #s1.on .logo h1{font-size:clamp(120px,16vw,220px)}
- #s1.on .menu{grid-area:menu;align-self:start}
- #s1.on .pcard{grid-area:pcard;align-self:center}
- #s1.on>.row,#s1.on>#msg,#s1.on>#retry{grid-column:1}
- #s3.on{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:auto 1fr auto;grid-template-areas:"mission mission" "case side" "dock dock";gap:22px 28px;align-content:start}
- #s3.on>.mission{grid-area:mission}
- #s3.on>#case{grid-area:case;grid-auto-rows:clamp(110px,15vh,150px) !important;align-self:start}
- #s3.on>.row:has(#mbd){grid-area:side;align-self:start}
- #s3.on>#insp{grid-area:side;align-self:end;min-height:150px;font-size:19px}
- #s3.on>.dock{grid-area:dock;position:static;margin:0;border:4px solid #000;box-shadow:5px 5px 0 #000;background:#0f0b08}
- #s3.on>.row:has(#mbd),#s3.on>#insp{width:100%}
- #s5.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:22px 36px;align-content:start}
- #s5.on>h2,#s5.on>.sub,#s5.on>#hset,#s5.on>#start,#s5.on>#leave5{grid-column:1/-1}
- #s5.on>.ticket{grid-column:1}#s5.on>#pl{grid-column:2;grid-row:3/7;align-content:start;grid-template-columns:repeat(3,minmax(0,1fr))}
- #s4 .tv{max-width:1100px;margin:0 auto;width:100%}
-}
-.it,.it:nth-child(n){transform:none !important}
-.menu>.btn{display:inline-flex;align-self:stretch;justify-content:center;align-items:center;text-align:center;padding-inline:54px}
-/* ambient floating/breathing is gone: a pixel UI stands still */
-h1,#host,.btn,.pcard,.px,.it,.case,.insp,#qr,#qr2,.gcode,#avh button,.who .av{animation:none !important}
