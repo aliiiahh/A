@@ -44,7 +44,7 @@ test("written plan: a prop that is neither a selected item nor in the player's t
 });
 
 // ---- group code (client helpers extracted from index.html) ----
-const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8") + "\n" + fs.readFileSync(new URL("../app.js", import.meta.url), "utf8");
+const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8") + "\n" + fs.readdirSync(new URL("../js/", import.meta.url)).sort().map(f => fs.readFileSync(new URL("../js/" + f, import.meta.url), "utf8")).join("\n");
 const GC = new Function("window", html.slice(html.indexOf("const GC={"), html.indexOf("const newCode")) + "; return GC;")({ crypto: globalThis.crypto });
 test("group code: 6 chars from the unambiguous alphabet, unique, validated", () => {
   const seen = new Set();
