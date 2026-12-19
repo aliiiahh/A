@@ -173,8 +173,8 @@ const pn=n=>n===1?"لاعب واحد":n===2?"لاعبان":n<=10?n+" لاعبي�
   {const won=L.length&&t[L[0].peer]>=WIN;$("#wn").textContent=won?"الفائز بالحفلة: "+L[0].presence.n:L.length?"المتصدّر: "+L[0].presence.n+" ":"النتيجة";$("#hnx").textContent=won?"لعبة جديدة":"كارثة جديدة";
    fill($("#sb"),L,(d,p,i)=>{d.className="sbr"+(p.isMe?" me":"")+(won&&i===0?" win":"");const pts=t[p.peer],gain=rp[p.peer]||0;
    const top=document.createElement("div");top.className="sbt";const nm=document.createElement("span");nm.className="nm";nm.textContent=(i+1)+". "+p.presence.n;{const nc=p.presence.nc;if(Number.isInteger(nc)&&nc>0&&nc<NCOL.length)nm.style.color=NCOL[nc]}const pt=document.createElement("span");pt.className="pt";pt.dir="ltr";pt.textContent=Math.min(pts,99)+" / "+WIN+(gain?" (+"+gain+")":"");top.appendChild(nm);top.appendChild(pt);
-   const bar=document.createElement("div");bar.className="pbar";bar.setAttribute("role","progressbar");bar.setAttribute("aria-valuemin","0");bar.setAttribute("aria-valuemax",String(WIN));bar.setAttribute("aria-valuenow",String(Math.min(pts,WIN)));const f=document.createElement("i");f.style.width="0%";bar.appendChild(f);
-   d.appendChild(top);d.appendChild(bar);requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.width=Math.min(100,Math.round(pts/WIN*100))+"%"}))})}}}
+   const bar=document.createElement("div");bar.className="pbar";bar.setAttribute("role","progressbar");bar.setAttribute("aria-valuemin","0");bar.setAttribute("aria-valuemax",String(WIN));bar.setAttribute("aria-valuenow",String(Math.min(pts,WIN)));const f=document.createElement("i"),pw=(N.pw=N.pw||{}),prev=Math.min(100,Math.round((pw[p.peer]||0)/WIN*100)),now=Math.min(100,Math.round(pts/WIN*100));pw[p.peer]=pts;f.style.width=prev+"%";bar.appendChild(f);
+   d.appendChild(top);d.appendChild(bar);requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.width=now+"%"}))})}}}
 
 $("#host").onclick=()=>enter("host",newCode());
 $("#solo").onclick=()=>enter("solo");
@@ -231,7 +231,7 @@ function renderGroup(){const inRoom=!!(N.room&&N.code);$("#tgs").textContent=inR
  if(sg!==N.sg2){N.sg2=sg;fill($("#pl2"),L,playerRow)}}
 function renderDbg(){$("#dbgp").textContent=["version v"+VERSION,"api "+API,"last error: "+(Gem.last||"-"),"last plan: "+(Gem.lastPlan||"-"),"room "+(N.code||"-")+" host="+N.host,"peers "+(N.room?peers().length:0),"scenarios "+(window.SCN?SCN.count:"NOT LOADED")+" used(session) "+(N.usedS||[]).length].join("\n")}
 function leaveToMenu(msg){clearInterval(N.poll);N.poll=0;clearTimeout(N.tm);Eng.stop();try{N.room&&N.room.leave&&N.room.leave()}catch(e){}
- N.room=null;N.gl=null;N.code="";N.host=false;N.psg="";N.sg2="";N.qrk="";N.used=new Set();N.cats=[];N.usedS=[];N.placesS=[];N.ent=0;N.busy=0;N.sub=0;G.sel=[];LINK.t="";
+ N.room=null;N.gl=null;N.code="";N.host=false;N.psg="";N.sg2="";N.qrk="";N.used=new Set();N.cats=[];N.usedS=[];N.placesS=[];N.pw={};N.ent=0;N.busy=0;N.sub=0;G.sel=[];LINK.t="";
  document.body.classList.remove("host");try{sessionStorage.removeItem("fz_sess")}catch(e){}
  try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
  $("#bar").textContent="";$("#join").style.display="none";$("#host").style.display="";$("#solo").style.display="";$("#retry").style.display="none";
