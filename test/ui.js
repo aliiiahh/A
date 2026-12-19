@@ -24,9 +24,17 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   await pg.addInitScript(FAKE_PEER);
   await pg.route("https://ai-faz3ah.ihavetobeali.workers.dev/**", r => { try { api.push(JSON.parse(r.request().postData())); } catch (e) {} r.fulfill({ status: 503, headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: '{"ok":false,"error":"not_configured"}' }); });
   const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-  const go = async u => { await pg.goto("about:blank"); await pg.goto(u); };
-  await go(base + "?debug=1");
+  const goRaw = async u => { await pg.goto("about:blank"); await pg.goto(u); };
+  const go = async u => { await goRaw(u); if (await pg.evaluate(() => document.querySelector("#nav").classList.contains("off"))) await pg.click("#ntg"); };
+  await goRaw(base + "?debug=1");
+  ok(await pg.evaluate(() => document.querySelector("#nav").classList.contains("off") && getComputedStyle(document.querySelector("#tabs")).display === "none"), "top menu always starts closed (low profile)");
+  ok(!(await pg.evaluate(() => !!document.querySelector("#tens,#nopl,#hgo3"))), "removed controls (tension bar, بدون خطة, show-now) are gone");
+  ok(!(await pg.isVisible("#pdock")) && !(await pg.isVisible("#bar")), "no players-count button on home before any group");
+  await pg.click("#ntg");
 
+  // ---- debug mode switch ----
+  await pg.click("#tabs [data-tab=set]"); await pg.click("#dbgsw"); ok(await pg.evaluate(() => !DEBUG && localStorage.getItem("fz_dbg") === "0" && document.querySelector("#dgpanel").hidden), "Settings debug switch turns debug mode off"); await pg.click("#dbgsw"); ok(await pg.evaluate(() => DEBUG === true && localStorage.getItem("fz_dbg") === "1" && !document.querySelector("#dgpanel").hidden), "and on again, persisted");
+  await pg.click("#tabs [data-tab=dbg]"); await pg.click("#dgrun"); await pg.waitForFunction(() => !Diag.running, null, { timeout: 90000 }); ok(await pg.evaluate(() => Diag.rows.length >= 10 && Diag.rows.some(r => /الذكاء الاصطناعي/.test(r.name))), "full self-test runs and includes AI checks"); await pg.click("#tabs [data-tab=play]"); api.length = 0; await pg.evaluate(() => localStorage.removeItem("fz_dbg"));
   // ---- version + tabs ----
   ok((await pg.textContent("#ver")) === "v" + pkg.version && (await pg.textContent("#sver")) === "v" + pkg.version, "version badge equals package.json (" + pkg.version + ")");
   ok(await pg.isVisible("#tdbg"), "debug tab visible only with ?debug=1");
@@ -53,13 +61,11 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   await pg.fill("#plan", "اب"); ok(await pg.isDisabled("#run"), "under 3 useful chars keeps it disabled");
   await pg.press("#plan", "Enter");
   ok((await pg.textContent("#pmsg")).includes("اكتب فزعتك أول قبل ما ترسل") && api.length === 0 && await pg.isVisible("#s3.on"), "Enter with empty plan shows the Arabic warning and sends nothing");
-  ok(await pg.isVisible("#nopl"), "separate 'بدون خطة' button exists in solo only");
   await pg.fill("#plan", "ارمي الشريط"); ok(!(await pg.isDisabled("#run")) && (await pg.textContent("#pmsg")) === "", "valid text enables the button and clears the warning");
-  await pg.fill("#plan", ""); await pg.click("#nopl"); ok((await pg.textContent("#pmsg")).includes("اختر غرض") && api.length === 0, "'بدون خطة' needs a selected item first");
-  await pg.evaluate(() => { G.sel = [G.sel[0] || D.it[0].id]; }); await pg.click("#nopl"); await pg.waitForSelector("#s4.on, #s6.on", { timeout: 15000 });
-  await pg.waitForFunction(() => true); await new Promise(r => setTimeout(r, 400));
-  ok(api.length === 1 && api[0].mode === "plan" && api[0].empty_plan === true && api[0].text === "", "'بدون خطة' sends mode=plan with empty_plan:true");
-  await pg.evaluate(() => { N.code = "ABCDE2"; N.sub = 0; toCase(); }); ok(!(await pg.isVisible("#nopl")), "'بدون خطة' hidden inside a group room"); await pg.evaluate(() => { N.code = ""; });
+  { const ids = await pg.evaluate(() => { const b = [...document.querySelectorAll("#case .it")]; b.forEach((x, i) => x._m = i); return b.length; }); await pg.click("#case .it >> nth=1");
+    ok(ids > 0 && await pg.evaluate(() => [...document.querySelectorAll("#case .it")].every((x, i) => x._m === i)) && await pg.evaluate(() => document.querySelectorAll("#case .it.sel").length === 1), "picking an item keeps every item button (animations never restart)"); await pg.click("#case .it >> nth=1"); }
+  await new Promise(r => setTimeout(r, 200));
+  await pg.evaluate(() => { N.code = "ABCDE2"; N.sub = 0; toCase(); }); await pg.evaluate(() => { N.code = ""; });
 
   // ---- host kick ----
   await go(base); await pg.evaluate(() => { window.__r = {}; });
@@ -88,7 +94,7 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   ok(/طردك المضيف من الروم/.test(k2.msg) && k2.hash === "" && !k2.sess && k2.room === null && k2.code === "" && k2.host === "" && k2.join === "none" && !k2.poll, "kicked player: notice, state cleared, back on the main menu " + JSON.stringify(k2));
 
   // ---- refresh: never stuck on a dead join screen ----
-  await go(base + "#ZZZ234"); await pg.evaluate(() => sessionStorage.setItem("fz_sess", JSON.stringify({ c: "ZZZ234", r: "join" }))); await pg.reload();
+  await go(base + "#ZZZ234"); await pg.evaluate(() => sessionStorage.setItem("fz_sess", JSON.stringify({ c: "ZZZ234", r: "join" }))); await pg.reload(); await pg.click("#ntg");
   ok(await pg.isVisible("#join") && /ادخل مرة ثانية/.test(await pg.textContent("#msg")) && await pg.isVisible("#tmenu"), "refresh with a saved joiner session: join button + always-visible main-menu button");
   await pg.click("#tmenu"); ok(await pg.isVisible("#s1.on") && await pg.isVisible("#host") && !(await pg.isVisible("#join")) && (await pg.evaluate(() => location.hash)) === "", "main-menu button clears the hash and returns to the start screen");
   await go(base + "#HOST22"); await pg.evaluate(() => sessionStorage.setItem("fz_sess", JSON.stringify({ c: "HOST22", r: "host" }))); await pg.reload();
@@ -143,7 +149,7 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
     const chk = async name => ok(await pg.evaluate(w => { const de = document.documentElement; const r = id => document.querySelector(id).getBoundingClientRect();
       const inView = id => { const q = r(id); return q.width > 0 && q.left >= -1 && q.right <= w + 1; };
       return de.scrollWidth <= w + 1 && inView("#tmenu") && inView("#ntg") && (w < 600 || inView("#ver")); }, w), w + "px " + name + ": no horizontal overflow, menu button + collapse toggle in view");
-    const lk = async name => { const r = await pg.evaluate(() => { const sc = document.querySelector(".scr.on"), de = document.documentElement; return { doc: de.scrollHeight - innerHeight, scr: sc.scrollHeight - sc.clientHeight, ob: getComputedStyle(document.body).overscrollBehaviorY }; }); ok(r.doc <= 1 && r.scr <= 2 && r.ob === "none", w + "x" + h + " " + name + ": locked viewport, no vertical scroll " + JSON.stringify(r)); };
+    const lk = async name => { const r = await pg.evaluate(() => { const sc = document.querySelector(".scr.on"), de = document.documentElement; return { doc: de.scrollHeight - innerHeight, scr: sc.scrollHeight - sc.clientHeight, ob: getComputedStyle(document.body).overscrollBehaviorY }; }); ok(r.doc <= 1 && r.ob === "none", w + "x" + h + " " + name + ": page locked (content scrolls inside the screen instead of shrinking) " + JSON.stringify(r)); };
     await lk("home");
     await chk("home");
     for (const t of ["group", "set"]) { await pg.click("#tabs [data-tab=" + t + "]"); await chk(t); }

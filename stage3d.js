@@ -11,7 +11,7 @@ const V3={T:null,p:null,R:null,gl:null,prev:null,
   r.setPixelRatio(1);r.setSize(400,225,false);r.shadowMap.enabled=true;r.shadowMap.type=T.BasicShadowMap;r.setClearColor(0x07070b,1);this.gl=cv;this.R=r;this.prev=document.createElement("canvas");this.prev.width=400;this.prev.height=225;return r}catch(e){return null}},
  make(S,plan,sc,opt){const T=this.T,R=this.renderer();if(!R)return null;return build3d(T,R,this.gl,this.prev,S,plan,sc,opt||{})}};
 const SPL={};
-function sprList(id){if(SPL[id])return SPL[id];const px=buildSprite(SPEC[id]||SPEC.bulb),L=[],DP=5;px.forEach((row,y)=>row.forEach((c,x)=>{if(!c)return;for(let z=0;z<DP;z++)L.push([(x-11.5)/24,(11.5-y)/24,(z-(DP-1)/2)/24,1/24,1/24,1/24,z===DP-1?c:hexMix(c,-.14*(DP-1-z))])}));return SPL[id]=L}
+function sprList(id){if(SPL[id])return SPL[id];const px=buildSprite(SPEC[id]||SPEC.bulb),L=[],N=px.length,DP=Math.round(5*N/24);px.forEach((row,y)=>row.forEach((c,x)=>{if(!c)return;for(let z=0;z<DP;z++)L.push([(x-(N-1)/2)/N,((N-1)/2-y)/N,(z-(DP-1)/2)/N,1/N,1/N,1/N,z===DP-1?c:hexMix(c,-.14*(DP-1-z))])}));return SPL[id]=L}
 let curV3=null;
 Object.assign(V3,{
  ic:{},ir:null,

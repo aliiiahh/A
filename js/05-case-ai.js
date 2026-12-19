@@ -13,11 +13,12 @@ const Case={
   return out},
  render(){const el=$("#case");el.textContent="";$("#cnt").textContent="اخترت: "+G.sel.length+" / 2";
   for(let r=0;r<4;r++)for(let c=0;c<6;c++){const d=document.createElement("div");d.className="sl";d.style.gridArea=(r+1)+"/"+(c+1);el.appendChild(d)}
-  G.lay.forEach(({it,r,c})=>{const b=document.createElement("button");b.className="it"+(G.sel.includes(it.id)?" sel":"");b.style.gridArea=(r+1)+"/"+(c+1)+"/span "+it.h+"/span "+it.w;
+  G.lay.forEach(({it,r,c})=>{const b=document.createElement("button");b.className="it"+(G.sel.includes(it.id)?" sel":"");b.dataset.id=it.id;b.style.gridArea=(r+1)+"/"+(c+1)+"/span "+it.h+"/span "+it.w;
    b.innerHTML="<b>"+itemImg(it)+"</b><span>"+it.n+"</span>";b.onclick=()=>Case.pick(it);el.appendChild(b)});
   {const q=D.sc[G.sc];$("#ctt").textContent=q.t}},
  pick(it){Snd.pop();const i=G.sel.indexOf(it.id);if(i>=0)G.sel.splice(i,1);else{G.sel.push(it.id);if(G.sel.length>2)G.sel.shift()}
-  $("#insp").innerHTML='<div class="ib"><div class="ii">'+itemImg(it)+'<b>'+it.n+'</b></div><p>'+it.d+'</p></div>';this.render()},
+  $("#insp").innerHTML='<div class="ib"><div class="ii">'+itemImg(it)+'<b>'+it.n+'</b></div><p>'+it.d+'</p></div>';this.mark()},
+ mark(){$("#cnt").textContent="اخترت: "+G.sel.length+" / 2";document.querySelectorAll("#case .it").forEach(b=>b.classList.toggle("sel",G.sel.includes(b.dataset.id)))},
  fresh(){G.lay=this.pack();G.sel=[];this.render()}};
 
 /* ===== AI (real-time scene via the Worker) ===== */
@@ -31,7 +32,7 @@ function fitPlan(pl){let t=pl.timeline.slice(),e=enc(Object.assign({},pl,{timeli
  for(const ty of["comic_callout","shake","collide","aim","move_to","spin","spray"]){while(sz()>3400){const i=t.map(x=>x.type).lastIndexOf(ty);if(i<0)break;t.splice(i,1);e=enc(Object.assign({},pl,{timeline:t}))}}
  return sz()<=3400?e:null}
 const API="https://ai-faz3ah.ihavetobeali.workers.dev/api/ai";   // Cloudflare Worker (GitHub Pages has no redirects)
-const DEBUG=/[?&]debug=1/.test(location.search);
+let DEBUG=/[?&]debug=1/.test(location.search)||(()=>{try{return localStorage.getItem("fz_dbg")==="1"}catch(e){return false}})();
 const Gem={why:"",last:"",off:0,dg:null,sent:null,
  dbgLine(ok){const d=this.dg||{};return "plan: "+(ok?"Groq ("+((d.model)||"?")+")":"fallback محلي")+" | محاولات "+(d.attempts==null?"-":d.attempts)+" | رفض: "+((d.rejected||[]).join(" ¦ ")||(ok?"-":this.why||"-"))+" | أُرسل: "+JSON.stringify(d.sent||this.sent||{})},
  async call(body){this.why="";this.dg=null;this.sent={place:body.place||"",ids:(body.ids||[]).length,empty_plan:!!body.empty_plan,items:(body.items||[]).map(i=>i.id)};if(this.off>Date.now()){this.why="غير متاح الآن"+(this.last?" — آخر خطأ: "+this.last:"");return null}

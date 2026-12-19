@@ -43,9 +43,9 @@ const AI={
   if(oc==="backfire")tl.push({type:"launch",prop:props[0].id,x:150,y:300,dur:.5},{type:"explode",x:150,y:290,dur:.5});
   else if(oc==="chaotic_fail")tl.push({type:"explode",x:X,y:270,dur:.5});else tl.push({type:"collide",x:X,y:260,dur:.3});
   tl.push({type:"shake",dur:.3},{type:"comic_callout",text:co,x:540,y:110,dur:.9},{type:"result",dur:1.2});
-  const nm0=items.map(i=>i.n).filter(Boolean),nm=nm0.join(" و ").length<=26?nm0.join(" و "):nm0[0]||"",emp=!text.trim();
-  const SM=emp?{saved:["دخلت بدون خطة وفزعت بـ{n}… ونجحت بالحظ!","بدون خطة؟ بس {n} جاب العيد!"],absurd_win:["بدون خطة وبـ{n} بس… وانحلّت بالصدفة!","ما في خطة، في {n} وحظ فقط!"],chaotic_fail:["دخلت بدون خطة، و{n} ما يكفي!","بدون خطة ولا {n} أنقذك… كارثة!"],backfire:["بدون خطة، و{n} ارتدّ عليك!","{n} رجع لك لأنك بدون خطة!"]}
-   :{saved:["{n} نزل بالوقت المناسب والموقف انحلّ!","استخدمت {n} صح، والربع يصفقون!"],absurd_win:["{n} نجّح الخطة بالصدفة… وقلت قصدي!","ما أحد فاهم كيف {n} حلّها، بس انحلّت!"],chaotic_fail:["{n} زاد الطين بلّة والكل يصوّر!","فكرة {n} حلوة بس المصيبة كبرت!"],backfire:["{n} ارتدّ عليك وطلعت أنت المصيبة!","{n} رجع لك مثل البومرنغ!"]};
+  const nm0=items.map(i=>i.n).filter(Boolean),nj=nm0.length>1?nm0.slice(0,-1).join("، ")+" و"+nm0[nm0.length-1]:nm0[0]||"",nm=nj.length<=26?nj:nm0[0]||"",emp=!text.trim();
+  const SM=emp?{saved:["دخلت بدون خطة وفزعت بـ{n}… ونجحت بالحظ!","بدون خطة؟ بس مع {n} جا العيد!"],absurd_win:["بدون خطة وبـ{n} بس… وانحلّت بالصدفة!","ما في خطة، في {n} وحظ فقط!"],chaotic_fail:["دخلت بدون خطة، و{n} ما تكفي!","بدون خطة وحتى {n} ما أنقذ… كارثة!"],backfire:["بدون خطة، وارتدّ عليك الموقف مع {n}!","رجع لك الموضوع مع {n} لأنك بدون خطة!"]}
+   :{saved:["بفضل {n} انحلّ الموقف بوقته!","استخدمت {n} صح، والربع يصفقون!"],absurd_win:["انحلّت الخطة بالصدفة مع {n}… وقلت قصدي!","ما أحد فاهم كيف انحلّت بـ{n}، بس انحلّت!"],chaotic_fail:["زاد الطين بلّة مع {n} والكل يصوّر!","فكرة {n} حلوة بس المصيبة كبرت!"],backfire:["ارتدّت عليك الخطة بـ{n} وطلعت أنت المصيبة!","رجع لك الموضوع بسبب {n} مثل البومرنغ!"]};
   const smy=nm?P(SM[oc]).replace("{n}",nm):T[oc];
   return{summary_ar:smy,outcome:oc,props,timeline:tl}}
 };
@@ -133,7 +133,7 @@ hand:"r5,10,15,12,t;r3,12,3,8,t;r7,3,3,9,t;r11,2,3,10,t;r15,3,3,9,t",
 boom:"e12,12,5,5,o;r10,1,4,22,y;r1,10,22,4,y;l3,3,20,20,y;l20,3,3,20,y;e12,12,3,3,w",
 check:"l4,12,9,18,g;l9,18,20,5,g",crown:"t2,4,2,14,8,14,y;t8,3,8,14,16,14,y;t16,4,16,14,22,14,y;r2,13,20,8,y;r2,13,20,2,o;r4,16,3,2,r;r10,16,4,2,b;r17,16,3,2,r"};
 function hexMix(h,f){const n=parseInt(h.slice(1),16),a=[n>>16&255,n>>8&255,n&255].map(v=>Math.max(0,Math.min(255,Math.round(f>0?v+(255-v)*f:v*(1+f)))));return"#"+a.map(v=>v.toString(16).padStart(2,"0")).join("")}
-function buildSprite(spec){const S=24,g=Array.from({length:S},()=>Array(S).fill(null));
+function buildSprite(spec){const S=spec&&spec.g?spec.g.r.length:24,g=Array.from({length:S},()=>Array(S).fill(null));
  if(spec&&spec.g){const CH="0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";spec.g.r.forEach((r,y)=>{for(let x=0;x<S;x++){const ch=r[x];if(ch&&ch!=="."){const k=CH.indexOf(ch);if(k>=0)g[y][x]=spec.g.p[k]}}});return g}
  const put=(x,y,c)=>{if(x>=0&&y>=0&&x<S&&y<S)g[y][x]=c};
  spec.split(";").forEach(o=>{const t=o[0],a=o.slice(1).split(","),c=PAL[a[a.length-1]],n=a.map(Number);
@@ -151,7 +151,7 @@ function buildSprite(spec){const S=24,g=Array.from({length:S},()=>Array(S).fill(
 const PQ=["car","ac","washer","cake","lift","shirt","jeep","dog"],CQ=["bag","case","pocket","fanny"],FX=["attach","spin","attach","launch","launch","attach","pull","launch"];
 D.sc.forEach((x,i)=>x.q=PQ[i]);D.ct.forEach((x,i)=>x[1]=CQ[i]);
 const SC={},SU={};
-function sprC(id){if(!SPEC[id])id="bulb";if(SC[id])return SC[id];const px=buildSprite(SPEC[id]),cv=document.createElement("canvas");cv.width=cv.height=24;const x=cv.getContext("2d");
+function sprC(id){if(!SPEC[id])id="bulb";if(SC[id])return SC[id];const px=buildSprite(SPEC[id]),cv=document.createElement("canvas");cv.width=cv.height=px.length;const x=cv.getContext("2d");
  px.forEach((row,y)=>row.forEach((c,xx)=>{if(c){x.fillStyle=c;x.fillRect(xx,y,1,1)}}));return SC[id]=cv}
 function img(id,cls){if(!SPEC[id])id="bulb";if(SU[id])return SU[id];return SU[id]='<img class="px" alt="" src="'+sprC(id).toDataURL()+'">'}
 /* item picture: drawn by what the item IS (matched on its name), never a look-alike sprite */

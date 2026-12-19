@@ -42,10 +42,8 @@
  <div class="row"><span class="note" id="cnt"></span><button class="btn g" id="clr">شيل الاختيار</button></div>
  <div class="insp" id="insp">اضغط على غرض وشوف وش يسوي. تقدر تختار غرضين.</div>
  <input type="text" id="plan" maxlength="90" placeholder="خطتك بسطر واحد… حتى لو مو في الحقيبة" aria-describedby="pmsg">
- <p class="note warn" id="pmsg" role="alert"></p><div class="tens" id="tens" aria-hidden="true"><i></i></div>
+ <p class="note warn" id="pmsg" role="alert"></p>
  <button class="btn big" id="run" disabled>نفّذ الفزعة</button>
- <button class="btn g" id="nopl" style="display:none">ادخل بدون خطة (لحالك بس)</button>
- <button class="btn g ho" id="hgo3"> ابدأ العرض الآن</button>
 </section>
 
 <section class="scr" id="s4">
@@ -71,9 +69,10 @@
  <div class="gcode" id="gc2" dir="ltr"></div><canvas id="qr2"></canvas>
  <div class="row"><button class="btn" id="gshare2" type="button">مشاركة</button></div>
  <div class="vote" id="pl2"></div><button class="btn g" id="leave2">مغادرة المجموعة</button></section>
-<section class="scr tab" id="ts"><h2>الإعدادات</h2><div class="row"><button class="btn g" id="snd2">الصوت: شغّال</button></div>
+<section class="scr tab" id="ts"><h2>الإعدادات</h2><div class="row"><button class="btn g" id="snd2">الصوت: شغّال</button></div><div class="row"><button class="btn g" id="dbgsw">وضع الاختبار (Debug): مقفل</button></div>
  <p class="sub">الإصدار <b dir="ltr" id="sver"></b></p><button class="btn g" id="leave3">مغادرة المجموعة / القائمة الرئيسية</button></section>
-<section class="scr tab" id="td"><h2>تشخيص</h2><pre id="dbgp" dir="ltr" style="white-space:pre-wrap;word-break:break-all;font-size:12px"></pre></section>
+<section class="scr tab" id="td"><h2>تشخيص</h2><div id="dgpanel"><div class="row"><button class="btn" id="dgrun">فحص شامل</button><button class="btn g" id="dgcopy">نسخ التقرير</button></div><div id="dgs" role="status"></div><div id="dgr"></div></div><pre id="dbgp" dir="ltr" style="white-space:pre-wrap;word-break:break-all;font-size:12px"></pre></section>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="err" style="position:fixed;inset:auto 8px 8px 8px;background:#e8404f;color:#fff;border:3px solid #000;border-radius:10px;padding:8px;display:none;z-index:9;font-weight:800"></div>
-<script defer src="js/01-data.js"></script><script defer src="js/02-ai-schema.js"></script><script defer src="js/03-scene.js"></script><script defer src="js/04-engine.js"></script><script defer src="js/05-case-ai.js"></script><script defer src="js/06-ui-party.js"></script></body></html>
+<script defer src="js/01-data.js"></script><script defer src="js/02-ai-schema.js"></script><script defer src="js/03-scene.js"></script><script defer src="js/04-engine.js"></script><script defer src="js/05-case-ai.js"></script><script defer src="js/06-ui-party.js"></script>
+<script defer src="js/07-diag.js"></script></body></html>

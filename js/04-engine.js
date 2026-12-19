@@ -138,9 +138,9 @@ function introDraw(c,t,sc,sk){
 
 /* ===== DEPTH (3D pixel art on the stage): extruded sprites/characters, Z-aware shadows and particles ===== */
 const SD={};
-function sprDark(id){if(SD[id])return SD[id];const a=sprC(id),cv=document.createElement("canvas");cv.width=cv.height=24;const x=cv.getContext("2d");x.drawImage(a,0,0);x.globalCompositeOperation="source-atop";x.fillStyle="rgba(10,6,28,.62)";x.fillRect(0,0,24,24);return SD[id]=cv}
+function sprDark(id){if(SD[id])return SD[id];const a=sprC(id),cv=document.createElement("canvas");cv.width=cv.height=a.width;const x=cv.getContext("2d");x.drawImage(a,0,0);x.globalCompositeOperation="source-atop";x.fillStyle="rgba(10,6,28,.62)";x.fillRect(0,0,a.width,a.width);return SD[id]=cv}
 /* extruded sprite: stacked dark copies form the side thickness, the lit front sits on top; z (0..1) brings it toward the camera */
-function sp3(c,id,x,y,sz,r,z){z=z||0;const s=sz*(1+.34*z),k=s/24,d=Math.max(2,Math.round(2+z*2)),q=Math.round(r/1.5708)*1.5708;c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(x),Math.round(y));if(r)c.rotate(q);const D=sprDark(id),f=sprC(id);
+function sp3(c,id,x,y,sz,r,z){z=z||0;const s=sz*(1+.34*z),k=s/sprC(id).width,d=Math.max(2,Math.round(2+z*2)),q=Math.round(r/1.5708)*1.5708;c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(x),Math.round(y));if(r)c.rotate(q);const D=sprDark(id),f=sprC(id);
  for(let i=d;i>=1;i--)c.drawImage(D,-s/2+i*k*.5,-s/2-i*k*.34,s,s);c.drawImage(f,-s/2,-s/2,s,s);c.restore()}
 const PCV=document.createElement("canvas"),DCV=document.createElement("canvas");PCV.width=DCV.width=260;PCV.height=DCV.height=260;
 /* the hero as a 3D pixel figure: rendered to a small buffer, tilted/turned (scaleX), extruded with a dark side copy, with a floor-bound shadow that shrinks with height */
