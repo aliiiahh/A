@@ -20,7 +20,7 @@ const AI={
   for(const k in KW){if(props.length>=5)break;const at=low.indexOf(k);if(at>=0&&!props.some(p=>p.icon===KW[k]))props.push({id:"k"+props.length,label:k,icon:KW[k],at})}
   if(!props.length)props.push({id:"k0",label:"خطتك",icon:"bulb",at:-1});
   const h=this.hash(text||items.map(i=>i.id).join()),P=x=>x[h%x.length],si=D.sc.indexOf(sc),fxa=sc.fx||FX[si];
-  const md=sc.mode||"two",gd=sc.good||[],pkd=items.map(i=>i.id),gN=pkd.filter(x=>gd.includes(x)).length,oth=pkd.length-gN,bdN=pkd.filter(x=>(sc.bad||[]).includes(x)).length,kwN=Math.min(2,(sc.kw||[]).filter(k=>low.includes(k)).length),wk=WACKY.some(k=>low.includes(k))||items.some(i=>i.z);
+  const md=sc.mode||"two",gd=sc.good||[],pkd=items.map(i=>i.id),gN=pkd.filter(x=>fits(sc,x)).length,oth=pkd.length-gN,bdN=pkd.filter(x=>(sc.bad||[]).includes(x)).length,kwN=Math.min(2,(sc.kw||[]).filter(k=>low.includes(k)).length),wk=WACKY.some(k=>low.includes(k))||items.some(i=>i.z);
   const late=typeof N!=="undefined"&&N.late,R=(this.hash(text+"|"+pkd.join()+"|"+(typeof N!=="undefined"&&N.nonce||""))%1000)/1000,fl=bdN?"backfire":"chaotic_fail";let oc;
   if(late)oc=gN>=2&&R<.35?"absurd_win":fl;
   else if(md==="one")oc=gN>=1&&pkd.length===1?"saved":gN>=1?"absurd_win":(kwN||wk)&&R<.35?"absurd_win":fl;

@@ -156,4 +156,26 @@ function person3d(c,x,y,o){const m=o.m||"idle",t=o.t||0,a=Math.sin(t*(m==="panic
 /* ITEM CATALOG: every non-base item is drawn from this fixed local list (name + description + drawing written together). Nothing here is made up by the AI. */
 if(window.ICG)Object.keys(ICG).forEach(k=>{SPEC["c_"+k]={g:ICG[k]}});
 function citem(ic){const c=window.IC&&IC.cat[ic];return c&&SPEC["c_"+ic]?{id:"c"+ic,n:c[0],d:c[1],b:"حسب الموقف",sp:"c_"+ic,w:1,h:1,tmp:1,cat:1}:null}
+
+/* ===== relevance: items that do the same job count as valid solutions; every shelf item comes from the problem's own place ===== */
+const FG=[["tissue","news","towel","cotton","shmagh","sock","pillow","shirt","paper"],["water","bucket","cup","ice","cleaner","milk"],["fan","ice","umb","paper","book","folder"],
+ ["tape","gum","honey","peg","nail","cream"],["rope","yarn","shmagh","tape","pliers"],["stick","broom","ruler","wand","rope","magnet","plank","ladder"],
+ ["phonelight","torch","lantern","candle","lens","bulb","mirror","charcoal"],["horn","drum","alarm","phone","nokia","remote","pad"],["phone","nokia","colleague","charger"],
+ ["broom","brush","cleaner","towel","tissue","kglove","bucket"],["dates","karak","coffee","dallah","sandwich","bread","honey","sugar","cardamom","rice","egg","cup","cream","milk"],
+ ["bone","fish","ball","teddy","sandwich","dates"],["wrench","pipe","pliers","hammer","nail","jack","plunger","key","oil"],["umb","glove","facemask","glasses","mask","lid","box","plank","flag","kglove"],
+ ["ladder","plank","jack","chair","box","brick","stone","pillow"],["pump","balloon","fan"],["perfume","flower","teddy","mirror","coin","mask","cd","gum","bakhoor"],
+ ["stove","oven","charcoal","wood","bakhoor","candle","knife"],["bat","ball","stone","brick","glove","stick","hammer"],["lid","box","bag","briefcase","shirt","plate"]];
+const PPOOL=[["rope","jack","wrench","pump","umb","water","ice","bone","ball","phone","nokia","horn","key","charger","bag","coin","shoe","stone","flag","fan","towel","sand","plank","ladder","sandwich","glasses"],
+ ["paper","folder","files","tissue","phone","charger","ruler","book","colleague","cd","mobo","remote","coffee","cup","tape","pliers","briefcase","lens","box","fan","cleaner","towel","shirt","gum","glasses","alarm","mirror","pad"],
+ ["dallah","coffee","dates","karak","tissue","towel","fan","bakhoor","perfume","cup","shmagh","pillow","phonelight","rope","tape","spoon","plate","sugar","cardamom","bread","rice","remote","chair","mirror","broom","bucket","teddy"],
+ ["balloon","drum","horn","flower","mirror","candle","perfume","cd","mask","teddy","plate","cup","tape","rope","flag","phone","remote","pad","sugar","cream","dates","coffee","tissue","fan","shoe","stick","towel"],
+ ["bag","briefcase","coin","phone","charger","shoe","shirt","glasses","mirror","perfume","sandwich","cup","tissue","lens","flower","teddy","key","facemask","box","cd","pad","tape","gum","wand","pump"],
+ ["hammer","pliers","nail","peg","wrench","pipe","plunger","jack","plank","ladder","rope","tape","oil","magnet","torch","bucket","brush","cleaner","glove","key","brick","stone","box","sand","pump","glasses","facemask","mobo"],
+ ["wood","charcoal","stove","lantern","torch","compass","rope","peg","sand","camel","dallah","karak","dates","water","bucket","knife","ice","umb","fan","shmagh","sandwich","bone","lid","plank","jack","pump","stick","towel"],
+ ["stove","oven","knife","spoon","plate","lid","oil","egg","rice","bread","onion","sugar","cardamom","milk","cream","honey","kglove","towel","cleaner","tissue","bucket","water","ice","fan","cup","sandwich","coffee","dallah","brush"]];
+const ikey=it=>it.cat?String(it.sp).slice(2):(window.IC&&IC.idFor(it.n,it.sp,it.id))||it.id;
+function fitOf(sc){if(sc._fit)return sc._fit;const keys=new Set((sc.good||[]).map(id=>{const i=getItem(id);return i&&ikey(i)}).filter(Boolean)),fit=new Set(keys);
+ FG.forEach(g=>{if(g.some(k=>keys.has(k)))g.forEach(k=>fit.add(k))});
+ (sc.bad||[]).forEach(id=>{const i=getItem(id),k=i&&ikey(i);if(k&&!keys.has(k))fit.delete(k)});return sc._fit={keys,fit}}
+const fits=(sc,id)=>{const i=getItem(id);return!!i&&fitOf(sc).fit.has(ikey(i))};
 const GI={};function getItem(id){const b=D.it.find(x=>x.id===id);if(b)return b;if(GI[id])return GI[id];if(/^c[a-z]+$/.test(id||"")){const x=citem(id.slice(1));if(x)return GI[id]=x}return null}

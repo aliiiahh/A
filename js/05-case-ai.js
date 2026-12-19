@@ -2,18 +2,15 @@
 /* ===== CASE ===== */
 const Case={
  lim(){return(MD[D.sc[G.sc].mode]||MD.two).lim},
- pack(){const sc=D.sc[G.sc],g=Array.from({length:4},()=>Array(6).fill(0)),out=[],
-  pool=[...D.it.filter(i=>sc.good.includes(i.id)),...D.it.filter(i=>!sc.good.includes(i.id)&&!i.tmp).sort(()=>Math.random()-.5)];
-  for(const it of pool){if(out.length>=9)break;const sp=[];
-   for(let r=0;r+it.h<=4;r++)for(let c=0;c+it.w<=6;c++){let ok=1;for(let a=0;a<it.h;a++)for(let b=0;b<it.w;b++)if(g[r+a][c+b])ok=0;if(ok)sp.push([r,c])}
-   if(!sp.length)continue;const[r,c]=sp[Math.random()*sp.length|0];
-   for(let a=0;a<it.h;a++)for(let b=0;b<it.w;b++)g[r+a][c+b]=1;out.push({it,r,c})}
-  // fill EVERY remaining cell with a catalog item (exact drawing + its own name), distinct ones first
-  const key=it=>(window.IC&&IC.idFor(it.n,it.sp,it.id))||it.sp||it.id,used=new Set(out.map(o=>key(o.it))),cp=Object.keys(IC.cat).filter(k=>SPEC["c_"+k]).sort(()=>Math.random()-.5);
-  for(let r=0;r<4;r++)for(let c=0;c<6;c++)if(!g[r][c]){let ic=cp.find(k=>!used.has(k)&&!out.some(o=>o.it.n===IC.cat[k][0]));if(!ic)ic=cp.find(k=>!out.some(o=>o.it.n===IC.cat[k][0]))||cp[0];used.add(ic);const it=getItem("c"+ic);g[r][c]=1;out.push({it,r,c})}
+ pack(){const sc=D.sc[G.sc],R=3,C=4,g=Array.from({length:R},()=>Array(C).fill(0)),out=[],seen=new Set(),FS=fitOf(sc),sh=a=>a.sort(()=>Math.random()-.5),
+  cat=k=>window.IC&&IC.cat[k]&&SPEC["c_"+k]?getItem("c"+k):null,env=Number.isInteger(sc.env)?sc.env:envOf(sc),place=sh((PPOOL[env]||PPOOL[2]).slice());
+  const cand=[...(sc.good||[]).map(id=>getItem(id)),...(sc.bad||[]).map(id=>getItem(id)).slice(0,1),...sh([...FS.fit].filter(k=>!FS.keys.has(k)&&place.includes(k)).map(cat).filter(Boolean)).slice(0,3),...place.map(cat).filter(Boolean),...sh(Object.keys(IC.cat).map(cat).filter(Boolean))];
+  for(const it of cand){if(out.length>=12||!it)continue;const k=ikey(it);if(seen.has(k)||seen.has(it.n))continue;
+   const sp=[];for(let r=0;r+it.h<=R;r++)for(let c=0;c+it.w<=C;c++){let ok=1;for(let a=0;a<it.h;a++)for(let b=0;b<it.w;b++)if(g[r+a][c+b])ok=0;if(ok)sp.push([r,c])}
+   if(!sp.length)continue;const[r,c]=sp[Math.random()*sp.length|0];for(let a=0;a<it.h;a++)for(let b=0;b<it.w;b++)g[r+a][c+b]=1;seen.add(k);seen.add(it.n);out.push({it,r,c})}
   return out},
  render(){const el=$("#case");el.textContent="";this.badge();$("#cnt").textContent="اخترت: "+G.sel.length+" / "+this.lim();
-  for(let r=0;r<4;r++)for(let c=0;c<6;c++){const d=document.createElement("div");d.className="sl";d.style.gridArea=(r+1)+"/"+(c+1);el.appendChild(d)}
+  for(let r=0;r<3;r++)for(let c=0;c<4;c++){const d=document.createElement("div");d.className="sl";d.style.gridArea=(r+1)+"/"+(c+1);el.appendChild(d)}
   G.lay.forEach(({it,r,c})=>{const b=document.createElement("button");b.className="it"+(G.sel.includes(it.id)?" sel":"");b.dataset.id=it.id;b.style.gridArea=(r+1)+"/"+(c+1)+"/span "+it.h+"/span "+it.w;
    b.innerHTML="<b>"+itemImg(it)+"</b><span>"+it.n+"</span>";b.onclick=()=>Case.pick(it);el.appendChild(b)});
   {const q=D.sc[G.sc];$("#ctt").textContent=q.t}},
