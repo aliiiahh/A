@@ -20,33 +20,45 @@ const AI={
   for(const k in KW){if(props.length>=5)break;const at=low.indexOf(k);if(at>=0&&!props.some(p=>p.icon===KW[k]))props.push({id:"k"+props.length,label:k,icon:KW[k],at})}
   if(!props.length)props.push({id:"k0",label:"خطتك",icon:"bulb",at:-1});
   const h=this.hash(text||items.map(i=>i.id).join()),P=x=>x[h%x.length],si=D.sc.indexOf(sc),fxa=sc.fx||FX[si];
-  let sc2=0;items.forEach(i=>{if(sc.good.includes(i.id))sc2+=3;else if(sc.bad.includes(i.id))sc2-=2});
-  sc2+=Math.min(2,sc.kw.filter(k=>low.includes(k)).length);
-  const wk=WACKY.some(k=>low.includes(k))||items.some(i=>i.z),oc=sc2>=2?"saved":sc2===1?"absurd_win":sc2<0?"backfire":wk?"absurd_win":"chaotic_fail";
-  const T={saved:sc.ok,absurd_win:P(["والله ما أدري كيف… بس نجحت!","نجحت بالصدفة والكل يقول: قصدي!","نص خطة ونص حظ… وطلعت لك!","ترقيع من النوع اللي يمشي ويستحي"]),chaotic_fail:P(["الوضع زاد سوء… وطلع دخان!","خطة حلوة على الورق بس…","الكل يصوّر والمصيبة تكبر!","ترقيعك فتق أكثر من اللي كان!"]),backfire:P(["الخطة ارتدّت عليك مثل البومرانغ!","غرضك صار ضدّك! حتى الأغراض تخونك","فزعة بالمقلوب… الله يعينك!","رجع لك الغرض في وجهك!"])};
+  const md=sc.mode||"two",gd=sc.good||[],pkd=items.map(i=>i.id),gN=pkd.filter(x=>gd.includes(x)).length,oth=pkd.length-gN,bdN=pkd.filter(x=>(sc.bad||[]).includes(x)).length,kwN=Math.min(2,(sc.kw||[]).filter(k=>low.includes(k)).length),wk=WACKY.some(k=>low.includes(k))||items.some(i=>i.z);
+  const late=typeof N!=="undefined"&&N.late,R=(this.hash(text+"|"+pkd.join()+"|"+(typeof N!=="undefined"&&N.nonce||""))%1000)/1000,fl=bdN?"backfire":"chaotic_fail";let oc;
+  if(late)oc=gN>=2&&R<.35?"absurd_win":fl;
+  else if(md==="one")oc=gN>=1&&pkd.length===1?"saved":gN>=1?"absurd_win":(kwN||wk)&&R<.35?"absurd_win":fl;
+  else if(md==="hard")oc=oth===0&&gN>=2?"saved":oth===0&&gN===1?"absurd_win":oth>=2||bdN?"backfire":"chaotic_fail";
+  else if(md==="luck"){const p=Math.min(.92,.1+.3*gN-.08*oth+.05*kwN);oc=R<p*.55?"saved":R<p?"absurd_win":oth>=2&&R>.8?"backfire":"chaotic_fail"}
+  else oc=gN>=2?"saved":gN===1?(R<.45+.1*kwN?"absurd_win":"chaotic_fail"):(wk&&R<.3)?"absurd_win":fl;
+  const T={saved:sc.ok,absurd_win:P(["والله ما أدري كيف… بس نجحت!","نجحت بالصدفة والكل يقول: قصدي!","نص خطة ونص حظ… وطلعت لك!","ترقيع من النوع اللي يمشي ويستحي","ضربة حظ يا ولد! لا تعيدها"]),chaotic_fail:P(["الوضع زاد سوء… وطلع دخان!","الخطة حلوة على الورق بس بالواقع لا!","الكل يصوّر والمصيبة تكبر!","ترقيعك فتق أكثر من اللي كان!"]),backfire:P(["الخطة ارتدّت عليك مثل البومرانغ!","غرضك صار ضدّك! حتى الأغراض تخونك","فزعة بالمقلوب… الله يعينك!","رجع لك الغرض في وجهك!"])};
   const co=P({saved:["تمّت!","عبقري!","يا سلام!","شغل نظيف!"],absurd_win:["صدفة!","ياااي!","معقول؟!","يا شين الحظ الزين!"],chaotic_fail:["يا ساتر!","كارثة!","لااا!","وش سويت!"],backfire:["ارتدّت!","طاخ!","مو كذا!","آخ يا راسي!"]}[oc]);
   const VB=[[/ارم|رمي|اضرب|ضرب|اطلق|قذف|throw|hit/,"launch"],[/اربط|ربط|الصق|لزق|ثبّت|ثبت|علّق|سدّ/,"attach"],[/اسحب|سحب|شد|جر|ادفع|دفع|pull|push/,"pull"],[/اقفز|نط|قفز|اهرب|اركض|ركض|jump/,"jump"],[/رش|بخ|صب|اسقي|spray/,"spray"],[/لف|دور|دوّر|هوّي|spin/,"spin"]];
   const hits=[];VB.forEach(([re,a])=>{const m=re.exec(low);if(m)hits.push({at:m.index,a})});hits.sort((x,y)=>x.at-y.at);
   const top=/فوق|سقف|سما|اعلى|أعلى/.test(low),bot=/تحت|ارض|أرض/.test(low),rt=/يمين/.test(low),lf=/يسار/.test(low);
   const pk=(p,i)=>{const v=hits.filter(x=>x.at<=p.at).pop();if(p.at>=0&&v)return v.a;if(hits.length)return hits[i%hits.length].a;const it=items.find(x=>x.id===p.id);return it&&sc.good.includes(it.id)?fxa:(it&&it.z)?"spin":"launch"};
-  const CL={launch:["طيّر!","خذها!"],attach:["زززق!","ثبّتناها!"],pull:["هيلا هوب!","شدّ!"],jump:["هوب!","نطّة!"],spray:["ششش!","رشّة!"],spin:["ززززز!","هوّي!"]};
+  const CL={launch:["طيّر!","خذها!","وش رايك!","على راسك!"],attach:["زززق!","ثبّتناها!","لزّق يا ولد!"],pull:["هيلا هوب!","شدّ!","شدّ حيلك!"],jump:["هوب!","نطّة!","طير يا شاطر!"],spray:["ششش!","رشّة!","بخّ بخّ!"],spin:["ززززز!","هوّي!","دوّر!"]};
   const tl=[],X=590,Y=top?220:bot?320:290;
-  props.forEach((p,i)=>{const rx=130+i*115,ry=330-(i%2)*35;tl.push({type:"enter",prop:p.id,x:rx,y:ry,fx:top?rx:rt?W+90:lf?-90:i%2?-90:rx,fy:top?-90:bot?540:(rt||lf||i%2)?ry:-90,dur:.45})});
+  const dirv=(h>>3)%4;props.forEach((p,i)=>{const rx=130+i*115,ry=330-(i%2)*35;tl.push({type:"enter",prop:p.id,x:rx,y:ry,fx:top?rx:rt?W+90:lf?-90:dirv===0?(i%2?-90:rx):dirv===1?W+90:dirv===2?rx:-90,fy:top?-90:bot?540:rt||lf?ry:dirv===0?(i%2?ry:-90):dirv===2?-90:ry,dur:.45})});
   props.slice(0,4).forEach((p,i)=>{const a=pk(p,i);
-   if(a==="launch")tl.push({type:"aim",prop:p.id,x:330,y:220,dur:.35},{type:"launch",prop:p.id,x:X,y:Y,dur:.5},{type:"collide",x:X,y:Y,dur:.25});
+   if(a==="launch")tl.push({type:"aim",prop:p.id,x:330,y:220,dur:.35},{type:"launch",prop:p.id,x:X+(md==="luck"?(((h>>i)&7)-3)*16:0),y:Y+(md==="luck"?(((h>>(i+2))&7)-3)*18:0),dur:md==="luck"?.38:.5},{type:"collide",x:X,y:Y,dur:.25});
    else if(a==="jump")tl.push({type:"jump",prop:p.id,x:X-20,y:Y-10,dur:.6},{type:"collide",x:X,y:Y,dur:.25});
    else if(a==="attach")tl.push({type:"move_to",prop:p.id,x:X-70+i*18,y:Y+10-i*14,dur:.5},{type:"attach",prop:p.id,x:X-35+i*10,y:Y+10-i*14,dur:.25});
    else if(a==="pull")tl.push({type:"move_to",prop:p.id,x:X+70,y:Y+20,dur:.5},{type:"pull",prop:p.id,x:430,y:300,dur:.8});
    else if(a==="spray")tl.push({type:"move_to",prop:p.id,x:X-140,y:Y-20,dur:.5},{type:"spray",prop:p.id,x:X-140,y:Y-20,dur:.8});
    else tl.push({type:"move_to",prop:p.id,x:470,y:250,dur:.4},{type:"spin",prop:p.id,x:470,y:250,dur:.7});
-   tl.push({type:"comic_callout",text:CL[a][(h>>i)%2],x:300+i*70,y:100+(i%2)*40,dur:.7})});
+   tl.push({type:"comic_callout",text:CL[a][(h>>i)%CL[a].length],x:300+i*70,y:100+(i%2)*40,dur:.7})});
   if(oc==="backfire")tl.push({type:"launch",prop:props[0].id,x:150,y:300,dur:.5},{type:"explode",x:150,y:290,dur:.5});
   else if(oc==="chaotic_fail")tl.push({type:"explode",x:X,y:270,dur:.5});else tl.push({type:"collide",x:X,y:260,dur:.3});
+  if(md==="timed"||late)tl.unshift({type:"comic_callout",text:late?"فات الوقت!":"بسرعة!",x:300,y:90,dur:.6});
   tl.push({type:"shake",dur:.3},{type:"comic_callout",text:co,x:540,y:110,dur:.9},{type:"result",dur:1.2});
   const nm0=items.map(i=>i.n).filter(Boolean),nj=nm0.length>1?nm0.slice(0,-1).join("، ")+" و"+nm0[nm0.length-1]:nm0[0]||"",nm=nj.length<=26?nj:nm0[0]||"",emp=!text.trim();
-  const SM=emp?{saved:["دخلت بدون خطة وفزعت بـ{n}… ونجحت بالحظ!","بدون خطة؟ بس مع {n} جا العيد!"],absurd_win:["بدون خطة وبـ{n} بس… وانحلّت بالصدفة!","ما في خطة، في {n} وحظ فقط!"],chaotic_fail:["دخلت بدون خطة، و{n} ما تكفي!","بدون خطة وحتى {n} ما أنقذ… كارثة!"],backfire:["بدون خطة، وارتدّ عليك الموقف مع {n}!","رجع لك الموضوع مع {n} لأنك بدون خطة!"]}
-   :{saved:["بفضل {n} انحلّ الموقف بوقته!","استخدمت {n} صح، والربع يصفقون!"],absurd_win:["انحلّت الخطة بالصدفة مع {n}… وقلت قصدي!","ما أحد فاهم كيف انحلّت بـ{n}، بس انحلّت!"],chaotic_fail:["زاد الطين بلّة مع {n} والكل يصوّر!","فكرة {n} حلوة بس المصيبة كبرت!"],backfire:["ارتدّت عليك الخطة بـ{n} وطلعت أنت المصيبة!","رجع لك الموضوع بسبب {n} مثل البومرنغ!"]};
-  const smy=nm?P(SM[oc]).replace("{n}",nm):T[oc];
+  const SX={
+   late:["الوقت خلص وأنت للحين تفكّر! طلعت بـ{n} بالعجلة وكل شي طار!","ما لحقت يا بطل… اختاروا لك {n} على السريع وانتهى الموضوع!","الساعة ما ترحم! {n} ما نفعت بعد ما فات الوقت!"],
+   one:{saved:["غرض واحد وضربت الهدف! {n} هو المطلوب بالضبط!","{n} وبس! ولا تعب ولا هم، شغل معلّمين!"],chaotic_fail:["غرض واحد وغلطت فيه! {n} ما له علاقة بالموضوع أبداً!","المفروض غرض واحد صح، وأنت جبت {n}… الله يهديك!"],backfire:["{n}؟ يا شيخ هذا يزيد الطين بلّة! ارتدّت عليك!","اخترت {n} وطلعت أنت المشكلة!"],absurd_win:["{n} وبس وانحلّت بالصدفة، والله ما أدري كيف!"]},
+   two:{saved:["غرضين يكملون بعض: {n}… عمل منظّم يا رجال!","{n} مع بعض سوّوا سحر، وانحلّ الموقف!"],absurd_win:["واحد صح والثاني جاب العيد… {n} نجحت بالحظ!","{n} كملت بالصدفة، وقلت للربع: كنت مخطط!"],chaotic_fail:["{n} ما كمّلوا بعض، ولا واحد منهم يعرف شغله!","ناقصك الغرض الثاني الصح… {n} ما كفت!"],backfire:["{n} كلها ضدك! حتى الأغراض اتفقت عليك!"]},
+   hard:{saved:["صعبة وفكيتها! {n} هم الصح بالضبط، ولا غلطة!","اخترت الصح بس: {n}… أنت عبقري ولا محظوظ؟"],absurd_win:["{n}… نص الصح ونص الحظ، وعدّت بصعوبة!"],chaotic_fail:["غرض غلط وخرّبت كل شي! {n} وسط الأغراض الغلط ما ينفع!","كان لازم الصح بس، و{n} فيها غلطة قاتلة!"],backfire:["اخترت {n} وفيها أكثر من غلطة… ارتدّت بقوة!","الأغراض الغلط ضربت ضربتها: {n} والموقف انقلب!"]},
+   luck:{saved:["رميت {n} عالمشكلة وانحلّت من أول رمية! الحظ معاك اليوم!","{n} طارت في الهواء ونزلت صح… شغل حظ بس!"],absurd_win:["رميت {n} بدون ما تشوف، وصدفة انحلّت!","{n} يمين ويسار… وفجأة تمّت! والله حظ!"],chaotic_fail:["رميت {n} وكلها طاحت في المكان الغلط!","ما ضبطت الرمية مع {n}… المشكلة ضحكت عليك!"],backfire:["{n} ارتدّت وضربتك أنت! هذي آخرة الرمي العشوائي!"]}},
+  EM={saved:["دخلت بدون خطة وفزعت بـ{n}… ونجحت بالحظ!","بدون خطة؟ بس مع {n} جا العيد!"],absurd_win:["بدون خطة وبـ{n} بس… وانحلّت بالصدفة!","ما في خطة، في {n} وحظ فقط!"],chaotic_fail:["دخلت بدون خطة، و{n} ما تكفي!","بدون خطة وحتى {n} ما أنقذ… كارثة!"],backfire:["بدون خطة، وارتدّ عليك الموقف مع {n}!","رجع لك الموضوع مع {n} لأنك بدون خطة!"]},
+  SM={saved:["بفضل {n} انحلّ الموقف بوقته!","استخدمت {n} صح، والربع يصفقون!","{n} سوّت الشغل، وأنت طلعت البطل!"],absurd_win:["انحلّت الخطة بالصدفة مع {n}… وقلت قصدي!","ما أحد فاهم كيف انحلّت بـ{n}، بس انحلّت!"],chaotic_fail:["زاد الطين بلّة مع {n} والكل يصوّر!","فكرة {n} حلوة بس المصيبة كبرت!","{n} ما نفعت، والموضوع صار أسوأ!"],backfire:["ارتدّت عليك الخطة بـ{n} وطلعت أنت المصيبة!","رجع لك الموضوع بسبب {n} مثل البومرنغ!"]};
+  const pool=late?SX.late:(SX[md]&&SX[md][oc])||(emp?EM[oc]:SM[oc]);
+  const smy=nm?P(pool).replace("{n}",nm):T[oc];
   return{summary_ar:smy,outcome:oc,props,timeline:tl}}
 };
 

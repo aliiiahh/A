@@ -6,7 +6,7 @@ const stripEnd = s => String(s).replace(/[\s!.،؟?]+$/, "");
 function scenario(i, ids) {
   i = ((i % SC_COUNT) + SC_COUNT) % SC_COUNT;
   const base = i % BANK_SC.length, v = Math.floor(i / BANK_SC.length), r = BANK_SC[base];
-  const tpIdx = v % 10, rx = Math.floor(v / 10) % REACT.length;
+  const tpIdx = v % 10, rx = (v * 3 + base) % REACT.length;
   const s = tpIdx === 0 ? r[2] : TP[r[0]][tpIdx - 1];
   const ok = stripEnd(r[4]) + " " + REACT[rx] + "!";
   const used = new Set();

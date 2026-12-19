@@ -157,10 +157,14 @@ function makeSc(sd,pre){const w=sd%16,c=Math.floor(sd/16)%8,I=ISS[Math.floor(sd/
  const bad=rot(CHAOS.filter(x=>!good.includes(x)),sd).slice(0,2);
  let t=I[0]+(TW[w]?" "+TW[w]:"");if(pre)t="بعد «"+pre+"»… "+t;
  return{t,q:I[1],c:I[3],bg:C[3],k:C[1],s:C[0],dec:C[2],cat:I[4],good,bad,kw:good.map(id=>D.it.find(x=>x.id===id).n).concat(I[5]),ok:I[6],fx:I[7]}}
+/* ===== round modes: every scenario has its own way of being solved (deterministic from its title, so all players agree) ===== */
+const MD={one:{lim:1,tag:"🎯 غرض واحد بس",hint:"الموقف هذا يبي غرض واحد صح بس. فكّر زين قبل لا تختار!"},two:{lim:2,tag:"🧩 غرضين يكملون بعض",hint:"تحتاج غرضين صح مع بعض. واحد بس ما يكفي."},hard:{lim:3,tag:"💀 صعبة: الصح بس",hint:"خذ الأغراض الصح بس. أي غرض غلط يخرّب الموضوع كله!"},timed:{lim:2,tag:"⏱ مؤقت",hint:"الوقت يمشي! اختر وأرسل قبل لا يخلص."},luck:{lim:3,tag:"🎲 ارمِ وتوكّل",hint:"ارمِ اللي معك عالمشكلة… والباقي على الحظ!"}};
+const MK=["one","two","hard","timed","luck","two","one","luck","hard","timed"],TIMED=30;
+function modeOf(t){let x=11;for(const c of String(t))x=(x*33+c.charCodeAt(0))>>>0;return MK[x%MK.length]}
 function makeAi(o,key){const its=[],seen={};(o.items||[]).slice(0,6).forEach(x=>{const ic=window.IC&&IC.idFor(x.n,null,null),it=ic&&citem(ic);if(!it||seen[it.id])return;seen[it.id]=1;it.g=!!x.g;its.push(it)});
  its.slice(0,4);its.forEach(x=>{if(!D.it.some(y=>y.id===x.id))D.it.push(x);else{const y=D.it.find(z=>z.id===x.id);y.g=x.g}});
  const good=its.filter(x=>x.g).map(x=>x.id);
- return{t:o.t,s:o.s,c:o.c,q:o.q,bg:[o.a,o.b],k:o.k,dec:[0,1,2,3][o.k],env:Number.isInteger(o.env)?o.env:undefined,cat:"ai",good:good.length?good:["tape"],bad:its.filter(x=>!x.g).map(x=>x.id),kw:(o.kw||[]).concat(its.filter(x=>x.g).map(x=>x.n)),ok:o.ok,fx:"launch"}}
+ return{t:o.t,s:o.s,c:o.c,q:o.q,bg:[o.a,o.b],k:o.k,dec:[0,1,2,3][o.k],env:Number.isInteger(o.env)?o.env:undefined,mode:modeOf(o.t),cat:"ai",good:good.length?good:["tape"],bad:its.filter(x=>!x.g).map(x=>x.id),kw:(o.kw||[]).concat(its.filter(x=>x.g).map(x=>x.n)),ok:o.ok,fx:"launch"}}
 const Loc={pick(){if(!window.SCN)return null;let H;try{H=JSON.parse(ls("fz_s")||"[]")}catch(e){H=[]}
   if(H.length>=SCN.count-60)H=[];const used=new Set(H.concat(N.usedS||[]));
   for(let t=0;t<6;t++){const raw=SCN.next(used,N.placesS||(N.placesS=[]),AIDS());if(!raw)return null;const c=cleanAi(raw);if(!c){used.add(raw.id);continue}

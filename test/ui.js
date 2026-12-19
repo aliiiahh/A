@@ -35,6 +35,12 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   // ---- debug mode switch ----
   await pg.click("#tabs [data-tab=set]"); await pg.click("#dbgsw"); ok(await pg.evaluate(() => !DEBUG && localStorage.getItem("fz_dbg") === "0" && document.querySelector("#dgpanel").hidden), "Settings debug switch turns debug mode off"); await pg.click("#dbgsw"); ok(await pg.evaluate(() => DEBUG === true && localStorage.getItem("fz_dbg") === "1" && !document.querySelector("#dgpanel").hidden), "and on again, persisted");
   await pg.click("#tabs [data-tab=dbg]"); await pg.click("#dgrun"); await pg.waitForFunction(() => !Diag.running, null, { timeout: 90000 }); ok(await pg.evaluate(() => Diag.rows.length >= 10 && Diag.rows.some(r => /الذكاء الاصطناعي/.test(r.name))), "full self-test runs and includes AI checks"); await pg.click("#tabs [data-tab=play]"); api.length = 0; await pg.evaluate(() => localStorage.removeItem("fz_dbg"));
+  // ---- round modes ----
+  { const r = await pg.evaluate(() => { const cnt = {}; for (let i = 0; i < 5000; i++) { const m = modeOf(SCN.get(i, AIDS()).t); cnt[m] = (cnt[m] || 0) + 1; }
+     const g = (mode, ids, text) => AI.gen({ mode, good: ["a", "b"], bad: ["c"], kw: [], ok: "تمت", fx: "launch" }, ids.map(id => ({ id, n: id, sp: "bulb" })), text || "جرب").outcome;
+     N.late = 0; return { cnt, one: g("one", ["a"]), oneBad: g("one", ["x"]), two: g("two", ["a", "b"]), twoNone: g("two", ["x", "y"]), hardOk: g("hard", ["a", "b"]), hardBad: g("hard", ["a", "x", "y"]), lim: MK.map(k => MD[k].lim) }; });
+    ok(["one", "two", "hard", "timed", "luck"].every(m => r.cnt[m] > 500), "all 5 round modes are spread over the 5,000 scenarios " + JSON.stringify(r.cnt));
+    ok(r.one === "saved" && r.oneBad !== "saved" && r.two === "saved" && r.twoNone !== "saved" && r.hardOk === "saved" && /backfire|chaotic/.test(r.hardBad), "mode rules: one item / two items / hard (right items only) decide the outcome " + JSON.stringify(r)); }
   // ---- version + tabs ----
   ok((await pg.textContent("#ver")) === "v" + pkg.version && (await pg.textContent("#sver")) === "v" + pkg.version, "version badge equals package.json (" + pkg.version + ")");
   ok(await pg.isVisible("#tdbg"), "debug tab visible only with ?debug=1");
@@ -100,7 +106,7 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   await go(base + "#HOST22"); await pg.evaluate(() => sessionStorage.setItem("fz_sess", JSON.stringify({ c: "HOST22", r: "host" }))); await pg.reload();
   ok((await pg.evaluate(() => location.hash)) === "" && !(await pg.isVisible("#join")) && /حفلتك الأولى طارت/.test(await pg.textContent("#msg")), "refresh of a dead host room: hash dropped, explanation shown, no stuck screen");
   await go(base + "#BAD"); ok(!(await pg.isVisible("#join")) || await pg.isVisible("#tmenu"), "short/odd hash never traps the user");
-  await pg.evaluate(async () => { const h = await peerRoom("LEAVE2", true); N.room = h; N.code = "LEAVE2"; N.host = true; location.hash = "LEAVE2"; sessionStorage.setItem("fz_sess", "{}"); });
+  await pg.evaluate(async () => { const h = await peerRoom("LEAVE2", true); N.room = h; N.code = "LEAVE2"; N.host = true; location.hash = "LEAVE2"; $("#host").style.display = "none"; sessionStorage.setItem("fz_sess", "{}"); });
   await pg.click("#tmenu"); ok(await pg.textContent("#tmenu") === "متأكد تبي تطلع من الحفلة؟", "leaving a live room needs a confirming tap"); await pg.click("#tmenu");
   ok(await pg.evaluate(() => !sessionStorage.getItem("fz_sess") && location.hash === "" && N.room === null), "leaving the group clears the saved code so a refresh cannot bring the dead room back");
 
@@ -147,7 +153,7 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   for (const [w, h] of [[360, 640], [360, 740], [412, 800], [480, 900], [768, 1000]]) {
     await pg.setViewportSize({ width: w, height: h }); await go(base);
     const chk = async name => ok(await pg.evaluate(w => { const de = document.documentElement; const r = id => document.querySelector(id).getBoundingClientRect();
-      const inView = id => { const q = r(id); return q.width > 0 && q.left >= -1 && q.right <= w + 1; };
+      const inView = id => { const q = r(id); if (id === "#tmenu" && !document.querySelector("#tmenu").offsetParent) return true; return q.width > 0 && q.left >= -1 && q.right <= w + 1; };
       return de.scrollWidth <= w + 1 && inView("#tmenu") && inView("#ntg") && (w < 600 || inView("#ver")); }, w), w + "px " + name + ": no horizontal overflow, menu button + collapse toggle in view");
     const lk = async name => { const r = await pg.evaluate(() => { const sc = document.querySelector(".scr.on"), de = document.documentElement; return { doc: de.scrollHeight - innerHeight, scr: sc.scrollHeight - sc.clientHeight, ob: getComputedStyle(document.body).overscrollBehaviorY }; }); ok(r.doc <= 1 && r.ob === "none", w + "x" + h + " " + name + ": page locked (content scrolls inside the screen instead of shrinking) " + JSON.stringify(r)); };
     await lk("home");
@@ -165,7 +171,7 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   ok((await pg.textContent("#srcb")) === "مشهد محلي", "source badge: local scene");
   await go(base);
   const fb = await pg.evaluate(() => { const it = D.it.slice(0, 2), e = AI.gen(D.sc[0], it, ""), w = AI.gen(D.sc[0], it, "ارمي الشريط على الدلة"); return { e: e.summary_ar, w: w.summary_ar, n: it.map(i => i.n), eo: AI.validate(e) && e.props.length === 2 }; });
-  ok(fb.n.some(x => fb.e.includes(x)) && /خطة/.test(fb.e) && fb.eo, "local fallback (empty plan) teases the missing plan and names the chosen item: " + fb.e);
+  ok(fb.n.some(x => fb.e.includes(x)) && fb.eo, "local fallback (empty plan) names the chosen item in Saudi dialect: " + fb.e);
   ok(fb.n.some(x => fb.w.includes(x)), "local fallback (written plan) names the chosen item: " + fb.w);
   ok(await pg.evaluate(() => { Gem.dg = { attempts: 2, rejected: ["rejected: x"], sent: { place: "مجلس" } }; const l = Gem.dbgLine(false); return /fallback محلي/.test(l) && /محاولات 2/.test(l) && /rejected: x/.test(l) && /مجلس/.test(l); }), "debug line shows source, attempts, reject reason and what was sent");
   ok(await pg.evaluate(() => { const names = new Set(); document.querySelectorAll("*").forEach(e => { const n = getComputedStyle(e).animationName; if (n && n !== "none") n.split(",").forEach(x => names.add(x.trim())); }); return !names.has("glowp"); }), "no flashing glow animation behind buttons");

@@ -1,6 +1,7 @@
 "use strict";
 /* ===== CASE ===== */
 const Case={
+ lim(){return(MD[D.sc[G.sc].mode]||MD.two).lim},
  pack(){const sc=D.sc[G.sc],g=Array.from({length:4},()=>Array(6).fill(0)),out=[],
   pool=[...D.it.filter(i=>sc.good.includes(i.id)),...D.it.filter(i=>!sc.good.includes(i.id)&&!i.tmp).sort(()=>Math.random()-.5)];
   for(const it of pool){if(out.length>=9)break;const sp=[];
@@ -11,14 +12,15 @@ const Case={
   const key=it=>(window.IC&&IC.idFor(it.n,it.sp,it.id))||it.sp||it.id,used=new Set(out.map(o=>key(o.it))),cp=Object.keys(IC.cat).filter(k=>SPEC["c_"+k]).sort(()=>Math.random()-.5);
   for(let r=0;r<4;r++)for(let c=0;c<6;c++)if(!g[r][c]){let ic=cp.find(k=>!used.has(k)&&!out.some(o=>o.it.n===IC.cat[k][0]));if(!ic)ic=cp.find(k=>!out.some(o=>o.it.n===IC.cat[k][0]))||cp[0];used.add(ic);const it=getItem("c"+ic);g[r][c]=1;out.push({it,r,c})}
   return out},
- render(){const el=$("#case");el.textContent="";$("#cnt").textContent="اخترت: "+G.sel.length+" / 2";
+ render(){const el=$("#case");el.textContent="";this.badge();$("#cnt").textContent="اخترت: "+G.sel.length+" / "+this.lim();
   for(let r=0;r<4;r++)for(let c=0;c<6;c++){const d=document.createElement("div");d.className="sl";d.style.gridArea=(r+1)+"/"+(c+1);el.appendChild(d)}
   G.lay.forEach(({it,r,c})=>{const b=document.createElement("button");b.className="it"+(G.sel.includes(it.id)?" sel":"");b.dataset.id=it.id;b.style.gridArea=(r+1)+"/"+(c+1)+"/span "+it.h+"/span "+it.w;
    b.innerHTML="<b>"+itemImg(it)+"</b><span>"+it.n+"</span>";b.onclick=()=>Case.pick(it);el.appendChild(b)});
   {const q=D.sc[G.sc];$("#ctt").textContent=q.t}},
- pick(it){Snd.pop();const i=G.sel.indexOf(it.id);if(i>=0)G.sel.splice(i,1);else{G.sel.push(it.id);if(G.sel.length>2)G.sel.shift()}
+ pick(it){Snd.pop();const i=G.sel.indexOf(it.id);if(i>=0)G.sel.splice(i,1);else{G.sel.push(it.id);if(G.sel.length>this.lim())G.sel.shift()}
   $("#insp").innerHTML='<div class="ib"><div class="ii">'+itemImg(it)+'<b>'+it.n+'</b></div><p>'+it.d+'</p></div>';this.mark()},
- mark(){$("#cnt").textContent="اخترت: "+G.sel.length+" / 2";document.querySelectorAll("#case .it").forEach(b=>b.classList.toggle("sel",G.sel.includes(b.dataset.id)))},
+ badge(){const m=MD[D.sc[G.sc].mode]||MD.two,b=$("#mbd");b.textContent=m.tag;b.dataset.m=D.sc[G.sc].mode||"two"},
+ mark(){$("#cnt").textContent="اخترت: "+G.sel.length+" / "+this.lim();document.querySelectorAll("#case .it").forEach(b=>b.classList.toggle("sel",G.sel.includes(b.dataset.id)))},
  fresh(){G.lay=this.pack();G.sel=[];this.render()}};
 
 /* ===== AI (real-time scene via the Worker) ===== */

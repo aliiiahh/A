@@ -2,16 +2,17 @@
 /* ===== DEBUG MODE (Settings): one tap runs a full self-test of the game, including a live check of the AI worker ===== */
 const Diag={
  rows:[],running:false,
- async t(name,fn){const t0=performance.now();let r;try{r=await fn()}catch(e){r={s:"fail",d:"استثناء: "+(e&&e.message||e)}}
-  if(!r)r={s:"ok",d:""};const row={name,s:r.s||"ok",d:r.d||"",ms:Math.round(performance.now()-t0)};this.rows.push(row);this.draw();return row},
+ async t(name,fn){const t0=performance.now();let r;this.cur=name;this.draw();try{r=await Promise.race([Promise.resolve().then(fn),new Promise((_,j)=>setTimeout(()=>j(new Error("انتهت المهلة (25 ثانية)")),25000))])}catch(e){r={s:"fail",d:"استثناء: "+(e&&e.message||e)}}
+  if(!r)r={s:"ok",d:""};this.cur="";const row={name,s:r.s||"ok",d:r.d||"",ms:Math.round(performance.now()-t0)};this.rows.push(row);this.draw();return row},
  draw(){const el=$("#dgr");if(!el)return;el.textContent="";const c={ok:0,warn:0,fail:0};
   this.rows.forEach(r=>{c[r.s]=(c[r.s]||0)+1;const d=document.createElement("div");d.className="dg "+r.s;const i=document.createElement("b");i.textContent=r.s==="ok"?"✓":r.s==="warn"?"!":"✗";const n=document.createElement("span");n.className="dn";n.textContent=r.name;const m=document.createElement("small");m.textContent=r.ms+"ms";const t=document.createElement("p");t.textContent=r.d;d.append(i,n,m,t);el.appendChild(d)});
-  const s=$("#dgs");if(s)s.textContent=this.running?"جاري الفحص… ("+this.rows.length+")":"النتيجة: "+c.ok+" سليم · "+c.warn+" تنبيه · "+c.fail+" فشل"},
+  const s=$("#dgs");if(s)s.textContent=this.running?"جاري الفحص… "+(this.cur||"")+" ("+this.rows.length+")":"النتيجة: "+c.ok+" سليم · "+c.warn+" تنبيه · "+c.fail+" فشل"},
  report(){return ["فزعة v"+VERSION+" · "+new Date().toISOString()+" · "+navigator.userAgent,innerWidth+"x"+innerHeight+" dpr "+devicePixelRatio].concat(this.rows.map(r=>(r.s==="ok"?"[OK] ":r.s==="warn"?"[WARN] ":"[FAIL] ")+r.name+" ("+r.ms+"ms) "+r.d)).join("\n")},
  async post(body,ms){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms||15000),t0=performance.now();
   try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({room:"selftest"},body)),signal:ac.signal});let j=null;try{j=await r.json()}catch(e){}return{st:r.status,j,ms:Math.round(performance.now()-t0),via:r.headers.get("x-fazaa-worker")?"worker":(r.headers.get("x-fazaa-source")||"?")}}
   finally{clearTimeout(tm)}},
- async run(){if(this.running)return;this.running=true;this.rows=[];this.draw();const T=(n,f)=>this.t(n,f);
+ async run(){if(this.running)return;this.running=true;this.rows=[];this.draw();try{await this.run2()}catch(e){this.rows.push({name:"خطأ عام",s:"fail",d:String(e&&e.message||e),ms:0})}this.running=false;this.draw()},
+ async run2(){const T=(n,f)=>this.t(n,f);
   // ---- environment ----
   await T("الجهاز والمتصفح",()=>({s:"ok",d:innerWidth+"×"+innerHeight+" · dpr "+devicePixelRatio+" · "+(navigator.onLine?"متصل":"بدون إنترنت")+" · touch "+("ontouchstart"in window)}));
   await T("التخزين المحلي",()=>{try{localStorage.setItem("fz_t","1");const ok=localStorage.getItem("fz_t")==="1";localStorage.removeItem("fz_t");return ok?{s:"ok"}:{s:"fail",d:"الكتابة فشلت"}}catch(e){return{s:"fail",d:e.message}}});
@@ -40,7 +41,7 @@ const Diag={
   await chk("خطة مكتوبة","ارميه على الصبغة وأسحب الشريط وراه");
   await chk("بدون خطة","");
   await T("الذكاء الاصطناعي: لا يؤلّف أغراضاً",async()=>{const r=await this.post({mode:"scene",ids,recent:[],place:"بيت"},18000);if(!r.j||!r.j.ok)return{s:"warn",d:"مشهد الذكاء غير مستخدم أو غير متاح (HTTP "+r.st+") — مقبول، المشاهد محلية"};const c=cleanAi(r.j.data);if(!c)return{s:"warn",d:"رد المشهد مرفوض عند التحقق"};const sc2=makeAi(c,"dbg"+Date.now()%1e5);const bad=sc2.good.concat(sc2.bad).filter(id=>!/^c[a-z]+$/.test(id)&&id!=="tape"&&!D.it.some(x=>x.id===id));return bad.length?{s:"fail",d:"غرض غير من الكتالوج: "+bad.join("، ")}:{s:"ok",d:"أغراض المشهد كلها من الكتالوج المحلي ("+(sc2.good.length+sc2.bad.length)+")"}});
-  this.running=false;this.draw()}};
+  }};
 (function(){const sw=$("#dbgsw"),sync=()=>{sw.textContent="وضع الاختبار (Debug): "+(DEBUG?"شغّال":"مقفل");document.body.classList.toggle("dbg",DEBUG);$("#tdbg").style.display=DEBUG?"":"none";$("#dgpanel").hidden=!DEBUG};
  sw.onclick=()=>{DEBUG=!DEBUG;ls("fz_dbg",DEBUG?"1":"0");sync();if(DEBUG)Snd.pop()};sync();
  $("#dgrun").onclick=()=>Diag.run();$("#dgcopy").onclick=async()=>{const t=Diag.report();try{await navigator.clipboard.writeText(t);toast("نسخنا التقرير")}catch(e){$("#dbgp").textContent=t}}})();

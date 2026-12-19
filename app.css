@@ -378,3 +378,11 @@ body:has(#s1.on) #pdock,body:has(#s1.on) #bar{display:none !important}
 #dgs{margin:8px 0;font-size:14px}
 /* keep tap targets >=44px even when a screen is slightly zoomed out */
 .scr .btn,.scr summary{min-height:calc(46px / var(--z,1))}
+
+/* de-duplicate controls: sound lives in Settings only; main-menu/leave buttons only when they do something */
+#snd{display:none !important}
+body:has(#s1.on #host:not([style*="none"])) #tmenu,body:has(#s1.on #host:not([style*="none"])) #leave3{display:none !important}
+
+.mbd{display:inline-block;padding:4px 10px;border:2px solid #333;border-radius:6px;background:#10131c;font-size:13px;font-weight:700;color:#ffd94a;margin-inline-end:8px}
+.mbd[data-m=hard]{color:#ff6b6b;border-color:#a33}.mbd[data-m=luck]{color:#7cf}.mbd[data-m=timed]{color:#ffb84a}.mbd.hot{color:#ff5050;animation:blink .5s steps(2) infinite}
+@keyframes blink{50%{opacity:.4}}

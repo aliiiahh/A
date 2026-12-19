@@ -19,7 +19,10 @@ function intro(){show(2);const sc=D.sc[G.sc],tok=++stageTok;if(curV3){curV3.disp
 function introOverlay(c,t,sc,sk){
  if(t>1.1){if(!sk.f){sk.f=1;Snd.snap()}const s=Math.min(1,(t-1.1)*6);c.save();c.translate(655,150);c.scale(s,s);c.fillStyle="#fff";c.strokeStyle="#000";c.lineWidth=6;burst(c,0,0,90,t*.4,9);c.fill();c.stroke();txt(c,sc.c,0,0,32,"#d3162b","#fff",126,2);c.restore()}
  const m=lay(c,sc.t,700,2,32,18),ph=Math.max(56,m.Ls.length*m.z*1.3+24);panel(c,400,16+ph/2,732,ph,"rgba(5,5,10,.78)","#1de9ff","#1de9ff");txt(c,sc.t,400,16+ph/2,32,"#fff",null,700,2)}
-function toCase(){N.sub=0;{const b=$("#srcb");b.className="srcb local";b.textContent="مشهد محلي"}Snd.pop();G.cont=D.sc[G.sc].k;Case.fresh();$("#plan").value="";gate();$("#insp").textContent="اضغط على غرض وشوف وش يسوي. تقدر تختار غرضين.";show(3)}
+function toCase(){N.sub=0;{const b=$("#srcb");b.className="srcb local";b.textContent="مشهد محلي"}Snd.pop();G.cont=D.sc[G.sc].k;Case.fresh();$("#plan").value="";gate();$("#insp").textContent=(MD[D.sc[G.sc].mode]||MD.two).hint;show(3);startTimer()}
+function startTimer(){clearInterval(N.tk);N.late=0;N.nonce=Math.random().toString(36).slice(2,6);const sc=D.sc[G.sc];if(sc.mode!=="timed")return;let left=TIMED;const b=$("#mbd");
+ const tick=()=>{if(!$("#s3").classList.contains("on")||N.sub){clearInterval(N.tk);return}b.textContent="⏱ باقي "+left+" ثانية";b.classList.toggle("hot",left<=8);if(left<=8&&left>0)Snd.pop();
+  if(left--<=0){clearInterval(N.tk);N.late=1;if(!G.sel.length){const a=G.lay[Math.random()*G.lay.length|0];if(a)Case.pick(a.it)}if(!planOk())$("#plan").value="ما لحقت أفكّر!";submitPlan(false)}};N.tk=setInterval(tick,1000);tick()}
 let stageTok=0;
 function stage(){const tok=++stageTok,sc=D.sc[G.sc],S=Stage(N.plan,sc);if(curV3){curV3.dispose();curV3=null}
  const run=v=>{if(tok!==stageTok)return;if(v){curV3=v;Eng.start($("#c2"),dt=>S.update(dt),c=>v.draw(c))}else Eng.start($("#c2"),dt=>S.update(dt),c=>S.draw(c))};
@@ -196,7 +199,7 @@ $("#ver").textContent="v"+VERSION;$("#sver").textContent="v"+VERSION;if(DEBUG){$
 
 /* locked-viewport fit: scale the active screen's content down (never scroll) when it is taller than the phone */
 const LOCK=matchMedia("(max-width:768px) and (min-height:560px)");let fitQ=0;
-function fit(){fitQ=0;const s=document.querySelector(".scr.on");if(!s)return;s.style.removeProperty("--z");if(!LOCK.matches||s.id==="s5"||s.id==="tg")return;let z=1;
+function fit(){fitQ=0;const s=document.querySelector(".scr.on");if(!s)return;s.style.removeProperty("--z");return;if(!LOCK.matches||s.id==="s5"||s.id==="tg")return;let z=1;
  for(let i=0;i<6&&s.scrollHeight>s.clientHeight+1&&z>.95;i++){z=Math.max(.95,z*(s.clientHeight-1)/s.scrollHeight*.985);s.style.setProperty("--z",z.toFixed(3))}fitMO.takeRecords()}
 var fitMO;const fitSoon=()=>{if(!fitQ)fitQ=requestAnimationFrame(fit)};
 addEventListener("resize",fitSoon);addEventListener("orientationchange",fitSoon);
