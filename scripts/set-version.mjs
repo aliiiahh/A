@@ -1,9 +1,9 @@
-// Usage: node scripts/set-version.mjs [x.y.z | patch | minor]  -> writes the version to package.json (if given) and to the VERSION constant in index.html.
+// Usage: node scripts/set-version.mjs [x.y.z | patch | minor]  -> writes the version to package.json (if given) and to the VERSION constant in app.js.
 import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pj = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const a = process.argv[2];
 if (a === "patch" || a === "minor") { const [x, y, z] = pj.version.split(".").map(Number); pj.version = a === "minor" ? `${x}.${y + 1}.0` : `${x}.${y}.${z + 1}`; fs.writeFileSync(path.join(root, "package.json"), JSON.stringify(pj, null, 2) + "\n"); }
 else if (a) { if (!/^\d+\.\d+\.\d+$/.test(process.argv[2])) throw new Error("version must be x.y.z"); pj.version = process.argv[2]; fs.writeFileSync(path.join(root, "package.json"), JSON.stringify(pj, null, 2) + "\n"); }
-const f = path.join(root, "index.html"); let h = fs.readFileSync(f, "utf8");
+const f = path.join(root, "app.js"); let h = fs.readFileSync(f, "utf8");
 h = h.replace(/const VERSION="[^"]*";/, `const VERSION="${pj.version}";`); fs.writeFileSync(f, h); console.log("version", pj.version);

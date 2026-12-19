@@ -15,22 +15,8 @@ function sprList(id){if(SPL[id])return SPL[id];const px=buildSprite(SPEC[id]||SP
 let curV3=null;
 Object.assign(V3,{
  ic:{},ir:null,
- /* a real 3D render of an item's voxel model (3/4 view, lit), cached as a data URL: used for the grid, the inspector, avatars */
- icon(id){if(!this.T)return null;if(this.ic[id])return this.ic[id];const T=this.T;try{
-  if(!this.ir){const cv=document.createElement("canvas");this.ir=new T.WebGLRenderer({canvas:cv,antialias:false,alpha:true,preserveDrawingBuffer:true});this.ir.setSize(96,96,false);this.ir.setPixelRatio(1);this.ir.setClearColor(0x000000,0)}
-  const sc=new T.Scene(),cam=new T.PerspectiveCamera(26,1,.1,20),B=new T.BoxGeometry(1,1,1),M=new T.MeshLambertMaterial({color:0xffffff}),L=sprList(id),im=new T.InstancedMesh(B,M,L.length),m4=new T.Matrix4(),q=new T.Quaternion(),C=new T.Color();
-  L.forEach((b,i)=>{m4.compose(new T.Vector3(b[0],b[1],b[2]),q,new T.Vector3(b[3],b[4],b[5]));im.setMatrixAt(i,m4);im.setColorAt(i,C.set(b[6]))});im.rotation.set(.32,-.6,0);sc.add(im);
-  sc.add(new T.HemisphereLight(0xffffff,0x8070a8,1.05));const d=new T.DirectionalLight(0xfff4e0,.7);d.position.set(-2,3,4);sc.add(d);cam.position.set(0,0,3.1);cam.lookAt(0,0,0);
-  this.ir.render(sc,cam);const url=this.ir.domElement.toDataURL("image/png");im.dispose();B.dispose();M.dispose();return this.ic[id]=url}catch(e){return null}},
  /* minimal simulation state so build3d can run without a plan (menus, intro) */
- stub(){return{t:0,mood:"idle",props:{},parts:[],shake:0,wob:0,po:{x:0,y:0},res:null,cos:[],stamp:null,flash:0,held:null,i:0,ten:0,tv:0,smoke:0,curStep:()=>null}},
- bgOn:0,bgTok:0,bgRaf:0,bgv:null,
- bgStart(){if(this.bgOn)return;this.bgOn=1;const tok=++this.bgTok;this.load().then(ok=>{if(!ok||tok!==this.bgTok||!this.bgOn)return;const cv=document.getElementById("bg3d");if(!cv)return;
-  const S=this.stub(),sc=D.sc[Math.floor(Math.random()*8)],plan={summary:"",props:[],timeline:[]};if(this.bgv){this.bgv.dispose();this.bgv=null}
-  const v=this.make(S,plan,sc,{bare:1});if(!v)return;this.bgv=v;cv.width=W;cv.height=H;const c=cv.getContext("2d");c.imageSmoothingEnabled=false;let last=performance.now();
-  const still=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches,moods=["idle","idle","joy","idle","panic","sad"];
-  const f=n=>{if(!this.bgOn||tok!==this.bgTok)return;if(n-last>=33){S.t+=Math.min(.1,(n-last)/1000);last=n;S.mood=moods[Math.floor(S.t/3)%moods.length];v.draw(c)}if(still&&S.t>.5)return;this.bgRaf=requestAnimationFrame(f)};this.bgRaf=requestAnimationFrame(f)})},
- bgStop(){this.bgOn=0;this.bgTok++;cancelAnimationFrame(this.bgRaf);if(this.bgv){try{this.bgv.dispose()}catch(e){}this.bgv=null}}});
+ stub(){return{t:0,mood:"idle",props:{},parts:[],shake:0,wob:0,po:{x:0,y:0},res:null,cos:[],stamp:null,flash:0,held:null,i:0,ten:0,tv:0,smoke:0,curStep:()=>null}}});
 function build3d(T,R,GL,PREV,S,plan,sc,opt){
  const disp=[],scene=new T.Scene(),cam=new T.PerspectiveCamera(36,16/9,.1,80),BOX=new T.BoxGeometry(1,1,1),MAT=new T.MeshLambertMaterial({color:0xffffff});
  cam.position.set(0,4.6,20.5);cam.lookAt(0,2.6,0);
@@ -106,7 +92,6 @@ function build3d(T,R,GL,PREV,S,plan,sc,opt){
  const PN=300,pm=new T.InstancedMesh(BOX,MAT,PN),M4=new T.Matrix4(),Q=new T.Quaternion(),VP=new T.Vector3(),VS=new T.Vector3(),CC=new T.Color();pm.castShadow=false;pm.frustumCulled=false;disp.push(pm);scene.add(pm);
  for(let i=0;i<PN;i++){pm.setColorAt(i,CC.set(0xffffff))}
  const wp=new T.Vector3(),pr=new T.Vector3(),P2={};
- const lerpSet=(m,t)=>{};
  let t0=0;
  const draw=c=>{const t=S.t,m=S.mood||"idle";if(m!==faceMood)setFace(m);
   // hero pose
