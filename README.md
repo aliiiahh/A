@@ -1,4 +1,4 @@
-https://aliiiahh.github.io/A/
+https://aliiiahh.github.io/Faz3ah/
 
 ## Code layout (v2.1.5+)
 - `index.html`: markup only. `app.css`: all styles (tidy with `python3 scripts/css-tidy.py app.css index.html js/*.js stage3d.js icons.js`, verify with `scripts/style-snapshot.cjs` + `scripts/style-diff.py`).

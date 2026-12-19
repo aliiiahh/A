@@ -38,7 +38,7 @@ test("group code: 6 chars from the unambiguous alphabet, unique, validated", () 
 test("group code input: auto-uppercase, accepts paste of code / link / WhatsApp text", () => {
   assert.equal(GC.norm("k3t-hlr9"), "K3THLR"); assert.equal(GC.norm(" h28 slr "), "H28SLR");
   assert.equal(GC.parse("k3thlr"), "K3THLR");
-  assert.equal(GC.parse("https://aliiiahh.github.io/A/#ss23ja"), "SS23JA");
+  assert.equal(GC.parse("https://aliiiahh.github.io/Faz3ah/#ss23ja"), "SS23JA");
   assert.equal(GC.parse("https://ai-faz3ah.ihavetobeali.workers.dev/join/H28SLR"), "H28SLR");
   assert.equal(GC.parse("تعال فزّع معي في فزعة! الكود: K3THLR\nhttps://ai-faz3ah.x.dev/join/K3THLR"), "K3THLR");
   assert.ok(GC.valid(GC.parse(GC.gen())));
@@ -56,7 +56,7 @@ test("invite page: og:title/description/image/url point at the code and the QR p
   assert.match(h, /property="og:title" content="[^"]*K3THLR"/); assert.match(h, /property="og:description"/);
   assert.match(h, /property="og:image" content="https:\/\/ai-faz3ah\.ihavetobeali\.workers\.dev\/join\/K3THLR\.png"/);
   assert.match(h, /property="og:url" content="https:\/\/ai-faz3ah\.ihavetobeali\.workers\.dev\/join\/K3THLR"/);
-  assert.match(h, /url=https:\/\/aliiiahh\.github\.io\/A\/#K3THLR/);
+  assert.match(h, /url=https:\/\/aliiiahh\.github\.io\/Faz3ah\/#K3THLR/);
   assert.deepEqual(Object.keys(T.inviteMeta("K3THLR", "https://x.dev")).sort(), ["description", "image", "target", "title", "url"]);
 });
 test("invite png: valid 1-bit PNG (signature, CRCs, inflates to the right size), square, readable size", async () => {
@@ -72,5 +72,5 @@ test("invite png: valid 1-bit PNG (signature, CRCs, inflates to the right size),
 test("invite routes: bad codes are 404, POST/PUT rules unchanged", async () => {
   for (const p of ["/join/ABC", "/join/K3THL0", "/join/K3THLR1", "/x"]) assert.equal((await get(p)).status, 404, p);
   assert.equal((await worker.fetch(new Request("https://w.test/join/K3THLR", { method: "PUT" }), {})).status, 405);
-  assert.equal(T.inviteUrl("K3THLR"), "https://aliiiahh.github.io/A/#K3THLR");
+  assert.equal(T.inviteUrl("K3THLR"), "https://aliiiahh.github.io/Faz3ah/#K3THLR");
 });

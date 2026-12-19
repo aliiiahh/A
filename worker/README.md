@@ -27,7 +27,7 @@ npx wrangler secret put GEMINI_API_KEY    # اختياري
 node scripts/check-api.mjs
 curl -i -X POST https://ai-faz3ah.ihavetobeali.workers.dev/api/ai -H "Origin: https://aliiiahh.github.io" -H "Content-Type: application/json" -d '{"mode":"scene","room":"chk1","ids":["tape","bulb","shoe"],"recent":[]}'
 ```
-داخل اللعبة: `https://aliiiahh.github.io/A/?debug=1` يعرض المزوّد الذي أجاب (Groq/Gemini/محلي) وسبب كل انتقال.
+داخل اللعبة: `https://aliiiahh.github.io/Faz3ah/?debug=1` يعرض المزوّد الذي أجاب (Groq/Gemini/محلي) وسبب كل انتقال.
 
 ## البنك السعودي والدعوات
 - `worker/few-shot-bank.mjs` (مولَّد من `scripts/bank-src/*.txt` بـ `node scripts/build-bank.mjs`) ثم `node scripts/sync-bank.mjs` يدمج البنك ومكتبة QR داخل `ai-worker.mjs` (ملف واحد).

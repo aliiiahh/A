@@ -1,6 +1,6 @@
 
 // ---- group invite: 6-char code, WhatsApp link-preview page (og:*) and a QR PNG for og:image ----
-const PAGES_URL = "https://aliiiahh.github.io/A/";
+const PAGES_URL = "https://aliiiahh.github.io/Faz3ah/";
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // no 0/O/1/I
 const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
 const inviteUrl = (code, pages) => (pages || PAGES_URL) + "#" + code;
