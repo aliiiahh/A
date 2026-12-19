@@ -386,3 +386,11 @@ body:has(#s1.on #host:not([style*="none"])) #tmenu,body:has(#s1.on #host:not([st
 .mbd{display:inline-block;padding:4px 10px;border:2px solid #333;border-radius:6px;background:#10131c;font-size:13px;font-weight:700;color:#ffd94a;margin-inline-end:8px}
 .mbd[data-m=hard]{color:#ff6b6b;border-color:#a33}.mbd[data-m=luck]{color:#7cf}.mbd[data-m=timed]{color:#ffb84a}.mbd.hot{color:#ff5050;animation:blink .5s steps(2) infinite}
 @keyframes blink{50%{opacity:.4}}
+
+/* host settings + diwaniya (TV) mode */
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:8px}
+.chip{min-height:40px;padding:6px 12px;border:2px solid #333;border-radius:6px;background:#10131c;color:#cfd3e6;font:inherit;font-size:14px;font-weight:700}
+.chip[aria-pressed=true]{background:#ffd94a;color:#111;border-color:#ffd94a}
+.hset{margin:8px 0;text-align:center}.hset summary{min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:800}
+body.tv #nav,body.tv #hnx4,body.tv #hnx,body.tv #hfin,body.tv #rep,body.tv #start,body.tv #hgo,body.tv #pdock,body.tv #leave5{display:none !important}
+body.tv .scr{font-size:1.25em}body.tv #qr{width:min(60vh,70vw) !important;height:auto !important}body.tv .gcode{font-size:3em}

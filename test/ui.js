@@ -99,6 +99,17 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   const k2 = await pg.evaluate(() => ({ msg: $("#msg").textContent, hash: location.hash, sess: sessionStorage.getItem("fz_sess"), room: N.room, code: N.code, host: $("#host").style.display, join: $("#join").style.display, poll: N.poll }));
   ok(/طردك المضيف من الروم/.test(k2.msg) && k2.hash === "" && !k2.sess && k2.room === null && k2.code === "" && k2.host === "" && k2.join === "none" && !k2.poll, "kicked player: notice, state cleared, back on the main menu " + JSON.stringify(k2));
 
+  // ---- Diwaniya (TV) screen + host settings ----
+  await goRaw(base + "?tv=1#TVT234"); await pg.evaluate(() => { window.__h = peerRoom("TVT234", true).then(h => { h.presence({ n: "مضيف", host: 1, g: { ph: "lobby", r: 0, t: {} } }); return h; }); });
+  ok(/ديوانية/.test(await pg.textContent("#join")), "?tv=1 link offers the Diwaniya screen"); await pg.click("#join"); await pg.waitForSelector("#s5.on", { timeout: 8000 });
+  ok(await pg.evaluate(() => document.body.classList.contains("tv") && N.tv && !peers().some(p => p.isMe) && getComputedStyle(document.querySelector("#nav")).display === "none" && getComputedStyle(document.querySelector("#start")).display === "none"), "TV screen: joins as a spectator (not a player), no nav, no start button");
+  await go(base); await pg.fill("#nm", "مضيف"); await pg.click("#host"); await pg.waitForSelector("#s5.on", { timeout: 8000 });
+  ok(await pg.isVisible("#hset summary"), "host settings are offered in the lobby"); await pg.click("#hset summary");
+  await pg.click("#hs-win .chip >> nth=2"); await pg.click("#hs-modes .chip >> nth=4"); await pg.click("#hs-places .chip >> nth=0");
+  await new Promise(r => setTimeout(r, 900));
+  ok(await pg.evaluate(() => WIN === 36 && N.gl.win === 36 && !N.cfg.modes.includes("luck") && !N.cfg.places.includes(0) && N.cfg.modes.length === 4), "host settings: win target, round modes and places are applied");
+  ok(await pg.evaluate(() => { N.cfg.modes = ["one"]; N.cfg.places = [1]; N.usedS = []; let bad = 0; for (let i = 0; i < 12; i++) { const c = Loc.pick(); if (!c || modeOf(c.t) !== "one") bad++; } return !bad; }), "scenario picker honours the host's mode + place filters");
+  await go(base);
   // ---- refresh: never stuck on a dead join screen ----
   await go(base + "#ZZZ234"); await pg.evaluate(() => sessionStorage.setItem("fz_sess", JSON.stringify({ c: "ZZZ234", r: "join" }))); await pg.reload(); await pg.click("#ntg");
   ok(await pg.isVisible("#join") && /ادخل مرة ثانية/.test(await pg.textContent("#msg")) && await pg.isVisible("#tmenu"), "refresh with a saved joiner session: join button + always-visible main-menu button");

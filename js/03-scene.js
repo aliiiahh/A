@@ -167,8 +167,8 @@ function makeAi(o,key){const its=[],seen={};(o.items||[]).slice(0,6).forEach(x=>
  return{t:o.t,s:o.s,c:o.c,q:o.q,bg:[o.a,o.b],k:o.k,dec:[0,1,2,3][o.k],env:Number.isInteger(o.env)?o.env:undefined,mode:modeOf(o.t),cat:"ai",good:good.length?good:["tape"],bad:its.filter(x=>!x.g).map(x=>x.id),kw:(o.kw||[]).concat(its.filter(x=>x.g).map(x=>x.n)),ok:o.ok,fx:"launch"}}
 const Loc={pick(){if(!window.SCN)return null;let H;try{H=JSON.parse(ls("fz_s")||"[]")}catch(e){H=[]}
   if(H.length>=SCN.count-60)H=[];const used=new Set(H.concat(N.usedS||[]));
-  for(let t=0;t<6;t++){const raw=SCN.next(used,N.placesS||(N.placesS=[]),AIDS());if(!raw)return null;const c=cleanAi(raw);if(!c){used.add(raw.id);continue}
-   c.env=raw.env;(N.usedS=N.usedS||[]).push(raw.id);N.placesS.push(raw.place);H.push(raw.id);ls("fz_s",JSON.stringify(H.slice(-800)));return c}return null}};
+  const cf=N.cfg;for(let t=0;t<(cf?600:6);t++){const raw=cf?SCN.get(Math.floor(Math.random()*SCN.count),AIDS()):SCN.next(used,N.placesS||(N.placesS=[]),AIDS());if(!raw)return null;if(used.has(raw.id))continue;const c=cleanAi(raw);if(!c||cf&&(!cf.places.includes(raw.place)||!cf.modes.includes(modeOf(c.t)))){used.add(raw.id);continue}
+   c.env=raw.env;(N.usedS=N.usedS||[]).push(raw.id);(N.placesS=N.placesS||[]).push(raw.place);H.push(raw.id);ls("fz_s",JSON.stringify(H.slice(-800)));return c}return null}};
 const REG={};
 function matSc(g){const k=g.sk;if(REG[k]!=null)return REG[k];if(k[0]==="c")return REG[k]=+k.slice(1);
  const sc=k[0]==="p"?makeSc(+k.slice(1),g.pre):makeAi(g.ai,k);sc.x=D.sc.push(sc)-1;return REG[k]=sc.x}
