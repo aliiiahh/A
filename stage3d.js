@@ -93,7 +93,7 @@ function build3d(T,R,GL,S,plan,sc,opt){
   if(k&&SSPEC.FAMOF[k]!=="person"&&MD3.KB[k]){try{const I=MD3.inst({k,st:"idle"},{fx:null}),bb=new T.Box3().setFromObject(I.g),c=new T.Vector3(),z=new T.Vector3();bb.getCenter(c);bb.getSize(z);const s=1.5/Math.max(z.x,z.y,z.z,.01);I.g.position.set(-c.x*s,-c.y*s,-c.z*s);I.g.scale.setScalar(s);g=new T.Group();g.add(I.g)}catch(e){g=null}}
   if(!g)g=voxel(p.icon,1.8);g.visible=false;scene.add(g);props[p.id]=g});
  /* ---- result markers: an explosion shell, a pixel check / cross, and the red "this is the problem" arrow + floor ring ---- */
- const boomM=new T.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:.85,toneMapped:false}),boom=new T.Mesh(new T.IcosahedronGeometry(1,1),boomM);own.push(boomM,boom.geometry);boom.visible=false;scene.add(boom);
+ const boomM=new T.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:.85,depthWrite:false,toneMapped:false}),boom=new T.Mesh(new T.IcosahedronGeometry(1,1),boomM);own.push(boomM,boom.geometry);boom.visible=false;scene.add(boom);
  const glow=new T.PointLight(0xffffff,0,22,1.5);glow.position.set(DX,4,3);scene.add(glow);
  const MKM=new T.MeshBasicMaterial({color:0xff2a3a,toneMapped:false}),okM=new T.MeshBasicMaterial({color:0x3ddc84,toneMapped:false}),ringM=new T.MeshBasicMaterial({color:0xffe14d,toneMapped:false});own.push(MKM,okM,ringM);
  const blocks=(mat,L)=>{const g=new T.Group();L.forEach(b=>{const m=new T.Mesh(BOXG,mat);m.position.set(b[0],b[1],0);m.scale.set(b[2],b[3],.3);m.rotation.z=b[4]||0;g.add(m)});g.visible=false;scene.add(g);return g};
@@ -325,7 +325,7 @@ function build3d(T,R,GL,S,plan,sc,opt){
   if(res&&resDone==null){resDone=ok?1:0;resT=t;D3.resT=t;D3.heatT=ok?0:1.7;D3.cont=null;resolve(ok);if(ok)fx.emit("confetti",null,[DX,0,0],{s:1});else{fx.emit("smoke",dis,[0,1,0],{s:1.6})}
    const a=aimPt(F);if(ok)fx.emit("sparkle",null,[a.x,a.y-.4,a.z],{t0:t,s:1.8,cols:[0x3ddc84,0xffffff,0xffe14d,0x7ff0ff]});fx.emit("shock",null,[a.x,0,a.z],{t0:t,col:ok?0x3ddc84:0xff4b5c,s:1.6})}
   const fp=fctr(F,tv);
-  {const bt=res&&!ok&&t-resT<1.1?resT:t-D3.boomT<.9?D3.boomT:null;boom.visible=bt!=null;if(boom.visible){const k=(t-bt)/(bt===resT?1.1:.9),at=bt===resT?TV3.set(fp.x,Math.min(fp.y+dm.cy,2.8),fp.z+.8):D3.boomAt;boom.position.copy(at);boom.scale.setScalar(1+k*4.5);boomM.opacity=.9*(1-k);boom.rotation.set(t,t*1.3,0)}}
+  {const bt=res&&!ok&&t-resT<1.1?resT:t-D3.boomT<.9?D3.boomT:null;boom.visible=bt!=null&&(t-bt)/(bt===resT?1.1:.9)<.8;if(boom.visible){const k=(t-bt)/(bt===resT?1.1:.9),at=bt===resT?TV3.set(fp.x,Math.min(fp.y+dm.cy,2.8),fp.z+.8):D3.boomAt;boom.position.copy(at);boom.scale.setScalar(1+k*4.5);boomM.opacity=.9*(1-k);boom.rotation.set(t,t*1.3,0)}}
   glow.intensity=res?1.3+Math.sin(t*8)*.3:0;glow.color.set(res?(ok?0x3ddc84:0xff4b5c):0xffffff);glow.position.set(fp.x,4,fp.z+3);
   // red arrow + floor ring over the problem (from the moment it happens until the first step lands); a check / cross at the result
   {const on=t>=D3.mkT&&!res,k=on?Math.min(1,(t-D3.mkT)/.3):0,out=Math.max(0,Math.min(1,(t-D3.mkOut)/.45)),s=on?(k<1?eo(k)*(1+.25*Math.sin(k*Math.PI)):1)*(1-out):0,fy=fp.y,top=Math.min(fy+dm.h+.55,5.6);
@@ -343,7 +343,7 @@ function build3d(T,R,GL,S,plan,sc,opt){
     if(u<1.9){const e=eo(Math.min(1,u/.42));cp.copy(CAM0).lerp(CPa,.25).lerp(C1,e);lp.copy(LOOK0).lerp(L1,e);cp.x+=Math.sin(u*.8)*.25}
     else{const e=sm(Math.min(1,(u-1.9)/1.5));cp.copy(C1).lerp(CAM0,e);lp.copy(L1).lerp(LOOK0,e);cp.x+=Math.sin(t*.35)*.4*e}}}
   else{cp.copy(CAM0);lp.copy(LOOK0);const mid=(hp.x+ft.x)/2-.6;cp.x+=mid*.16;lp.x+=mid*.3}
-  if(res){const k=Math.min(1,(t-resT)/1.8),e=k*k*(3-2*k);cp.lerp(tv.set(ft.x-1.2,5.2,ft.z+12.5),e*.75);lp.lerp(tv.set(ft.x,2.0,ft.z),e*.8)}
+  if(res){const k=Math.min(1,(t-resT)/1.8),e=k*k*(3-2*k),bf=OUT==="backfire",mx=bf?(hp.x+ft.x)/2:ft.x;cp.lerp(tv.set(mx-1.2,bf?5.8:5.2,ft.z+(bf?14.5:12.5)),e*.75);lp.lerp(tv.set(mx,bf?1.6:2.0,ft.z),e*.8)}   // a backfire keeps the knocked-out hero in the shot
   const fov=34-D3.punch*2.6;if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
   const sh=S.shake*.025+D3.shake*.32,sk=Math.floor(t*24);cam.position.set(cp.x+(MD3.rnd(sk)-.5)*sh,cp.y+(MD3.rnd(sk+7)-.5)*sh,cp.z);cam.lookAt(lp);
   // pixel-art frame (the result glow and the flash are graded inside the palette pass, so they stay pixel art too)
