@@ -10,3 +10,4 @@ https://aliiiahh.github.io/Faz3ah/
   - Previous 2.5D stage: `backup/v2.1.16/`.
 - `icons.js` + `icongrid.js` (item drawings, regenerate the grid with `scripts/build-icongrid.mjs`), `scenarios.js` (generated, never hand-edit).
 - Version: `node scripts/set-version.mjs patch|minor|x.y.z`; `git config core.hooksPath .githooks` auto-bumps the patch on each commit.
+- Changelog: every version gets an entry at the top of `CHANGELOG` in `js/01-data.js` (Arabic, shown in Settings → سجل التحديثات). `test/ui.js` fails while `CHANGELOG[0].v` differs from `VERSION`, and the pre-commit hook prints a reminder when it bumps a version that has no entry.
