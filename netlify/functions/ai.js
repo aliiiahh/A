@@ -344,7 +344,7 @@ function bankScene(o) {
 // ===== BANK END =====
 const DEFAULT_MODEL = "openai/gpt-oss-120b";   // override with env.GROQ_MODEL
 const TIMEOUT_MS = 8500;
-const TEMP = 0.4;   // low temperature: the bank + gate give the variety, the model must stay clean
+const TEMP = 0.55;   // 0.45-0.65: enough freedom to link the disaster and the chosen items, low enough to stay grounded
 const CACHE_TTL = 10 * 60 * 1000;
 const CACHE_MAX = 300;
 const POOL_MAX = 60;
@@ -388,14 +388,16 @@ const SYSTEM_BASE =
 const SYSTEM = SYSTEM_BASE + "scene: t = 3 to 7 word title, s = the immediate predicament in that place. Never invent anything outside the requested fields.";
 // plan prompt (acting only): two separate contracts so the model never mixes them
 const SYSTEM_PLAN_WRITTEN = SYSTEM_BASE +
-  "ROLE: you only DIRECT the acting of the player's plan as quick situational comedy. Build strictly on three things: the player's own text, the selected items, and the place. " +
-  "Write 3 to 4 short physical beats that follow his text in order (one short action each), then ONE funny summary_ar with a clear meaning (what he did, what happened, why it was funny) that names a selected item. " +
-  "No literal translation, no padding. Never invent tools, actions or events that are not in his text or the selected items.";
+  "ROLE: direct ONE player's plan as quick comedy using ONLY the disaster text, the selected items (exact names + descriptions) and his text. " +
+  "The joke must come from how THESE items behave against THIS disaster (cause then effect). 3 to 4 short physical beats in his order, then ONE summary_ar naming a selected item. " +
+  "STRICT: exact item names, never invent items/events, no filler. Obey the fixed outcome.";
 const SYSTEM_PLAN_EMPTY = SYSTEM_BASE +
   "ROLE: you only DIRECT the acting. The player entered with NO plan (empty_plan=true). Give ONE short, direct Saudi tease about walking in without a plan, tied only to the selected items. " +
   "props = only the selected items. Never invent tools, actions or events. summary_ar must contain the word خطة and name a selected item.";
 
 const EX_PLAN = {"summary_ar":"لزّقت الفيوز بالشريط… والعزيمة نجت بأعجوبة!","outcome":"absurd_win","props":[{"id":"tape","label":"شريط لاصق","icon":"tape"},{"id":"n1","label":"كشاف","icon":"bulb"}],"timeline":[{"type":"enter","prop":"tape","x":200,"y":330,"fx":-90,"fy":330,"dur":0.4},{"type":"enter","prop":"n1","x":330,"y":320,"fx":-90,"fy":320,"dur":0.4},{"type":"aim","prop":"tape","x":330,"y":220,"dur":0.35},{"type":"launch","prop":"tape","x":590,"y":290,"dur":0.5},{"type":"collide","x":590,"y":290,"dur":0.25},{"type":"comic_callout","text":"لزّقناها!","x":330,"y":120,"dur":0.7},{"type":"move_to","prop":"n1","x":520,"y":260,"dur":0.5},{"type":"shake","dur":0.3},{"type":"comic_callout","text":"رجع النور!","x":540,"y":110,"dur":0.9},{"type":"result","dur":1.2}]};
+const EX_PLAN2 = {"summary_ar":"رشّيت العطر على الحريق… صار المجلس معطّر ومشوي!","outcome":"chaotic_fail","props":[{"id":"cperfume","label":"عطر","icon":"bulb"},{"id":"cfan","label":"مروحة يد","icon":"bulb"}],"timeline":[{"type":"enter","prop":"cperfume","x":200,"y":330,"fx":-90,"fy":330,"dur":0.4},{"type":"enter","prop":"cfan","x":330,"y":320,"fx":-90,"fy":320,"dur":0.4},{"type":"move_to","prop":"cperfume","x":450,"y":300,"dur":0.5},{"type":"spray","prop":"cperfume","x":450,"y":300,"dur":0.8},{"type":"comic_callout","text":"ريحة ورد!","x":330,"y":120,"dur":0.7},{"type":"spin","prop":"cfan","x":470,"y":250,"dur":0.7},{"type":"explode","x":590,"y":270,"dur":0.5},{"type":"comic_callout","text":"يا ساتر!","x":540,"y":110,"dur":0.9},{"type":"result","dur":1.2}]};
+const EX_PLAN3 = {"summary_ar":"شديت الحبل بقوة… وانقطع ورجع يضربك بالوجه!","outcome":"backfire","props":[{"id":"crope","label":"حبل","icon":"bulb"},{"id":"cjack","label":"جاك","icon":"bulb"}],"timeline":[{"type":"enter","prop":"crope","x":200,"y":330,"fx":-90,"fy":330,"dur":0.4},{"type":"enter","prop":"cjack","x":330,"y":320,"fx":-90,"fy":320,"dur":0.4},{"type":"attach","prop":"crope","x":560,"y":300,"dur":0.5},{"type":"pull","prop":"crope","x":430,"y":300,"dur":0.8},{"type":"comic_callout","text":"شدّ حيلك!","x":330,"y":120,"dur":0.7},{"type":"launch","prop":"crope","x":150,"y":300,"dur":0.5},{"type":"explode","x":150,"y":290,"dur":0.5},{"type":"comic_callout","text":"آخ يا وجهي!","x":540,"y":110,"dur":0.9},{"type":"result","dur":1.2}]};
 
 const hex6 = /^#[0-9a-fA-F]{6}$/;
 const BROKEN = /[\uFFFD\uFB50-\uFDFF\uFE70-\uFEFF\u0000-\u001f\u007f<>]/;
@@ -520,18 +522,18 @@ function validPlan(d, req) {
 }
 
 function planRequest(b) {
-  const items = (Array.isArray(b.items) ? b.items : []).slice(0, 2).filter(i => i && idOk(i.id)).map(i => ({ id: i.id, n: clean(i.n, 24) }));
+  const items = (Array.isArray(b.items) ? b.items : []).slice(0, 3).filter(i => i && idOk(i.id)).map(i => ({ id: i.id, n: clean(i.n, 24), d: clean(i.d, 80) }));
   const text = clean(b.text, 120), emptyPlan = b.empty_plan === true || text.replace(/\s/g, "").length < 3, outcome = OUTCOMES.includes(b.outcome) ? b.outcome : "chaotic_fail";
-  const sc = clean(b.sc && b.sc.t, 70), ids = sanitizeIds(b.ids);
+  const sc = clean(b.sc && b.sc.t, 70), scs = clean(b.sc && b.sc.s, 60), ids = sanitizeIds(b.ids);
   if (!ids.length) return null;
   const place = placeIndex(clean(b.place, 12)) >= 0 ? placeIndex(clean(b.place, 12)) : placeIndex(sc + " " + text);
   const shots = pickFewShot({ mode: "plan", room: place, ids: items.map(i => iconOf(i.n, ids)).filter(Boolean), count: 4, seed: sc + "|" + text, skip: [sc] });
   const prompt =
-    "TASK: direct the player's plan as a short funny comic scene on a 2D stage (800x450 px, y grows downward). The disaster ('" + sc + "') sits at x=590,y=290. The hero stands on the left near x=150.\n" +
+    "TASK: direct the player's plan as a short funny comic scene on a 2D stage (800x450 px, y grows downward). The disaster ('" + sc + (scs ? " — " + scs : "") + "') sits at x=590,y=290. The hero stands on the left near x=150.\n" +
     (emptyPlan
       ? "empty_plan: true. The player wrote NO plan (بدون خطة مكتوبة). Do NOT invent a story, tools, actions or events. props = ONLY the selected items (no n1,n2,n3). Everything on stage and in summary_ar must revolve around the selected items only, with a short joke that he rushed in without a plan and relied on them (e.g. «دخل بدون خطة واعتمد على الشريط!»); summary_ar must contain the word خطة and an item name.\n"
       : "The player's plan (Arabic): \"" + text + "\".\n") +
-    "Selected items (id=name): " + (items.map(i => i.id + "=" + i.n).join(", ") || "none") + ".\n" +
+    "Selected items (id=name: what it is) — use exactly these names: " + (items.map(i => i.id + "=" + i.n + (i.d ? ": " + i.d : "")).join(" | ") || "none") + ".\n" +
     "Allowed icon ids: " + ids.join(",") + ".\n" +
     "Rules: props must include every selected item using its exact id as prop id, plus up to 3 new objects mentioned in the plan (ids n1,n2,n3; icon = closest allowed id; short Saudi Arabic label). " +
     "timeline in order: first an 'enter' for EVERY prop (fx,fy = off-screen start such as -90; x,y = resting spot on the floor around y 300-350). " +
@@ -539,7 +541,7 @@ function planRequest(b) {
     "The outcome is FIXED to '" + outcome + "' (saved=solved, absurd_win=solved by silly luck, chaotic_fail=made worse, backfire=the item rebounds at the player near x=150). The summary_ar must explain the outcome with a clear cause and effect, in one funny Saudi sentence under 60 characters, tied to the disaster and the chosen items.\n" +
     (place >= 0 ? "Place: " + PLACES[place] + ".\n" : "") +
     "Tone examples of one-sentence summaries (style only, do NOT copy):\n" + shots.map(x => "- " + x.disaster + " | " + x.items.join("+") + " | " + x.outcome + " | " + x.summary_ar).join("\n") + "\n" +
-    "Example of a good reply for another disaster (do NOT copy it):\n" + JSON.stringify(EX_PLAN);
+    "Three complete example replies for OTHER disasters, one per outcome style (copy the logic and the Saudi voice, NOT the content):\nsaved/absurd_win: " + JSON.stringify(EX_PLAN) + "\nchaotic_fail: " + JSON.stringify(EX_PLAN2) + "\nbackfire: " + JSON.stringify(EX_PLAN3);
   const schema = {
     type: "OBJECT",
     properties: {
@@ -580,6 +582,8 @@ function sceneRequest(b) {
   return { prompt, schema, temperature: TEMP, ids, recent, place };
 }
 
+// Short machine category of a rejection (the game shows it under ?debug=1): json_broken | schema | empty_plan | item_mismatch | quality
+const whyCat = w => /non-JSON/.test(w) ? "json_broken" : /missing required fields|not an object/.test(w) ? "schema" : /empty plan/.test(w) ? "empty_plan" : /selected item|invented prop|prop icon|never used|never enters|unknown prop|allowed icons|mention any selected|props count/.test(w) ? "item_mismatch" : "quality";
 // ---------- upstream call: Groq (OpenAI-compatible chat completions). Key only in the Authorization header. ----------
 const ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
 const FALLBACK_MODEL = "llama-3.3-70b-versatile";   // used once if the configured model answers 404 (renamed/retired)
@@ -595,7 +599,7 @@ async function callOnce(env, req, model, deadline) {
       { role: "user", content: req.prompt + (req.retryNote ? "\n\nYour previous answer was rejected. reject_reason: " + req.retryNote + ". Return a corrected JSON object." : "") + "\n\nReturn ONLY a JSON object that conforms to this JSON schema (all required fields present):\n" + JSON.stringify(toJsonSchema(req.schema)) }
     ],
     response_format: { type: "json_object" },
-    temperature: Math.min(req.temperature, 0.45),
+    temperature: Math.max(0.45, Math.min(req.temperature, 0.65)),
     max_completion_tokens: 3000
   };
   // gpt-oss models reason before answering; "low" keeps the reply inside the few seconds the game waits.
@@ -669,7 +673,7 @@ async function core(ctx, env) {
 
   const now = Date.now();
   // diag: why a reply was accepted/rejected, how many model calls it took, who produced it, and a short echo of what was sent (shown only by the game under ?debug=1)
-  const diag = { mode, attempts: 0, rejected: [], src: "groq", sent: mode === "plan" ? { place: req.place >= 0 ? PLACES[req.place] : "", ids: req.ids.length, empty_plan: !!req.emptyPlan, items: req.itemIds, text: clean(req.text, 40) } : { place: req.place >= 0 ? PLACES[req.place] : "", ids: req.ids.length } };
+  const diag = { mode, attempts: 0, rejected: [], cats: [], src: "groq", sent: mode === "plan" ? { place: req.place >= 0 ? PLACES[req.place] : "", ids: req.ids.length, empty_plan: !!req.emptyPlan, items: req.itemIds, text: clean(req.text, 40) } : { place: req.place >= 0 ? PLACES[req.place] : "", ids: req.ids.length } };
   if (mode === "plan") {
     const c = cache.get(req.cacheKey);
     if (c && now - c.t < CACHE_TTL) return R(200, { ok: true, data: c.data, cached: true, diag: Object.assign({}, diag, { src: "cache" }) });
@@ -691,11 +695,11 @@ async function core(ctx, env) {
     diag.attempts = 1;
     let j = judge(r);
     const first = j.why;
-    if (first) diag.rejected.push(first);
+    if (first) { diag.rejected.push(first); diag.cats.push(whyCat(first)); }
     if (first && deadline - Date.now() > 2500) {   // one retry telling the model reject_reason
       req.retryNote = first;
       const r2 = await callModel(env, req, deadline);
-      if (r2.text) { r = r2; j = judge(r2); diag.attempts = 2; if (j.why) diag.rejected.push(j.why); }
+      if (r2.text) { r = r2; j = judge(r2); diag.attempts = 2; if (j.why) { diag.rejected.push(j.why); diag.cats.push(whyCat(j.why)); } }
     }
     if (j.d) data = j.d; else why = first && j.why !== first ? j.why + " | first: " + first : j.why;
   }

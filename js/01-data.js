@@ -1,5 +1,5 @@
 "use strict";
-const VERSION="2.1.12";   // single source: package.json (test/ui.test.mjs keeps them equal; scripts/set-version.mjs bumps both)
+const VERSION="2.1.13";   // single source: package.json (test/ui.test.mjs keeps them equal; scripts/set-version.mjs bumps both)
 const $=s=>document.querySelector(s),W=800,H=450;
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||"";localStorage.setItem(k,v)}catch(e){return ""}};
 const FONT='"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",Tajawal,sans-serif';

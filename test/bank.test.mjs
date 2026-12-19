@@ -64,7 +64,7 @@ test("e2e gate: bad reply -> one retry carrying reject_reason -> second bad repl
   const r = await post(plan({ text: "e2e-a" })); const b = await j(r);
   assert.equal(r.status, 502); assert.equal(b.error, "bad_upstream"); assert.match(b.detail, /arrow/); assert.equal(calls.length, 2);
   const retry = JSON.parse(calls[1].opt.body).messages[1].content; assert.match(retry, /reject_reason: rejected: arrow/);
-  assert.ok(JSON.parse(calls[0].opt.body).temperature <= 0.45);
+  assert.ok(JSON.parse(calls[0].opt.body).temperature >= 0.45 && JSON.parse(calls[0].opt.body).temperature <= 0.65);
   // first bad, second good -> 200
   calls.length = 0; let n = 0; reply = () => ok(++n === 1 ? bad : planFx());
   assert.equal((await post(plan({ text: "e2e-b" }))).status, 200); assert.equal(calls.length, 2);

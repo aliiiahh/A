@@ -33,7 +33,8 @@ function fitPlan(pl){let t=pl.timeline.slice(),e=enc(Object.assign({},pl,{timeli
 const API="https://ai-faz3ah.ihavetobeali.workers.dev/api/ai";   // Cloudflare Worker (GitHub Pages has no redirects)
 let DEBUG=/[?&]debug=1/.test(location.search)||(()=>{try{return localStorage.getItem("fz_dbg")==="1"}catch(e){return false}})();
 const Gem={why:"",last:"",off:0,dg:null,sent:null,
- dbgLine(ok){const d=this.dg||{};return "plan: "+(ok?"Groq ("+((d.model)||"?")+")":"fallback محلي")+" | محاولات "+(d.attempts==null?"-":d.attempts)+" | رفض: "+((d.rejected||[]).join(" ¦ ")||(ok?"-":this.why||"-"))+" | أُرسل: "+JSON.stringify(d.sent||this.sent||{})},
+ dbgLine(ok){const d=this.dg||{},CA={json_broken:"JSON مكسور",schema:"حقول ناقصة",empty_plan:"empty_plan",item_mismatch:"غرض غير مطابق",quality:"فلتر جودة"},cats=(d.cats||[]).map(c=>CA[c]||c).join("، "),w=this.why||"",lc=!ok?(/غير مطاب|رد غير صالح/.test(w)?"JSON/مخطط غير صالح":/جودة/.test(w)?"فلتر جودة (العميل)":/HTTP 502|bad_upstream/.test(w)?"رفضها السيرفر: "+(cats||"؟"):/انتهت المهلة|تعذّر|غير متاح|HTTP/.test(w)?"Groq ما ردّ: "+w:w):"";
+  return (ok?"المصدر: Groq ("+((d.model)||"?")+")":"المصدر: fallback محلي — "+(lc||"؟"))+" | محاولات "+(d.attempts==null?"-":d.attempts)+(cats?" | أسباب الرفض: "+cats:"")+" | رفض: "+((d.rejected||[]).join(" ¦ ")||(ok?"-":w||"-"))+" | أُرسل: "+JSON.stringify(d.sent||this.sent||{})},
  async call(body){this.why="";this.dg=null;this.sent={place:body.place||"",ids:(body.ids||[]).length,empty_plan:!!body.empty_plan,items:(body.items||[]).map(i=>i.id)};if(this.off>Date.now()){this.why="غير متاح الآن"+(this.last?" — آخر خطأ: "+this.last:"");return null}
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),body.mode==="scene"?9000:10000),src=()=>body.mode;
   try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({room:(N.code||"solo").toLowerCase()},body)),signal:ac.signal});
@@ -47,7 +48,7 @@ const Gem={why:"",last:"",off:0,dg:null,sent:null,
    this.last="";return j.data}
   catch(e){this.why=src()+": "+(e.name==="AbortError"?"انتهت المهلة":"تعذّر الاتصال");this.last=this.why;this.off=Date.now()+30000;return null}finally{clearTimeout(tm)}},
  async plan(sc,items,text){const loc=AI.validate(AI.gen(sc,items,text));if(!loc||loc.timeline.some(x=>x.type==="stamp"))return null;
-  const d=await this.call({mode:"plan",sc:{t:sc.t},items:items.map(i=>({id:i.id,n:i.n})),text:text.slice(0,120),outcome:loc.outcome,ids:AIDS(),place:PLC[envOf(sc)]||"",empty_plan:text.replace(/\s/g,"").length<3});
+  const d=await this.call({mode:"plan",sc:{t:sc.t,s:sc.s},items:items.map(i=>({id:i.id,n:i.n,d:String(i.d||"").slice(0,80)})),text:text.slice(0,120),outcome:loc.outcome,ids:AIDS(),place:PLC[envOf(sc)]||"",empty_plan:text.replace(/\s/g,"").length<3});
   if(!d)return null;const v=AI.validate(d);if(!v){this.why="رد غير صالح";return null}
   if(!goodAr(v.summary,10,70)||v.timeline.some(x=>x.type==="comic_callout"&&!goodAr(x.text,2,18,1))||v.props.some(p=>!goodAr(p.label,2,24))){this.why="نص الذكاء الاصطناعي مرفوض (جودة)";return null}
   v.outcome=loc.outcome;
