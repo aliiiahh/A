@@ -35,19 +35,22 @@ function tex(name){if(TX[name])return TX[name];const S=128,cv=document.createEle
  else if(name==="lattice"){R(0,0,S,S,"#6b4424");x.fillStyle="#f6e7c4";for(let i=0;i<S;i+=16)for(let j=0;j<S;j+=16){x.beginPath();x.moveTo(i+8,j+2);x.lineTo(i+14,j+8);x.lineTo(i+8,j+14);x.lineTo(i+2,j+8);x.fill()}rep=1}
  else{R(0,0,S,S,"#ccc")}
  const t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep,rep);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return TX[name]=t}
+/* ---------- pixel-art look: every lit material is cel-shaded (MeshToonMaterial, 3 hard light bands; shiny = 4 bands) ---------- */
+let GR=null;function grad(){if(GR)return GR;const mk=v=>{const t=new T.DataTexture(new Uint8Array(v),v.length,1,T.RedFormat);t.minFilter=t.magFilter=T.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;t.userData.keep=1;return t};return GR={d:mk([0,0,0,0,105,200,255,255]),s:mk([0,0,0,0,95,175,230,255])}}
+function std(p){const q=Object.assign({},p||{}),shiny=(q.metalness||0)>.3||(q.roughness!=null&&q.roughness<.3);["roughness","metalness","flatShading","envMapIntensity"].forEach(k=>delete q[k]);q.gradientMap=shiny?grad().s:grad().d;return new T.MeshToonMaterial(q)}
 /* ---------- materials: c colour, v variant ("" matte, s shiny, m metal, g glass, w water, e emissive, b unlit, t:tex) ---------- */
 function mat(c,v){v=v||"";const k=c+"|"+v;if(MC[k])return MC[k];const col=hex(c);let m;
  if(v==="b")m=new T.MeshBasicMaterial({color:col,toneMapped:false});
  else if(v==="bt")m=new T.MeshBasicMaterial({color:col,transparent:true,opacity:.55,depthWrite:false,toneMapped:false});
- else if(v==="g")m=new T.MeshStandardMaterial({color:col,roughness:.08,metalness:.2,transparent:true,opacity:.38,depthWrite:false});
- else if(v==="w")m=new T.MeshStandardMaterial({color:col,roughness:.06,metalness:.1,transparent:true,opacity:.78});
- else if(v==="i")m=new T.MeshStandardMaterial({color:col,roughness:.1,metalness:0,transparent:true,opacity:.5,depthWrite:false});
- else if(v==="e")m=new T.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:1.1,roughness:.4});
- else if(v==="es"){const t=tex("screen");m=new T.MeshStandardMaterial({color:0xffffff,map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.95,roughness:.3})}
- else if(v==="m")m=new T.MeshStandardMaterial({color:col,roughness:.32,metalness:.55});
- else if(v==="s")m=new T.MeshStandardMaterial({color:col,roughness:.28,metalness:.05});
- else if(v.startsWith("t:"))m=new T.MeshStandardMaterial({color:col,map:tex(v.slice(2)),roughness:.85});
- else m=new T.MeshStandardMaterial({color:col,roughness:.72,metalness:0});
+ else if(v==="g")m=std({color:col,roughness:.08,metalness:.2,transparent:true,opacity:.38,depthWrite:false});
+ else if(v==="w")m=std({color:col,roughness:.06,metalness:.1,transparent:true,opacity:.78});
+ else if(v==="i")m=std({color:col,roughness:.1,metalness:0,transparent:true,opacity:.5,depthWrite:false});
+ else if(v==="e")m=std({color:col,emissive:col,emissiveIntensity:1.1,roughness:.4});
+ else if(v==="es"){const t=tex("screen");m=std({color:0xffffff,map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.95,roughness:.3})}
+ else if(v==="m")m=std({color:col,roughness:.32,metalness:.55});
+ else if(v==="s")m=std({color:col,roughness:.28,metalness:.05});
+ else if(v.startsWith("t:"))m=std({color:col,map:tex(v.slice(2)),roughness:.85});
+ else m=std({color:col,roughness:.72,metalness:0});
  m.userData.keep=1;return MC[k]=m}
 /* ---------- cached geometries ---------- */
 const gk=(k,f)=>{if(!GC[k]){GC[k]=f();GC[k].userData.keep=1}return GC[k]};
@@ -173,6 +176,9 @@ function face(R,e,m,b,t){const F=R.F;if(!F)return;F.eyes.visible=e==="o"||e==="w
  const by={n:[.6,0],up:[.66,0],angry:[.58,.35],sad:[.6,-.3]}[b]||[.6,0];F.brows.forEach((br,i)=>{br.position.y=by[0];br.rotation.z=(i?-1:1)*by[1]})}
 const lerp=(a,b,k)=>a+(b-a)*k;
 /* person poses — st: state, t: time, ph: phase offset. Sets every joint every frame (no accumulated drift). */
+const PKEYS=["eL","eR","lL","lR","y","rx","rz"],PARR=["sp","hd","L","Rr"];
+function poseCopy(P){const o={};PKEYS.forEach(k=>o[k]=P[k]);PARR.forEach(k=>o[k]=P[k].slice());return o}
+function poseLerp(P,F,e){PKEYS.forEach(k=>{P[k]=F[k]+(P[k]-F[k])*e});PARR.forEach(k=>{for(let i=0;i<3;i++)P[k][i]=F[k][i]+(P[k][i]-F[k][i])*e})}
 function pose(R,st,t,ph){t+=ph||0;const P={sp:[0,0,0],hd:[0,0,0],L:[.08,0,0],Rr:[.08,0,0],eL:0,eR:0,lL:0,lR:0,y:0,rx:0,rz:0,jit:0};
  const s=Math.sin,a=Math.abs;let ex=["o","n","n"],fx=null,prop=null;
  switch(st){
@@ -201,6 +207,10 @@ function pose(R,st,t,ph){t+=ph||0;const P={sp:[0,0,0],hd:[0,0,0],L:[.08,0,0],Rr:
   case"stuck":P.Rr=[.4,2.3+s(t*5)*.4,0];P.L=[.4,2.3-s(t*5)*.4,0];P.eL=P.eR=.4;P.sp[0]=.15;P.y=-.9;P.sp[2]=s(t*5)*.1;ex=["w","o","up"];fx="sweat";break;
   default:P.L=[.08+s(t*1.7)*.02,0,0];P.Rr=[.08,0,0];P.hd[1]=s(t*.8)*.15;P.sp[0]=s(t*1.7)*.015;ex=["o","n","n"]}
  if(R.L.stoop&&st!=="faint"&&st!=="sleep")P.sp[0]+=R.L.stoop;
+ // a new state blends in over .32s from the last pose shown (no snapping: the fainting man falls over, the crying boy lifts his head)
+ if(R._ps!==st){if(R._lp&&R._ps!=null){R._bf=R._lp;R._bt=t}R._ps=st}
+ if(R._bf){if(t<R._bt)R._bf=null;else{const k=Math.min(1,(t-R._bt)/.32);if(k>=1)R._bf=null;else poseLerp(P,R._bf,k*k*(3-2*k))}}
+ R._lp=poseCopy(P);
  const j=P.jit?(rnd(Math.floor(t*30))-.5)*P.jit*2:0;
  R.body.position.set(j,1.5+P.y,0);R.root.rotation.x=P.rx;R.root.rotation.z=P.rz;R.spine.rotation.set(P.sp[0],P.sp[1],P.sp[2]);R.head.rotation.set(P.hd[0],P.hd[1],P.hd[2]);
  R.aL.sh.rotation.set(-P.L[1],0,P.L[0]);R.aR.sh.rotation.set(-P.Rr[1],0,-P.Rr[0]);R.aL.el.rotation.x=-P.eL;R.aR.el.rotation.x=-P.eR;
@@ -273,7 +283,7 @@ function animalPose(R,st,t,ph){t+=ph||0;const s=Math.sin,a=Math.abs;let fx=null;
    FX — analytic particles. emit(kind, anchor Object3D, offset, opt) registers an emitter.
    ===================================================================================== */
 function FXSys(scene){const N={g:1400,p:700,w:900},geo={g:new T.BoxGeometry(1,1,1),p:new T.IcosahedronGeometry(1,0),w:new T.SphereGeometry(1,8,6)};
- const mats={g:new T.MeshBasicMaterial({color:0xffffff,toneMapped:false}),p:new T.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}),w:new T.MeshStandardMaterial({color:0xffffff,roughness:.12,metalness:.1})};
+ const mats={g:new T.MeshBasicMaterial({color:0xffffff,toneMapped:false}),p:std({color:0xffffff,roughness:1,flatShading:true}),w:std({color:0xffffff,roughness:.12,metalness:.1})};
  const IM={};for(const k in N){const m=new T.InstancedMesh(geo[k],mats[k],N[k]);m.frustumCulled=false;m.castShadow=false;m.receiveShadow=false;const C=new T.Color(1,1,1);for(let i=0;i<N[k];i++)m.setColorAt(i,C);scene.add(m);IM[k]=m}
  const em=[],M4=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(),VP=new T.Vector3(),VS=new T.Vector3(),C=new T.Color(),W=new T.Vector3();let n={g:0,p:0,w:0};
  const put=(k,x,y,z,s,col,rx,ry,sx,sy,sz)=>{if(n[k]>=N[k]||s<=.001)return;VP.set(x,y,z);E.set(rx||0,ry||0,0);Q.setFromEuler(E);VS.set(s*(sx||1),s*(sy||1),s*(sz||1));M4.compose(VP,Q,VS);IM[k].setMatrixAt(n[k],M4);IM[k].setColorAt(n[k],C.set(col));n[k]++};
@@ -397,11 +407,11 @@ function upd(I,t){const R=I.R,a=I.anim||{},m=I.model,u=t+I.ph;
  if(a.flood){const k=Math.min(1,(t-I.t0)/5+.2);a.flood.m.scale.y=Math.max(.01,a.flood.to*k);a.flood.m.position.y=a.flood.to*k/2}
  if(a.flick)a.flick.intensity=2+Math.sin(u*23)*.5+Math.sin(u*37)*.4;
  if(a.float){m.position.y=1+Math.sin(u*2)*.35;m.rotation.z=Math.sin(u*1.3)*.15}
- if(a.fly){const k=(u*.35)%1;m.position.set(Math.sin(u*.9)*1.2,.5+k*3.4,0);m.rotation.set(u*1.3,u*.7,u)}
+ if(a.fly){m.position.set(Math.sin(u*.9)*1.2,.5+(1-Math.cos(u*.7))*1.7,Math.sin(u*.6)*.3);m.rotation.set(Math.sin(u*1.3)*.8,u*.7,Math.sin(u)*.6)}
  if(a.shake){m.position.x=(rnd(Math.floor(u*40))-.5)*.12*a.shake;m.rotation.z=Math.sin(u*40)*.04*a.shake}
  if(a.spinY)m.rotation.y=u*5;
- if(a.move){m.position.x=Math.sin(u*.8)*1.4;if(R.wheels)R.wheels.forEach(w=>w.rotation.z=-Math.sin(u*.8+Math.PI/2)*u*2)}
+ if(a.move){m.position.x=Math.sin(u*.8)*1.4;if(R.wheels)R.wheels.forEach(w=>w.rotation.z=-m.position.x/.42)}
  if(a.boom&&I.parts){const k=Math.min(1,(t-I.t0)*2.5),e=1-Math.pow(1-k,3);I.parts.forEach(p=>{p.c.position.set(p.p.x+p.d.x*e,Math.max(-.1,p.p.y+p.d.y*e*1.2-(k>.5?(k-.5)*.4:0)),p.p.z+p.d.z*e);p.c.rotation.set(p.r.x+p.d.x*e*2,p.r.y+p.d.z*e*2,p.r.z+p.d.y*e*2)})}
  if(R.tick)R.tick(u,I.st)}
-return{init(t){T=t},get T(){return T},H,def(k,f){KB[k]=f},defEnv(k,f){ENVB[k]=f},KB,ENVB,person,quad,bird,pose,face,animalPose,FXSys,inst,setState,upd,tex,mat,rnd,shade,hex,LOOK,QD}})();
+return{init(t){T=t},get T(){return T},std,H,def(k,f){KB[k]=f},defEnv(k,f){ENVB[k]=f},KB,ENVB,person,quad,bird,pose,face,animalPose,FXSys,inst,setState,upd,tex,mat,rnd,shade,hex,LOOK,QD}})();
 if(typeof module!=="undefined")module.exports=MD3;
