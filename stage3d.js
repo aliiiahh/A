@@ -91,8 +91,7 @@ function build3d(T,R,GL,PREV,S,plan,sc,opt){
  // ---- particles (voxel, with Z) ----
  const PN=300,pm=new T.InstancedMesh(BOX,MAT,PN),M4=new T.Matrix4(),Q=new T.Quaternion(),VP=new T.Vector3(),VS=new T.Vector3(),CC=new T.Color();pm.castShadow=false;pm.frustumCulled=false;disp.push(pm);scene.add(pm);
  for(let i=0;i<PN;i++){pm.setColorAt(i,CC.set(0xffffff))}
- const wp=new T.Vector3(),pr=new T.Vector3(),P2={};
- let t0=0;
+ const wp=new T.Vector3(),pr=new T.Vector3();
  const draw=c=>{const t=S.t,m=S.mood||"idle";if(m!==faceMood)setFace(m);
   // hero pose
   const cur=S.curStep&&S.curStep(),sw=m==="dizzy"?Math.sin(t*5)*.25:m==="panic"?Math.sin(t*40)*.07:Math.sin(t*2.2)*.04,jump=m==="joy"?Math.abs(Math.sin(t*7))*.45:0;

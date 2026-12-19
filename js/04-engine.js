@@ -21,7 +21,6 @@ function txt(c,s,x,y,sz,fill,stroke,maxW,maxL){s=String(s==null?"":s);maxW=maxW|
  c.font="900 "+z+"px "+TF;c.direction="rtl";c.textAlign="center";c.textBaseline="middle";c.lineJoin="round";c.fontKerning="normal";
  const lh=z*1.3,y0=y-(r.Ls.length-1)*lh/2;r.Ls.forEach((l,i)=>{const yy=y0+i*lh;if(stroke){c.lineWidth=Math.max(3,z/4);c.strokeStyle=stroke;c.strokeText(l,x,yy,maxW)}c.fillStyle=fill;c.fillText(l,x,yy,maxW)});
  return{w:Math.min(maxW,r.w),h:r.Ls.length*lh,z,n:r.Ls.length}}
-function emo(c,s,x,y,sz,r){c.save();c.translate(x,y);c.rotate(r||0);c.font=sz+"px "+FONT;c.textAlign="center";c.textBaseline="middle";c.fillText(s,0,0);c.restore()}
 function burst(c,x,y,r,rot,pts){c.beginPath();for(let i=0;i<pts*2;i++){const a=rot+i*Math.PI/pts,d=i%2?r*.7:r;c.lineTo(x+Math.cos(a)*d,y+Math.sin(a)*d)}c.closePath()}
 function rrect(c,x,y,w,h,r){c.beginPath();c.rect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
 function panel(c,cx,cy,w,h,fill,line,glow){c.save();if(glow){c.shadowColor=glow;c.shadowBlur=18}rrect(c,cx-w/2,cy-h/2,w,h,14);c.fillStyle=fill;c.fill();c.shadowBlur=0;c.lineWidth=4;c.strokeStyle=line||"#000";c.stroke();c.restore()}

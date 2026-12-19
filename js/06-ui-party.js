@@ -203,7 +203,8 @@ addEventListener("resize",fitSoon);addEventListener("orientationchange",fitSoon)
 fitMO=new MutationObserver(fitSoon);fitMO.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["class","style"]});fitSoon();
 
 /* always-on 3D: background diorama behind every menu screen + 3D item icons once WebGL/Three is ready */
-V3.load().then(ok=>{if(!ok)return;try{Prof.apply();if(G.lay&&$("#s3").classList.contains("on"))Case.render()}catch(e){}});
+/* warm the 3D engine only once the menu is idle (needed by the intro/stage, not by any menu) */
+(window.requestIdleCallback||(f=>setTimeout(f,2500)))(()=>V3.load(),{timeout:6000});
 /* connection indicator, boot screen, keyboard shortcuts */
 function cnSet(){const el=$("#cn"),t=$("#cnt2");if(!el)return;let k="on",m="متصل";if(!navigator.onLine){k="off";m="بلا إنترنت"}else if(N.room&&N.code&&LINK.t){k="wait";m="نعيد الاتصال"}el.className="cn "+k;t.textContent=m}
 addEventListener("online",cnSet);addEventListener("offline",cnSet);setInterval(cnSet,2000);cnSet();
