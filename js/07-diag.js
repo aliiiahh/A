@@ -32,12 +32,11 @@ const Diag={
   const ids=AIDS(),its=[D.it.find(i=>i.id==="tape"),getItem("ctorch")].filter(Boolean),sc=D.sc[2];
   await T("الذكاء الاصطناعي: preflight (CORS)",async()=>{const t0=performance.now();const r=await fetch(API,{method:"OPTIONS",headers:{"Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"content-type"}}).catch(e=>({status:0,err:e.message}));return r.status===204||r.status===200?{s:"ok",d:"HTTP "+r.status}:{s:"fail",d:r.status?"HTTP "+r.status:"تعذّر الاتصال: "+r.err}});
   const planBody=text=>({mode:"plan",sc:{t:sc.t},items:its.map(i=>({id:i.id,n:i.n})),text,outcome:"saved",ids,place:PLC[envOf(sc)]||"",empty_plan:text.replace(/\s/g,"").length<3});
-  const chk=async(label,text)=>this.t("الذكاء الاصطناعي: "+label,async()=>{const r=await this.post(planBody(text),18000);const d=r.j&&r.j.diag||{};const info="HTTP "+r.st+" ["+r.via+"] "+r.ms+"ms"+(d.model?" · "+d.model:"")+(d.attempts!=null?" · محاولات "+d.attempts:"")+((d.rejected||[]).length?" · رفض: "+d.rejected.join(" ¦ "):"");
-   if(!r.j||!r.j.ok)return{s:"fail",d:info+" · "+((r.j&&(r.j.error+" "+(r.j.detail||"")))||"لا رد")};
-   const v=AI.validate(r.j.data);if(!v)return{s:"fail",d:info+" · المخطط غير صالح"};
-   if(!goodAr(v.summary,10,70)||v.props.some(p=>!goodAr(p.label,2,24)))return{s:"warn",d:info+" · جودة النص مرفوضة: "+v.summary};
-   const ok=new Set(its.map(i=>i.id).concat(ids)),alien=v.props.filter(p=>!its.some(i=>i.id===p.id)&&!ok.has(p.icon));
-   const sn=v.scene?v.scene.actors.map(x=>x.t+":"+x.k+(x.st?"("+x.st+")":"")).join("، "):"بدون scene";return{s:!v.scene?"warn":r.ms>8000?"warn":"ok",d:info+" · الحكم: "+(v.verdict||"؟")+" · المشهد: "+sn+" · «"+v.summary+"»"+(alien.length?" · عناصر دخيلة: "+alien.length:"")}});
+  const chk=async(label,text)=>this.t("الذكاء الاصطناعي: "+label,async()=>{const r=await this.post(planBody(text),18000);const d=r.j&&r.j.diag||{};const info="HTTP "+r.st+" ["+r.via+"] "+r.ms+"ms"+(d.src?" · "+d.src:"")+(d.model?" · "+d.model:"")+((d.chain||[]).length?" · سلسلة: "+d.chain.map(c=>c.p+" "+(c.r==="ok"?"✓":"✗ "+c.r)+" "+c.ms+"ms").join(" → "):"");
+   if(!r.j||!r.j.ok)return{s:"warn",d:info+" · "+((r.j&&(r.j.error+" "+(r.j.detail||"")))||"لا رد")+" — اللعبة تكمل بالحَكَم المحلي"};
+   const x=r.j.data||{};if(!["logical","patch","illogical","empty_plan"].includes(x.verdict))return{s:"fail",d:info+" · الحكم غير صالح"};
+   if(!goodAr(x.comment,6,80)||!x.understanding)return{s:"warn",d:info+" · جودة التعليق مرفوضة: "+x.comment};
+   return{s:r.ms>8000?"warn":"ok",d:info+" · الحكم: "+x.verdict+" · «"+x.comment+"» · فهم: «"+x.understanding+"»"}});
   await chk("خطة مكتوبة","ارميه على الصبغة وأسحب الشريط وراه");
   await chk("بدون خطة","");
   await T("الذكاء الاصطناعي: لا يؤلّف أغراضاً",async()=>{const r=await this.post({mode:"scene",ids,recent:[],place:"بيت"},18000);if(!r.j||!r.j.ok)return{s:"warn",d:"مشهد الذكاء غير مستخدم أو غير متاح (HTTP "+r.st+") — مقبول، المشاهد محلية"};const c=cleanAi(r.j.data);if(!c)return{s:"warn",d:"رد المشهد مرفوض عند التحقق"};const sc2=makeAi(c,"dbg"+Date.now()%1e5);const bad=sc2.good.concat(sc2.bad).filter(id=>!/^c[a-z]+$/.test(id)&&id!=="tape"&&!D.it.some(x=>x.id===id));return bad.length?{s:"fail",d:"غرض غير من الكتالوج: "+bad.join("، ")}:{s:"ok",d:"أغراض المشهد كلها من الكتالوج المحلي ("+(sc2.good.length+sc2.bad.length)+")"}});

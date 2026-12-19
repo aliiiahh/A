@@ -1,13 +1,55 @@
 "use strict";
 /* ===== SceneSpec: builds the REAL voxel scene a model describes (named actors with state + position + effects), never "the nearest icon" =====
    spec = { actors:[{t:type,k:kind,st:state,x:-4..4,z:-2..2,s:.5..1.8,c:"#rrggbb",fx:[...],name,parts,anim}], fx:[...] }
-   types: vehicle person animal prop terrain custom.   The same vocabulary is used by the Worker prompt/validator (netlify/functions/ai.js). */
+   types: vehicle person animal prop terrain custom.   The same vocabulary is used by the game's local scene templates. */
 const SSPEC={
  T:{vehicle:["pickup","sedan","bus","bike"],person:["boy","girl","man","elder","guest","police","worker"],animal:["camel","dog","cat","goat"],
   prop:["dallah","sofa","table","tent","ac","door","carpet","cup","pot","fire_pit","tree","barrel"],terrain:["sand","asphalt","water","grass","carpet_floor"],custom:["custom"]},
  S:{vehicle:["idle","stuck","smoking","flat","leaking"],person:["stand","cry","panic","laugh","run","sit","point"],animal:["idle","run","angry"],
   prop:["idle","spill","burning","broken","leaking","fallen"],terrain:["flat","dunes","puddle"],custom:["idle"]},
  FX:["tears","smoke","fire","drip","sparks","dust","steam","stars"],
+ /* Deterministic, LOCAL scene: the scene is picked by rules on the scenario text (title + situation + place), never written by a model.
+    Always returns a valid cleaned spec: terrain by place, then up to 2 matching disaster templates, then a bystander. */
+ TERRAIN:["asphalt","carpet_floor","carpet_floor","carpet_floor","carpet_floor","asphalt","sand","carpet_floor"],   // index = envOf(): شارع مكتب مجلس حفلة مول ورشة كشتة مطبخ
+ RULES:[
+  [/غرز|غرزت|طعس|رمل|الرمل|عالق|علقت السيارة/,[{t:"vehicle",k:"pickup",st:"stuck",x:0,z:.4,fx:["dust"]},{t:"person",k:"man",st:"panic",x:-3,z:1.2}],"sand"],
+  [/كفر|بنشر|بنشرت|الاطار|الإطار/,[{t:"vehicle",k:"sedan",st:"flat",x:0,z:.3},{t:"person",k:"man",st:"stand",x:-2.8,z:1}]],
+  [/دباب|دراجة|سكوتر/,[{t:"vehicle",k:"bike",st:"idle",x:0,z:.3},{t:"person",k:"boy",st:"cry",x:-2.6,z:1,fx:["tears"]}]],
+  [/باص|حافلة|المدرسة/,[{t:"vehicle",k:"bus",st:"idle",x:0,z:.2},{t:"person",k:"boy",st:"panic",x:-3,z:1.2}]],
+  [/سيارة|السيارة|مكينة|محرك|بنزين|وقود|فرامل|إشارة|ازدحام|دوار|صراف|موقف|باركنق|مخالفة|ساهر|دورية/,[{t:"vehicle",k:"sedan",st:"smoking",x:0,z:.3,fx:["smoke"]},{t:"person",k:"man",st:"panic",x:-3,z:1.2}]],
+  [/جمل|ناقة|إبل|الابل|الإبل/,[{t:"animal",k:"camel",st:"angry",x:0,z:.2},{t:"person",k:"man",st:"panic",x:-3,z:1}]],
+  [/كلب|الكلب/,[{t:"animal",k:"dog",st:"angry",x:0,z:.4},{t:"person",k:"guest",st:"run",x:-2.8,z:1}]],
+  [/(?:^|\s)(?:ال)?(?:قط|قطة|بسه|بسة)(?:\s|$)/,[{t:"animal",k:"cat",st:"run",x:0,z:.4},{t:"person",k:"girl",st:"cry",x:-2.8,z:1,fx:["tears"]}]],
+  [/خروف|غنم|ماعز|ذبيحة|الخروف/,[{t:"animal",k:"goat",st:"run",x:0,z:.4},{t:"person",k:"man",st:"panic",x:-2.8,z:1}]],
+  [/ثعلب|عقرب|أفعى|حشرة|صرصور|الصرصور/,[{t:"animal",k:"cat",st:"angry",x:0,z:.4},{t:"person",k:"guest",st:"panic",x:-2.8,z:1}]],
+  [/ولد|طفل|ضاع|الولد|الأطفال|الاطفال|صغير|بكى|بكاء/,[{t:"person",k:"boy",st:"cry",x:.8,z:0,s:1.25,fx:["tears"]},{t:"person",k:"guest",st:"panic",x:-2.6,z:.8}]],
+  [/بنت|البنت|بنات/,[{t:"person",k:"girl",st:"cry",x:.8,z:0,s:1.2,fx:["tears"]},{t:"person",k:"elder",st:"panic",x:-2.6,z:.8}]],
+  [/جدة|جدتي|الجدة|عمتي|خالتي|أمي|الوالدة|جدو/,[{t:"person",k:"elder",st:"point",x:.6,z:0,s:1.1},{t:"person",k:"boy",st:"panic",x:-2.6,z:.8}]],
+  [/حريق|يحترق|احتراق|انفجار|ينفجر|دخان|فحم|جمر|مشواة|شواء|اللحم|حرق|شيّ/,[{t:"prop",k:"fire_pit",st:"burning",x:0,z:.2,fx:["fire","smoke"]},{t:"person",k:"man",st:"panic",x:-3,z:1}]],
+  [/قدر|(?:^|\s)(?:ال)?رز(?:\s|$)|طبخ|طبيخ|مطبخ|زيت|برياني|كبسة|مقلى|قلاية|فرن|الغاز/,[{t:"prop",k:"pot",st:"spill",x:0,z:.2,fx:["steam"]},{t:"person",k:"elder",st:"panic",x:-2.8,z:1}]],
+  [/دلة|قهوة|شاهي|شاي|فنجان|كاسة|انكب|انكبت|سكب|عصير|مشروب/,[{t:"prop",k:"carpet",st:"spill",x:0,z:.2},{t:"prop",k:"dallah",st:"fallen",x:-1.2,z:.6},{t:"person",k:"guest",st:"laugh",x:2.6,z:0}]],
+  [/مكيف|المكيف|تكييف|يقطر|حر |الحر/,[{t:"prop",k:"ac",st:"leaking",x:0,z:-.6,fx:["drip"]},{t:"person",k:"guest",st:"panic",x:-2.6,z:1}]],
+  [/ماء|مويه|مياه|تسريب|سباك|غرق|غرقان|فاض|طفح|مغسلة|حنفية|مطر|المطر|سيل/,[{t:"prop",k:"barrel",st:"leaking",x:0,z:-.2,fx:["drip"]},{t:"person",k:"man",st:"panic",x:-2.8,z:1}],"water"],
+  [/كهرب|الكهرب|فصل|ظلام|فيوز|مفتاح الكهرب|لمبة|الإنارة/,[{t:"prop",k:"table",st:"broken",x:0,z:.2,fx:["sparks"]},{t:"person",k:"guest",st:"panic",x:-2.8,z:1}]],
+  [/خيمة|مقلط|كشتة|طلعة|الكشتة/,[{t:"prop",k:"tent",st:"fallen",x:0,z:-.2},{t:"person",k:"man",st:"panic",x:-2.8,z:1}]],
+  [/باب|الباب|مفتاح|قفل|مصعد|علقنا|علق|مقفل/,[{t:"prop",k:"door",st:"broken",x:0,z:-.4},{t:"person",k:"man",st:"panic",x:-2.8,z:1}]],
+  [/كنب|الكنب|سجاد|السجاد|سجادة|بخور|مجلس/,[{t:"prop",k:"sofa",st:"idle",x:0,z:-.3},{t:"person",k:"guest",st:"sit",x:2.4,z:.8}]],
+  [/عروس|عريس|فرح|حفلة|كيكة|ميكروفون|دي جي|فستان|زفة|مناسبة|عزيمة|ضيوف|ضيف/,[{t:"prop",k:"table",st:"idle",x:0,z:-.2},{t:"person",k:"guest",st:"laugh",x:-2.6,z:1},{t:"person",k:"guest",st:"point",x:2.6,z:.6}]],
+  [/مكتب|اجتماع|طابعة|مدير|موظف|إيميل|ايميل|دوام|عرض|لابتوب|حاسوب|مشروع|تقرير/,[{t:"prop",k:"table",st:"idle",x:0,z:-.2},{t:"person",k:"worker",st:"panic",x:-2.4,z:.8}]],
+  [/ورشة|مثقاب|مسمار|مطرقة|صبغ|ريشة|سلم|عدة|نجار|سباكة/,[{t:"prop",k:"barrel",st:"fallen",x:0,z:.1},{t:"person",k:"worker",st:"panic",x:-2.6,z:1}]],
+  [/مول|كاشير|عربة|المحل|متجر|سوق|بقالة|تخفيضات|طابور/,[{t:"prop",k:"table",st:"idle",x:0,z:-.1},{t:"person",k:"guest",st:"panic",x:-2.6,z:1},{t:"person",k:"worker",st:"stand",x:2.6,z:.4}]],
+  [/شجرة|نخلة|الشجرة|النخلة|عشب|مزرعة/,[{t:"prop",k:"tree",st:"fallen",x:0,z:-.3},{t:"person",k:"man",st:"panic",x:-2.8,z:1}]],
+  [/شرطة|رقيب|دورية|الشرطي|شرطي/,[{t:"person",k:"police",st:"point",x:0,z:.2},{t:"person",k:"man",st:"panic",x:-2.6,z:1}]]
+ ],
+ DEFAULT:[{t:"person",k:"man",st:"panic",x:-.6,z:.4},{t:"person",k:"guest",st:"laugh",x:2.6,z:.8}],
+ BYPLACE:[{t:"vehicle",k:"sedan",st:"smoking",x:0,z:.3,fx:["smoke"]},{t:"prop",k:"table",st:"broken",x:0,z:-.1},{t:"prop",k:"sofa",st:"idle",x:0,z:-.3},{t:"prop",k:"table",st:"idle",x:0,z:-.2},{t:"prop",k:"table",st:"broken",x:0,z:-.1},{t:"prop",k:"barrel",st:"fallen",x:0,z:.1},{t:"prop",k:"tent",st:"fallen",x:0,z:-.2},{t:"prop",k:"pot",st:"spill",x:0,z:.2,fx:["steam"]}],
+ forScenario(sc){sc=sc||{};const txt=" "+[sc.t,sc.s].join(" ")+" ",env=Number.isInteger(sc.env)&&sc.env>=0&&sc.env<8?sc.env:6;
+  const hits=[];for(const r of this.RULES){if(r[0].test(txt)&&!hits.some(h=>h[1][0].t===r[1][0].t&&(r[1][0].t==='vehicle'||r[1][0].t==='animal'))){hits.push(r);if(hits.length>=2)break}}
+  const terrain=hits.map(h=>h[2]).find(Boolean)||this.TERRAIN[env],actors=[{t:"terrain",k:terrain,st:terrain==="sand"?"dunes":terrain==="water"?"puddle":"flat",x:0,z:0}];
+  if(hits.length){hits.forEach((h,i)=>h[1].forEach(a=>{if(i&&a.t!=="person"){a=Object.assign({},a,{x:Math.max(-4.2,(a.x||0)+(i?2.9:0)),s:.8})}else if(i)a=Object.assign({},a,{x:-(a.x||0)*.6});actors.push(a)}))}
+  else{actors.push(this.BYPLACE[env]);this.DEFAULT.forEach(a=>actors.push(a))}
+  if(!actors.some(a=>a.t==="person"))actors.push({t:"person",k:"guest",st:"panic",x:-2.8,z:1});
+  return this.clean({actors:actors.slice(0,8)})},
  /* returns a cleaned spec or null (used by the game before it trusts a model reply) */
  clean(j){if(!j||typeof j!=="object"||!Array.isArray(j.actors))return null;const num=(v,a,b,d)=>Number.isFinite(+v)?Math.min(b,Math.max(a,+v)):d,hx=v=>/^#[0-9a-fA-F]{6}$/.test(v)?v:null,out=[];
   for(const a of j.actors.slice(0,8)){if(!a||!this.T[a.t])return null;const t=a.t,k=t==="custom"?"custom":a.k;if(!this.T[t].includes(k))return null;

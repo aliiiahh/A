@@ -3,7 +3,6 @@
 import test from "node:test"; import assert from "node:assert"; import fs from "node:fs"; import zlib from "node:zlib";
 import { createRequire } from "node:module"; const { planFx } = createRequire(import.meta.url)("./fixtures.cjs");
 import worker, { _test as T } from "../worker/ai-worker.mjs";
-const nf = createRequire(import.meta.url)("../netlify/functions/ai.js");
 
 const calls = []; let reply;
 globalThis.fetch = async (url, opt) => { calls.push({ url, opt }); return reply(); };
@@ -15,34 +14,17 @@ const base = { mode: "plan", sc: { t: "الدلة انكبت على السجاد
 const mk = f => { const d = planFx(); f && f(d); return d; };
 const empty = (o) => Object.assign({}, base, { room: "ep" + n, text: "", empty_plan: true }, o);
 
-test("empty plan: prompt forbids inventing, summary must tease the missing plan and name the item", async () => {
-  calls.length = 0; reply = () => ok(mk(d => { d.summary_ar = "دخل بدون خطة واعتمد على الشريط اللاصق!"; }));
-  const r = await post(empty()); assert.equal(r.status, 200, JSON.stringify(await j(r)));
+test("empty plan: prompt says no plan was written and forbids a story; verdict forced to empty_plan", async () => {
+  calls.length = 0; reply = () => ok(mk(d => { d.comment = "دخل بدون خطة واعتمد على الشريط اللاصق!"; d.verdict = "logical"; }));
+  const r = await post(empty()), b = await j(r); assert.equal(r.status, 200, JSON.stringify(b)); assert.equal(b.data.verdict, "empty_plan");
   const m = JSON.parse(calls[0].opt.body).messages;
-  assert.match(m[0].content, /ONLY tease|only tease/i); assert.match(m[1].content, /empty_plan: true/); assert.match(m[1].content, /ONLY the selected items/);
-  assert.ok(!/The player's plan \(Arabic\)/.test(m[1].content));
-});
-test("empty plan: invented props, or a summary without خطة / the item, are rejected (502 + reason after one retry)", async () => {
-  for (const [name, d, re] of [
-    ["invented prop", mk(x => { x.summary_ar = "دخل بدون خطة واعتمد على الشريط اللاصق!"; x.props.push({ id: "n1", label: "صاروخ", icon: "bulb" }); x.timeline.unshift({ type: "enter", prop: "n1", x: 300, y: 330, fx: -90, fy: 330, dur: 0.4 }); }), /invented prop/],
-    ["no teasing", mk(x => { x.summary_ar = "لزقها بالشريط اللاصق ونجت العزيمة"; }), /خطة/],
-    ["no item", mk(x => { x.summary_ar = "دخل بدون خطة واعتمد على الحظ فقط!"; x.timeline.forEach(t => { if (t.text) t.text = "يا ويلي!"; }); }), /does not mention/]]) {
-    calls.length = 0; reply = () => ok(d); const r = await post(empty({ room: "e" + name.length, sc: { t: "كارثة " + name } })); const b = await j(r);
-    assert.equal(r.status, 502, name); assert.equal(b.error, "bad_upstream"); assert.match(b.detail, re, name); assert.equal(calls.length, 2);
-  }
+  assert.match(m[0].content, /NO plan/); assert.match(m[1].content, /wrote NO plan/); assert.ok(!/plan, verbatim/.test(m[1].content));
 });
 test("empty plan flag is also inferred from a too-short text", () => {
   assert.equal(T.planRequest(Object.assign({}, base, { room: "x", text: " " })).emptyPlan, true);
   assert.equal(T.planRequest(Object.assign({}, base, { room: "x", text: "ا" })).emptyPlan, true);
   assert.equal(T.planRequest(Object.assign({}, base, { room: "x", text: "لزقتها" })).emptyPlan, false);
 });
-test("written plan: a prop that is neither a selected item nor in the player's text is rejected", async () => {
-  const d = mk(x => { x.props.push({ id: "n1", label: "صاروخ", icon: "bulb" }); x.timeline.unshift({ type: "enter", prop: "n1", x: 300, y: 330, fx: -90, fy: 330, dur: 0.4 }); });
-  calls.length = 0; reply = () => ok(d);
-  let r = await post(Object.assign({}, base, { room: "wp1", text: "لزقتها وسحبتها" })); assert.equal(r.status, 502); assert.match((await j(r)).detail, /invented prop/);
-  r = await post(Object.assign({}, base, { room: "wp2", text: "رميت صاروخ عليها" })); assert.equal(r.status, 200);
-});
-
 // ---- group code (client helpers extracted from index.html) ----
 const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8") + "\n" + fs.readdirSync(new URL("../js/", import.meta.url)).sort().map(f => fs.readFileSync(new URL("../js/" + f, import.meta.url), "utf8")).join("\n");
 const GC = new Function("window", html.slice(html.indexOf("const GC={"), html.indexOf("const newCode")) + "; return GC;")({ crypto: globalThis.crypto });
@@ -87,12 +69,8 @@ test("invite png: valid 1-bit PNG (signature, CRCs, inflates to the right size),
   assert.equal(zlib.inflateSync(chunks[1][1]).length, (Math.ceil(w / 8) + 1) * hgt);
   assert.deepEqual(Buffer.from(T.qrPng(T.inviteUrl("K3THLR"))), b);
 });
-test("invite routes: bad codes are 404, POST/PUT rules unchanged, Netlify function serves the same page (png base64)", async () => {
+test("invite routes: bad codes are 404, POST/PUT rules unchanged", async () => {
   for (const p of ["/join/ABC", "/join/K3THL0", "/join/K3THLR1", "/x"]) assert.equal((await get(p)).status, 404, p);
   assert.equal((await worker.fetch(new Request("https://w.test/join/K3THLR", { method: "PUT" }), {})).status, 405);
-  const h = await nf.handler({ httpMethod: "GET", rawUrl: "https://fz.netlify.app/.netlify/functions/ai/join/K3THLR", headers: {} });
-  assert.equal(h.statusCode, 200); assert.match(h.body, /og:image/);
-  const p = await nf.handler({ httpMethod: "GET", rawUrl: "https://fz.netlify.app/join/K3THLR.png", headers: {} });
-  assert.equal(p.isBase64Encoded, true); assert.equal(Buffer.from(p.body, "base64").subarray(1, 4).toString(), "PNG");
   assert.equal(T.inviteUrl("K3THLR"), "https://aliiiahh.github.io/A/#K3THLR");
 });

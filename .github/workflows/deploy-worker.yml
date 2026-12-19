@@ -25,9 +25,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      # Never ship a worker that fails its tests or drifted from the Netlify function.
-      - name: Tests (worker, parity, bank, invite)
-        run: node --test test/worker.test.mjs test/ai.test.js test/parity.test.mjs test/bank.test.mjs test/invite.test.mjs
+      # Never ship a worker that fails its tests .
+      - name: Tests (worker, bank, invite)
+        run: node --test test/worker.test.mjs test/bank.test.mjs test/invite.test.mjs
       - name: Check that secrets are configured
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

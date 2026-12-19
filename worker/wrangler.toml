@@ -5,5 +5,5 @@ compatibility_date = "2025-01-01"
 
 [vars]
 ALLOWED_ORIGIN = "https://aliiiahh.github.io"
-# Do NOT set GROQ_MODEL here: the code default is openai/gpt-oss-120b. Deploys are declarative (dashboard-only vars are removed),
-# the GROQ_API_KEY secret is untouched by deploys.
+# Do NOT set GROQ_MODEL here: the code default is qwen/qwen3.8-27b (alternative: openai/gpt-oss-120b). Deploys are declarative (dashboard-only vars are removed),
+# the GROQ_API_KEY / GEMINI_API_KEY secrets are untouched by deploys (GEMINI_API_KEY is optional: second link of the chain).

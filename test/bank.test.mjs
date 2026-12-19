@@ -1,5 +1,5 @@
 // Run: node --test test/bank.test.mjs
-// Bank of 200 Saudi examples, deterministic few-shot picking, strict quality gate, retry/502 flow, bank fallback, region parity.
+// Bank of 200 Saudi examples, deterministic few-shot picking, strict quality gate, provider chain/502 flow, bank fallback, region parity.
 import test from "node:test"; import assert from "node:assert"; import fs from "node:fs"; import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module"; const { sceneFx, planFx } = createRequire(import.meta.url)("./fixtures.cjs");
 import worker, { _test as T } from "../worker/ai-worker.mjs";
@@ -58,24 +58,13 @@ test("gate: arrows, banned phrases, خيمة outside كشتة, repeats and cut-o
   assert.equal(T.textIssues(["نصبنا الخيمة قبل المغرب في الصحرا"], "شارع"), null);
   assert.equal(T.textIssues(["الكهرب فصل والضيوف داخل", "مسحتها وقلت هذي بركة"], "مجلس"), null);
 });
-test("e2e gate: bad reply -> one retry carrying reject_reason -> second bad reply = 502 bad_upstream with detail", async () => {
-  const bad = Object.assign(planFx(), { summary_ar: "الطلب جاهز → جيبك" });
+test("e2e gate: a rejected judge reply is not retried: 502 providers_failed with the reason, temperature in range", async () => {
+  const bad = Object.assign(planFx(), { comment: "الطلب جاهز → جيبك" });
   calls.length = 0; reply = () => ok(bad);
   const r = await post(plan({ text: "e2e-a" })); const b = await j(r);
-  assert.equal(r.status, 502); assert.equal(b.error, "bad_upstream"); assert.match(b.detail, /arrow/); assert.equal(calls.length, 2);
-  const retry = JSON.parse(calls[1].opt.body).messages[1].content; assert.match(retry, /reject_reason: rejected: arrow/);
-  assert.ok(JSON.parse(calls[0].opt.body).temperature >= 0.45 && JSON.parse(calls[0].opt.body).temperature <= 0.65);
-  // first bad, second good -> 200
-  calls.length = 0; let n = 0; reply = () => ok(++n === 1 ? bad : planFx());
-  assert.equal((await post(plan({ text: "e2e-b" }))).status, 200); assert.equal(calls.length, 2);
-});
-test("gate (plan): a summary that never mentions a selected item, or an item never acted with, is rejected", async () => {
-  const noLink = Object.assign(planFx(), { summary_ar: "الأمور مضبوطة والعزيمة نجت بأعجوبة!" }); noLink.timeline = noLink.timeline.map(s => s.type === "comic_callout" ? Object.assign({}, s, { text: "رجع النور!" }) : s);
-  calls.length = 0; reply = () => ok(noLink);
-  let r = await post(plan({ text: "lk1" })); assert.equal(r.status, 502); assert.match((await j(r)).detail, /does not mention/);
-  const idle = planFx(); idle.timeline = idle.timeline.map(s => s.prop === "tape" && s.type !== "enter" ? Object.assign({}, s, { prop: "" }) : s);
-  reply = () => ok(idle); r = await post(plan({ text: "lk2" })); assert.equal(r.status, 502); assert.match((await j(r)).detail, /never used/);
-  reply = () => ok(planFx()); r = await post(plan({ text: "lk3" })); assert.equal(r.status, 200);
+  assert.equal(r.status, 502); assert.equal(b.error, "providers_failed"); assert.match(b.detail, /arrow/); assert.equal(calls.length, 1);
+  assert.ok(JSON.parse(calls[0].opt.body).temperature >= 0.4 && JSON.parse(calls[0].opt.body).temperature <= 0.55);
+  calls.length = 0; reply = () => ok(planFx()); assert.equal((await post(plan({ text: "e2e-b" }))).status, 200);
 });
 test("gate (scene): title word count, thin situation, duplicate items, خيمة", () => {
   const f = o => T.validScene(Object.assign(sceneFx("الكهرب فصل وقت العزيمة"), o), ["tape"], -1);
@@ -97,15 +86,15 @@ test("prompt: place + few-shot lines are injected, and the model default does no
   T.pool.length = 0; calls.length = 0; reply = () => ok(sceneFx("الكهرب فصل وقت العزيمة"));
   await post({ mode: "scene", room: "bko2", ids: ["tape"], place: "كشتة", recent: [] });
   const sent = JSON.parse(calls[0].opt.body), u = sent.messages[1].content;
-  assert.equal(sent.model, "openai/gpt-oss-120b"); assert.match(u, /Place: كشتة/); assert.match(u, /Tone examples/);
+  assert.equal(sent.model, "qwen/qwen3.8-27b"); assert.match(u, /Place: كشتة/); assert.match(u, /Tone examples/);
   assert.ok(bank.BANK_SC.filter(x => x[0] === 6).some(x => u.includes(x[1])), "examples come from the same place");
   const pr = T.planRequest(plan({ items: [{ id: "tissue", n: "مناديل" }], sc: { t: "الدلة انكبت على السجادة" }, ids: ["tissue", "fan"] }));
-  assert.match(pr.prompt, /Tone examples/); assert.equal(pr.place, 0); assert.deepEqual(pr.itemNames, ["مناديل"]);
+  assert.match(pr.prompt, /Examples for OTHER/); assert.equal(pr.place, 0); assert.deepEqual(pr.itemNames, ["مناديل"]);
 });
-test("regions: bank is inlined identically in worker and Netlify function, equals the module, and sync is a no-op", () => {
+test("regions: bank is inlined in the worker, equals the module, and sync is a no-op", () => {
   const region = f => { const s = fs.readFileSync(new URL(f, import.meta.url), "utf8"); const a = s.indexOf("// ===== BANK START"), b = s.indexOf("// ===== BANK END ====="); return s.slice(a, b); };
-  const w = region("../worker/ai-worker.mjs"), n = region("../netlify/functions/ai.js");
-  assert.ok(w.length > 20000); assert.equal(w, n);
+  const w = region("../worker/ai-worker.mjs");
+  assert.ok(w.length > 20000);
   const mod = fs.readFileSync(new URL("../worker/few-shot-bank.mjs", import.meta.url), "utf8");
   assert.ok(w.includes(mod.slice(mod.indexOf("const PLACES"), mod.indexOf("\nexport {"))), "inlined region == module body");
   assert.ok(!/^export /m.test(w));

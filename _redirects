@@ -1,5 +1,0 @@
-# /api/ai is proxied to the Cloudflare Worker (see worker/README.md).
-/api/ai  https://ai-faz3ah.ihavetobeali.workers.dev  200!
-/netlify/*  /404.html  404!
-/netlify.toml  /404.html  404!
-/worker/*  /404.html  404!

@@ -23,8 +23,8 @@ const Case={
 /* ===== AI (real-time scene via the Worker) ===== */
 function err(m,ok){const e=$("#err");e.style.background=ok?"#3a86ff":"#e8404f";e.textContent=m;e.style.display="block";clearTimeout(err.t);err.t=setTimeout(()=>e.style.display="none",6000)}
 window.addEventListener("error",e=>err(String(e.message)));window.addEventListener("unhandledrejection",e=>err(String(e.reason)));
-const enc=v=>({m:v.summary,o:v.outcome,Z:v.scene,V:v.verdict,P:v.props.map(p=>[p.id,p.label,p.icon]),T:v.timeline.map(t=>[t.type,t.prop,Math.round(t.x),Math.round(t.y),+t.dur.toFixed(2),t.text,t.fx,t.fy])});
-const dec=e=>({summary_ar:e.m,outcome:e.o,scene:e.Z,verdict:e.V,props:e.P.map(a=>({id:a[0],label:a[1],icon:a[2]})),timeline:e.T.map(a=>({type:a[0],prop:a[1],x:a[2],y:a[3],dur:a[4],text:a[5],fx:a[6],fy:a[7]}))});
+const enc=v=>({m:v.summary,o:v.outcome,V:v.verdict,U:v.understanding,P:v.props.map(p=>[p.id,p.label,p.icon]),T:v.timeline.map(t=>[t.type,t.prop,Math.round(t.x),Math.round(t.y),+t.dur.toFixed(2),t.text,t.fx,t.fy])});
+const dec=e=>({summary_ar:e.m,outcome:e.o,verdict:e.V,understanding:e.U,props:e.P.map(a=>({id:a[0],label:a[1],icon:a[2]})),timeline:e.T.map(a=>({type:a[0],prop:a[1],x:a[2],y:a[3],dur:a[4],text:a[5],fx:a[6],fy:a[7]}))});
 const PLC=["شارع","مكتب","مجلس","حفلة","مول","ورشة","كشتة","مطبخ"];   // index = envOf(); the server uses the same names for its Saudi few-shot bank
 const AIDS=()=>Object.keys(SPEC).filter(i=>!i.startsWith("c_")&&!["boom","check","hand","bag","case","pocket","fanny","crown","car","ac","washer","cake","lift","jeep"].includes(i));
 function fitPlan(pl){let t=pl.timeline.slice(),e=enc(Object.assign({},pl,{timeline:t}));const sz=()=>JSON.stringify(e).length;
@@ -33,10 +33,12 @@ function fitPlan(pl){let t=pl.timeline.slice(),e=enc(Object.assign({},pl,{timeli
 const API="https://ai-faz3ah.ihavetobeali.workers.dev/api/ai";   // Cloudflare Worker (GitHub Pages has no redirects)
 let DEBUG=/[?&]debug=1/.test(location.search)||(()=>{try{return localStorage.getItem("fz_dbg")==="1"}catch(e){return false}})();
 const Gem={why:"",last:"",off:0,dg:null,sent:null,
- dbgLine(ok){const d=this.dg||{},CA={json_broken:"JSON مكسور",schema:"حقول ناقصة",empty_plan:"empty_plan",item_mismatch:"غرض غير مطابق",quality:"فلتر جودة",scene_invalid:"مشهد 3D غير صالح"},cats=(d.cats||[]).map(c=>CA[c]||c).join("، "),w=this.why||"",lc=!ok?(/غير مطاب|رد غير صالح/.test(w)?"JSON/مخطط غير صالح":/جودة/.test(w)?"فلتر جودة (العميل)":/HTTP 502|bad_upstream/.test(w)?"رفضها السيرفر: "+(cats||"؟"):/انتهت المهلة|تعذّر|غير متاح|HTTP/.test(w)?"Groq ما ردّ: "+w:w):"";
-  return (ok?"المصدر: Groq ("+((d.model)||"?")+")":"المصدر: fallback محلي — "+(lc||"؟"))+" | محاولات "+(d.attempts==null?"-":d.attempts)+(cats?" | أسباب الرفض: "+cats:"")+" | رفض: "+((d.rejected||[]).join(" ¦ ")||(ok?"-":w||"-"))+" | أُرسل: "+JSON.stringify(d.sent||this.sent||{})},
- async call(body){this.why="";this.dg=null;this.sent={place:body.place||"",ids:(body.ids||[]).length,empty_plan:!!body.empty_plan,items:(body.items||[]).map(i=>i.id)};if(this.off>Date.now()){this.why="غير متاح الآن"+(this.last?" — آخر خطأ: "+this.last:"");return null}
-  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),body.mode==="scene"?9000:10000),src=()=>body.mode;
+ dbgLine(ok){const d=this.dg||{},CA={json_broken:"JSON مكسور",schema:"حقول ناقصة",quality:"فلتر جودة",upstream:"المزوّد ما ردّ"},cats=(d.cats||[]).map(c=>CA[c]||c).join("، "),w=this.why||"",
+  ch=(d.chain||[]).map(c=>c.p+(c.model?"("+c.model+")":"")+" "+(c.r==="ok"?"✓":"✗ "+c.r)+" "+c.ms+"ms").join(" ← ").replace(/ ← /g," → "),
+  src=ok?(d.src==="gemini"?"Gemini ("+(d.model||"?")+")":"Groq ("+(d.model||"?")+")"):"البنك/الحَكَم المحلي"+(w?" — "+w:"");
+  return "المصدر: "+src+(ch?" | السلسلة: "+ch:"")+(cats?" | أسباب: "+cats:"")+(this.und?" | فهم الذكاء: «"+this.und+"»":"")+" | أُرسل: "+JSON.stringify(d.sent||this.sent||{})},
+ async call(body){this.why="";this.dg=null;this.und="";this.sent={place:body.place||"",ids:(body.ids||[]).length,empty_plan:!!body.empty_plan,items:(body.items||[]).map(i=>i.id)};if(this.off>Date.now()){this.why="غير متاح الآن"+(this.last?" — آخر خطأ: "+this.last:"");return null}
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),13000),src=()=>body.mode;
   try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({room:(N.code||"solo").toLowerCase()},body)),signal:ac.signal});
    const via=(r.headers.get("x-faz3ah-worker")||r.headers.get("x-fazaa-worker"))?"worker":(r.headers.get("x-faz3ah-source")||r.headers.get("x-fazaa-source"))||"?";
    let j=null;try{j=await r.json()}catch(e){}
@@ -49,16 +51,14 @@ const Gem={why:"",last:"",off:0,dg:null,sent:null,
   catch(e){this.why=src()+": "+(e.name==="AbortError"?"انتهت المهلة":"تعذّر الاتصال");this.last=this.why;this.off=Date.now()+30000;return null}finally{clearTimeout(tm)}},
  async plan(sc,items,text){const loc=AI.validate(AI.gen(sc,items,text));if(!loc||loc.timeline.some(x=>x.type==="stamp"))return null;
   const d=await this.call({mode:"plan",sc:{t:sc.t,s:sc.s},items:items.map(i=>({id:i.id,n:i.n,d:String(i.d||"").slice(0,80)})),text:text.slice(0,120),outcome:loc.outcome,ids:AIDS(),place:PLC[envOf(sc)]||"",empty_plan:text.replace(/\s/g,"").length<3});
-  if(!d)return null;const v=AI.validate(d);if(!v){this.why="رد غير صالح";return null}
-  if(!goodAr(v.summary,10,70)||v.timeline.some(x=>x.type==="comic_callout"&&!goodAr(x.text,2,18,1))||v.props.some(p=>!goodAr(p.label,2,24))){this.why="نص الذكاء الاصطناعي مرفوض (جودة)";return null}
-  v.outcome=(v.verdict==="illogical"||v.verdict==="empty_plan")&&/saved|absurd_win/.test(loc.outcome)?"chaotic_fail":loc.outcome;
-  // the chosen items must be on stage with their own icon + name, and be used in an action (never an empty card or a missing item)
-  items.forEach((it,k)=>{const ic=SPEC[it.sp]?it.sp:SPEC[it.id]?it.id:null;let p=v.props.find(q=>q.id===it.id);
-   if(!p){p={id:it.id,label:it.n,icon:ic||"bulb"};v.props.unshift(p)}else{if(ic)p.icon=ic;if(it.n)p.label=it.n}
-   if(!v.timeline.some(x=>x.type!=="enter"&&x.prop===it.id)){const at=v.timeline.findIndex(x=>x.type==="result");v.timeline.splice(at<0?v.timeline.length:at,0,{type:"move_to",prop:it.id,x:430+k*60,y:300,dur:.5})}});
-  v.props.forEach(p=>{if(!String(p.label||"").trim())p.label="شيء"});
-  const ent=new Set(v.timeline.filter(x=>x.type==="enter").map(x=>x.prop));
-  v.props.forEach((p,i)=>{if(!ent.has(p.id))v.timeline.unshift({type:"enter",prop:p.id,x:130+i*100,y:330,dur:.4,text:"!",fx:-90,fy:330})});return v},
+  if(!d)return null;
+  // The model is only a JUDGE: verdict + one Saudi comment + what it understood. Props, timeline and the 3D scene are always local.
+  const vd=d.verdict,cm=String(d.comment||"").trim().slice(0,80),un=String(d.understanding||"").trim().slice(0,120);
+  if(!["logical","patch","illogical","empty_plan"].includes(vd)||!goodAr(cm,6,80)){this.why="رد غير صالح";return null}
+  const bad=vd==="illogical"||vd==="empty_plan",win=/saved|absurd_win/.test(loc.outcome),late=typeof N!=="undefined"&&N.late;
+  const force=bad&&win?"chaotic_fail":vd==="logical"&&loc.outcome==="chaotic_fail"&&!late?"absurd_win":null;   // illogical never wins; a logical plan is not marked wrong
+  const v=force?AI.validate(AI.gen(sc,items,text,force)):loc;if(!v){this.why="رد غير صالح";return null}
+  this.und=un;v.summary=cm;v.verdict=vd;v.understanding=un;return v},
  async scene(){const d=await this.call({mode:"scene",recent:D.sc.slice(-8).map(x=>x.t),ids:AIDS(),place:PLC[Math.floor(Math.random()*PLC.length)]});if(!d)return null;const o=cleanAi(d);if(!o)this.why="رد غير صالح";return o}};
 const BRK=/[\uFFFD\uFB50-\uFDFF\uFE70-\uFEFF\u0000-\u001f\u007f<>]/;
 function goodAr(s,min,max,rep){if(typeof s!=="string")return false;const t=s.trim();if(t.length<min||t.length>max||BRK.test(t))return false;

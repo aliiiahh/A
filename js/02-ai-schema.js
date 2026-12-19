@@ -10,9 +10,9 @@ const AI={
   const tl=(Array.isArray(j.timeline)?j.timeline:[]).slice(0,30).filter(s=>s&&this.TYPES.includes(s.type)).map(s=>({type:s.type,prop:ids.has(s.prop)?s.prop:null,x:cl(s.x,0,W,400),y:cl(s.y,0,H,250),dur:cl(s.dur,.15,3,.6),text:st(s.text,"!"),fx:s.fx==null?null:cl(s.fx,-150,950,0),fy:s.fy==null?null:cl(s.fy,-150,600,0)}));
   if(!tl.length)return null;
   if(!tl.some(s=>s.type==="result"))tl.push({type:"result",dur:1,x:400,y:200,text:"!",prop:null});
-  return{summary:st(j.summary_ar,"فزعة غريبة!"),outcome:this.OUT.includes(j.outcome)?j.outcome:"chaotic_fail",props,timeline:tl,scene:typeof SSPEC!=="undefined"&&j.scene?SSPEC.clean(j.scene)||undefined:undefined,verdict:["logical","patch","illogical","empty_plan"].includes(j.verdict)?j.verdict:undefined}}catch(e){return null}},
+  return{summary:st(j.summary_ar,"فزعة غريبة!"),outcome:this.OUT.includes(j.outcome)?j.outcome:"chaotic_fail",props,timeline:tl,verdict:["logical","patch","illogical","empty_plan"].includes(j.verdict)?j.verdict:undefined,understanding:typeof j.understanding==="string"?j.understanding.slice(0,120):undefined}}catch(e){return null}},
  hash(s){let x=7;for(const c of s)x=(x*31+c.charCodeAt(0))>>>0;return x},
- gen(sc,items,text){
+ gen(sc,items,text,force){
   const low=text.toLowerCase();
   if(BAD.some(w=>low.includes(w)))return{summary_ar:"ممنوع! الرقيب ما فهم النكتة ",outcome:"chaotic_fail",props:[{id:"x",label:"الرقيب",icon:"cop"}],
    timeline:[{type:"enter",prop:"x",x:300,y:300,dur:.5},{type:"stamp",dur:1.3},{type:"comic_callout",text:"ممنوع!",x:400,y:110,dur:1.2},{type:"result",dur:1}]};
@@ -27,6 +27,7 @@ const AI={
   else if(md==="hard")oc=oth===0&&gN>=2?"saved":oth===0&&gN===1?"absurd_win":oth>=2||bdN?"backfire":"chaotic_fail";
   else if(md==="luck"){const p=Math.min(.92,.1+.3*gN-.08*oth+.05*kwN);oc=R<p*.55?"saved":R<p?"absurd_win":oth>=2&&R>.8?"backfire":"chaotic_fail"}
   else oc=gN>=2?"saved":gN===1?(R<.45+.1*kwN?"absurd_win":"chaotic_fail"):(wk&&R<.3)?"absurd_win":fl;
+  if(force)oc=force;   // the AI judge overrides the local verdict (illogical/empty -> failure, logical -> lucky win)
   const T={saved:sc.ok,absurd_win:P(["والله ما أدري كيف… بس نجحت!","نجحت بالصدفة والكل يقول: قصدي!","نص خطة ونص حظ… وطلعت لك!","ترقيع من النوع اللي يمشي ويستحي","ضربة حظ يا ولد! لا تعيدها"]),chaotic_fail:P(["الوضع زاد سوء… وطلع دخان!","الخطة حلوة على الورق بس بالواقع لا!","الكل يصوّر والمصيبة تكبر!","ترقيعك فتق أكثر من اللي كان!"]),backfire:P(["الخطة ارتدّت عليك مثل البومرانغ!","غرضك صار ضدّك! حتى الأغراض تخونك","فزعة بالمقلوب… الله يعينك!","رجع لك الغرض في وجهك!"])};
   const co=P({saved:["تمّت!","عبقري!","يا سلام!","شغل نظيف!"],absurd_win:["صدفة!","ياااي!","معقول؟!","يا شين الحظ الزين!"],chaotic_fail:["يا ساتر!","كارثة!","لااا!","وش سويت!"],backfire:["ارتدّت!","طاخ!","مو كذا!","آخ يا راسي!"]}[oc]);
   const VB=[[/ارم|رمي|اضرب|ضرب|اطلق|قذف|throw|hit/,"launch"],[/اربط|ربط|الصق|لزق|ثبّت|ثبت|علّق|سدّ/,"attach"],[/اسحب|سحب|شد|جر|ادفع|دفع|pull|push/,"pull"],[/اقفز|نط|قفز|اهرب|اركض|ركض|jump/,"jump"],[/رش|بخ|صب|اسقي|spray/,"spray"],[/لف|دور|دوّر|هوّي|spin/,"spin"]];

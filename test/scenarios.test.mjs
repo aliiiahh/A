@@ -3,7 +3,7 @@
 import test from "node:test"; import assert from "node:assert"; import fs from "node:fs"; import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-const S = require("../scenarios.js"); const T = require("../netlify/functions/ai.js")._test;
+const S = require("../scenarios.js"); const T = (await import("../worker/ai-worker.mjs"))._test;
 const IDS = "tape,ruler,umb,bat,fan,sock,water,rope,shoe,ice,papers,tissue,fish,yarn,phone,shirt,bone,nokia,karak,mobo,date,camel,mask,rice,shmagh,cd,remote,brick,gum,lens,teddy,drum,pan,brush,cactus,honey,wand,balloon,coin,magnet,alarm,glove,onion,plunger,flag,book,lantern,pad,egg,mirror,ladder,horn,rocket,cat,dog,fire,hammer,banana,pizza,ball,granny,mom,cup,chair,bulb,cop,drop".split(",");
 const ALL = Array.from({ length: S.count }, (_, i) => S.get(i, IDS));
 

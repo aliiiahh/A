@@ -1,6 +1,6 @@
 #!/bin/sh
 # bump the patch version on every commit (skip with FZ_NOBUMP=1) and stage the result
 [ -n "$FZ_NOBUMP" ] && exit 0
-git diff --cached --name-only | grep -qE '^(index\.html|(app\.css|js/)|stage3d\.js|icons\.js|scenarios\.js|worker/|netlify/)' || exit 0
+git diff --cached --name-only | grep -qE '^(index\.html|(app\.css|js/)|stage3d\.js|icons\.js|scenarios\.js|worker/)' || exit 0
 git diff --cached --name-only | grep -qx 'package.json' && exit 0
 node scripts/set-version.mjs patch >/dev/null && git add package.json js/01-data.js
