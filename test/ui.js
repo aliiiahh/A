@@ -160,7 +160,7 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
     return { bg: cs.backgroundColor, vig: bf.content !== "none" && bf.position === "fixed" && bf.pointerEvents === "none", h1clip: (h1.backgroundClip || h1.webkitBackgroundClip), inp: inp.backgroundColor, ver: getComputedStyle(document.querySelector("#ver")).borderRadius }; });
   ok(th.bg === "rgb(27, 20, 16)" && th.h1clip === "border-box" && th.inp === "rgb(18, 13, 9)", "flat v3 pixel palette: solid dark-brown base, no gradient headline, solid inputs " + JSON.stringify(th));
   await pg.emulateMedia({ reducedMotion: "no-preference" }); await go(base);
-  ok(await pg.evaluate(() => ["#host", "#pcard", "#tabs button.on", "h1", "#avh button .px"].every(q => { const e = document.querySelector(q); return e && getComputedStyle(e).animationName !== "none"; })), "zero-static: buttons, tabs, cards, title and avatars have idle animation");
+  ok(await pg.evaluate(() => ["#host", "#pcard", "h1", "#avh button .px"].every(q => { const e = document.querySelector(q); return e && getComputedStyle(e).animationName === "none"; })), "v4: pixel UI stands still (no idle float/breathe/wiggle on buttons, cards, title, avatars)");
   ok(await pg.evaluate(() => { const a = getComputedStyle(document.querySelector("#s1")).animationName; return a && a !== "none"; }), "screens animate in (soft blur-in) by default");
   await pg.emulateMedia({ reducedMotion: "reduce" }); await go(base);
   ok(await pg.evaluate(() => getComputedStyle(document.querySelector("#s1")).animationName === "none"), "prefers-reduced-motion disables the blur/slide animation");
