@@ -104,8 +104,8 @@ test("GROQ_MODEL override is used; non-JSON / wrong-shape replies are 502 bad_up
 test("prompt: Saudi system prompt + few-shot example, in both modes", async () => {
   calls.length = 0; reply = () => ok(planFx());
   await post(Object.assign({}, plan, { text: "fs1" }), "14.1.1.1");
-  const m = JSON.parse(calls[0].opt.body).messages; assert.match(m[0].content, /Saudi dialect/); assert.match(m[0].content, /BANNED/); assert.match(m[0].content, /ترقيع/); assert.ok(m[0].content.length < 1400); assert.ok(JSON.parse(calls[0].opt.body).temperature >= 0.45 && JSON.parse(calls[0].opt.body).temperature <= 0.65);
-  assert.match(m[1].content, /example replies/); assert.match(m[1].content, /لزّقت الفيوز بالشريط/);
+  const m = JSON.parse(calls[0].opt.body).messages; assert.match(m[0].content, /Saudi dialect/); assert.match(m[0].content, /BANNED/); assert.match(m[0].content, /ترقيع/); assert.ok(m[0].content.length < 3200); assert.ok(JSON.parse(calls[0].opt.body).temperature >= 0.45 && JSON.parse(calls[0].opt.body).temperature <= 0.65);
+  assert.match(m[1].content, /example replies/); assert.match(m[1].content, /ربطت الحبل بالهايلوكس/);
 });
 test("quality gate: junk Arabic is rejected, one retry names the problem, second bad reply = 502 with reason", async () => {
   const junk = () => { const d = sceneFx("ح ا و ل ت ت ل ص ق"); return d; };

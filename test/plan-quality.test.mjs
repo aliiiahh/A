@@ -21,8 +21,8 @@ test("written vs empty plans use two different system prompts", async () => {
   calls.length = 0; reply = () => ok(mk());
   await post(req({ text: "الصق الدلة بالشريط", sc: { t: "كارثة مكتوبة 1" } }));
   const w = JSON.parse(calls[0].opt.body).messages[0].content;
-  assert.match(e, /NO plan/); assert.ok(!/3 to 4 short physical beats/.test(e));
-  assert.match(w, /3 to 4 short physical beats/); assert.ok(!/NO plan/.test(w));
+  assert.match(e, /NO plan/); assert.ok(!/FIXED by the game/.test(e));
+  assert.match(w, /FIXED by the game/); assert.ok(!/entered with NO plan/.test(w));
   assert.notStrictEqual(e, w);
 });
 test("success carries diag: attempts, source, echo of what was sent", async () => {

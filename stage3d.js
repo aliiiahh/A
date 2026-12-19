@@ -62,7 +62,9 @@ function build3d(T,R,GL,PREV,S,plan,sc,opt){
  const mkPerson=(shirt,pants,hair,scale)=>{const g=grp(),b=grp();g.add(b);b.add(inst([[-.2,.15,0,.3,.3,.4,0x222233],[.2,.15,0,.3,.3,.4,0x222233],[0,.55,0,.7,.5,.45,pants],[0,1.1,0,.75,.7,.45,shirt],[0,1.85,0,.62,.62,.6,SK],[0,2.2,0,.68,.2,.64,hair]]));
   const ar=s=>{const a=grp();a.position.set(s*.5,1.35,0);a.add(inst([[0,-.3,0,.2,.65,.2,shirt],[0,-.7,0,.2,.2,.2,SK]]));b.add(a);return a};g.add(b);g.scale.setScalar(scale||1);return{g,b,l:ar(-1),r:ar(1)}};
  const spawnSprite=(id,sz)=>{const g=sprite(id,sz);g.position.y=sz/2;dis.add(g);return g};
- if(kind==="child"){const k=mkPerson(0xd3162b,0x3a86ff,0x2a1a10,1.15);dis.add(k.g);const tr=grp();for(let i=0;i<10;i++)tr.add(bx(.09,.14,.08,0x7fd6ff,0,0,0));dis.add(tr);
+ const SPC=plan.scene&&typeof SSPEC!=="undefined"&&SSPEC.clean(plan.scene);
+ if(SPC){dis.scale.setScalar(1.3);dupd=SSPEC.build({inst,bx,grp},SPC,dis)}
+ else if(kind==="child"){const k=mkPerson(0xd3162b,0x3a86ff,0x2a1a10,1.15);dis.add(k.g);const tr=grp();for(let i=0;i<10;i++)tr.add(bx(.09,.14,.08,0x7fd6ff,0,0,0));dis.add(tr);
   const chaos=[];for(let i=0;i<4;i++){const c=bx(.6,.5,.5,[0x9a6636,0xe8404f,0x3a86ff,0xffcb33][i],-2.2+i*1.5,.25,-1.3+(i%2)*2.4);dis.add(c);chaos.push(c)}
   const q=grp();q.add(inst([[0,.55,0,.2,.6,.2,0xff4b5c],[0,.1,0,.2,.2,.2,0xff4b5c]]));q.position.set(0,3.7,0);dis.add(q);
   dupd=(t)=>{const w=Math.sin(t*1.4)*1.3;k.g.position.x=w;k.g.rotation.y=Math.cos(t*1.4)*.7;k.l.rotation.z=-(2.3+Math.sin(t*9)*.5);k.r.rotation.z=2.3+Math.sin(t*9+1)*.5;k.b.rotation.z=Math.sin(t*8)*.04;

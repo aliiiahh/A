@@ -23,8 +23,8 @@ const Case={
 /* ===== AI (real-time scene via the Worker) ===== */
 function err(m,ok){const e=$("#err");e.style.background=ok?"#3a86ff":"#e8404f";e.textContent=m;e.style.display="block";clearTimeout(err.t);err.t=setTimeout(()=>e.style.display="none",6000)}
 window.addEventListener("error",e=>err(String(e.message)));window.addEventListener("unhandledrejection",e=>err(String(e.reason)));
-const enc=v=>({m:v.summary,o:v.outcome,P:v.props.map(p=>[p.id,p.label,p.icon]),T:v.timeline.map(t=>[t.type,t.prop,Math.round(t.x),Math.round(t.y),+t.dur.toFixed(2),t.text,t.fx,t.fy])});
-const dec=e=>({summary_ar:e.m,outcome:e.o,props:e.P.map(a=>({id:a[0],label:a[1],icon:a[2]})),timeline:e.T.map(a=>({type:a[0],prop:a[1],x:a[2],y:a[3],dur:a[4],text:a[5],fx:a[6],fy:a[7]}))});
+const enc=v=>({m:v.summary,o:v.outcome,Z:v.scene,V:v.verdict,P:v.props.map(p=>[p.id,p.label,p.icon]),T:v.timeline.map(t=>[t.type,t.prop,Math.round(t.x),Math.round(t.y),+t.dur.toFixed(2),t.text,t.fx,t.fy])});
+const dec=e=>({summary_ar:e.m,outcome:e.o,scene:e.Z,verdict:e.V,props:e.P.map(a=>({id:a[0],label:a[1],icon:a[2]})),timeline:e.T.map(a=>({type:a[0],prop:a[1],x:a[2],y:a[3],dur:a[4],text:a[5],fx:a[6],fy:a[7]}))});
 const PLC=["شارع","مكتب","مجلس","حفلة","مول","ورشة","كشتة","مطبخ"];   // index = envOf(); the server uses the same names for its Saudi few-shot bank
 const AIDS=()=>Object.keys(SPEC).filter(i=>!i.startsWith("c_")&&!["boom","check","hand","bag","case","pocket","fanny","crown","car","ac","washer","cake","lift","jeep"].includes(i));
 function fitPlan(pl){let t=pl.timeline.slice(),e=enc(Object.assign({},pl,{timeline:t}));const sz=()=>JSON.stringify(e).length;
@@ -33,7 +33,7 @@ function fitPlan(pl){let t=pl.timeline.slice(),e=enc(Object.assign({},pl,{timeli
 const API="https://ai-faz3ah.ihavetobeali.workers.dev/api/ai";   // Cloudflare Worker (GitHub Pages has no redirects)
 let DEBUG=/[?&]debug=1/.test(location.search)||(()=>{try{return localStorage.getItem("fz_dbg")==="1"}catch(e){return false}})();
 const Gem={why:"",last:"",off:0,dg:null,sent:null,
- dbgLine(ok){const d=this.dg||{},CA={json_broken:"JSON مكسور",schema:"حقول ناقصة",empty_plan:"empty_plan",item_mismatch:"غرض غير مطابق",quality:"فلتر جودة"},cats=(d.cats||[]).map(c=>CA[c]||c).join("، "),w=this.why||"",lc=!ok?(/غير مطاب|رد غير صالح/.test(w)?"JSON/مخطط غير صالح":/جودة/.test(w)?"فلتر جودة (العميل)":/HTTP 502|bad_upstream/.test(w)?"رفضها السيرفر: "+(cats||"؟"):/انتهت المهلة|تعذّر|غير متاح|HTTP/.test(w)?"Groq ما ردّ: "+w:w):"";
+ dbgLine(ok){const d=this.dg||{},CA={json_broken:"JSON مكسور",schema:"حقول ناقصة",empty_plan:"empty_plan",item_mismatch:"غرض غير مطابق",quality:"فلتر جودة",scene_invalid:"مشهد 3D غير صالح"},cats=(d.cats||[]).map(c=>CA[c]||c).join("، "),w=this.why||"",lc=!ok?(/غير مطاب|رد غير صالح/.test(w)?"JSON/مخطط غير صالح":/جودة/.test(w)?"فلتر جودة (العميل)":/HTTP 502|bad_upstream/.test(w)?"رفضها السيرفر: "+(cats||"؟"):/انتهت المهلة|تعذّر|غير متاح|HTTP/.test(w)?"Groq ما ردّ: "+w:w):"";
   return (ok?"المصدر: Groq ("+((d.model)||"?")+")":"المصدر: fallback محلي — "+(lc||"؟"))+" | محاولات "+(d.attempts==null?"-":d.attempts)+(cats?" | أسباب الرفض: "+cats:"")+" | رفض: "+((d.rejected||[]).join(" ¦ ")||(ok?"-":w||"-"))+" | أُرسل: "+JSON.stringify(d.sent||this.sent||{})},
  async call(body){this.why="";this.dg=null;this.sent={place:body.place||"",ids:(body.ids||[]).length,empty_plan:!!body.empty_plan,items:(body.items||[]).map(i=>i.id)};if(this.off>Date.now()){this.why="غير متاح الآن"+(this.last?" — آخر خطأ: "+this.last:"");return null}
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),body.mode==="scene"?9000:10000),src=()=>body.mode;
@@ -51,7 +51,7 @@ const Gem={why:"",last:"",off:0,dg:null,sent:null,
   const d=await this.call({mode:"plan",sc:{t:sc.t,s:sc.s},items:items.map(i=>({id:i.id,n:i.n,d:String(i.d||"").slice(0,80)})),text:text.slice(0,120),outcome:loc.outcome,ids:AIDS(),place:PLC[envOf(sc)]||"",empty_plan:text.replace(/\s/g,"").length<3});
   if(!d)return null;const v=AI.validate(d);if(!v){this.why="رد غير صالح";return null}
   if(!goodAr(v.summary,10,70)||v.timeline.some(x=>x.type==="comic_callout"&&!goodAr(x.text,2,18,1))||v.props.some(p=>!goodAr(p.label,2,24))){this.why="نص الذكاء الاصطناعي مرفوض (جودة)";return null}
-  v.outcome=loc.outcome;
+  v.outcome=(v.verdict==="illogical"||v.verdict==="empty_plan")&&/saved|absurd_win/.test(loc.outcome)?"chaotic_fail":loc.outcome;
   // the chosen items must be on stage with their own icon + name, and be used in an action (never an empty card or a missing item)
   items.forEach((it,k)=>{const ic=SPEC[it.sp]?it.sp:SPEC[it.id]?it.id:null;let p=v.props.find(q=>q.id===it.id);
    if(!p){p={id:it.id,label:it.n,icon:ic||"bulb"};v.props.unshift(p)}else{if(ic)p.icon=ic;if(it.n)p.label=it.n}

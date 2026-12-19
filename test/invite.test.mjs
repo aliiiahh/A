@@ -19,7 +19,7 @@ test("empty plan: prompt forbids inventing, summary must tease the missing plan 
   calls.length = 0; reply = () => ok(mk(d => { d.summary_ar = "دخل بدون خطة واعتمد على الشريط اللاصق!"; }));
   const r = await post(empty()); assert.equal(r.status, 200, JSON.stringify(await j(r)));
   const m = JSON.parse(calls[0].opt.body).messages;
-  assert.match(m[0].content, /Never invent/); assert.match(m[1].content, /empty_plan: true/); assert.match(m[1].content, /ONLY the selected items/);
+  assert.match(m[0].content, /ONLY tease|only tease/i); assert.match(m[1].content, /empty_plan: true/); assert.match(m[1].content, /ONLY the selected items/);
   assert.ok(!/The player's plan \(Arabic\)/.test(m[1].content));
 });
 test("empty plan: invented props, or a summary without خطة / the item, are rejected (502 + reason after one retry)", async () => {

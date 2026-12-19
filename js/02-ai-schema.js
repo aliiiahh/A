@@ -10,7 +10,7 @@ const AI={
   const tl=(Array.isArray(j.timeline)?j.timeline:[]).slice(0,30).filter(s=>s&&this.TYPES.includes(s.type)).map(s=>({type:s.type,prop:ids.has(s.prop)?s.prop:null,x:cl(s.x,0,W,400),y:cl(s.y,0,H,250),dur:cl(s.dur,.15,3,.6),text:st(s.text,"!"),fx:s.fx==null?null:cl(s.fx,-150,950,0),fy:s.fy==null?null:cl(s.fy,-150,600,0)}));
   if(!tl.length)return null;
   if(!tl.some(s=>s.type==="result"))tl.push({type:"result",dur:1,x:400,y:200,text:"!",prop:null});
-  return{summary:st(j.summary_ar,"فزعة غريبة!"),outcome:this.OUT.includes(j.outcome)?j.outcome:"chaotic_fail",props,timeline:tl}}catch(e){return null}},
+  return{summary:st(j.summary_ar,"فزعة غريبة!"),outcome:this.OUT.includes(j.outcome)?j.outcome:"chaotic_fail",props,timeline:tl,scene:typeof SSPEC!=="undefined"&&j.scene?SSPEC.clean(j.scene)||undefined:undefined,verdict:["logical","patch","illogical","empty_plan"].includes(j.verdict)?j.verdict:undefined}}catch(e){return null}},
  hash(s){let x=7;for(const c of s)x=(x*31+c.charCodeAt(0))>>>0;return x},
  gen(sc,items,text){
   const low=text.toLowerCase();

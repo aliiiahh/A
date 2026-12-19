@@ -345,7 +345,7 @@ function bankScene(o) {
 // ===== BANK END =====
 const DEFAULT_MODEL = "openai/gpt-oss-120b";   // override with env.GROQ_MODEL
 const TIMEOUT_MS = 8500;
-const TEMP = 0.55;   // 0.45-0.65: enough freedom to link the disaster and the chosen items, low enough to stay grounded
+const TEMP = 0.5;   // 0.4-0.55: grounded enough to stay literal, loose enough to link the disaster and the chosen items
 const CACHE_TTL = 10 * 60 * 1000;
 const CACHE_MAX = 300;
 const POOL_MAX = 60;
@@ -388,17 +388,26 @@ const SYSTEM_BASE =
 // scene prompt (disaster generator)
 const SYSTEM = SYSTEM_BASE + "scene: t = 3 to 7 word title, s = the immediate predicament in that place. Never invent anything outside the requested fields.";
 // plan prompt (acting only): two separate contracts so the model never mixes them
-const SYSTEM_PLAN_WRITTEN = SYSTEM_BASE +
-  "ROLE: direct ONE player's plan as quick comedy using ONLY the disaster text, the selected items (exact names + descriptions) and his text. " +
-  "The joke must come from how THESE items behave against THIS disaster (cause then effect). 3 to 4 short physical beats in his order, then ONE summary_ar naming a selected item. " +
-  "STRICT: exact item names, never invent items/events, no filler. Obey the fixed outcome.";
-const SYSTEM_PLAN_EMPTY = SYSTEM_BASE +
-  "ROLE: you only DIRECT the acting. The player entered with NO plan (empty_plan=true). Give ONE short, direct Saudi tease about walking in without a plan, tied only to the selected items. " +
-  "props = only the selected items. Never invent tools, actions or events. summary_ar must contain the word خطة and name a selected item.";
+const SCENE_VOCAB = "scene.actors (1 to 8, literal voxel pieces of THE DISASTER, built from its own words): each {t,k,st,x,z,s,c,fx}. " +
+  "t=vehicle k=pickup|sedan|bus|bike st=idle|stuck(half buried in sand)|smoking|flat|leaking; t=person k=boy|girl|man|elder|guest|police|worker st=stand|cry(animated tears)|panic|laugh|run|sit|point; " +
+  "t=animal k=camel|dog|cat|goat st=idle|run|angry; t=prop k=dallah|sofa|table|tent|ac|door|carpet|cup|pot|fire_pit|tree|barrel st=idle|spill|burning|broken|leaking|fallen; t=terrain k=sand|asphalt|water|grass|carpet_floor st=flat|dunes|puddle; " +
+  "t=custom (anything else: name + parts[{s:[w,h,d],p:[x,y,z],c:'#rrggbb'}] up to 24 colored voxel boxes, anim=bob|spin|shake|none). x in -4.5..4.5, z in -2.2..2.2, s=size 0.5..1.8, c=optional '#rrggbb', fx from tears|smoke|fire|drip|sparks|dust|steam|stars. " +
+  "Always start with a terrain actor that matches the place, then the disaster itself (the real object in its real state), then the people/animals watching.";
+const SYSTEM_PLAN_BASE =
+  "You are the scene director of 'فزعة', a Saudi party game played on phones. Every round has a DISASTER (an everyday Saudi mishap), the player's PLAN (one Arabic line) and 1-3 SELECTED ITEMS. " +
+  "The game renders a REAL 3D voxel / pixel-art stage (Minecraft-style blocks, a voxel hero, voxel props). It is NOT emoji, NOT flat pictures, NOT icons. Reply with ONE valid JSON object only. " +
+  "YOUR ONLY JOB, nothing else: (1) RE-ENACT THE DISASTER EXACTLY as given: never invent, change, soften or summarise another disaster; describe it as literal 3D scene actors (what object, in what state, where). " +
+  "(2) JUDGE THE LOGIC: do the plan and the selected items really solve or patch THIS disaster? A funny Saudi improvisation counts (ترقيع مقبول). verdict = logical | patch | illogical (random, off-topic or nonsense) | empty_plan. " +
+  "(3) ACT THE SOLUTION: 3 to 4 beats showing step by step how he executed his plan with the items he picked, using ONLY those items (+ objects his text names); never add an item that is not in the list. " +
+  "FORBIDDEN: choosing 'the closest icon/emoji' for the disaster (a car stuck in the desert = a pickup half buried in sand dunes, not a car emoji and not an empty desert; a lost boy = a crying voxel boy with tears inside the place, not a balloon). " +
+  "VOICE: spoken Saudi dialect, short, sharp and funny, real cause and effect (ترقيع, إحراج قدام الضيوف, فزعة الجيران, جبت العيد, الطعس, الكشتة). " +
+  "BANNED: literal translation, poetic clichés, arrows, Latin letters, emoji, vulgarity, politics, religion, repeating the player's text, filler. Plain correct Arabic. ";
+const SYSTEM_PLAN_WRITTEN = SYSTEM_PLAN_BASE + "The outcome is FIXED by the game (saved/absurd_win = solved, chaotic_fail = made worse, backfire = rebounds on the player): obey it in the beats and in summary_ar, which must name a selected item and explain cause and effect in under 60 characters.";
+const SYSTEM_PLAN_EMPTY = SYSTEM_PLAN_BASE + "The player entered with NO plan (verdict=empty_plan): only tease that in ONE short Saudi line tied to the selected items (summary_ar must contain the word خطة), props = only the selected items, still build the disaster scene literally.";
 
-const EX_PLAN = {"summary_ar":"لزّقت الفيوز بالشريط… والعزيمة نجت بأعجوبة!","outcome":"absurd_win","props":[{"id":"tape","label":"شريط لاصق","icon":"tape"},{"id":"n1","label":"كشاف","icon":"bulb"}],"timeline":[{"type":"enter","prop":"tape","x":200,"y":330,"fx":-90,"fy":330,"dur":0.4},{"type":"enter","prop":"n1","x":330,"y":320,"fx":-90,"fy":320,"dur":0.4},{"type":"aim","prop":"tape","x":330,"y":220,"dur":0.35},{"type":"launch","prop":"tape","x":590,"y":290,"dur":0.5},{"type":"collide","x":590,"y":290,"dur":0.25},{"type":"comic_callout","text":"لزّقناها!","x":330,"y":120,"dur":0.7},{"type":"move_to","prop":"n1","x":520,"y":260,"dur":0.5},{"type":"shake","dur":0.3},{"type":"comic_callout","text":"رجع النور!","x":540,"y":110,"dur":0.9},{"type":"result","dur":1.2}]};
-const EX_PLAN2 = {"summary_ar":"رشّيت العطر على الحريق… صار المجلس معطّر ومشوي!","outcome":"chaotic_fail","props":[{"id":"cperfume","label":"عطر","icon":"bulb"},{"id":"cfan","label":"مروحة يد","icon":"bulb"}],"timeline":[{"type":"enter","prop":"cperfume","x":200,"y":330,"fx":-90,"fy":330,"dur":0.4},{"type":"enter","prop":"cfan","x":330,"y":320,"fx":-90,"fy":320,"dur":0.4},{"type":"move_to","prop":"cperfume","x":450,"y":300,"dur":0.5},{"type":"spray","prop":"cperfume","x":450,"y":300,"dur":0.8},{"type":"comic_callout","text":"ريحة ورد!","x":330,"y":120,"dur":0.7},{"type":"spin","prop":"cfan","x":470,"y":250,"dur":0.7},{"type":"explode","x":590,"y":270,"dur":0.5},{"type":"comic_callout","text":"يا ساتر!","x":540,"y":110,"dur":0.9},{"type":"result","dur":1.2}]};
-const EX_PLAN3 = {"summary_ar":"شديت الحبل بقوة… وانقطع ورجع يضربك بالوجه!","outcome":"backfire","props":[{"id":"crope","label":"حبل","icon":"bulb"},{"id":"cjack","label":"جاك","icon":"bulb"}],"timeline":[{"type":"enter","prop":"crope","x":200,"y":330,"fx":-90,"fy":330,"dur":0.4},{"type":"enter","prop":"cjack","x":330,"y":320,"fx":-90,"fy":320,"dur":0.4},{"type":"attach","prop":"crope","x":560,"y":300,"dur":0.5},{"type":"pull","prop":"crope","x":430,"y":300,"dur":0.8},{"type":"comic_callout","text":"شدّ حيلك!","x":330,"y":120,"dur":0.7},{"type":"launch","prop":"crope","x":150,"y":300,"dur":0.5},{"type":"explode","x":150,"y":290,"dur":0.5},{"type":"comic_callout","text":"آخ يا وجهي!","x":540,"y":110,"dur":0.9},{"type":"result","dur":1.2}]};
+const EX_PLAN = {"summary_ar":"ربطت الحبل بالهايلوكس ورفعتها بالجاك… طلعت من الطعس قبل لا يعلق الربع!","outcome":"saved","verdict":"logical","scene":{"actors":[{"t":"terrain","k":"sand","st":"dunes","x":0,"z":0},{"t":"vehicle","k":"pickup","st":"stuck","x":0,"z":0.4,"s":1,"fx":["dust"]},{"t":"person","k":"man","st":"panic","x":-3,"z":1.2}]},"props":[{"id":"crope","label":"حبل","icon":"bulb"},{"id":"cjack","label":"جاك","icon":"bulb"}],"timeline":[{"type":"enter","prop":"crope","x":200,"y":330,"fx":-90,"fy":330,"dur":0.4},{"type":"enter","prop":"cjack","x":330,"y":320,"fx":-90,"fy":320,"dur":0.4},{"type":"move_to","prop":"cjack","x":540,"y":320,"dur":0.5},{"type":"attach","prop":"crope","x":560,"y":300,"dur":0.5},{"type":"pull","prop":"crope","x":430,"y":300,"dur":0.8},{"type":"comic_callout","text":"شدّ حيلك!","x":330,"y":120,"dur":0.7},{"type":"shake","dur":0.3},{"type":"comic_callout","text":"طلعت!","x":540,"y":110,"dur":0.9},{"type":"result","dur":1.2}]};
+const EX_PLAN2 = {"summary_ar":"بوّقت بالمول عشان الولد… والولد زاد بكاه والأمن جاك!","outcome":"chaotic_fail","verdict":"patch","scene":{"actors":[{"t":"terrain","k":"carpet_floor","st":"flat"},{"t":"person","k":"boy","st":"cry","x":1.2,"z":0,"s":1.3,"fx":["tears"]},{"t":"person","k":"guest","st":"panic","x":-2.5,"z":0.8}]},"props":[{"id":"chorn","label":"بوق","icon":"bulb"},{"id":"cphone","label":"جوال","icon":"bulb"}],"timeline":[{"type":"enter","prop":"chorn","x":200,"y":330,"fx":-90,"fy":330,"dur":0.4},{"type":"enter","prop":"cphone","x":330,"y":320,"fx":-90,"fy":320,"dur":0.4},{"type":"aim","prop":"chorn","x":330,"y":220,"dur":0.35},{"type":"launch","prop":"chorn","x":590,"y":290,"dur":0.5},{"type":"collide","x":590,"y":290,"dur":0.25},{"type":"comic_callout","text":"وينك يا ولد!","x":330,"y":120,"dur":0.7},{"type":"spin","prop":"cphone","x":470,"y":250,"dur":0.7},{"type":"explode","x":590,"y":270,"dur":0.5},{"type":"comic_callout","text":"يا ساتر!","x":540,"y":110,"dur":0.9},{"type":"result","dur":1.2}]};
+const EX_PLAN3 = {"summary_ar":"نشّفت بالمنشفة والمروحة طيّرت القهوة على الضيف… فزعة بالمقلوب!","outcome":"backfire","verdict":"logical","scene":{"actors":[{"t":"terrain","k":"carpet_floor","st":"flat"},{"t":"prop","k":"carpet","st":"spill","x":0,"z":0},{"t":"prop","k":"dallah","st":"fallen","x":-1.2,"z":0.6},{"t":"person","k":"guest","st":"laugh","x":2.6,"z":0}]},"props":[{"id":"ctowel","label":"منشفة","icon":"bulb"},{"id":"cfan","label":"مروحة يد","icon":"bulb"}],"timeline":[{"type":"enter","prop":"ctowel","x":200,"y":330,"fx":-90,"fy":330,"dur":0.4},{"type":"enter","prop":"cfan","x":330,"y":320,"fx":-90,"fy":320,"dur":0.4},{"type":"move_to","prop":"ctowel","x":520,"y":310,"dur":0.5},{"type":"attach","prop":"ctowel","x":545,"y":300,"dur":0.25},{"type":"spin","prop":"cfan","x":470,"y":250,"dur":0.7},{"type":"launch","prop":"ctowel","x":150,"y":300,"dur":0.5},{"type":"explode","x":150,"y":290,"dur":0.5},{"type":"comic_callout","text":"آخ يا شماغي!","x":540,"y":110,"dur":0.9},{"type":"result","dur":1.2}]};
 
 const hex6 = /^#[0-9a-fA-F]{6}$/;
 const BROKEN = /[\uFFFD\uFB50-\uFDFF\uFE70-\uFEFF\u0000-\u001f\u007f<>]/;
@@ -480,10 +489,34 @@ function validScene(d, ids, place) {
   if (d.items.some(i => i.d.trim() === i.b.trim())) return "item d and b identical";
   return textIssues([d.t, d.s, d.ok].concat(d.kw, d.items.reduce((a, i) => a.concat([i.n, i.d, i.b]), [])), place >= 0 ? PLACES[place] : "");
 }
+const VERDICTS = ["logical", "patch", "illogical", "empty_plan"];
+// Literal 3D scene vocabulary: MUST match SSPEC in scenespec.js (a test compares them).
+const SS_T = { vehicle: ["pickup", "sedan", "bus", "bike"], person: ["boy", "girl", "man", "elder", "guest", "police", "worker"], animal: ["camel", "dog", "cat", "goat"], prop: ["dallah", "sofa", "table", "tent", "ac", "door", "carpet", "cup", "pot", "fire_pit", "tree", "barrel"], terrain: ["sand", "asphalt", "water", "grass", "carpet_floor"], custom: ["custom"] };
+const SS_S = { vehicle: ["idle", "stuck", "smoking", "flat", "leaking"], person: ["stand", "cry", "panic", "laugh", "run", "sit", "point"], animal: ["idle", "run", "angry"], prop: ["idle", "spill", "burning", "broken", "leaking", "fallen"], terrain: ["flat", "dunes", "puddle"], custom: ["idle"] };
+const SS_FX = ["tears", "smoke", "fire", "drip", "sparks", "dust", "steam", "stars"];
+function sceneIssue(sc) {
+  if (!sc || typeof sc !== "object" || !Array.isArray(sc.actors) || !sc.actors.length) return "scene.actors missing: build the disaster as literal voxel actors";
+  if (sc.actors.length > 8) return "scene.actors max 8";
+  let real = 0;
+  for (const a of sc.actors) {
+    if (!a || !SS_T[a.t]) return "scene actor t must be one of " + Object.keys(SS_T).join("|");
+    if (a.t === "custom") { if (!Array.isArray(a.parts) || !a.parts.length || a.parts.length > 24 || !a.parts.every(p => p && Array.isArray(p.s) && p.s.length === 3 && Array.isArray(p.p) && p.p.length === 3 && hex6.test(p.c))) return "custom actor needs parts[{s:[w,h,d],p:[x,y,z],c:#rrggbb}] (1-24)"; }
+    else if (!SS_T[a.t].includes(a.k)) return "scene actor k for " + a.t + " must be one of " + SS_T[a.t].join("|") + " (got " + clean(a.k, 20) + ")";
+    if (a.st != null && a.st !== "" && !SS_S[a.t].includes(a.st)) return "scene actor st for " + a.t + " must be one of " + SS_S[a.t].join("|");
+    if (a.fx != null && !(Array.isArray(a.fx) && a.fx.every(f => SS_FX.includes(f)))) return "scene fx must be from " + SS_FX.join("|");
+    if (a.t !== "terrain") real++;
+  }
+  if (!real) return "scene needs the disaster itself (a vehicle/person/animal/prop/custom actor), not only terrain";
+  return null;
+}
 function validPlan(d, req) {
   if (!d || typeof d !== "object") return "not an object";
   if (!arOk(d.summary_ar, 10, 70)) return "bad summary_ar";
   d.outcome = req.outcome;
+  if (!VERDICTS.includes(d.verdict)) return "verdict must be logical|patch|illogical|empty_plan";
+  const sci = sceneIssue(d.scene); if (sci) return "scene: " + sci;
+  if ((d.verdict === "illogical" || d.verdict === "empty_plan") && (d.outcome === "saved" || d.outcome === "absurd_win")) d.outcome = "chaotic_fail";   // the model judged the plan nonsense: it cannot win
+  if (req.emptyPlan) d.verdict = "empty_plan";
   if (!Array.isArray(d.props) || d.props.length < 1 || d.props.length > 8) return "props count";
   const pid = new Set();
   for (const p of d.props) {
@@ -536,21 +569,27 @@ function planRequest(b) {
       : "The player's plan (Arabic): \"" + text + "\".\n") +
     "Selected items (id=name: what it is) — use exactly these names: " + (items.map(i => i.id + "=" + i.n + (i.d ? ": " + i.d : "")).join(" | ") || "none") + ".\n" +
     "Allowed icon ids: " + ids.join(",") + ".\n" +
+    SCENE_VOCAB + "\n" +
     "Rules: props must include every selected item using its exact id as prop id, plus up to 3 new objects mentioned in the plan (ids n1,n2,n3; icon = closest allowed id; short Saudi Arabic label). " +
     "timeline in order: first an 'enter' for EVERY prop (fx,fy = off-screen start such as -90; x,y = resting spot on the floor around y 300-350). " +
     "Then ONLY 3 to 4 short action beats (a beat can be aim+launch+collide) that follow the plan text and use every selected item. Action types: aim, launch (throw at the disaster), move_to, jump, attach (stick to the disaster), pull (drag the disaster to x,y), spray, spin, collide, explode, shake, comic_callout (a short funny Saudi exclamation, max 18 chars). End with exactly one 'result'. dur 0.2-1.2 seconds. " +
     "The outcome is FIXED to '" + outcome + "' (saved=solved, absurd_win=solved by silly luck, chaotic_fail=made worse, backfire=the item rebounds at the player near x=150). The summary_ar must explain the outcome with a clear cause and effect, in one funny Saudi sentence under 60 characters, tied to the disaster and the chosen items.\n" +
     (place >= 0 ? "Place: " + PLACES[place] + ".\n" : "") +
     "Tone examples of one-sentence summaries (style only, do NOT copy):\n" + shots.map(x => "- " + x.disaster + " | " + x.items.join("+") + " | " + x.outcome + " | " + x.summary_ar).join("\n") + "\n" +
-    "Three complete example replies for OTHER disasters, one per outcome style (copy the logic and the Saudi voice, NOT the content):\nsaved/absurd_win: " + JSON.stringify(EX_PLAN) + "\nchaotic_fail: " + JSON.stringify(EX_PLAN2) + "\nbackfire: " + JSON.stringify(EX_PLAN3);
+    "Three complete example replies for OTHER disasters (copy the method and the Saudi voice, NOT the content). The reply keys are summary_ar, outcome, verdict, scene, props, timeline.\n" +
+    "[A] disaster «السيارة غرزت في البر» (كشتة), items حبل+جاك, plan «اربط الحبل بالهايلوكس وارفعها بالجاك»: " + JSON.stringify(EX_PLAN) + "\n" +
+    "[B] disaster «الولد ضاع في المول», items بوق+جوال, plan «أنادي عليه بالبوق وأتصل فيه»: " + JSON.stringify(EX_PLAN2) + "\n" +
+    "[C] disaster «الدلة انكبت على السجادة», items منشفة+مروحة يد, plan «أنشف بالمنشفة وأطيّر الباقي بالمروحة»: " + JSON.stringify(EX_PLAN3) + "\n" +
+    "verdict rules: logical = clearly solves it; patch = funny Saudi improvisation that half works; illogical = unrelated/nonsense for THIS disaster; empty_plan = no real plan.";
   const schema = {
     type: "OBJECT",
     properties: {
-      summary_ar: { type: "STRING" }, outcome: { type: "STRING", enum: OUTCOMES },
+      summary_ar: { type: "STRING" }, outcome: { type: "STRING", enum: OUTCOMES }, verdict: { type: "STRING", enum: VERDICTS },
+      scene: { type: "OBJECT", properties: { actors: { type: "ARRAY", items: { type: "OBJECT", properties: { t: { type: "STRING" }, k: { type: "STRING" }, st: { type: "STRING" }, x: { type: "NUMBER" }, z: { type: "NUMBER" }, s: { type: "NUMBER" }, c: { type: "STRING" }, fx: { type: "ARRAY", items: { type: "STRING" } }, name: { type: "STRING" }, anim: { type: "STRING" }, parts: { type: "ARRAY", items: { type: "OBJECT" } } }, required: ["t", "k"] } }, fx: { type: "ARRAY", items: { type: "STRING" } } }, required: ["actors"] },
       props: { type: "ARRAY", items: { type: "OBJECT", properties: { id: { type: "STRING" }, label: { type: "STRING" }, icon: { type: "STRING" } }, required: ["id", "label", "icon"] } },
       timeline: { type: "ARRAY", items: { type: "OBJECT", properties: { type: { type: "STRING", enum: TYPES }, prop: { type: "STRING" }, x: { type: "NUMBER" }, y: { type: "NUMBER" }, fx: { type: "NUMBER" }, fy: { type: "NUMBER" }, dur: { type: "NUMBER" }, text: { type: "STRING" } }, required: ["type", "dur"] } }
     },
-    required: ["summary_ar", "outcome", "props", "timeline"]
+    required: ["summary_ar", "outcome", "verdict", "scene", "props", "timeline"]
   };
   return { prompt, system: emptyPlan ? SYSTEM_PLAN_EMPTY : SYSTEM_PLAN_WRITTEN, schema, temperature: TEMP, outcome, ids, place, emptyPlan, text, itemNames: items.map(i => i.n).filter(Boolean), itemIds: items.map(i => i.id), cacheKey: "plan|" + sc + "|" + items.map(i => i.id).join(",") + "|" + text + "|" + outcome };
 }
@@ -584,7 +623,7 @@ function sceneRequest(b) {
 }
 
 // Short machine category of a rejection (the game shows it under ?debug=1): json_broken | schema | empty_plan | item_mismatch | quality
-const whyCat = w => /non-JSON/.test(w) ? "json_broken" : /missing required fields|not an object/.test(w) ? "schema" : /empty plan/.test(w) ? "empty_plan" : /selected item|invented prop|prop icon|never used|never enters|unknown prop|allowed icons|mention any selected|props count/.test(w) ? "item_mismatch" : "quality";
+const whyCat = w => /scene/.test(w) ? "scene_invalid" : /verdict/.test(w) ? "schema" : /non-JSON/.test(w) ? "json_broken" : /missing required fields|not an object/.test(w) ? "schema" : /empty plan/.test(w) ? "empty_plan" : /selected item|invented prop|prop icon|never used|never enters|unknown prop|allowed icons|mention any selected|props count/.test(w) ? "item_mismatch" : "quality";
 // ---------- upstream call: Groq (OpenAI-compatible chat completions). Key only in the Authorization header. ----------
 const ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
 const FALLBACK_MODEL = "llama-3.3-70b-versatile";   // used once if the configured model answers 404 (renamed/retired)
@@ -600,7 +639,7 @@ async function callOnce(env, req, model, deadline) {
       { role: "user", content: req.prompt + (req.retryNote ? "\n\nYour previous answer was rejected. reject_reason: " + req.retryNote + ". Return a corrected JSON object." : "") + "\n\nReturn ONLY a JSON object that conforms to this JSON schema (all required fields present):\n" + JSON.stringify(toJsonSchema(req.schema)) }
     ],
     response_format: { type: "json_object" },
-    temperature: Math.max(0.45, Math.min(req.temperature, 0.65)),
+    temperature: Math.max(0.4, Math.min(req.temperature, 0.55)),
     max_completion_tokens: 3000
   };
   // gpt-oss models reason before answering; "low" keeps the reply inside the few seconds the game waits.
@@ -738,4 +777,4 @@ export default {
     return new Response(r.obj === null ? null : JSON.stringify(r.obj), { status: r.status, headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Fazaa-Worker": "ai-faz3ah", "X-Fazaa-Source": SRC }, r.extra || {}) });
   }
 };
-export const _test = { qrPng, inviteUrl, inviteMeta, invitePage, CODE_RE, CODE_ALPHABET, limited, cache, pool, validScene, validPlan, textIssues, planRequest, sceneRequest, pickFewShot, bankScene, placeIndex, iconOf, BANK_SC, BANK_PL, PLACES };
+export const _test = { sceneIssue, SS_T, SS_S, SS_FX, qrPng, inviteUrl, inviteMeta, invitePage, CODE_RE, CODE_ALPHABET, limited, cache, pool, validScene, validPlan, textIssues, planRequest, sceneRequest, pickFewShot, bankScene, placeIndex, iconOf, BANK_SC, BANK_PL, PLACES };
