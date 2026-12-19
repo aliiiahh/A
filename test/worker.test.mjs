@@ -25,7 +25,7 @@ test("key only in header, plan cached, same response shape", async () => {
   const sent = JSON.parse(calls[0].opt.body); assert.equal(calls[0].url, "https://api.groq.com/openai/v1/chat/completions");
   assert.equal(sent.model, "openai/gpt-oss-120b"); assert.deepEqual(sent.response_format, { type: "json_object" }); assert.equal(sent.reasoning_effort, "low");
   assert.match(sent.messages[1].content, /JSON schema/); assert.match(sent.messages[1].content, /"summary_ar"/); assert.ok(!sent.messages[1].content.includes("\"OBJECT\""));
-  assert.equal(r1.headers.get("x-fazaa-worker"), "ai-faz3ah");
+  assert.equal(r1.headers.get("x-faz3ah-worker"), "ai-faz3ah");
 });
 test("upstream errors and bad input", async () => {
   calls.length = 0; reply = () => new Response("", { status: 403 });
@@ -64,7 +64,7 @@ test("mode aliases are accepted; unknown mode gives 400 with detail and src", as
   Math.random = rnd;
   const r = await post({ mode: "bogus", room: "al2", ids: ["tape"] }, "6.6.7.7"), b = await j(r);
   assert.equal(r.status, 400); assert.equal(b.error, "mode"); assert.match(b.detail, /plan\|scene/); assert.equal(b.src, "worker");
-  assert.equal(r.headers.get("x-fazaa-source"), "worker");
+  assert.equal(r.headers.get("x-faz3ah-source"), "worker");
 });
 test("503 not_configured explains itself", async () => {
   const b = await j(await post(plan, "5.5.5.9", {})); assert.equal(b.error, "not_configured"); assert.match(b.detail, /GROQ_API_KEY/);
@@ -80,7 +80,7 @@ test("CORS: preflight from GitHub Pages is allowed", async () => {
 test("CORS: GitHub Pages works even when ALLOWED_ORIGIN still holds the old Netlify value; POST/errors carry ACAO + expose", async () => {
   reply = () => ok(sceneFx("عنوان طويل للكارثة")); const rnd = Math.random; Math.random = () => 0.9;
   const r = await post({ mode: "scene", room: "cors1", ids: ["tape"], recent: [] }, "12.1.1.1", ENV, { origin: GH }); Math.random = rnd;
-  assert.equal(r.status, 200); assert.equal(r.headers.get("access-control-allow-origin"), GH); assert.match(r.headers.get("access-control-expose-headers"), /X-Fazaa-Worker/); assert.equal(r.headers.get("vary"), "Origin");
+  assert.equal(r.status, 200); assert.equal(r.headers.get("access-control-allow-origin"), GH); assert.match(r.headers.get("access-control-expose-headers"), /X-Faz3ah-Worker/); assert.equal(r.headers.get("vary"), "Origin");
   const bad = await post({ mode: "zzz", room: "cors2", ids: ["tape"] }, "12.1.1.2", ENV, { origin: GH }); assert.equal(bad.status, 400); assert.equal(bad.headers.get("access-control-allow-origin"), GH);
 });
 test("CORS: unknown origins are rejected without ACAO; no-origin (curl) still works; extra origins via ALLOWED_ORIGIN list", async () => {

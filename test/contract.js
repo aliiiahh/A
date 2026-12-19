@@ -16,7 +16,7 @@ const groq = (url, opt) => { const b = JSON.parse(opt.body), isScene = /"items"/
   pg.on("request", q => { if (q.url().startsWith(base) && q.url().includes("/api/ai")) relative.push(q.url()); });
   await pg.route(API, async r => { const q = r.request(), body = q.postData(), h = q.headers();
     const resp = await worker.fetch(new Request(API, { method: q.method(), headers: h, body: q.method() === "POST" ? body : undefined }), { GROQ_API_KEY: "TEST_KEY_NOT_REAL", ALLOWED_ORIGIN: pageOrigin });
-    const text = await resp.text(); if (q.method() === "POST") seen.push({ mode: JSON.parse(body).mode, status: resp.status, via: resp.headers.get("x-fazaa-worker") }); else seen.push({ preflight: resp.status });
+    const text = await resp.text(); if (q.method() === "POST") seen.push({ mode: JSON.parse(body).mode, status: resp.status, via: resp.headers.get("x-faz3ah-worker") }); else seen.push({ preflight: resp.status });
     r.fulfill({ status: resp.status, headers: Object.fromEntries(resp.headers.entries()), body: text }); });
   await pg.goto(base + "?debug=1"); await pg.fill("#nm", "اختبار"); await pg.click("#solo");
   await pg.waitForSelector("#s3.on", { timeout: 15000 });

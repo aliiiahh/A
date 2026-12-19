@@ -9,7 +9,7 @@ async function hit(label, opt) {
   const t = Date.now();
   try {
     const r = await fetch(worker, Object.assign({ signal: AbortSignal.timeout(20000) }, opt)); const txt = (await r.text()).slice(0, 220).replace(/\s+/g, " ");
-    console.log(`${label}\n  status ${r.status} ${hint[r.status] || ""} | ${Date.now() - t}ms\n  x-fazaa-worker=${r.headers.get("x-fazaa-worker")} | access-control-allow-origin=${r.headers.get("access-control-allow-origin")} | allow-headers=${r.headers.get("access-control-allow-headers")}\n  body: ${txt}\n`);
+    console.log(`${label}\n  status ${r.status} ${hint[r.status] || ""} | ${Date.now() - t}ms\n  x-faz3ah-worker=${r.headers.get("x-faz3ah-worker")} | access-control-allow-origin=${r.headers.get("access-control-allow-origin")} | allow-headers=${r.headers.get("access-control-allow-headers")}\n  body: ${txt}\n`);
   } catch (e) { console.log(`${label}\n  FAILED: ${e.cause && e.cause.code || e.message}\n`); }
 }
 (async () => {

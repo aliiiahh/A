@@ -9,7 +9,7 @@ const Diag={
   const s=$("#dgs");if(s)s.textContent=this.running?"جاري الفحص… "+(this.cur||"")+" ("+this.rows.length+")":"النتيجة: "+c.ok+" سليم · "+c.warn+" تنبيه · "+c.fail+" فشل"},
  report(){return ["فزعة v"+VERSION+" · "+new Date().toISOString()+" · "+navigator.userAgent,innerWidth+"x"+innerHeight+" dpr "+devicePixelRatio].concat(this.rows.map(r=>(r.s==="ok"?"[OK] ":r.s==="warn"?"[WARN] ":"[FAIL] ")+r.name+" ("+r.ms+"ms) "+r.d)).join("\n")},
  async post(body,ms){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms||15000),t0=performance.now();
-  try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({room:"selftest"},body)),signal:ac.signal});let j=null;try{j=await r.json()}catch(e){}return{st:r.status,j,ms:Math.round(performance.now()-t0),via:r.headers.get("x-fazaa-worker")?"worker":(r.headers.get("x-fazaa-source")||"?")}}
+  try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({room:"selftest"},body)),signal:ac.signal});let j=null;try{j=await r.json()}catch(e){}return{st:r.status,j,ms:Math.round(performance.now()-t0),via:(r.headers.get("x-faz3ah-worker")||r.headers.get("x-fazaa-worker"))?"worker":(r.headers.get("x-faz3ah-source")||"?")}}
   finally{clearTimeout(tm)}},
  async run(){if(this.running)return;this.running=true;this.rows=[];this.draw();try{await this.run2()}catch(e){this.rows.push({name:"خطأ عام",s:"fail",d:String(e&&e.message||e),ms:0})}this.running=false;this.draw()},
  async run2(){const T=(n,f)=>this.t(n,f);

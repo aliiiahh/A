@@ -25,7 +25,7 @@ node scripts/check-api.mjs                       # يفحص الموقع وال�
 ```
 بدون Node:
 ```
-curl -i https://faz3ah.netlify.app/api/ai                                  # متوقع 405 مع ترويسة x-fazaa-worker
+curl -i https://faz3ah.netlify.app/api/ai                                  # متوقع 405 مع ترويسة x-faz3ah-worker
 curl -i -X POST https://faz3ah.netlify.app/api/ai -H "Content-Type: application/json" -d '{"mode":"scene","room":"chk1","ids":["tape","bulb","shoe"],"recent":[]}'
 curl -i -X POST https://ai-faz3ah.ihavetobeali.workers.dev -H "Content-Type: application/json" -d '{"mode":"scene","room":"chk1","ids":["tape","bulb","shoe"],"recent":[]}'
 ```
@@ -34,7 +34,7 @@ PowerShell:
 $b='{"mode":"scene","room":"chk1","ids":["tape","bulb","shoe"],"recent":[]}'
 foreach($u in 'https://faz3ah.netlify.app/api/ai','https://ai-faz3ah.ihavetobeali.workers.dev'){
   try{$r=Invoke-WebRequest $u -Method POST -ContentType 'application/json' -Body $b -UseBasicParsing}catch{$r=$_.Exception.Response}
-  "$u -> $([int]$r.StatusCode)  worker=$($r.Headers['x-fazaa-worker'])"}
+  "$u -> $([int]$r.StatusCode)  worker=$($r.Headers['x-faz3ah-worker'])"}
 ```
 داخل اللعبة: افتح `https://faz3ah.netlify.app/?debug=1` وسيظهر سبب فشل الذكاء الاصطناعي (مثل HTTP 502) عند بدء الجولة.
 
@@ -43,13 +43,13 @@ foreach($u in 'https://faz3ah.netlify.app/api/ai','https://ai-faz3ah.ihavetobeal
 لمعرفة النماذج المتاحة لمفتاحك: `curl -H "x-goog-api-key: $KEY" https://generativelanguage.googleapis.com/v1beta/models` (لا تلصق المفتاح في أي ملف).
 
 ## بعد كل رفع: قائمة الخطوات اليدوية
-**Cloudflare (ai-faz3ah):** (1) Settings ← Variables and Secrets: تأكد من السر `GROQ_API_KEY` (Production) وأن `GROQ_MODEL` غير مضبوط بقيمة قديمة (احذفه أو اجعله نموذجاً موجوداً). (2) أعد النشر: `npx wrangler deploy` من `worker/` (الملف الآن بدون استيرادات، ويمكن لصقه أيضاً في Quick edit). (3) تحقق: `curl -i https://ai-faz3ah.ihavetobeali.workers.dev` يعطي 405 مع `x-fazaa-worker`.
-**Netlify (faz3ah):** (1) تأكد أن Branch to deploy هو `claude/optimistic-albattani-qmzx3v` ثم Trigger deploy ← Clear cache and deploy site. (2) تحقق: `curl -i https://faz3ah.netlify.app/api/ai` يجب أن يحمل `x-fazaa-worker` (وليس `x-fazaa-source: netlify-function`)، وإلا فالنسخة القديمة ما زالت منشورة.
+**Cloudflare (ai-faz3ah):** (1) Settings ← Variables and Secrets: تأكد من السر `GROQ_API_KEY` (Production) وأن `GROQ_MODEL` غير مضبوط بقيمة قديمة (احذفه أو اجعله نموذجاً موجوداً). (2) أعد النشر: `npx wrangler deploy` من `worker/` (الملف الآن بدون استيرادات، ويمكن لصقه أيضاً في Quick edit). (3) تحقق: `curl -i https://ai-faz3ah.ihavetobeali.workers.dev` يعطي 405 مع `x-faz3ah-worker`.
+**Netlify (faz3ah):** (1) تأكد أن Branch to deploy هو `claude/optimistic-albattani-qmzx3v` ثم Trigger deploy ← Clear cache and deploy site. (2) تحقق: `curl -i https://faz3ah.netlify.app/api/ai` يجب أن يحمل `x-faz3ah-worker` (وليس `x-faz3ah-source: netlify-function`)، وإلا فالنسخة القديمة ما زالت منشورة.
 **المتصفح:** `https://faz3ah.netlify.app/?debug=1` بتحديث قوي؛ يظهر سبب الفشل بالشكل `scene HTTP 502 [worker] upstream_503 | detail (model)`، ويُكتب في الكونسول أيضاً. إن بقي 502 فخذ Status وResponse من Network.
 
 ## GitHub Pages (https://aliiiahh.github.io/A/)
 اللعبة تستدعي العامل مباشرة: `https://ai-faz3ah.ihavetobeali.workers.dev/api/ai` (لا `_redirects` على GitHub Pages؛ الملف و`netlify.toml` صارا بلا أثر).
-CORS: العامل يسمح بـ `https://aliiiahh.github.io` دائماً (ثابت في الكود)، ويضيف `ALLOWED_ORIGIN` (قائمة مفصولة بفواصل) أصولاً أخرى؛ يجيب على OPTIONS بـ 204 ويكشف ترويسات `X-Fazaa-Worker`.
+CORS: العامل يسمح بـ `https://aliiiahh.github.io` دائماً (ثابت في الكود)، ويضيف `ALLOWED_ORIGIN` (قائمة مفصولة بفواصل) أصولاً أخرى؛ يجيب على OPTIONS بـ 204 ويكشف ترويسات `X-Faz3ah-Worker`.
 فحص يطابق المتصفح:
 ```
 curl -i -X OPTIONS https://ai-faz3ah.ihavetobeali.workers.dev/api/ai -H "Origin: https://aliiiahh.github.io" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: content-type"

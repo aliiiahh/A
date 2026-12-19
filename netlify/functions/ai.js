@@ -676,7 +676,7 @@ async function core(ctx, env) {
   const allowed = DEFAULT_ORIGINS.concat(String(env.ALLOWED_ORIGIN || "").split(",").map(x => x.trim().replace(/\/$/, "")).filter(Boolean));
   const originOk = !origin || allowed.includes(origin);
   // CORS: reflect only an allowed origin; expose our diagnostic headers so the game can read them.
-  const cors = origin && originOk ? { "Access-Control-Allow-Origin": origin, "Vary": "Origin", "Access-Control-Expose-Headers": "X-Fazaa-Worker, X-Fazaa-Source, Retry-After" } : {};
+  const cors = origin && originOk ? { "Access-Control-Allow-Origin": origin, "Vary": "Origin", "Access-Control-Expose-Headers": "X-Faz3ah-Worker, X-Faz3ah-Source, Retry-After" } : {};
   const R = (status, obj, extra, raw) => ({ status, obj, raw, extra: Object.assign({}, cors, extra) });
   if (ctx.method === "OPTIONS") {   // preflight
     if (!originOk) return R(403, { ok: false, error: "origin", detail: "origin not allowed: " + clean(origin, 80) });
@@ -772,7 +772,7 @@ exports.handler = async (event) => {
   try { r = await core({ url: event.rawUrl, method: event.httpMethod, get: n => h[n] || h[n.toLowerCase()] || "", raw }, process.env); }
   catch (e) { r = { status: 500, obj: { ok: false, error: "internal", detail: clean(e && e.message, 120) } }; }
   if (r.obj && r.obj.ok === false) r.obj.src = SRC;
-  if (r.raw) { const bin = typeof r.raw.body !== "string"; return { statusCode: r.status, headers: Object.assign({ "Content-Type": r.raw.type, "Cache-Control": "no-store", "X-Fazaa-Source": SRC }, r.extra || {}), body: bin ? Buffer.from(r.raw.body).toString("base64") : r.raw.body, isBase64Encoded: bin }; }
-  return { statusCode: r.status, headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Fazaa-Source": SRC }, r.extra || {}), body: r.obj === null ? "" : JSON.stringify(r.obj) };
+  if (r.raw) { const bin = typeof r.raw.body !== "string"; return { statusCode: r.status, headers: Object.assign({ "Content-Type": r.raw.type, "Cache-Control": "no-store", "X-Faz3ah-Source": SRC }, r.extra || {}), body: bin ? Buffer.from(r.raw.body).toString("base64") : r.raw.body, isBase64Encoded: bin }; }
+  return { statusCode: r.status, headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Faz3ah-Source": SRC }, r.extra || {}), body: r.obj === null ? "" : JSON.stringify(r.obj) };
 };
 exports._test = { sceneIssue, SS_T, SS_S, SS_FX, qrPng, inviteUrl, inviteMeta, invitePage, CODE_RE, CODE_ALPHABET, limited, cache, pool, validScene, validPlan, textIssues, planRequest, sceneRequest, pickFewShot, bankScene, placeIndex, iconOf, BANK_SC, BANK_PL, PLACES };
