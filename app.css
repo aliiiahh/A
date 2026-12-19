@@ -394,3 +394,20 @@ body:has(#s1.on #host:not([style*="none"])) #tmenu,body:has(#s1.on #host:not([st
 .hset{margin:8px 0;text-align:center}.hset summary{min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:800}
 body.tv #nav,body.tv #hnx4,body.tv #hnx,body.tv #hfin,body.tv #rep,body.tv #start,body.tv #hgo,body.tv #pdock,body.tv #leave5{display:none !important}
 body.tv .scr{font-size:1.25em}body.tv #qr{width:min(60vh,70vw) !important;height:auto !important}body.tv .gcode{font-size:3em}
+
+/* ===== desktop layout (wide screens): use the width instead of one narrow column ===== */
+@media (min-width:1024px) and (hover:hover){
+ .scr{max-width:1180px;padding:28px 32px}
+ #s1.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:40px;align-content:start;max-width:1040px}
+ #s1.on>*{grid-column:1}
+ #s1.on>h1,#s1.on>.sub{grid-column:1/-1;text-align:center}
+ #s1.on>.pcard{grid-column:2;grid-row:3/12;align-self:start}
+ #s3.on{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);column-gap:28px;row-gap:12px;align-content:start}
+ #s3.on>#who,#s3.on>#ctt{grid-column:1/-1}
+ #s3.on>#case{grid-column:1;grid-row:3/9;grid-auto-rows:clamp(110px,13vh,140px) !important;align-self:start}
+ #s3.on>.row,#s3.on>#insp,#s3.on>#plan,#s3.on>#pmsg,#s3.on>#run{grid-column:2}
+ #s3.on>#insp{min-height:120px}
+ #s2 canvas,#s4 canvas{max-height:70vh;width:auto;margin:0 auto}
+ .it span{font-size:15px}
+}
+@media (min-width:1600px) and (hover:hover){.scr{max-width:1400px}#s3.on>#case{grid-auto-rows:150px !important}}

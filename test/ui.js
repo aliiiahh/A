@@ -162,7 +162,7 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   // ---- phone layouts: no horizontal overflow, menu button + version visible, no WhatsApp / QR wording ----
   const home = await pg.evaluate(() => ({ host: $("#host").textContent.trim(), ph: $("#gcode").placeholder, wa: !!document.querySelector("#gwa,#gwa2"), qrWord: /QR/.test($("#host").textContent) }));
   ok(home.host === "افتح حفلة" && !home.qrWord && home.ph === "اكتب الكود" && !home.wa, "home: clean labels, no example code, no WhatsApp button " + JSON.stringify(home));
-  ok(await pg.evaluate(() => { const y = id => document.querySelector(id).getBoundingClientRect().top; return y("#host") < y("#pcard") && y("#solo") < y("#pcard") && y("#gcode") < y("#pcard"); }), "character card sits below the start/join buttons");
+  ok(await pg.evaluate(() => { const y = id => document.querySelector(id).getBoundingClientRect().top; const side = document.querySelector("#pcard").getBoundingClientRect().left > document.querySelector("#host").getBoundingClientRect().right || document.querySelector("#pcard").getBoundingClientRect().right < document.querySelector("#host").getBoundingClientRect().left; return side || (y("#host") < y("#pcard") && y("#solo") < y("#pcard") && y("#gcode") < y("#pcard")); }), "character card sits below the start buttons (phones) or beside them (desktop)");
   for (const [w, h] of [[360, 640], [360, 740], [412, 800], [480, 900], [768, 1000]]) {
     await pg.setViewportSize({ width: w, height: h }); await go(base);
     const chk = async name => ok(await pg.evaluate(w => { const de = document.documentElement; const r = id => document.querySelector(id).getBoundingClientRect();

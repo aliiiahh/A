@@ -37,7 +37,7 @@ const Diag={
    const v=AI.validate(r.j.data);if(!v)return{s:"fail",d:info+" · المخطط غير صالح"};
    if(!goodAr(v.summary,10,70)||v.props.some(p=>!goodAr(p.label,2,24)))return{s:"warn",d:info+" · جودة النص مرفوضة: "+v.summary};
    const ok=new Set(its.map(i=>i.id).concat(ids)),alien=v.props.filter(p=>!its.some(i=>i.id===p.id)&&!ok.has(p.icon));
-   return{s:r.ms>8000?"warn":"ok",d:info+" · «"+v.summary+"»"+(alien.length?" · عناصر دخيلة: "+alien.length:"")}});
+   const sn=v.scene?v.scene.actors.map(x=>x.t+":"+x.k+(x.st?"("+x.st+")":"")).join("، "):"بدون scene";return{s:!v.scene?"warn":r.ms>8000?"warn":"ok",d:info+" · الحكم: "+(v.verdict||"؟")+" · المشهد: "+sn+" · «"+v.summary+"»"+(alien.length?" · عناصر دخيلة: "+alien.length:"")}});
   await chk("خطة مكتوبة","ارميه على الصبغة وأسحب الشريط وراه");
   await chk("بدون خطة","");
   await T("الذكاء الاصطناعي: لا يؤلّف أغراضاً",async()=>{const r=await this.post({mode:"scene",ids,recent:[],place:"بيت"},18000);if(!r.j||!r.j.ok)return{s:"warn",d:"مشهد الذكاء غير مستخدم أو غير متاح (HTTP "+r.st+") — مقبول، المشاهد محلية"};const c=cleanAi(r.j.data);if(!c)return{s:"warn",d:"رد المشهد مرفوض عند التحقق"};const sc2=makeAi(c,"dbg"+Date.now()%1e5);const bad=sc2.good.concat(sc2.bad).filter(id=>!/^c[a-z]+$/.test(id)&&id!=="tape"&&!D.it.some(x=>x.id===id));return bad.length?{s:"fail",d:"غرض غير من الكتالوج: "+bad.join("، ")}:{s:"ok",d:"أغراض المشهد كلها من الكتالوج المحلي ("+(sc2.good.length+sc2.bad.length)+")"}});
