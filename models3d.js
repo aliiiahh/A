@@ -205,6 +205,15 @@ function pose(R,st,t,ph){t+=ph||0;const P={sp:[0,0,0],hd:[0,0,0],L:[.08,0,0],Rr:
   case"hide":P.L=[.3,2.2,0];P.Rr=[.3,2.2,0];P.eL=P.eR=2.3;P.sp[0]=.45;P.y=-.25;P.lL=P.lR=-.4;ex=["c","frown","sad"];break;
   case"shiver":P.L=[-.3,.95,0];P.Rr=[-.3,.95,0];P.eL=P.eR=2.1;P.jit=.05;ex=["w","frown","sad"];fx="breath";break;
   case"stuck":P.Rr=[.4,2.3+s(t*5)*.4,0];P.L=[.4,2.3-s(t*5)*.4,0];P.eL=P.eR=.4;P.sp[0]=.15;P.y=-.9;P.sp[2]=s(t*5)*.1;ex=["w","o","up"];fx="sweat";break;
+  // hero action poses (the solution is acted out on the problem itself)
+  case"windup":P.Rr=[.3,3.45+s(t*9)*.05,0];P.eR=1.55;P.L=[.25,1.25,0];P.eL=.15;P.sp=[-.16,-.5,0];P.hd[1]=.3;P.lL=.45;P.lR=-.3;ex=["o","grin","angry"];break;
+  case"throw":P.Rr=[.12,1.1,0];P.eR=.12;P.L=[.35,-.3,0];P.eL=.4;P.sp=[.4,.5,0];P.hd[0]=-.18;P.lL=-.3;P.lR=.55;ex=["w","o","up"];break;
+  case"reach":P.L=[.05,1.5+s(t*7)*.08,0];P.Rr=[.05,1.5-s(t*7)*.08,0];P.eL=P.eR=.12;P.sp[0]=.32;P.lL=.38;P.lR=-.3;ex=["o","grin","n"];break;
+  case"pull":P.L=[.02,1.25,0];P.Rr=[.02,1.35,0];P.eL=P.eR=.4;P.sp[0]=-.42+s(t*9)*.05;P.lL=.55+s(t*7)*.25;P.lR=-.45-s(t*7)*.25;P.y=-.15;ex=["c","frown","angry"];fx="sweat";break;
+  case"spray":P.Rr=[.05,1.45,0];P.eR=.2;P.L=[.18,1.15,0];P.eL=.75;P.sp[0]=.1;P.lL=.3;P.lR=-.25;P.jit=.014;ex=["o","grin","angry"];break;
+  case"spin":P.Rr=[.15,3.05,0];P.eR=.25+s(t*16)*.2;P.L=[.5,.35,0];P.sp[1]=s(t*16)*.22;P.sp[2]=-.1;P.y=a(s(t*16))*.05;ex=["h","grin","up"];break;
+  case"cheer":P.L=[.55,2.75,0];P.Rr=[.55,2.75,0];P.eL=P.eR=.15;P.y=a(s(t*9))*.24;P.lL=a(s(t*9))*.3;P.lR=P.lL;ex=["h","grin","up"];break;
+  case"oops":P.L=[.5,2.6,0];P.Rr=[.5,2.6,0];P.eL=P.eR=2.25;P.sp[0]=.2;P.hd[0]=.25;P.y=-a(s(t*10))*.05;ex=["w","o","sad"];fx="sweat";break;
   default:P.L=[.08+s(t*1.7)*.02,0,0];P.Rr=[.08,0,0];P.hd[1]=s(t*.8)*.15;P.sp[0]=s(t*1.7)*.015;ex=["o","n","n"]}
  if(R.L.stoop&&st!=="faint"&&st!=="sleep")P.sp[0]+=R.L.stoop;
  // a new state blends in over .32s from the last pose shown (no snapping: the fainting man falls over, the crying boy lifts his head)
@@ -317,12 +326,22 @@ function FXSys(scene){const N={g:1400,p:700,w:900},geo={g:new T.BoxGeometry(1,1,
   sand:(o,t,x,y,z,s,i)=>{for(let k=0;k<160;k++){const u=(t*.35+rnd(k))%1;put("p",-14+u*30,.2+rnd(k*3)*6+Math.sin(t*2+k)*.3,-7+rnd(k*7)*14,.06+rnd(k*9)*.08,0xc9a05e,k,u*9)}},
   leaves:(o,t,x,y,z,s,i)=>{for(let k=0;k<40;k++){const u=(t*.25+rnd(k))%1;put("g",-14+u*30,.3+rnd(k*3)*5+Math.sin(t*3+k)*.5,-6+rnd(k*7)*12,.1,k%3?0x7a9a3a:0xc9a05e,t*5+k,t*3,1.4,.2,1)}},
   starsky:(o,t,x,y,z,s,i)=>{for(let k=0;k<120;k++){const tw=.6+.4*Math.sin(t*2+k);put("g",-40+rnd(k)*80,9+rnd(k*3)*18,-34+rnd(k*5)*4,.06*tw+.02,0xffffff)}},
-  burst:(o,t,x,y,z,s,i)=>{const u=Math.min(1,(t-(o.t0||0))*1.6);if(u>=1)return;for(let k=0;k<26;k++){const a=rnd(k+i)*6.28,b=rnd(k*3+i)*1.2;put("p",x+Math.cos(a)*u*1.8*s,y+.3+b*u*1.2*s,z+Math.sin(a)*u*1.1*s,s*(.25+u*.4)*(1-u),o.col||0xe6dcc8,k,u)}},
+  burst:(o,t,x,y,z,s,i)=>{const u=Math.min(1,(t-(o.t0||0))*1.6);if(u>=1){o.done=1;return}if(u<0)return;for(let k=0;k<26;k++){const a=rnd(k+i)*6.28,b=rnd(k*3+i)*1.2;put("p",x+Math.cos(a)*u*1.8*s,y+.3+b*u*1.2*s,z+Math.sin(a)*u*1.1*s,s*(.25+u*.4)*(1-u),o.col||0xe6dcc8,k,u)}},
+  // one-shots (o.t0): impact sparks, success twinkles, a ground shock ring, flying debris
+  spark1:(o,t,x,y,z,s,i)=>{const u=(t-o.t0)/.7;if(u>=1){o.done=1;return}if(u<0)return;for(let k=0;k<22;k++){const a=rnd(k+i)*6.28,b=rnd(k*3+i)*.9+.3,v=(1.2+rnd(k*7+i))*2*s;put("g",x+Math.cos(a)*v*u*b,y+(1.3*u-1.7*u*u)*v*.7+.1,z+Math.sin(a)*v*u*.6,.08*s*(1-u),u<.2?0xffffff:(o.col||0xffd23a))}},
+  sparkle:(o,t,x,y,z,s,i)=>{const u=(t-o.t0)/1.2;if(u>=1){o.done=1;return}if(u<0)return;const CC=o.cols||[0xffffff,0x3ddc84,0xffe14d,0x7ff0ff];for(let k=0;k<20;k++){const a=rnd(k+i)*6.28+u*2.5,r=(.4+rnd(k*3+i)*1.1)*s*(.5+u*.8),tw=.5+.5*Math.sin(t*22+k);put("g",x+Math.cos(a)*r,y+rnd(k*5+i)*1.4*s+u*1.3*s,z+Math.sin(a)*r*.6,(.13*tw+.03)*s*(1-u),CC[k%CC.length],0,.785)}},
+  shock:(o,t,x,y,z,s,i)=>{const u=(t-o.t0)/.6;if(u>=1){o.done=1;return}if(u<0)return;const r=(.3+u*2.6)*s;for(let j=0;j<30;j++){const a=j/30*6.28;put("g",x+Math.cos(a)*r,y+.06,z+Math.sin(a)*r*.75,.13*s*(1-u),o.col||0xffffff)}},
+  debris:(o,t,x,y,z,s,i)=>{const u=t-o.t0;if(u>=1.5){o.done=1;return}if(u<0)return;for(let k=0;k<16;k++){const a=rnd(k+i)*6.28,v=(1.4+rnd(k*3+i)*2.4)*s,vy=(2.2+rnd(k*5+i)*3)*s,q=Math.min(u,.95),yy=y+vy*q-4.9*q*q;put("p",x+Math.cos(a)*v*q,Math.max(.06,yy),z+Math.sin(a)*v*q*.6,(.1+rnd(k*9)*.12)*s*(u>1.1?(1.5-u)/.4:1),o.col||0x8a8f98,u*9+k,u*7)}},
+  // directed: a spray stream from x,y,z to o.to (a Vector3 the stage moves), a wind spiral (spin) toward o.to
+  stream:(o,t,x,y,z,s,i)=>{const to=o.to;if(!to)return;const dx=to.x-x,dy=to.y-y,dz=to.z-z,L=Math.hypot(dx,dy,dz)||1;for(let k=0;k<36;k++){const u=(t*2.3+k/36)%1,sp=(rnd(k+i)-.5)*.4*u;put("w",x+dx*u+sp,y+dy*u+Math.sin(u*Math.PI)*L*.08+(rnd(k*3+i)-.5)*.18*u,z+dz*u+sp*.6,(.07+u*.08)*s,o.col||0x6fc3ff)}
+   for(let k=0;k<10;k++){const u=(t*1.5+k/10)%1,a=rnd(k*7+i)*6.28;put("w",to.x+Math.cos(a)*u*.9,to.y+u*.6-u*u*.9,to.z+Math.sin(a)*u*.6,.09*s*(1-u),o.col||0x6fc3ff)}},
+  whirl:(o,t,x,y,z,s,i)=>{const to=o.to;if(!to)return;const dx=to.x-x,dy=to.y-y,dz=to.z-z;for(let k=0;k<32;k++){const u=(t*1.3+k/32)%1,a=u*14+t*7,r=.2+u*.7;put("g",x+dx*u,y+dy*u+Math.sin(a)*r,z+dz*u+Math.cos(a)*r,.07*s*(1-u*.5),k%3?0xe8f8ff:0x9fd8ff,0,a,2.4,.35,.35)}},
   fireworks:(o,t,x,y,z,s,i)=>{const CC=[0xff4b5c,0xffd23a,0x3ddc84,0x7ff0ff,0xff8ad8];for(let b=0;b<3;b++){const u=(t*.45+b/3)%1,cx=x+(rnd(b+Math.floor(t*.45+b/3)*3)-.5)*4,cy=y+3+rnd(b*5)*2;if(u<.25){put("g",cx,y+u/.25*(cy-y),z,.08,0xffffff);continue}const v=(u-.25)/.75;for(let k=0;k<18;k++){const a=k/18*6.28;put("g",cx+Math.cos(a)*v*1.6*s,cy+Math.sin(a)*v*1.6*s-v*v*.8,z,.09*s*(1-v),CC[(k+b)%5])}}}};
  const api={emit(kind,anchor,off,opt){const e=Object.assign({kind,anchor,off:off||[0,0,0],s:1,on:true,i:em.length*13.7},opt||{});em.push(e);return e},
   clear(){em.length=0},
   update(t){n={g:0,p:0,w:0};for(const e of em){if(!e.on||!D[e.kind])continue;if(e.anchor){if(e.anchor.visible===false&&!e.force)continue;e.anchor.updateWorldMatrix(true,false);W.set(e.off[0],e.off[1],e.off[2]).applyMatrix4(e.anchor.matrixWorld)}else W.set(e.off[0],e.off[1],e.off[2]);
     D[e.kind](e,t,W.x,W.y,W.z,e.s,e.i)}
+   if(em.length>160&&em.some(e=>e.done)){for(let j=em.length-1;j>=0;j--)if(em[j].done)em.splice(j,1)}
    for(const k in IM){VS.set(0,0,0);M4.compose(VP.set(0,-50,0),Q.identity(),VS);for(let j=n[k];j<IM[k]._n;j++)IM[k].setMatrixAt(j,M4);IM[k]._n=n[k];IM[k].instanceMatrix.needsUpdate=true;if(IM[k].instanceColor)IM[k].instanceColor.needsUpdate=true}},
   dispose(){for(const k in IM){scene.remove(IM[k]);IM[k].dispose()}for(const k in geo)geo[k].dispose();for(const k in mats)mats[k].dispose()},
   em,kinds:Object.keys(D)};

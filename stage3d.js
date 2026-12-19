@@ -79,24 +79,39 @@ const RESOLVE={ok:{stuck:"idle",flat:"idle",fallen:"idle",spill:"idle",broken:"i
 function build3d(T,R,GL,S,plan,sc,opt){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(34,16/9,.1,220),fx=MD3.FXSys(scene),own=[];
  let spec=opt.spec||(typeof SSPEC!=="undefined"?SSPEC.forScenario(sc):null)||{place:"desert",time:"day",weather:"clear",objects:[],focus:0,src:"none"};
- let env=null,envKey="",objs=[],resDone=null,born=0;
+ let env=null,envKey="",objs=[],resDone=null,born=0,incT=1e9,incN=0,incDone=1;
  const dis=new T.Group();dis.position.set(DX,0,0);scene.add(dis);
- /* ---- hero: the same rig as every person (white thobe, shemagh + agal) ---- */
- const hero=MD3.inst({k:"man",st:"stand",x:0,z:0,s:1},{fx,sand:0xd2b07a});hero.g.position.set((HERO.x-400)/40+.45,0,1.9);hero.g.rotation.y=.62;scene.add(hero.g);
- const HM={idle:"stand",panic:"panic",joy:"dance",sad:"cry",dizzy:"faint"};
+ const V=()=>new T.Vector3(),TV=V(),TV2=V(),TV3=V(),TV4=V(),TV5=V(),TV6=V(),UP=new T.Vector3(0,1,0);
+ /* ---- hero: the same rig as every person (white thobe, shemagh + agal); he walks over and acts the plan out on the problem ---- */
+ const H0=new T.Vector3(-4.3,0,1.7);
+ const hero=MD3.inst({k:"man",st:"stand",x:0,z:0,s:1},{fx,sand:0xd2b07a});hero.g.position.copy(H0);hero.g.rotation.y=.62;scene.add(hero.g);
+ const HM={idle:"stand",panic:"panic",joy:"dance",sad:"cry",dizzy:"faint"},hp=hero.g.position;
  /* ---- player items: a real model when the icon names a kind, else the voxel extrusion of its pixel sprite ---- */
  const BOXG=new T.BoxGeometry(1,1,1),VMAT=MD3.std({color:0xffffff});own.push(BOXG,VMAT);
  const voxel=(id,size)=>{const L=sprList(id),im=new T.InstancedMesh(BOXG,VMAT,L.length),M=new T.Matrix4(),C=new T.Color(),q=new T.Quaternion();L.forEach((b,i)=>{M.compose(new T.Vector3(b[0]*size,b[1]*size,b[2]*size),q,new T.Vector3(b[3]*size,b[4]*size,b[5]*size));im.setMatrixAt(i,M);im.setColorAt(i,C.set(b[6]))});im.castShadow=true;own.push(im);const g=new T.Group();g.add(im);return g};
  const props={};Object.values(S.props).forEach(p=>{let g=null;const k=typeof SSPEC!=="undefined"&&(SSPEC.kindOf(p.icon)||SSPEC.kindOf(p.label));
   if(k&&SSPEC.FAMOF[k]!=="person"&&MD3.KB[k]){try{const I=MD3.inst({k,st:"idle"},{fx:null}),bb=new T.Box3().setFromObject(I.g),c=new T.Vector3(),z=new T.Vector3();bb.getCenter(c);bb.getSize(z);const s=1.5/Math.max(z.x,z.y,z.z,.01);I.g.position.set(-c.x*s,-c.y*s,-c.z*s);I.g.scale.setScalar(s);g=new T.Group();g.add(I.g)}catch(e){g=null}}
   if(!g)g=voxel(p.icon,1.8);g.visible=false;scene.add(g);props[p.id]=g});
- /* ---- result markers: a spinning 3D check / an explosion shell ---- */
+ /* ---- result markers: an explosion shell, a pixel check / cross, and the red "this is the problem" arrow + floor ring ---- */
  const boomM=new T.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:.85,toneMapped:false}),boom=new T.Mesh(new T.IcosahedronGeometry(1,1),boomM);own.push(boomM,boom.geometry);boom.visible=false;scene.add(boom);
  const glow=new T.PointLight(0xffffff,0,22,1.5);glow.position.set(DX,4,3);scene.add(glow);
- /* ---- 2D-sim particles (hits, sparks) as glowing instanced boxes with depth ---- */
- const PN=300,pm=new T.InstancedMesh(BOXG,new T.MeshBasicMaterial({color:0xffffff,toneMapped:false}),PN),M4=new T.Matrix4(),Q=new T.Quaternion(),VP=new T.Vector3(),VS=new T.Vector3(),CC=new T.Color();own.push(pm.material);pm.frustumCulled=false;scene.add(pm);for(let i=0;i<PN;i++)pm.setColorAt(i,CC.set(0xffffff));
+ const MKM=new T.MeshBasicMaterial({color:0xff2a3a,toneMapped:false}),okM=new T.MeshBasicMaterial({color:0x3ddc84,toneMapped:false}),ringM=new T.MeshBasicMaterial({color:0xffe14d,toneMapped:false});own.push(MKM,okM,ringM);
+ const blocks=(mat,L)=>{const g=new T.Group();L.forEach(b=>{const m=new T.Mesh(BOXG,mat);m.position.set(b[0],b[1],0);m.scale.set(b[2],b[3],.3);m.rotation.z=b[4]||0;g.add(m)});g.visible=false;scene.add(g);return g};
+ const mk=blocks(MKM,[[0,1.1,.3,.8],[0,.56,1.02,.22],[0,.35,.66,.22],[0,.15,.3,.22]]);   // a chunky pixel arrow pointing down
+ const chk=blocks(okM,[[-.36,-.06,.62,.28,-.8],[.2,.18,1.2,.28,.88]]),crs=blocks(MKM,[[0,0,1.3,.3,.785],[0,0,1.3,.3,-.785]]);
+ const ring=new T.Group();for(let i=0;i<14;i++){const a=i/14*Math.PI*2,m=new T.Mesh(BOXG,ringM);m.position.set(Math.cos(a),0,Math.sin(a));m.rotation.y=-a;m.scale.set(.12,.06,.26);ring.add(m)}ring.visible=false;scene.add(ring);   // a dashed pixel ring that turns on the floor
+ const youM=new T.MeshBasicMaterial({color:0x1de9ff,toneMapped:false});own.push(youM);const you=blocks(youM,[[0,.3,.7,.16],[0,.14,.42,.16],[0,0,.16,.14]]);   // "this is you": a cyan pixel chevron over the hero
+ const ropeM=MD3.std({color:0xb8864a,roughness:.9}),rope=new T.Mesh(new T.CylinderGeometry(.05,.05,1,6),ropeM);rope.visible=false;rope.castShadow=true;scene.add(rope);own.push(ropeM,rope.geometry);
  /* ---- build / rebuild the disaster from a spec ---- */
  const SX=1.0,SZ=.95;
+ const CALMP=/^(sit|sleep|eat|phone|carry|walk|stand|laugh|dance|wave|clap|film|point)$/;
+ // what every object looks like a second BEFORE the disaster (intro): calm people, lights on, nothing broken yet
+ const calmOf=I=>I.fam==="person"?(CALMP.test(I.st)?I.st:"stand"):I.fam==="animal"?(/^(run|angry|fly)$/.test(I.st)?"sit":I.st):(I.st==="off"?"on":/^(idle|on)$/.test(I.st)?I.st:"idle");
+ // the object the disaster is ABOUT (the verified scenes list furniture first: a cushion before the spilled dallah, an oven before the burning cake)
+ const CALMST=/^(idle|on|open|closed|stand|sit|sleep|eat|phone|carry|walk|laugh|dance|wave|clap|film|point)?$/;let fI=0;
+ function pickFocus(sp){const core=(sp.core||[]).map(c=>{const a=String(c).split("@");return{K:a[0].split("/"),S:a[1]?a[1].split("/"):null}}),F=(typeof SSPEC!=="undefined"&&SSPEC.FAMOF)||{};let best=null,bs=-1e9;
+  objs.forEach(I=>{const st=I.o.st||"",m=core.find(c=>c.K.some(k=>k===I.k||F[I.k]===k));let v=(m?4+(m.S&&m.S.includes(st)?1:0):0)+(I.fam!=="person"?1:0)+(CALMST.test(st)?0:2)+(I.o.fx&&I.o.fx.length?1:0)-(I.by?3:0)+(I.i===(sp.focus||0)?.5:0);
+   if(v>bs){bs=v;best=I}});return best?best.i:(sp.focus||0)}
  function setSpec(sp,animate){if(!sp||!Array.isArray(sp.objects))return;spec=sp;const key=sp.place+"|"+sp.time+"|"+sp.weather+"|"+sp.objects.filter(o=>o.st==="off").map(o=>o.k).join();
   objs.forEach(I=>{dis.remove(I.g);I.emit.forEach(e=>e.on=false);(I._fe||[]).forEach(e=>e&&(e.on=false))});objs=[];
   if(key!==envKey){if(env)env.dispose();fx.clear();hero._fx=null;hero._fe=[];env=MD3.env(scene,sp.place,sp.time,sp.weather,fx,sp.objects.some(o=>/^(chandelier|lamp|bulb|fuse_box|lamp_post)$/.test(o.k)&&(o.st==="off"||o.st==="broken")));envKey=key}
@@ -117,59 +132,223 @@ function build3d(T,R,GL,S,plan,sc,opt){
    fr.forEach(I=>{I.base.z=Math.max(-3,Math.min(3,I.base.z));I.g.position.copy(I.base)})}
   objs.forEach((I,i)=>{const o=sp.objects[i];if(!I)return;if(o.on!=null&&objs[o.on]){const P=objs[o.on],s=P.o.s||1;I.base.set(P.base.x+Math.max(-P.wx*s*.35,Math.min(P.wx*s*.35,o.x*SX-P.base.x)),I.fam==="person"?Math.min(P.top*s,1.25):P.top*s,P.base.z+Math.max(-P.wz*s*.3,Math.min(P.wz*s*.3,o.z*SZ-P.base.z)));I.g.position.copy(I.base)}
    if(o.to!=null&&objs[o.to]){I.tgt=objs[o.to];if(!o.rot){const d=new T.Vector3().subVectors(I.tgt.base,I.base);I.ry=I.fam==="person"?Math.atan2(d.x,d.z):Math.atan2(-d.z,d.x);I.g.rotation.y=I.ry}}});
-  objs=objs.filter(Boolean);objs.forEach(I=>{if(I.tgt&&I.tgt!==I&&/^(run|walk|moving|fly|angry)$/.test(I.st))I.tgt.flee=I});born=S.t;resDone=null;if(animate)objs.forEach(I=>I.drop=1);objs.forEach(I=>I.t0=S.t)}
- setSpec(spec,!!opt.intro);
- const focusObj=()=>objs.find(I=>I.i===(spec.focus||0))||objs[0];
+  objs=objs.filter(Boolean);
+  // people named in the scene's core ("ac@leaking elder") are part of the disaster: they stay where the story put them
+  {const core=(sp.core||[]).map(c=>String(c).split("@")[0].split("/"));objs.forEach(I=>{I.core=core.some(ks=>ks.some(k=>k===I.k||(SSPEC.FAMOF&&SSPEC.FAMOF[I.k]===k)))})}
+  fI=pickFocus(sp);
+  objs.forEach(I=>{if(I.tgt&&I.tgt!==I&&/^(run|walk|moving|fly|angry)$/.test(I.st))I.tgt.flee=I});born=S.t;resDone=null;if(animate)objs.forEach(I=>I.drop=1);objs.forEach(I=>I.t0=S.t);
+  // intro: the set starts calm, then the disaster HAPPENS (see incident) — the first time after 1.1s, after a scene swap almost at once
+  if(opt.intro){incT=S.t+(incN++?.45:1.1);incDone=0;objs.forEach(I=>{I.spSt=I.st;const c=calmOf(I);if(c!==I.st){const f=I.o.fx;I.o.fx=null;I.set(c);I.o.fx=f;I.calm=1}else I.calm=0})}}
+ setSpec(spec,false);
+ const focusObj=()=>objs.find(I=>I.i===fI)||objs[0];
+ // the problem object's real size and centre, measured from its model as it stands NOW (a spilled dallah lies flat, a chandelier hangs high)
+ const DM0={hw:1,hd:1,h:2,by:0,cy:1,cx:0,cz:0},BB=new T.Box3();
+ const MOVST=/^(flying|fly|run|moving|spinning|rolling|falling)$/;
+ const fdim=F=>{if(!F)return DM0;const key=F.st+"|"+(F.o.s||1)+(MOVST.test(F.st)?"|"+Math.floor(S.t*10):"");if(F._dk===key&&F._dm)return F._dm;F.g.updateWorldMatrix(true,true);BB.setFromObject(F.model);const p=F.g.getWorldPosition(new T.Vector3());
+  if(BB.isEmpty()){const s=F.o.s||1;F._dm={hw:Math.max(.35,F.wx*s/2),hd:Math.max(.3,F.wz*s/2),h:Math.max(.45,F.h*s),by:0,cx:0,cz:0}}
+  else F._dm={hw:Math.max(.35,(BB.max.x-BB.min.x)/2),hd:Math.max(.3,(BB.max.z-BB.min.z)/2),h:Math.max(.45,BB.max.y-p.y),by:Math.max(0,BB.min.y-p.y),cx:(BB.min.x+BB.max.x)/2-p.x,cz:(BB.min.z+BB.max.z)/2-p.z};
+  F._dm.cy=Math.max(.3,(F._dm.by+F._dm.h)/2);F._dk=key;return F._dm};
+ const fpos=(F,out)=>F?F.g.getWorldPosition(out):out.set(DX,0,0);
+ const fctr=(F,out)=>{fpos(F,out);const d=fdim(F);return out.set(out.x+d.cx,out.y,out.z+d.cz)};   // floor point under the object's visual centre
+ const stCol=I=>/^(burning|hot|exploded)$/.test(I.st)?0xff8a2a:/^(leaking|flooded|spill)$/.test(I.st)?(I.liq||0x6fc3ff):/^(smoking)$/.test(I.st)?0x9c9ca4:/^(off|broken|jammed)$/.test(I.st)?0xffe14d:0xffd23a;
+ /* ---- the disaster happens (intro): impact, flash, debris; the problem object squashes; everyone turns and reacts ---- */
+ function incident(t){incDone=1;const F=focusObj();if(incN>1&&typeof Snd!=="undefined")try{Snd.snap()}catch(e){}
+  objs.forEach(I=>{if(!I.calm)return;if(I.fam==="person"){const d=F?Math.hypot(I.base.x-F.base.x,I.base.z-F.base.z):2;I.react=t+(I===F?0:.12+Math.min(.45,d*.06))}
+   else{I.t0=t;I.set(I.spSt);I.calm=0;if(I!==F)fx.emit("burst",I.g,[0,.2,0],{t0:t,col:0xe6dcc8,s:.6})}});
+  if(F){F.sq=t;const fp=fctr(F,V()),d=fdim(F),col=stCol(F);
+   fx.emit("shock",null,[fp.x,F.o.on!=null?fp.y:0,fp.z],{t0:t,col:0xffffff,s:Math.max(.8,Math.min(2.2,d.hw*.8))});fx.emit("spark1",null,[fp.x,fp.y+d.cy,fp.z+d.hd*.5],{t0:t,col,s:1.1});
+   fx.emit("burst",null,[fp.x,fp.y+Math.max(0,d.cy-.6),fp.z],{t0:t,col:col===0xffd23a?0xe6dcc8:col,s:Math.min(2,Math.max(.9,d.hw*.7))});
+   if(/^(broken|exploded|fallen|torn|spill|burning|melted|flat)$/.test(F.st))fx.emit("debris",null,[fp.x,fp.y+d.cy,fp.z],{t0:t,col:F.R.c||0x8a8f98,s:.9});
+   objs.forEach(I=>{if(I.fam==="person"&&I!==F&&!I.tgt&&!I.flee)I.lookA=Math.atan2(F.base.x-I.base.x,F.base.z-I.base.z)})}
+  D3.flash=1;D3.shake=1;D3.mkT=t+.12;D3.csx=null}
  /* ---- result: every object changes state physically ---- */
  function resolve(ok){const F=focusObj();objs.forEach((I,n)=>{const st=I.st,map=ok?RESOLVE.ok:RESOLVE.bad;let nx;
    if(I.fam==="person"){nx=I.by?(ok?(n%2?"clap":"laugh"):(n%2?"film":"laugh")):(map[st]||(ok?"laugh":"panic"))}
    else if(I.fam==="animal"){nx=ok?(st==="angry"||st==="run"?"sit":st):(st==="sleep"?"run":"angry")}
    else{nx=map[st]||st;if(!ok&&st==="idle"&&I!==F)nx="idle";if(ok&&I.st==="exploded")nx="exploded"}
    if(nx===st)return;I.t0=S.t;I.set(nx);if(I.fam!=="person"&&I.fam!=="animal")fx.emit("burst",I.g,[0,.2,0],{t0:S.t,col:ok?0xe8f4ff:0x6e6e76,s:Math.min(2,Math.max(.8,I.w*.35))})})}
+ /* ======== DIRECTOR: every step of the plan is acted out ON the problem object ========
+    enter: the items fly out of the bag and hover by the hero · aim/launch: wind-up, a real throw arc, impact · move_to: he runs over
+    attach: he presses it onto the object (it stays stuck) · pull: a rope, he leans back and drags · spray: a stream that shrinks the fire/puddle
+    spin: whirling wind · then the problem visibly shrinks after every step (or grows, when the plan is going to fail) */
+ const TL=plan.timeline||[],OUT=plan.outcome||"",GOOD=OUT==="saved"||OUT==="absurd_win",ACTS={launch:1,jump:1,attach:1,pull:1,spray:1,spin:1};
+ const isBF=s=>!!s&&s.type==="launch"&&s.x<330;   // backfire: the item comes back at the hero
+ const NA=Math.max(1,TL.filter(s=>ACTS[s.type]&&!isBF(s)).length);
+ const D3={i:-1,hand:null,acts:0,heat:1,heatT:1,mv:null,dir:0,pose:null,poseU:0,idle:null,flash:0,shake:0,punch:0,mkT:opt.intro?1e9:0,mkOut:1e9,cap:null,capT:0,rope:null,jet:null,wind:null,cont:null,drag:0,dg:null,boomT:-9,boomAt:V(),resT:-9};
+ const IT={};let slotN=0;
+ const slotPos=(i,t,out)=>out.set(H0.x-1.7+i*1.2,4.15+(i%2)*.32+Math.sin(t*2.2+i)*.12,H0.z-.9);
+ const handPos=out=>{hero.g.updateWorldMatrix(true,true);hero.R.hand.getWorldPosition(out);return out.set(out.x+.06,out.y+.3,out.z+.22)};
+ const aimPt=F=>{const fw=fctr(F,V()),d=fdim(F);return fw.set(fw.x-d.hw*.25,Math.min(fw.y+d.cy,3.6),fw.z+d.hd*.5)};
+ const hitPt=(F,ai,kind)=>{const fw=fctr(F,V()),d=fdim(F),j=((ai%3)-1);
+  if(kind==="top")return fw.set(fw.x+j*Math.min(.5,d.hw*.4),Math.min(fw.y+d.h,3.8)+.25,fw.z);
+  if(kind==="side")return fw.set(fw.x-d.hw-.05,fw.y+Math.min(Math.max(d.by+.3,d.cy*.85),2.2),fw.z+d.hd*.3);
+  return fw.set(fw.x-d.hw*.25+j*Math.min(.5,d.hw*.45),Math.min(fw.y+d.cy+.1,3.4)+((ai>>1)%2)*.3,fw.z+d.hd+.12)};
+ // where the hero stands to do it: left of the object, a step in front, never inside another person or object
+ const spotFor=(ty,F)=>{const d=fdim(F),fw=fctr(F,V()),gap={attach:.75,pull:1.15,spray:2.3,spin:2.4,launch:3.6,jump:3.6}[ty]||2,x0=Math.max(-6,fw.x-d.hw-gap),z0=Math.min(3.2,Math.max(-1.2,fw.z+Math.min(.6,d.hd*.3+.2)));
+  const clear=(x,z)=>objs.every(I=>{if(I===F||I.fam==="person")return true;I.g.getWorldPosition(TV6);const r=I.fam==="person"?.75:Math.max(.5,I.w*(I.o.s||1)*.45);return Math.hypot(TV6.x-x,(TV6.z-z)*1.3)>=r+.45});
+  for(const [dx,dz] of [[0,0],[-.6,0],[0,.55],[-.6,.55],[-1.2,0],[0,1.1],[-1.2,.9],[.4,1.3],[-1.8,.4]])if(clear(x0+dx,z0+dz))return V().set(Math.max(-6.2,x0+dx),0,Math.min(3.7,z0+dz));
+  return V().set(x0,0,Math.min(3.7,z0+1.4))};
+ // bystanders make way: whoever stands where the hero acts (or in front of the spot that gets hit) steps sideways out of the shot
+ function makeRoom(pt,r,F){objs.forEach(I=>{if(I===F||I.fam!=="person"||I.o.on!=null||I.core)return;I.g.getWorldPosition(TV6);const dx=TV6.x-pt.x,dz=TV6.z-pt.z;if(Math.abs(dx)>=r||dz<-1.2||dz>2.6)return;
+  const fx0=fctr(F,TV5).x,away=Math.abs(TV6.x-fx0)>.3?Math.sign(TV6.x-fx0):(dx>=0?1:-1);let sg=away,need=sg*((sg===(dx>=0?1:-1)?r-Math.abs(dx):r+Math.abs(dx))+.3);
+  const wx=DX+I.base.x+(I.asT||0)+need;if(wx>8.4||wx<-5.6){sg=-sg;need=sg*((sg===(dx>=0?1:-1)?r-Math.abs(dx):r+Math.abs(dx))+.3)}I.asT=(I.asT||0)+need})}
+ const flyTo=(o,from,toF,t0,dur,arc,then,to,land)=>{o.st="fly";o.from=from;o.toF=toF||null;o.to=to||null;o.t0=t0;o.dur=Math.max(.05,dur);o.arc=arc||0;o.then=then;o.land=land||null;o.fromF=null;o.spin=o.spin||0};
+ const moveHero=(to,t0,dur)=>{D3.mv={from:hp.clone(),to:to.clone(),t0,dur:Math.max(.2,dur)}};
+ function take(id,t,dur){const o=IT[id],g=props[id];if(!o||!g||o.st==="hand"||(o.st==="fly"&&o.then==="hand"))return;
+  if(D3.hand&&D3.hand!==id&&IT[D3.hand]&&IT[D3.hand].st==="hand"){const h=IT[D3.hand];flyTo(h,props[D3.hand].position.clone(),null,t,.3,.4,"slot",slotPos(h.slot,t,V()));h.spin=0}
+  flyTo(o,g.position.clone(),()=>handPos(TV2),t,Math.max(.12,dur),.5,"hand");o.spin=0;D3.hand=id}
+ const AR=n=>String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]),VERB={launch:"يرمي ",jump:"ينطّط ",attach:"يلزّق ",pull:"يسحب بـ",spray:"يرش بـ",spin:"يدوّر "};
+ const nextAct=j=>{for(let k=j+1;k<TL.length;k++){const s=TL[k];if(ACTS[s.type])return s.type;if(s.type!=="aim"&&s.type!=="move_to")break}return null};
+ const lab=id=>{const p=S.props[id];return p?String(p.label||"").trim():""};
+ // after every step the problem gets visibly smaller (a plan that will work) or bigger (one that will not)
+ const heatAfter=n=>GOOD?1-.55*n/NA:1+.5*n/NA;
+ // tiny sound cues on the 3D moments (the engine already plays its own on each step's start)
+ const sfx=k=>{if(opt.intro||typeof Snd==="undefined"||!Snd.on)return;try{if(k==="whoosh")Snd.beep(720,.2,"triangle",.035,-480);
+  else if(k==="good"){Snd.beep(660,.07,"square",.05,200);setTimeout(()=>Snd.beep(990,.12,"triangle",.05),70)}else if(k==="bad")Snd.beep(150,.22,"sawtooth",.05,-40)}catch(e){}};
+ function actDone(t,at){D3.acts++;D3.heatT=heatAfter(D3.acts);D3.mkOut=Math.min(D3.mkOut,t);sfx(GOOD?"good":"bad");
+  if(at){if(GOOD)fx.emit("sparkle",null,[at.x,at.y-.4,at.z],{t0:t+.08,s:.95});else fx.emit("burst",null,[at.x,at.y-.3,at.z],{t0:t+.05,col:0x6e6e76,s:1})}
+  D3.idle=GOOD?"cheer":"oops";D3.pose=D3.idle;D3.poseU=t+.8}
+ function hit(F,t,id){const o=id&&IT[id],at=o&&o.to?o.to.clone():aimPt(F);if(F)F.sq=t;D3.punch=1;D3.shake=Math.max(D3.shake,.7);
+  fx.emit("spark1",null,[at.x,at.y,at.z],{t0:t,col:GOOD?0xffe14d:0xff6a3a,s:1});fx.emit("shock",null,[at.x,Math.max(0,at.y-.2),at.z],{t0:t,col:0xffffff,s:.5});actDone(t,at)}
+ const sprayCol=id=>{const p=S.props[id]||{},s=(p.icon||"")+" "+(p.label||"");return /طفاي|exting|foam|رغو|ثلج|snow/i.test(s)?0xf4f4f4:/عطر|بخاخ|perfume|معطر/i.test(s)?0xd8b0ff:/زيت|oil|صلصة|sauce|عصير|juice/i.test(s)?0xffb02a:0x6fc3ff};
+ function beginStep(st,j,t,F){const ty=st.type,d=st.dur||.5,id=st.prop,g=id&&props[id],dm=fdim(F);st._t0=t;
+  if(g&&!IT[id]&&ty!=="enter")IT[id]={slot:slotN++,st:"slot",spin:0,pop:t};   // a plan without an "enter" for this item: it pops into the bag row
+  if(/^(attach|pull|spray|spin)$/.test(ty)&&g){const sp=spotFor(ty,F);if(hp.distanceTo(sp)>1.3){makeRoom(sp,1.3,F);moveHero(sp,t,Math.min(.6,d*.5))}}
+  if(ACTS[ty]||ty==="aim"||ty==="move_to"){const a=ty==="aim"?"launch":ty==="move_to"?nextAct(j):ty,l=lab(id);
+   if(isBF(st))D3.cap={s:"ارتدّت عليه!",t};else if(a&&l&&(ty!=="launch"||!TL[j-1]||TL[j-1].type!=="aim")&&!(ACTS[ty]&&TL[j-1]&&TL[j-1].type==="move_to"))D3.cap={s:AR(Math.min(NA,D3.acts+1))+"/"+AR(NA)+"  "+VERB[a]+"«"+l+"»",t}}
+  else if(ty==="enter"&&lab(id))D3.cap={s:"من الشنطة: «"+lab(id)+"»",t};
+  switch(ty){
+   case"enter":{if(!g)break;const sl=slotN++,toHand=!D3.hand;const from=sl%2?V().set(-9.5,3.8,H0.z-.9):slotPos(sl,t,V()).setY(9.5);
+    const o=IT[id]={slot:sl,spin:1};flyTo(o,from,toHand?()=>handPos(TV2):null,t,Math.max(.3,d*.9),sl%2?1.2:0,toHand?"hand":"slot",toHand?null:slotPos(sl,t,V()),tt=>{o.pop=tt;fx.emit("burst",null,[g.position.x,g.position.y-.6,g.position.z],{t0:tt,col:0xffffff,s:.35})});
+    if(toHand)D3.hand=id;break}
+   case"aim":{take(id,t,d*.4);makeRoom(hitPt(F,D3.acts,"front"),1.4,F);const fw=fctr(F,V()),sx=fw.x-dm.hw-3.4;if(hp.x>sx-.2)moveHero(V().set(Math.max(-6,sx),0,Math.min(3.4,fw.z+dm.hd+1.2)),t,d*.8);D3.pose="windup";D3.poseU=t+d+.05;break}
+   case"launch":{const o=IT[id];if(!o||!g)break;sfx("whoosh");const from=g.position.clone(),bf=isBF(st);let to;
+    if(bf){to=V();hero.g.updateMatrixWorld(true);hero.R.head.getWorldPosition(to)}else to=hitPt(F,D3.acts,"front");
+    flyTo(o,from,null,t,d,1.3+from.distanceTo(to)*.12,bf?"ground":GOOD?"stuck":"bounce",to);o.spin=1;o.lin=1;o.F=F;if(D3.hand===id)D3.hand=null;
+    if(!bf){D3.pose="throw";D3.poseU=t+Math.min(.45,d*.7)}else{D3.pose="oops";D3.poseU=t+d}break}
+   case"collide":{const pv=TL[j-1];if(pv&&(pv.type==="launch"||pv.type==="jump")&&!isBF(pv))hit(F,t,pv.prop);
+    else if(GOOD&&j>=TL.length-4){const at=aimPt(F);if(F)F.sq=t;D3.punch=1;fx.emit("sparkle",null,[at.x,at.y-.5,at.z],{t0:t,s:1.5,cols:[0x3ddc84,0xffffff,0xffe14d]});fx.emit("shock",null,[at.x,0,at.z],{t0:t,col:0x3ddc84,s:1.2})}break}
+   case"jump":{const o=IT[id];if(!o||!g)break;makeRoom(hitPt(F,D3.acts,"top"),1.2,F);flyTo(o,g.position.clone(),null,t,d,2.6,GOOD?"stuck":"bounce",hitPt(F,D3.acts,"top"));o.spin=2;o.lin=1;o.F=F;if(D3.hand===id)D3.hand=null;D3.pose="point";D3.poseU=t+d;break}
+   case"move_to":{take(id,t,Math.min(.35,d*.4));const sp=spotFor(nextAct(j)||"attach",F);makeRoom(sp,1.3,F);makeRoom(hitPt(F,D3.acts,"front"),1.1,F);moveHero(sp,t,d*.95);break}
+   case"attach":{const o=IT[id];if(!o||!g)break;const to=hitPt(F,D3.acts,"front");flyTo(o,g.position.clone(),null,t+d*.15,d*.45,.15,"stuck",to,tt=>actDone(tt,to));o.fromF=()=>handPos(TV4);o.spin=0;o.lin=0;o.F=F;if(D3.hand===id)D3.hand=null;D3.pose="reach";D3.poseU=t+d;break}
+   case"pull":{const o=IT[id];if(!o||!g)break;const to=hitPt(F,D3.acts,"side");flyTo(o,g.position.clone(),null,t,d*.2,.3,"stuck",to);o.fromF=()=>handPos(TV4);o.spin=0;o.F=F;if(D3.hand===id)D3.hand=null;
+    D3.rope={id,t0:t+d*.2,t1:t+d};D3.pose="pull";D3.poseU=t+d;moveHero(V().set(Math.max(-6.2,hp.x-2.1),0,hp.z),t+d*.2,d*.8);
+    D3.dg={from:D3.drag,to:GOOD?Math.max(F&&F.o.on!=null?-.6:-3.4,D3.drag-1.6):D3.drag-.35,t0:t+d*.2,dur:d*.8,bad:!GOOD};if(F&&F.st==="stuck"&&F.model)F.sink0=F.model.position.y;D3.cont={ty,t0:t,dur:d,h0:D3.heat,F};break}
+   case"spray":{const o=IT[id];if(!o||!g)break;take(id,t,.15);D3.pose="spray";D3.poseU=t+d;D3.jet=fx.emit("stream",null,[0,0,0],{to:V(),col:sprayCol(id),s:1});D3.cont={ty,t0:t,dur:d,h0:D3.heat,id};break}
+   case"spin":{const o=IT[id];if(!o||!g)break;take(id,t,.15);o.orbit=t+.16;D3.pose="spin";D3.poseU=t+d;D3.wind=fx.emit("whirl",null,[0,0,0],{to:V(),s:1});D3.cont={ty,t0:t,dur:d,h0:D3.heat,id};break}
+   case"explode":{const atH=st.x<330,fw=fctr(F,V()),at=atH?V().set(hp.x,1.8,hp.z):V().set(fw.x,Math.min(dm.cy,2.6),fw.z);
+    fx.emit("burst",null,[at.x,at.y-.3,at.z],{t0:t,col:0xff7a1a,s:1.8});fx.emit("spark1",null,[at.x,at.y,at.z],{t0:t,col:0xff4b1e,s:1.4});fx.emit("debris",null,[at.x,at.y,at.z],{t0:t,col:0x3e3e44,s:1});fx.emit("shock",null,[at.x,0,at.z],{t0:t,col:0xff8a2a,s:1.4});
+    D3.boomT=t;D3.boomAt.copy(at);D3.flash=1;D3.shake=1.3;D3.punch=1;D3.heatT=1.6;if(atH){D3.pose="faint";D3.poseU=t+99}else if(F)F.sq=t;break}}}
+ function endStep(st,t,F){if(!st)return;const o=st.prop&&IT[st.prop],g=st.prop&&props[st.prop];
+  if(st.type==="spray"&&D3.jet){D3.jet.on=false;D3.jet.done=1;D3.jet=null;actDone(t,aimPt(F))}
+  else if(st.type==="spin"&&D3.wind){D3.wind.on=false;D3.wind.done=1;D3.wind=null;if(o&&g){o.orbit=0;flyTo(o,g.position.clone(),null,t,.45,.9,GOOD?"stuck":"bounce",hitPt(F,D3.acts,"front"));o.spin=1;o.lin=1;o.F=F}actDone(t,null)}
+  else if(st.type==="pull"&&D3.cont&&D3.cont.ty==="pull"){D3.rope=null;if(!GOOD){D3.dg={from:D3.drag,to:0,t0:t,dur:.25};if(o&&g){flyTo(o,g.position.clone(),null,t,.5,.8,"ground",V().set(hp.x+1.2,.3,hp.z+.4));o.spin=1.4}}actDone(t,aimPt(F))}
+  if(D3.cont&&D3.cont.ty===st.type)D3.cont=null}
+ function syncSteps(t,F){if(S.i===D3.i)return;const to=Math.min(S.i,TL.length);for(let j=Math.max(0,D3.i);j<=to;j++){if(j>D3.i){if(j>0)endStep(TL[j-1],t,F);if(TL[j])beginStep(TL[j],j,t,F)}}D3.i=S.i}
+ function itemsUpd(t,F){Object.keys(IT).forEach(id=>{const o=IT[id],g=props[id];if(!g)return;g.visible=true;let s=.62;
+   if(o.st==="fly"){const k=Math.max(0,Math.min(1,(t-o.t0)/o.dur)),e=o.lin?k:k*k*(3-2*k),a=o.fromF?o.fromF():o.from,b=o.toF?o.toF():o.to;
+    g.position.lerpVectors(a,b,e);g.position.y+=Math.sin(k*Math.PI)*o.arc;g.rotation.set(o.spin*k*7,o.spin*k*5,0);s=.62+.14*Math.sin(k*Math.PI);
+    if(k>=1){const th=o.then,L=o.land;o.land=null;o.lin=0;o.st=th;
+     if(th==="stuck"){o.off=g.position.clone().sub(fpos(o.F,TV));o.rx=g.rotation.x*.2;o.ry=0;o.rz=.3;o.pop=t;fx.emit("shock",null,[g.position.x,g.position.y-.2,g.position.z],{t0:t,col:0xffffff,s:.35})}
+     else if(th==="bounce"){flyTo(o,g.position.clone(),null,t,.55,.9,"ground",V().set(g.position.x-1-(o.slot%3)*.35,.32,Math.min(3.6,g.position.z+.8)));o.spin=1.5}
+     else if(th==="ground"){o.at=g.position.clone();o.at.y=.32;o.pop=t;fx.emit("burst",null,[o.at.x,0,o.at.z],{t0:t,col:env?env.sand:0xd2b07a,s:.4})}
+     else if(th==="hand"||th==="slot")o.pop=t;
+     if(L)L(t)}}
+   if(o.st==="hand"&&o.orbit&&t>=o.orbit)o.st="orbit";
+   if(o.st==="slot"){slotPos(o.slot,t,g.position);g.rotation.set(0,Math.sin(t*1.3+o.slot)*.45,Math.sin(t*2+o.slot)*.1)}   // bobbing, always showing its face
+   else if(o.st==="hand"){handPos(g.position);g.rotation.set(0,hero.g.rotation.y*.5,0);s=.72}
+   else if(o.st==="orbit"){handPos(TV3);const a=t*16;g.position.set(TV3.x+Math.cos(a)*.75,TV3.y+.35,TV3.z+Math.sin(a)*.75);g.rotation.set(0,a,.5);s=.7}
+   else if(o.st==="stuck"){fpos(o.F,g.position).add(o.off);g.rotation.set(o.rx||0,o.ry||0,o.rz||0);s=.66}
+   else if(o.st==="ground"&&o.at){g.position.copy(o.at);g.rotation.set(0,o.slot,1.25);s=.6}
+   const pk=o.pop?Math.max(0,1-(t-o.pop)/.35):0;g.scale.set(s*(1+pk*.45),s*(1-pk*.35),s*(1+pk*.45))})}
+ // close-up side with nobody standing between the lens and the problem
+ function camSide(F,ft,cl,dm){let best={sx:.32,hy:.3},bs=1e9;const fy=F?fpos(F,new T.Vector3()).y:0,Ly=Math.min(fy+dm.cy,3.6);
+  for(const hy of[.3,.55,.85])for(const sx of[.32,-.32,0,.62,-.62]){const cx=ft.x+cl*sx,cz=ft.z+cl,cy=Math.max(1.6,(fy+dm.cy)*.9)+cl*hy,vx=ft.x-cx,vz=ft.z-cz,L2=vx*vx+vz*vz;let sc=Math.abs(sx-.32)*.5+(hy-.3)*.9;
+   objs.forEach(I=>{if(I===F||I.o.on!=null)return;const tall=I.fam==="person"?(I.o.st==="sit"||I.o.st==="sleep"||I.o.st==="faint"?1.9:3.5):I.h*(I.o.s||1);if(tall<1.2)return;I.g.getWorldPosition(TV6);const u=((TV6.x-cx)*vx+(TV6.z-cz)*vz)/L2;if(u<.02||u>.97)return;
+    const ry=cy+(Ly-cy)*u;if(tall<ry-.3)return;const px=cx+vx*u-TV6.x,pz=cz+vz*u-TV6.z,r=(I.fam==="person"?.6:I.w*(I.o.s||1)*.45)+dm.hw*.35;if(Math.hypot(px,pz)<r)sc+=(1.4+u)*Math.min(1,(tall-ry+.3)/1.2+.3)});
+   if(sc<bs){bs=sc;best={sx,hy}}}return best}
  /* ---- camera ---- */
  const CAM0=new T.Vector3(.5,5.2,15.6),LOOK0=new T.Vector3(.8,2.0,-.6),cp=new T.Vector3(),lp=new T.Vector3(),tv=new T.Vector3();
- const pr=new T.Vector3(),wp=new T.Vector3(),TINT=new T.Vector4(),FT=new T.Vector3(),lblT={};let resT=null,lastT=0,pend=null,mosT=-9;
+ const pr=new T.Vector3(),TINT=new T.Vector4(),FT=new T.Vector3(),lblT={};let resT=null,lastT=0,pend=null,mosT=-9;
  // facing changes turn smoothly (no instant 180° flips when a runner or a chaser turns around)
  const turn=(I,a,dt)=>{let d=a-I.g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));I.g.rotation.y+=d*Math.min(1,dt*9)};
+ const sm=k=>k*k*(3-2*k),eo=k=>1-Math.pow(1-k,3);
  const draw=c=>{const t=S.t,m=S.mood||"idle",dt=Math.max(0,Math.min(.1,t-lastT));lastT=t;
   // a new scene (the AI director's version arriving mid-intro) swaps in behind a pixel-mosaic transition, never a hard cut
-  let mos=1;if(pend||t-mosT<.5){const k=(t-mosT)/.5;if(pend&&k>=.5){const sp=pend;pend=null;setSpec(sp,true)}mos=1+Math.round(14*Math.max(0,1-Math.abs(k-.5)*2))}
-  // hero
-  hero.mood=HM[m]||"stand";MD3.upd(hero,t);
-  const holding=!!(S.held&&S.props[S.held]&&S.props[S.held].vis),cur=S.curStep&&S.curStep();
-  if(holding&&hero.mood==="stand"){hero.R.aR.sh.rotation.set(-1.15,0,-.12);hero.R.aR.el.rotation.x=-.5}
-  hero.g.updateMatrixWorld(true);hero.R.hand.getWorldPosition(wp);
-  // items
-  Object.values(S.props).forEach(p=>{const g=props[p.id];if(!g)return;g.visible=!!p.vis;if(!p.vis)return;const held=S.held===p.id&&!(cur&&cur.prop===p.id&&cur.type==="enter"),z=p.z||0;
-   if(held){g.position.set(wp.x+.1,wp.y+.35,wp.z+.25);g.rotation.set(0,hero.g.rotation.y*.5,0);g.scale.setScalar(.75)}
-   else{g.position.set((p.x-400)/40,Math.max(.6,(366-p.y)/40+.4),1.1+z*2.4);g.rotation.set(Math.sin(t*3+p.x)*.05+(z>.1?z*.6:0),(p.r||0)*.4+t*(z>.1?4:.6)*(z>.1?1:.15),-(p.r||0));g.scale.setScalar(1+z*.3)}});
-  // disaster
-  dis.position.set(DX+(S.po.x/40)+Math.sin(t*55)*S.wob*.15,Math.max(0,-S.po.y/40),0);
-  objs.forEach(I=>{if(I.drop){const k=Math.min(1,Math.max(0,(t-born-I.i*.14)/.55));I.g.visible=k>0;const b=k<1?(1-k)*(1-k)*7:0;I.g.position.y=I.base.y+b;if(k>=1){I.drop=0;fx.emit("burst",I.g,[0,.1,0],{t0:t,col:env.sand,s:.7})}}
+  let mos=1;if(pend||t-mosT<.5){const k=(t-mosT)/.5;if(pend&&k>=.5){const sp=pend;pend=null;setSpec(sp,false)}mos=1+Math.round(14*Math.max(0,1-Math.abs(k-.5)*2))}
+  const F=focusObj(),dm=fdim(F);
+  if(opt.intro&&!incDone&&t>=incT)incident(t);
+  if(!opt.intro&&TL.length&&!D3.room&&t>.25){D3.room=1;if(F){const d=fdim(F);makeRoom(aimPt(F),d.hw+.55,F)}}
+  syncSteps(t,F);
+  // continuous steps: the problem shrinks/grows WHILE it is being sprayed, whirled or pulled
+  if(D3.cont){const C=D3.cont,k=Math.max(0,Math.min(1,(t-C.t0)/C.dur));D3.heatT=C.h0+(heatAfter(D3.acts+1)-C.h0)*k}
+  D3.heat+=(D3.heatT-D3.heat)*Math.min(1,dt*3);
+  D3.flash=Math.max(0,D3.flash-dt*3);D3.shake=Math.max(0,D3.shake-dt*2.5);D3.punch=Math.max(0,D3.punch-dt*3);
+  // ---- hero: walks/runs to his spot, faces the problem, takes the pose of the step ----
+  let moving=0;if(D3.mv){const M=D3.mv,k=Math.max(0,Math.min(1,(t-M.t0)/M.dur)),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,px=hp.x,pz=hp.z;hp.lerpVectors(M.from,M.to,e);const sp=Math.hypot(hp.x-px,hp.z-pz)/Math.max(dt,1e-3);if(dt>0&&sp>.4){moving=sp;D3.dir=Math.atan2(hp.x-px,hp.z-pz)}if(k>=1)D3.mv=null}
+  const act=D3.pose&&t<D3.poseU;let hm;
+  if(S.res)hm=HM[m]||"stand";else if(act)hm=D3.pose;else if(moving)hm=moving>3.2?"run":"walk";
+  else if(opt.intro)hm=t<incT?"stand":t<incT+.7?"shocked":HM[m]||"panic";else hm=HM[m]==="faint"?"faint":"stand";
+  hero.mood=hm;MD3.upd(hero,t);
+  const fw=fpos(F,TV5);turn(hero,moving&&!act?D3.dir*.85:Math.atan2(fw.x-hp.x,fw.z-hp.z+(opt.intro?3:1.2))*.85,dt);
+  const holding=D3.hand&&IT[D3.hand]&&IT[D3.hand].st==="hand";
+  if(holding&&/^(stand|walk|run)$/.test(hm)){hero.R.aR.sh.rotation.set(-1.15,0,-.12);hero.R.aR.el.rotation.x=-.5}
+  hero.g.updateMatrixWorld(true);hero.R.head.getWorldPosition(TV3);you.visible=!S.res;if(you.visible){you.position.set(TV3.x,TV3.y+1.25+Math.abs(Math.sin(t*4))*.18,TV3.z);you.rotation.y=t*2;you.scale.setScalar(.9)}
+  itemsUpd(t,F);
+  // rope (pull): hand -> the hook on the object
+  if(D3.rope&&t>=D3.rope.t0&&props[D3.rope.id]){handPos(TV3);const b=props[D3.rope.id].position,L=TV3.distanceTo(b);rope.visible=L>.1;rope.position.lerpVectors(TV3,b,.5);rope.scale.set(1,L,1);rope.quaternion.setFromUnitVectors(UP,TV4.subVectors(b,TV3).normalize())}else rope.visible=false;
+  // spray stream / whirlwind follow the item and the object
+  if(D3.jet&&D3.cont){const g=props[D3.cont.id];if(g){D3.jet.off=[g.position.x+.35,g.position.y+.05,g.position.z+.1];const a=aimPt(F);if(!GOOD){a.x+=Math.sin(t*7)*1.8;a.y+=Math.sin(t*5.3)*1.1}D3.jet.to.copy(a);if(GOOD&&F&&/^(burning|hot|smoking)$/.test(F.st)&&Math.floor(t*6)!==Math.floor((t-dt)*6))fx.emit("burst",null,[a.x,a.y,a.z],{t0:t,col:0xf2f4f8,s:.5})}}
+  if(D3.wind){handPos(TV3);D3.wind.off=[TV3.x,TV3.y+.3,TV3.z];D3.wind.to.copy(aimPt(F))}
+  // ---- the disaster ----
+  if(D3.dg){const g=D3.dg,k=Math.max(0,Math.min(1,(t-g.t0)/g.dur));D3.drag=g.from+(g.to-g.from)*(g.bad?k*(.6+.4*Math.sin(k*30)):sm(k));if(k>=1&&!g.bad)D3.dg=null;
+   if(F&&F.sink0!=null&&GOOD&&F.st==="stuck"&&F.model)F.model.position.y=F.sink0*(1-sm(k)*.85)}
+  const heat=D3.heat;
+  objs.forEach(I=>{if(I.drop){const k=Math.min(1,Math.max(0,(t-born-I.i*.14)/.55));I.g.visible=k>0;const b=k<1?(1-k)*(1-k)*7:0;I.g.position.y=I.base.y+b;if(k>=1){I.drop=0;fx.emit("burst",I.g,[0,.1,0],{t0:t,col:env.sand,s:.7})}}else I.g.position.copy(I.base);
+   if(I.react&&t>=I.react){const s0=I.spSt;I.react=0;I.calm=0;I.t0=t;if(I!==F&&!CALMP.test(s0)&&s0!=="shocked"){I.set("shocked");I.react2=t+.6}else I.set(s0)}
+   if(I.react2&&t>=I.react2){I.react2=0;I.t0=t;I.set(I.spSt)}
    if(I.tgt&&(I.st==="run"||I.st==="walk"||I.st==="moving"||I.st==="fly"||I.st==="angry")){const k=(.5-.5*Math.cos((t+I.ph)*.9)),tp=I.tgt.base,dir=Math.sin((t+I.ph)*.9)>=0?1:-1,gap=Math.hypot(tp.x-I.base.x,tp.z-I.base.z)||1,f=Math.max(0,Math.min(.55,(gap-1.5)/gap));I.g.position.x=I.base.x+(tp.x-I.base.x)*k*f;I.g.position.z=I.base.z+(tp.z-I.base.z)*k*f;
     const dx=(tp.x-I.base.x)*dir,dz=(tp.z-I.base.z)*dir;turn(I,I.fam==="person"?Math.atan2(dx,dz):Math.atan2(-dz,dx),dt)}
    else if(I.flee&&(I.st==="run"||I.st==="walk"||I.st==="fly")){const C=I.flee,k=(.5-.5*Math.cos((t+C.ph)*.9)),d=Math.sign(I.base.x-C.base.x)||1;I.g.position.x=Math.max(-5.2,Math.min(5.2,I.base.x+d*k*.9));turn(I,I.fam==="person"?d*1.2:(d>0?0:Math.PI),dt)}
    else if(!I.tgt&&(I.st==="run")&&I.fam){const u=Math.sin(t*.8);I.g.position.x=I.base.x+u*.9;const d=Math.cos(t*.8)>=0?1:-1;turn(I,I.fam==="person"?(d>0?1.2:-1.2):(d>0?0:Math.PI),dt)}
-   MD3.upd(I,t)});
+   else if(I.lookA!=null)turn(I,I.lookA,dt);
+   if(I.asT!=null){const v=I.asT-(I.as||0);I.as=(I.as||0)+v*Math.min(1,dt*5);I.g.position.x+=I.as;I.mood=Math.abs(v)>.12?"walk":undefined;if(Math.abs(v)>.12)turn(I,v>0?1.3:-1.3,dt)}
+   // the problem object: dragged by the rope, wobbles on hits, squashes when something lands on it
+   if(I===F){I.g.position.x+=D3.drag+Math.sin(t*55)*(S.wob||0)*.15;const k=I.sq!=null?(t-I.sq)/.5:1,s0=I.o.s||1;if(k<1){const w=Math.sin(k*Math.PI*2.5)*(1-k);I.g.scale.set(s0*(1+w*.14),s0*(1-w*.2),s0*(1+w*.14))}else if(I.sq!=null){I.g.scale.setScalar(s0);I.sq=null}}
+   const h=I===F?heat:1+(heat-1)*.45,a=I.anim;
+   if(a&&a.shake!=null){if(a.sh0==null)a.sh0=a.shake;a.shake=a.sh0*Math.max(.2,h)}
+   MD3.upd(I,t);
+   // ... and its fire / smoke / leak / flood grow or shrink with how the plan is going
+   if(I.fam!=="person"&&I.fam!=="animal"){I.emit.forEach(e=>{if(!e)return;if(e.s0==null)e.s0=e.s;e.s=Math.max(.12,e.s0*h)});if(a){if(a.flick)a.flick.intensity*=Math.max(.2,h);if(a.grow)a.grow.m.scale.set(a.grow.m.scale.x*h,1,a.grow.m.scale.z*h);if(a.flood){a.flood.m.scale.y*=Math.max(.15,h);a.flood.m.position.y*=Math.max(.15,h)}}}});
   // result
-  const res=S.res,ok=res&&(res.o==="saved"||res.o==="absurd_win");
-  if(res&&resDone==null){resDone=ok?1:0;resT=t;resolve(ok);if(ok)fx.emit("confetti",null,[DX,0,0],{s:1});else{fx.emit("smoke",dis,[0,1,0],{s:1.6})}}
-  const F=focusObj(),fp=F?F.g.getWorldPosition(tv):tv.set(DX,0,0);
-  boom.visible=!!(res&&!ok&&t-resT<1.1);if(boom.visible){const k=(t-resT)/1.1;boom.position.set(fp.x,1.6,fp.z+.8);boom.scale.setScalar(1+k*4.5);boomM.opacity=.9*(1-k);boom.rotation.set(t,t*1.3,0)}
+  const res=S.res,ok=res&&GOOD;
+  if(res&&resDone==null){resDone=ok?1:0;resT=t;D3.resT=t;D3.heatT=ok?0:1.7;D3.cont=null;resolve(ok);if(ok)fx.emit("confetti",null,[DX,0,0],{s:1});else{fx.emit("smoke",dis,[0,1,0],{s:1.6})}
+   const a=aimPt(F);if(ok)fx.emit("sparkle",null,[a.x,a.y-.4,a.z],{t0:t,s:1.8,cols:[0x3ddc84,0xffffff,0xffe14d,0x7ff0ff]});fx.emit("shock",null,[a.x,0,a.z],{t0:t,col:ok?0x3ddc84:0xff4b5c,s:1.6})}
+  const fp=fctr(F,tv);
+  {const bt=res&&!ok&&t-resT<1.1?resT:t-D3.boomT<.9?D3.boomT:null;boom.visible=bt!=null;if(boom.visible){const k=(t-bt)/(bt===resT?1.1:.9),at=bt===resT?TV3.set(fp.x,Math.min(fp.y+dm.cy,2.8),fp.z+.8):D3.boomAt;boom.position.copy(at);boom.scale.setScalar(1+k*4.5);boomM.opacity=.9*(1-k);boom.rotation.set(t,t*1.3,0)}}
   glow.intensity=res?1.3+Math.sin(t*8)*.3:0;glow.color.set(res?(ok?0x3ddc84:0xff4b5c):0xffffff);glow.position.set(fp.x,4,fp.z+3);
-  // 2D-sim particles
-  let n=0;S.parts.forEach(q=>{if(n>=PN)return;const sm=q.k==="s",z=(q.z==null?.5:q.z)*2.4;VP.set((q.x-400)/40,Math.max(.03,(366-q.y)/40),1+z);const s=Math.min(sm?.32:.13,Math.max(.06,(sm?q.s*(1+(1.5-q.l)*.9):q.s*(.8+(q.z||.5)*.7))/40*(sm?Math.min(1,q.l):1)));VS.set(s,s,s);M4.compose(VP,Q,VS);pm.setMatrixAt(n,M4);pm.setColorAt(n,CC.set(q.c));n++});
-  VS.set(0,0,0);for(;n<PN;n++){M4.compose(VP,Q,VS);pm.setMatrixAt(n,M4)}pm.instanceMatrix.needsUpdate=true;pm.instanceColor.needsUpdate=true;
+  // red arrow + floor ring over the problem (from the moment it happens until the first step lands); a check / cross at the result
+  {const on=t>=D3.mkT&&!res,k=on?Math.min(1,(t-D3.mkT)/.3):0,out=Math.max(0,Math.min(1,(t-D3.mkOut)/.45)),s=on?(k<1?eo(k)*(1+.25*Math.sin(k*Math.PI)):1)*(1-out):0,fy=fp.y,top=Math.min(fy+dm.h+.55,5.6);
+   mk.visible=ring.visible=s>.01;if(mk.visible){mk.position.set(fp.x,top+Math.abs(Math.sin(t*5))*.4,fp.z);mk.rotation.y=Math.sin(t*1.6)*.5;mk.scale.setScalar(s*Math.max(.8,Math.min(1.4,dm.h*.35)));
+    const rr=s*Math.max(.9,Math.max(dm.hw,dm.hd)*1.12)*(1+.06*Math.sin(t*7));ring.position.set(fp.x,(F&&F.o.on!=null?fy:0)+.06,fp.z);ring.scale.set(rr,1,rr*.8);ring.rotation.y=t*.9;ring.children.forEach(b=>b.scale.set(.12/rr*1.6,.06,.26/rr*1.6))}
+   const rk=res?Math.min(1,(t-resT-.25)/.35):0,M=ok?chk:crs;chk.visible=ok&&rk>0;crs.visible=!!res&&!ok&&rk>0;if(M.visible){M.position.set(fp.x,Math.min(fp.y+dm.cy+.9,3.8)+Math.sin(t*3)*.12,fp.z+dm.hd+.7);M.rotation.y=ok?Math.sin(t*2)*.6:0;M.rotation.z=ok?0:Math.sin(t*9)*.08;M.scale.setScalar(Math.max(.8,Math.min(1.6,dm.h*.4))*eo(rk)*(1+.3*Math.sin(rk*Math.PI)))}}
   fx.update(t);if(env)env.update(t);
-  // camera: establishing move (intro) -> stage framing -> push-in on the result; plus shake
-  const ft=F?FT.set(DX+F.base.x,0,F.base.z):FT.set(DX,0,0);
-  if(opt.intro){const k=Math.min(1,Math.max(0,(t-.2)/3.2)),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;cp.set(ft.x+6.5,3.4,ft.z+9.5).lerp(CAM0,e);lp.set(ft.x,1.8,ft.z).lerp(LOOK0,e*.85);cp.x+=Math.sin(t*.35)*.4}
-  else{cp.copy(CAM0);lp.copy(LOOK0)}
+  // ---- camera ----
+  // intro: calm establishing push -> whip close-up on the problem the instant it happens -> back out to the stage framing
+  // stage: wide, drifting toward the action, punch-in on every impact, push-in on the result
+  const ft=FT.set(fp.x,0,fp.z);
+  if(opt.intro){const sz=Math.max(dm.h-dm.by,dm.hw*1.3,dm.hd),cl=Math.min(11,Math.max(5,sz*1.6+3)),CPa=TV3.set(CAM0.x-1.6,CAM0.y+2.4,CAM0.z+3.2),kb=Math.min(1,Math.max(0,(t-born)/Math.max(.3,incT-born)));
+   if(t<incT){cp.copy(CAM0).lerp(CPa,1-sm(kb)*.75);lp.copy(LOOK0)}
+   else{const u=t-incT;if(D3.csx==null)D3.csx=camSide(F,ft,cl,dm);const fcy=fp.y+dm.cy,C1=TV4.set(ft.x+cl*D3.csx.sx,Math.max(1.6,fcy*.9)+cl*D3.csx.hy,ft.z+cl),L1=TV6.set(ft.x,Math.min(fcy,3.6),ft.z);
+    if(u<1.9){const e=eo(Math.min(1,u/.42));cp.copy(CAM0).lerp(CPa,.25).lerp(C1,e);lp.copy(LOOK0).lerp(L1,e);cp.x+=Math.sin(u*.8)*.25}
+    else{const e=sm(Math.min(1,(u-1.9)/1.5));cp.copy(C1).lerp(CAM0,e);lp.copy(L1).lerp(LOOK0,e);cp.x+=Math.sin(t*.35)*.4*e}}}
+  else{cp.copy(CAM0);lp.copy(LOOK0);const mid=(hp.x+ft.x)/2-.6;cp.x+=mid*.16;lp.x+=mid*.3}
   if(res){const k=Math.min(1,(t-resT)/1.8),e=k*k*(3-2*k);cp.lerp(tv.set(ft.x-1.2,5.2,ft.z+12.5),e*.75);lp.lerp(tv.set(ft.x,2.0,ft.z),e*.8)}
-  const sh=S.shake*.025,sk=Math.floor(t*24);cam.position.set(cp.x+(MD3.rnd(sk)-.5)*sh,cp.y+(MD3.rnd(sk+7)-.5)*sh,cp.z);cam.lookAt(lp);
+  const fov=34-D3.punch*2.6;if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
+  const sh=S.shake*.025+D3.shake*.32,sk=Math.floor(t*24);cam.position.set(cp.x+(MD3.rnd(sk)-.5)*sh,cp.y+(MD3.rnd(sk+7)-.5)*sh,cp.z);cam.lookAt(lp);
   // pixel-art frame (the result glow and the flash are graded inside the palette pass, so they stay pixel art too)
-  if(res)TINT.set(ok?.24:1,ok?.86:.3,ok?.52:.36,ok?.06:.06+Math.sin(t*8)*.02);else TINT.set(0,0,0,0);
-  V3.frame(scene,cam,c,{mos,tint:TINT,flash:res&&S.flash>0?S.flash*.12:0});
+  if(res)TINT.set(ok?.24:1,ok?.86:.3,ok?.52:.36,ok?.06:.06+Math.sin(t*8)*.02);else if(D3.heat>1.05&&!opt.intro)TINT.set(1,.3,.2,Math.min(.12,(D3.heat-1)*.18)*(.7+.3*Math.sin(t*6)));else TINT.set(0,0,0,0);
+  V3.frame(scene,cam,c,{mos,tint:TINT,flash:Math.min(.6,(res&&S.flash>0?S.flash*.12:0)+D3.flash*.42)});
   if(opt.bare)return;
   const proj=(v)=>{pr.copy(v).project(cam);return[(pr.x*.5+.5)*W,(-pr.y*.5+.5)*H]};
   // names the AI gave to objects ("سيارة أبو فهد")
@@ -177,6 +356,15 @@ function build3d(T,R,GL,S,plan,sc,opt){
   Object.values(S.props).forEach(p=>{const g=props[p.id];if(!g||!g.visible||!String(p.label||"").trim())return;if(lblT[p.id]==null)lblT[p.id]=t;const la=1-Math.max(0,Math.min(1,(t-lblT[p.id]-1.6)/.4));if(la<=0)return;c.save();c.globalAlpha=la;pr.copy(g.position);pr.y-=1.05;const [lx,ly]=proj(pr),lb=lay(c,p.label,120,2,15,11),ph=lb.Ls.length*lb.z*1.3+12;panel(c,lx,ly+ph/2,Math.min(126,lb.w+18),ph,"rgba(5,5,10,.8)","#1de9ff");txt(c,p.label,lx,ly+ph/2,15,"#fff",null,116,2);c.restore()});
   S.cos.forEach(o=>{const s=Math.min(1,o.a*7)*(1+Math.sin(o.a*30)*.04);c.save();c.translate(o.x,o.y);c.scale(s,s);c.fillStyle="#fff";c.strokeStyle="#000";c.lineWidth=5;burst(c,0,0,84,o.a*.6,10);c.fill();c.stroke();txt(c,o.t,0,0,26,"#d3162b","#fff",118,2);c.restore()});
   if(S.stamp){const y=Math.min(210,-100+S.stamp.a*900);c.save();c.translate(400,y);c.rotate(-.14);c.fillStyle="#d3162b";c.strokeStyle="#000";c.lineWidth=6;c.fillRect(-230,-50,460,100);c.strokeRect(-230,-50,460,100);txt(c,"ممنوع!",0,0,48,"#fff","#000",420,1);c.restore()}
-  if(res){const k=Math.min(1,res.a*4),col={saved:"#3ddc84",absurd_win:"#ffc933",backfire:"#ff8a2a",chaotic_fail:"#ff4b5c"}[res.o],m2=lay(c,res.t,640,2,26,16);c.save();c.translate(400,62);c.scale(k,k);panel(c,0,0,680,Math.max(60,m2.Ls.length*m2.z*1.3+22),col,"#000",col);txt(c,res.t,0,0,26,"#0a0a0f",null,640,2);c.restore()}};
+  if(res){const k=Math.min(1,res.a*4),col={saved:"#3ddc84",absurd_win:"#ffc933",backfire:"#ff8a2a",chaotic_fail:"#ff4b5c"}[res.o],m2=lay(c,res.t,640,2,26,16);c.save();c.translate(400,62);c.scale(k,k);panel(c,0,0,680,Math.max(60,m2.Ls.length*m2.z*1.3+22),col,"#000",col);txt(c,res.t,0,0,26,"#0a0a0f",null,640,2);c.restore()}
+  hud(c,t,res,ok)};
+ /* ---- HUD: the size of the disaster (a pixel meter that drains as the plan works / fills as it goes wrong) + the step being acted out ---- */
+ function hud(c,t,res,ok){if(opt.intro||!TL.length||TL.some(s=>s.type==="stamp"))return;
+  const fr=Math.max(0,Math.min(1,D3.heat/1.7)),n=Math.round(fr*12),x0=400,y0=H-24,w=300,blink=Math.floor(t*8)%2;
+  c.save();panel(c,x0,y0,w,34,"rgba(5,5,10,.84)",res?(ok?"#3ddc84":"#ff4b5c"):"#ffc933");
+  txt(c,res?(ok?"انحلّت!":"تفاقمت!"):"المصيبة",x0+w/2-46,y0,16,res?(ok?"#3ddc84":"#ff4b5c"):"#fff",null,78,1);
+  for(let i=0;i<12;i++){const X=x0+w/2-104-i*15;c.fillStyle=i<n?(res&&ok?"#3ddc84":fr>.72?(res&&blink?"#fff":"#ff4b5c"):fr>.45?"#ff8a2a":"#ffc933"):"rgba(255,255,255,.13)";c.fillRect(X,y0-8,11,16)}
+  if(D3.cap&&!res&&t-D3.cap.t<2.6){const a=Math.min(1,(t-D3.cap.t)*6)*Math.min(1,(2.6-(t-D3.cap.t))*4),m=lay(c,D3.cap.s,300,1,18,11);c.globalAlpha=Math.max(0,a);c.translate(x0,y0-38);c.scale(.85+.15*a,.85+.15*a);panel(c,0,0,Math.min(340,m.w+34),32,"rgba(29,233,255,.94)","#000");txt(c,D3.cap.s,0,0,18,"#06062d",null,300,1)}
+  c.restore()}
  const dispose=()=>{try{if(env)env.dispose();fx.dispose();const seen=new Set();scene.traverse(o=>{if(o.isMesh||o.isInstancedMesh){const g=o.geometry;if(g&&!(g.userData&&g.userData.keep)&&!seen.has(g)){seen.add(g);g.dispose()}const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m&&!(m.userData&&m.userData.keep)&&!seen.has(m)){seen.add(m);m.dispose()}})}});own.forEach(d=>{if(!seen.has(d)&&d.dispose)d.dispose()})}catch(e){}};
- return{draw,dispose,setSpec:sp=>{if(!sp)return;pend=sp;mosT=S.t},get spec(){return spec},get kind(){return spec.src||"bank"},objs:()=>objs,scene,cam}}
+ return{draw,dispose,setSpec:sp=>{if(!sp)return;pend=sp;mosT=S.t},get spec(){return spec},get kind(){return spec.src||"bank"},objs:()=>objs,focusK:()=>{const F=focusObj();return F?F.k+"@"+(F.o.st||""):""},scene,cam,dir:D3}}

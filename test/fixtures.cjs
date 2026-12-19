@@ -6,6 +6,8 @@ exports.sceneFx = (t) => ({ t: t || "الكهرب فصل وقت العزيمة",
 const FAMK = { vehicle: "pickup", person: "man", animal: "camel" };
 exports.scene3dFx = (prompt) => { const m = /It MUST contain: (.*)\./.exec(prompt || ""), objects = [];
   (m ? m[1].split("; ") : []).forEach((c, i) => { const [k, st] = c.split(" in state "), kk = k.split(" or ")[0]; objects.push({ k: FAMK[kk] || kk, st: st ? st.split(" or ")[0] : undefined, x: i * 1.6 - 1, z: -0.4 }); });
-  objects.forEach(o => { if (!o.st) delete o.st; }); objects.push({ k: "man", st: "sweat", x: -3.2, z: 1.2 }, { k: "camel", st: "idle", x: 3.3, z: -1.6 });
+  // a real model always writes a state: a core entry without one ("elder") gets the calm default of its family (the worker rejects a missing state)
+  const W = require("fs").readFileSync(require("path").join(__dirname, "../worker/ai-worker.mjs"), "utf8"), m3 = /S3PEOPLE = new Set\("([^"]+)"/.exec(W), PPL = new Set(m3 ? m3[1].split(" ") : []);
+  objects.forEach(o => { if (!o.st) o.st = PPL.has(o.k) ? "stand" : "idle"; }); objects.push({ k: "man", st: "sweat", x: -3.2, z: 1.2 }, { k: "camel", st: "idle", x: 3.3, z: -1.6 });
   return { place: "desert", time: "day", weather: "clear", focus: 0, objects }; };
 exports.planFx = () => ({ verdict: "logical", comment: "لزّقت الفيوز بالشريط… ورجع النور قبل لا يحسون الضيوف!", understanding: "يلصق الفيوز المفصول بالشريط" });
