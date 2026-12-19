@@ -411,3 +411,63 @@ body.tv .scr{font-size:1.25em}body.tv #qr{width:min(60vh,70vw) !important;height
  .it span{font-size:15px}
 }
 @media (min-width:1600px) and (hover:hover){.scr{max-width:1400px}#s3.on>#case{grid-auto-rows:150px !important}}
+
+/* ===== v3 look: flat modern pixel-arcade (desert palette, hard edges, hard shadows). No glow, glass, blur, neon or gradients on UI. ===== */
+:root{--bg:#1b1410;--pan:#2d2117;--pan2:#43321f;--ink:#f6ebd0;--ac:#ffc83d;--neon:#46d39a;--red:#e4572e;--line:#000;--glass:#2d2117;--sh:#000}
+html{background:var(--bg)}
+body{background-color:var(--bg);background-image:linear-gradient(#0000001c 2px,transparent 2px),linear-gradient(90deg,#0000001c 2px,transparent 2px);background-size:8px 8px;background-attachment:fixed;color:var(--ink)}
+body::before{display:none !important}
+*{text-shadow:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+h1{background:none !important;-webkit-background-clip:border-box !important;background-clip:border-box !important;color:var(--ac) !important;filter:none !important;letter-spacing:0;text-shadow:4px 4px 0 #000,-2px 0 0 #000,2px 0 0 #000,0 -2px 0 #000,0 2px 0 #000 !important;-webkit-text-stroke:0}
+h2{text-shadow:2px 2px 0 #000 !important}
+.sub{opacity:.85}
+/* panels = solid blocks with a thick black border and a hard offset shadow */
+.sc,.vote,.insp,.pcard,dialog,.cap,#pl .pc,#pl2 .pc,.score div{background:var(--pan) !important;border:4px solid #000 !important;box-shadow:5px 5px 0 #000 !important;color:var(--ink)}
+.sc.on{background:var(--pan2) !important;box-shadow:5px 5px 0 var(--ac) !important;outline:0}
+.cap{color:var(--ac);background:#000 !important;box-shadow:5px 5px 0 var(--pan2) !important}
+#pl .pc.host,#pl2 .pc.host{border-color:var(--ac) !important;background:var(--pan2) !important}
+#pl .pc.me:not(.host),#pl2 .pc.me:not(.host),#pdock .pc.me:not(.host){border-color:var(--neon) !important;background:var(--pan2) !important}
+/* buttons: chunky keys that physically press down */
+.btn{background:var(--ac) !important;color:#1b1410 !important;border:4px solid #000 !important;box-shadow:0 6px 0 #000 !important;transition:none;filter:none !important;font-family:var(--px);letter-spacing:.3px}
+.btn:hover{filter:none !important;background:#ffd868 !important;box-shadow:0 6px 0 #000 !important}
+.btn:active:not(:disabled){transform:translateY(5px);box-shadow:0 1px 0 #000 !important}
+.btn.g{background:var(--pan2) !important;color:var(--ink) !important}
+.btn.g:hover{background:#56402a !important}
+.btn:disabled{background:#4a4036 !important;color:#8d7f6c !important;box-shadow:0 6px 0 #000 !important;border-color:#000 !important}
+.btn:focus-visible,.sc:focus-visible,.it:focus-visible,input:focus-visible,#nav button:focus-visible{outline:4px solid var(--neon) !important;outline-offset:3px}
+input[type=text],input[type=url],input[type=password]{background:#120d09 !important;color:var(--ink) !important;border:4px solid #000 !important;box-shadow:inset 0 4px 0 #0008 !important}
+input[type=text]:focus{border-color:var(--neon) !important;box-shadow:inset 0 4px 0 #0008 !important}
+input::placeholder{color:#9a8a70}
+/* shelf: wooden crate, flat tiles */
+.case{background:#5a3c22 !important;border:4px solid #000 !important;box-shadow:5px 5px 0 #000 !important}
+.sl{border:2px solid #0006 !important;background:#4a311b !important}
+.it{background:#a98456 !important;border:3px solid #000 !important;box-shadow:inset -3px -3px 0 #0003,inset 3px 3px 0 #ffffff33 !important}
+.it.sel{background:var(--ac) !important;color:#1b1410 !important;outline:3px solid #fff !important;box-shadow:inset -3px -3px 0 #0003 !important}
+/* screens + stage */
+canvas{border:4px solid #000 !important;box-shadow:6px 6px 0 #000 !important;image-rendering:pixelated}
+#qr,#qr2{border:0 !important;box-shadow:0 0 0 6px #fff,0 0 0 10px #000,10px 10px 0 10px #000 !important}
+.gcode{background:#000 !important;color:var(--ac) !important;border:4px solid var(--ac) !important;box-shadow:5px 5px 0 #000 !important}
+/* top bar */
+#nav{background:#0f0b08 !important;border-bottom:4px solid #000 !important;box-shadow:0 4px 0 var(--pan2) !important}
+#nav button{background:var(--pan2) !important;border:3px solid #000 !important;box-shadow:0 3px 0 #000 !important;color:var(--ink)}
+#nav button:hover{background:#56402a !important}
+#nav button.on{background:var(--ac) !important;color:#1b1410 !important;border-color:#000 !important;box-shadow:0 3px 0 #000 !important}
+#nav #tmenu{background:var(--pan2) !important;border-color:#000 !important}
+#nav #tmenu.arm{background:var(--red) !important;color:#fff !important;box-shadow:0 3px 0 #000 !important}
+#nav .ver{background:#000 !important;border:2px solid var(--pan2) !important;color:#cdbb95 !important}
+#bar{background:#0f0b08 !important;border-bottom:4px solid #000 !important}
+.kick{background:#7a2b1a !important;border:3px solid #000 !important;box-shadow:0 3px 0 #000 !important}
+.kick.arm{background:var(--red) !important;box-shadow:0 3px 0 #000 !important}
+.warn{color:#ff9a7e}
+.srcb.local{color:#ffe08a !important;border-color:#000 !important}
+#toast{background:#000 !important;color:var(--ac) !important;border:4px solid var(--ac) !important;box-shadow:5px 5px 0 #000 !important;border-radius:0 !important}
+/* scoreboard bars + score chips stay flat */
+.pbar{border:3px solid #000 !important;background:#120d09 !important}
+.pbar i{background:var(--ac) !important;transition:width 1s steps(14,end)}
+#sb .sbr.win .pbar i{background:var(--neon) !important}
+/* motion: stepped like sprite frames, no blur or fade-scale */
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.scr.on,.scr.tab.on{animation:in .24s steps(4,end) both}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.mbd{background:#000 !important;border:3px solid #000 !important;box-shadow:3px 3px 0 var(--pan2);color:var(--ac)}
+.mbd[data-m=hard]{color:#ff8a6a !important}.mbd[data-m=luck]{color:var(--neon) !important}.mbd[data-m=timed]{color:#ffb84a !important}
