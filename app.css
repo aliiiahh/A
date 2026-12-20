@@ -746,7 +746,7 @@ html.en .insp .ib p,html.en .clog,html.en #vl .vx{text-align:left}
 @keyframes dvr{to{--dva:360deg}}
 @keyframes dvtw{50%{transform:scale(.3) rotate(90deg);opacity:.4}}
 .dvn{background:linear-gradient(90deg,#ffe14d,#ff9a3c,#ff2e93,#b38bff,#1de9ff,#ffe14d);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:dvsh 4s linear infinite}
-.dvn .devb{-webkit-text-fill-color:#120a00;color:#120a00}
+.devb{-webkit-text-fill-color:#120a00}
 .ttl.dvttl{color:#ffe14d}
 .avx.dv1::after{will-change:opacity}
 @media (prefers-reduced-motion:reduce){.avx.dv>img,.avx.dv::after,.avx.dv::before,.dvn,.dvbadge,.devb,.dvnum.bump{animation:none!important}}
@@ -897,10 +897,10 @@ button[hidden]{display:none!important}
 .ns2{filter:drop-shadow(1px 1px 0 #ff2e93) drop-shadow(2px 2px 0 #000)}
 .ns3{filter:drop-shadow(0 0 3px rgba(255,255,255,.75)) drop-shadow(0 0 8px var(--fc,#22e6ff))}
 .ns4{filter:drop-shadow(2px 0 0 #3a1d5c) drop-shadow(0 2px 0 #3a1d5c) drop-shadow(2px 2px 0 #000);font-weight:900}
-.ns5{display:inline-block;transform:skewX(-13deg)}
-.ns6{display:inline-block;animation:nswv 1.6s ease-in-out infinite}
+.ns5{display:inline-block;max-width:100%;transform:skewX(-13deg);padding-inline:.18em}
+.ns6{display:inline-block;max-width:100%;animation:nswv 1.6s ease-in-out infinite}
 @keyframes nswv{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-3px) rotate(2deg)}}
-.ns7{display:inline-block;animation:nsgl 2s steps(1) infinite}
+.ns7{display:inline-block;max-width:100%;animation:nsgl 2s steps(1) infinite}
 @keyframes nsgl{0%,80%,100%{filter:none;transform:none}82%{filter:drop-shadow(2px 0 #ff2e93) drop-shadow(-2px 0 #22e6ff);transform:translateX(1px)}86%{filter:drop-shadow(-2px 0 #ff2e93) drop-shadow(2px 0 #22e6ff);transform:translateX(-1px) skewX(6deg)}90%{filter:drop-shadow(1px 0 #7cff6b);transform:none}}
 /* movements 16..25 */
 .av:has(>.avx.m16){animation:mv16 2s ease-in-out infinite;transform-origin:50% 100%}
@@ -1074,3 +1074,13 @@ body.stopen #nav, body.stopen #ntg, body.stopen #bar, body.stopen #pdock{visibil
 [dir=rtl] .st-sub::after{background:linear-gradient(270deg,rgba(159,179,217,.35),transparent)}
 .st-grid>.st-sub:first-child{margin-top:0}
 .studio.dv .st-sub{color:#ffe14d}
+/* names: the coloured text (.nmc) is its own box inside the styled name, so a gradient colour never mixes with the style's filter/transform,
+   long names end in "…", and a DEV badge sits beside the text instead of inside the gradient */
+.nmc{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;padding-block:.08em}
+.hasdv{display:flex !important;align-items:center;gap:6px;min-width:0;max-width:100%}
+.pvn.hasdv, .pc2 .pn.hasdv{justify-content:center}
+.hasdv>.nmc{flex:0 1 auto;min-width:0}
+.hasdv>.devb{flex:none;margin:0}
+/* the name's box clips (ellipsis); give a glowing/shadowed name room inside it so the glow is never cut into a rectangle */
+#pl .nm, #pl2 .nm, #pdock .nm, #sb .nm, .vx{overflow:visible !important}   /* the name and title lines cut themselves ("…"), so the row does not clip (it cut glows into boxes) */
+.ttl .devb{margin-inline-end:6px;margin-inline-start:0;vertical-align:1px}

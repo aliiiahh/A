@@ -140,12 +140,21 @@ const AV=LK.AV,AVP=LK.AVP,AVC=LK.FC,EFN=LK.EF.length;
 /* ===== CHARACTER LOOK: avatar + frame + background + accessory + name colour ===== */
 const BGS=LK.BG,NCOL=LK.NC,ACN=LK.ACN,MVS=LK.MV,TTL=LK.TT;
 /* developer look on a name: holographic text + a DEV badge (shown only for a player whose presence carries it) */
+/* a player's name is never translated (data-notr), and it is two layers: the outer element carries the name STYLE (shadow, glow, skew…), an inner <span class="nmc"> carries the
+   COLOUR (gradient colours are clipped to the text). Keeping them apart is what keeps gradient names intact on Safari, and the DEV badge
+   sits next to the coloured text, never inside it. */
+const NCLS={rb:"rb",gd:"gd",dv:"dvn",fr:"nfr",ic:"nic",mx:"nmx",gl:"ngl"},NSN=LK.NS.length,NSC=["ns1","ns2","ns3","ns4","ns5","ns6","ns7"];
+function nameAttr(nc,ns){let cc="",col="",sc="";if(Number.isInteger(nc)&&nc>0&&nc<NCOL.length){const c=NCOL[nc];if(NCLS[c])cc=NCLS[c];else col=c}if(Number.isInteger(ns)&&ns>0&&ns<NSN)sc="ns"+ns;return{cc,col,sc,cls:[cc,sc].filter(Boolean).join(" ")}}
+const nmEsc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+/* the same name as HTML (studio tiles) */
+function nameHtml(t,nc,ns,cls){const a=nameAttr(nc,ns);return '<b class="'+(cls||"")+(a.sc?" "+a.sc:"")+'"><span data-notr class="nmc'+(a.cc?" "+a.cc:"")+'"'+(a.col?' style="color:'+a.col+'"':'')+'>'+nmEsc(t)+'</span></b>'}
+function nameCol(e,nc,ns){const a=nameAttr(nc,ns);e.classList.remove(...NSC,"rb","gd","dvn","nfr","nic","nmx","ngl");e.style.color="";if(a.sc)e.classList.add(a.sc);
+ let s=e.querySelector(":scope>.nmc");if(!s){const t=e.textContent;e.textContent="";s=document.createElement("span");s.setAttribute("data-notr","");s.textContent=t;e.appendChild(s)}
+ s.className="nmc"+(a.cc?" "+a.cc:"");s.style.color=a.col||""}
 /* the developer badge; the rainbow developer name only when no name colour was picked (a picked colour always wins) */
-function devTag(e,pr){if(!pr)return;if(Number.isInteger(pr.dv)&&pr.dv>0&&!(pr.nc>0))e.classList.add("dvn");if(pr.dt)e.appendChild(el("small","devb","DEV"))}
-/* name colour (hex, or an animated token) + name style; the same rules build the studio's sample tiles (nameAttr) */
-const NCLS={rb:"rb",gd:"gd",dv:"dvn",fr:"nfr",ic:"nic",mx:"nmx",gl:"ngl"},NSN=LK.NS.length;
-function nameAttr(nc,ns){let cls="",col="";if(Number.isInteger(nc)&&nc>0&&nc<NCOL.length){const c=NCOL[nc];if(NCLS[c])cls=NCLS[c];else col=c}if(Number.isInteger(ns)&&ns>0&&ns<NSN)cls+=(cls?" ":"")+"ns"+ns;return{cls,col}}
-function nameCol(e,nc,ns){e.classList.remove("rb","gd","dvn","nfr","nic","nmx","ngl","ns1","ns2","ns3","ns4","ns5","ns6","ns7");e.style.color="";const a=nameAttr(nc,ns);if(a.cls)e.classList.add(...a.cls.split(" "));if(a.col)e.style.color=a.col}
+/* in a player row the DEV badge goes on the title line, so the name keeps the whole width */
+function badgeLine(nm,nb){const bd=nb.querySelector(":scope>.devb");if(!bd)return;nb.classList.remove("hasdv");let t=nm.querySelector(".ttl");if(!t){t=el("small","ttl","");nm.appendChild(t)}t.prepend(bd)}
+function devTag(e,pr){if(!pr)return;const s=e.querySelector(":scope>.nmc")||e;if(Number.isInteger(pr.dv)&&pr.dv>0&&!(pr.nc>0))s.classList.add("dvn");if(pr.dt){e.classList.add("hasdv");e.appendChild(el("small","devb","DEV"))}}
 function setFc(e,fc){if(Number.isInteger(fc)&&fc>=0&&fc<AVC.length)e.style.setProperty("--fc",AVC[fc])}
 const ACU={};function accUrl(i){if(!i)return "";if(ACU[i])return ACU[i];const c=document.createElement("canvas");c.width=c.height=24;const x=c.getContext("2d"),R=(a,b,w,h,f)=>{x.fillStyle=f;x.fillRect(a,b,w,h)};
  if(i===1){R(5,2,14,4,"#ffd84a");[5,9,13,17].forEach(a=>R(a,0,2,3,"#ffd84a"));R(5,5,14,1,"#a87408");R(11,3,2,2,"#d3162b")}
@@ -173,7 +182,7 @@ const pk=p=>{const q=p.presence;return[p.peer,q.n,q.av,q.fc,q.bg,q.ac,q.nc,q.mv,
 const avOf=(pr)=>{let a=0;for(const ch of String(pr.n))a=(a*31+ch.charCodeAt(0))>>>0;return Number.isInteger(pr.av)&&pr.av>=0&&pr.av<AV.length?pr.av:a%AVP};
 function playerRow(d,p){const h=!!p.presence.host,m=!!p.isMe;d.className="pc"+(h?" host":"")+(m?" me":"");
  const av=document.createElement("span");av.className="av";av.innerHTML=avHtml(p.presence);setFc(av,p.presence.fc);
- const nm=el("span","nm"),nb=el("b","nmt",p.presence.n);nameCol(nb,p.presence.nc,p.presence.ns);devTag(nb,p.presence);nm.appendChild(nb);{const tt=p.presence.tt;if(Number.isInteger(tt)&&tt>0&&tt<TTL.length)nm.appendChild(el("small","ttl",TTL[tt]));else if(p.presence.dt)nm.appendChild(el("small","ttl dvttl","صانع فزعة"))}
+ const nm=el("span","nm"),nb=el("b","nmt",p.presence.n);nameCol(nb,p.presence.nc,p.presence.ns);devTag(nb,p.presence);nm.appendChild(nb);{const tt=p.presence.tt;if(Number.isInteger(tt)&&tt>0&&tt<TTL.length)nm.appendChild(el("small","ttl",TTL[tt]));else if(p.presence.dt)nm.appendChild(el("small","ttl dvttl","صانع فزعة"))}badgeLine(nm,nb);
  const tg=document.createElement("span");tg.className="tgs";
  if(h){const t=document.createElement("span");t.className="tg h";t.innerHTML=img("crown")+"المضيف";tg.appendChild(t)}
  if(m){const t=document.createElement("span");t.className="tg m";t.textContent="أنت";tg.appendChild(t)}
@@ -223,7 +232,7 @@ function scoreboard(g,ps){
   d.className="sbr"+(p.isMe?" me":"")+(won&&i===0?" win":"")+(i===0?" lead":"");d.style.setProperty("--i",o);
   const rk=el("span","rk r"+Math.min(o+1,4),String(o+1)),av=el("span","av");av.innerHTML=avHtml(p.presence);setFc(av,p.presence.fc);
   const m=el("div","sbm"),top=el("div","sbt"),nm=el("span","nm"),nb=el("b","nmt",p.presence.n);nameCol(nb,p.presence.nc,p.presence.ns);devTag(nb,p.presence);nm.appendChild(nb);
-  {const tt=p.presence.tt;if(Number.isInteger(tt)&&tt>0&&tt<TTL.length)nm.appendChild(el("small","ttl",TTL[tt]))}top.appendChild(nm);if(p.isMe)top.appendChild(el("span","tg m","أنت"));
+  {const tt=p.presence.tt;if(Number.isInteger(tt)&&tt>0&&tt<TTL.length)nm.appendChild(el("small","ttl",TTL[tt]))}badgeLine(nm,nb);top.appendChild(nm);if(p.isMe)top.appendChild(el("span","tg m","أنت"));
   const bar=el("div","pbar");bar.setAttribute("role","progressbar");bar.setAttribute("aria-valuemin","0");bar.setAttribute("aria-valuemax",String(WIN));bar.setAttribute("aria-valuenow",String(Math.min(pts,WIN)));bar.setAttribute("aria-label",p.presence.n+": "+pts+" من "+WIN);
   const f=el("i"),old=el("em");f.style.width=pp+"%";old.style.width=pp+"%";bar.appendChild(f);bar.appendChild(old);
   const gs=520+o*150,bs=gs+300,dur=Math.max(450,Math.min(1100,320+130*Math.max(1,pts-prev))),fl=gn>0?el("span","gn","+0"):null;
@@ -287,7 +296,7 @@ const devLook=()=>{try{return Dev.on()?Dev.pres():{}}catch(e){return{}}};
 function pvDraw(d,box){const pv=box||$("#pv");if(!pv)return;const pr=Prof.look(d),dp=devLook();pr.av=d.a<0?avOf({n:d.n||"لاعب"}):d.a;pr.dv=dp.dv|0;
  const key=JSON.stringify([pr.av,pr.bg,pr.ac,pr.mv,pr.fc,pr.ef,pr.hu,pr.sh,pr.fs,pr.dv]);
  if(pv.dataset.k!==key){pv.dataset.k=key;pv.innerHTML='<div class="pvs"><span class="av">'+avHtml(pr)+'</span></div><b class="pvn"></b><small class="pvt"></small>';pv.querySelector(".av").style.setProperty("--fc",AVC[d.c]);pv.style.setProperty("--fc",AVC[d.c])}
- const n=pv.querySelector(".pvn");if(n.textContent!==(d.n||"لاعب"))n.textContent=d.n||"لاعب";nameCol(n,d.k,d.w);if(dp.dv&&!(d.k>0))n.classList.add("dvn");
+ const n=pv.querySelector(".pvn");if(n.textContent!==(d.n||"لاعب"))n.textContent=d.n||"لاعب";nameCol(n,d.k,d.w);if(dp.dv&&!(d.k>0))n.querySelector(".nmc").classList.add("dvn");
  const t=pv.querySelector(".pvt"),tt=d.t>0?TTL[d.t]+(dp.dt?" · DEV":""):dp.dt?"DEV · صانع فزعة":"";if(t.textContent!==tt)t.textContent=tt}
 function pvPop(sel){const s=document.querySelector((sel||"#pv")+" .pvs");if(!s)return;s.classList.remove("pop");void s.offsetWidth;s.classList.add("pop");clearTimeout(s._pt);s._pt=setTimeout(()=>s.classList.remove("pop"),420);   /* the pop must end, or it would stop the idle movement */
  if(RM.matches||!s.animate)return;

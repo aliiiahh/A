@@ -42,8 +42,8 @@ const Studio=(()=>{
    case "ac":return i?AVS({av:a,bg:d.b,ac:i,hu:d.u},d.c):'<span class="st-none">بدون</span>';
    case "mv":return AVS({av:a,bg:d.b,mv:i,hu:d.u},d.c);
    case "ef":return AVS({av:a,bg:d.b,ef:i,hu:d.u},d.c);
-   case "nc":{const x=nameAttr(i,d.w);return '<b class="st-nm '+x.cls+'"'+(x.col?' style="color:'+x.col+'"':'')+'>'+esc(NMS(d))+'</b>'}
-   case "ns":{const x=nameAttr(d.k,i);return '<b class="st-nm '+x.cls+'"'+(x.col?' style="color:'+x.col+'"':'')+'>'+esc(NMS(d))+'</b>'}
+   case "nc":return nameHtml(NMS(d),i,d.w,"st-nm");
+   case "ns":return nameHtml(NMS(d),d.k,i,"st-nm");
    case "tt":return '<span class="st-tt">'+esc(TTL[i])+'</span>'}}
  const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
  const ariaOf=(k,i)=>NAMES[k]?T(NAMES[k][i]):k==="ac"?acName(i):(k==="av"&&i<0?"حسب اسمك":LBL[k]+" "+(i+1));

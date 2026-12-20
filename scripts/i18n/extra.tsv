@@ -239,3 +239,9 @@ DEV · صانع فزعة	DEV · faz3ah creator
 الخيارات مرتّبة في مجموعات: حيوانات، ناس، قبعات، نظارات، ألوان مرتّبة بالدرجة…	Options are sorted into groups: animals, people, hats, glasses, colours by shade…
 كل إكسسوار صار له اسم، وخمس قطع مكرّرة صارت قطع جديدة: قرون غزال، قناع بطل، مصاصة، طاقية، خوذة بناء، قبعة قش	Every accessory has a name, and five look-alikes became new ones: antlers, hero mask, lollipop, taqiyah, hard hat, straw hat
 جرّبنا كل خيار واحد واحد (أكثر من ٣٢٠ خيار) في الاستوديو والردهة وشاشة النتائج	We tried every option one by one (320+) in the studio, the lobby and the scoreboard
+الأسماء مرتّبة	Names fixed
+لون الاسم وستايله صاروا طبقتين منفصلتين، فالألوان المتدرّجة ما عادت تتلخبط مع الظل والتوهّج والميلان (خصوصاً على الآيفون)	Name colour and name style are now separate layers, so gradient colours no longer glitch with shadow, glow or slant (especially on iPhone)
+التوهّج ما عاد ينقصّ على شكل مربّع حول الاسم	The glow is no longer cut into a box around the name
+شارة DEV صارت جنب اللقب وتنقري بوضوح، والاسم ياخذ مكانه كامل	The DEV badge sits next to the title and reads clearly, and the name gets its full width
+الأسماء الطويلة تنتهي بـ «…» بدل ما تخرب الصف	Long names end in "…" instead of breaking the row
+اسمك ما يتترجم في الوضع الإنجليزي، يطلع مثل ما كتبته	Your name is never translated in English mode, it shows exactly as you typed it

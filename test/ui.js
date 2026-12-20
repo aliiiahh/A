@@ -246,7 +246,7 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
     const pickT = (k, i) => { document.querySelector('#srail [data-c="' + CAT[k] + '"]').click(); document.querySelector("#s-" + k + ' .st-t[data-i="' + i + '"]').click(); };
     pickT("mv", 3); pickT("tt", 2); pickT("nc", NCOL.indexOf("gd")); pickT("ac", 8); pickT("ef", 2); pickT("hu", 3); pickT("sh", 2); pickT("fs", 4); pickT("ns", 2); pickT("mv", 19); pickT("ef", 13);
     const d = Prof.d, pv = $("#pv");
-    const shown = x => { const a = x.querySelector(".avx"); return a && ["m19", "hu3", "shp2", "fs4"].every(c => a.classList.contains(c)) && !!a.querySelector(".fxl.f13") && x.querySelector(".pvt").textContent === TTL[2] && x.querySelector(".pvn").classList.contains("gd") && x.querySelector(".pvn").classList.contains("ns2"); };
+    const shown = x => { const a = x.querySelector(".avx"); return a && ["m19", "hu3", "shp2", "fs4"].every(c => a.classList.contains(c)) && !!a.querySelector(".fxl.f13") && x.querySelector(".pvt").textContent === TTL[2] && x.querySelector(".pvn .nmc").classList.contains("gd") && x.querySelector(".pvn").classList.contains("ns2"); };
     const t = document.querySelector('#s-ef .st-t[data-i="13"]');
     const ok1 = d.m === 19 && d.t === 2 && d.h === 8 && d.e === 13 && d.u === 3 && d.p === 2 && d.y === 4 && d.w === 2 && shown($("#spv")) && shown(pv) && JSON.parse(localStorage.getItem("fz_prof")).y === 4 && t.classList.contains("on") && t.getAttribute("aria-checked") === "true" && document.querySelectorAll("#s-ef .st-t.on").length === 1;
     await w(480); const av = pv.querySelector(".av"), cs = getComputedStyle(av), ok1b = parseFloat(cs.borderTopLeftRadius) > 20 && /px/.test(cs.boxShadow) && getComputedStyle(pv.querySelector(".avx>img")).filter !== "none" && getComputedStyle(av).animationName === "mv19";
@@ -340,7 +340,7 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
     live({ ph: "score", r: 6, t: { a: 14, b: 12, c: 3 }, rp: { a: 10, b: 0, c: 1 } }, ps); const first = document.querySelector("#sb .sbr"), held = first.style.translate;
     live({ ph: "score", r: 6, t: { a: 14, b: 12, c: 3 }, rp: { a: 10, b: 0, c: 1 } }, ps); const same = document.querySelector("#sb .sbr") === first;
     const startRank = first.querySelector(".rk").textContent; await new Promise(r => setTimeout(r, 2600));
-    return same && startRank === "2" && first.querySelector(".rk").textContent === "1" && first.style.translate === "" && !!first.querySelector(".chg.up") && !!document.querySelectorAll("#sb .sbr")[1].querySelector(".chg.dn") && first.querySelector(".avx").classList.contains("m2") && first.querySelector(".ttl").textContent === TTL[3] && first.querySelector(".nmt").classList.contains("rb") && WIN === 24; }), "leaderboard: rows start in last round's order and slide to the new ranks (▲/▼), a repeated sync does not replay it, avatars keep their movement, title and name colour");
+    return same && startRank === "2" && first.querySelector(".rk").textContent === "1" && first.style.translate === "" && !!first.querySelector(".chg.up") && !!document.querySelectorAll("#sb .sbr")[1].querySelector(".chg.dn") && first.querySelector(".avx").classList.contains("m2") && first.querySelector(".ttl").textContent === TTL[3] && first.querySelector(".nmt .nmc").classList.contains("rb") && WIN === 24; }), "leaderboard: rows start in last round's order and slide to the new ranks (▲/▼), a repeated sync does not replay it, avatars keep their movement, title and name colour");
   await pg.emulateMedia({ reducedMotion: "reduce" });
   ok(await pg.evaluate(() => { const me0 = {peer:"a",isMe:true,kind:"viewer",presence:{n:"أنا",av:0,fc:0}}; N.sub = 1; live({ph:"plan",r:7},[me0]); const t1 = document.querySelector("#wt").textContent; N.sub = 0; live({ph:"plan",r:7},[me0]); const t0 = document.querySelector("#wt").textContent; return /وصلت 1 من 1/.test(t1) && /وصلت 0 من 1/.test(t0); }), "after sending a plan the waiting screen counts it immediately (not 0 of N while the scene is prepared)");
   ok(await pg.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms));
@@ -367,7 +367,7 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
     const r = await pg.evaluate(async dev => { const w = ms => new Promise(r => setTimeout(r, ms)), H = "1d81b8fc3d84bd2b3543176ab950fa0d3717c70e3c2bc7f35057c31ce0aa968a";
       if (dev) localStorage.setItem("fz_dev", H); else localStorage.removeItem("fz_dev"); Dev.render(); Prof.save({ n: "سارة", a: 3, c: 0, b: 0, h: 0, k: 0, m: 0, t: 0, e: 0, u: 0, p: 0, y: 0, w: 0 });
       const F = { av: "a", hu: "u", fc: "c", sh: "p", fs: "y", bg: "b", ac: "h", mv: "m", ef: "e", nc: "k", ns: "w", tt: "t" }, bad = [], seen = {};
-      const look = box => { const v = box.querySelector(".av"), n = box.querySelector(".pvn"); return { av: v.innerHTML, fc: v.style.getPropertyValue("--fc"), n: n.className + "|" + n.style.color, t: box.querySelector(".pvt").textContent }; };
+      const look = box => { const v = box.querySelector(".av"), n = box.querySelector(".pvn"), c = n.querySelector(".nmc"); return { av: v.innerHTML, fc: v.style.getPropertyValue("--fc"), n: n.className + "|" + c.className + "|" + c.style.color, t: box.querySelector(".pvt").textContent }; };
       const exp = () => { const d = Prof.d, pr = Prof.look(d), dp = Dev.pres(); pr.av = d.a < 0 ? avOf({ n: d.n }) : d.a; if (dev) pr.dv = dp.dv | 0; return pr; };
       const check = (k, i, where) => { const f = F[k], d = Prof.d, pr = exp(), want = avHtml(pr), P = Prof.pres(), row = document.createElement("div");
         if (d[f] !== i) return bad.push(where + " " + k + i + " not saved (" + d[f] + ")");
@@ -375,13 +375,14 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
         for (const box of [$("#spv"), $("#pv")]) { const L = look(box);
           if (L.av !== want) bad.push(where + " " + k + i + " picture wrong on " + box.id);
           if (k === "fc" && L.fc !== AVC[i]) bad.push(where + " fc" + i + " frame colour on " + box.id);
-          if (k === "nc" && i > 0) { const a = nameAttr(i, d.w); if ((a.cls && !box.querySelector(".pvn").classList.contains(a.cls.split(" ")[0])) || (a.col && !box.querySelector(".pvn").style.color) || (box.querySelector(".pvn").classList.contains("dvn") && a.cls.split(" ")[0] !== "dvn")) bad.push(where + " nc" + i + " name colour hidden on " + box.id); }
+          if (k === "nc" && i > 0) { const a = nameAttr(i, d.w); const c = box.querySelector(".pvn .nmc"); if (!c || (a.cc && !c.classList.contains(a.cc)) || (a.col && !c.style.color) || (c.classList.contains("dvn") && a.cc !== "dvn")) bad.push(where + " nc" + i + " name colour hidden on " + box.id); }
           if (k === "ns" && i > 0 && !box.querySelector(".pvn").classList.contains("ns" + i)) bad.push(where + " ns" + i + " on " + box.id);
           if (k === "tt" && i > 0 && !L.t.startsWith(TTL[i])) bad.push(where + " tt" + i + " title hidden on " + box.id + " (" + L.t + ")"); }
         /* how everybody else draws me in the lobby */
         playerRow(row, { peer: "me", isMe: true, presence: Object.assign(Prof.pres(), Dev.pres()) });
-        if (k === "tt" && i > 0 && !(row.querySelector(".ttl") && row.querySelector(".ttl").textContent === TTL[i])) bad.push(where + " tt" + i + " title hidden in the lobby");
-        if (k === "nc" && i > 0 && row.querySelector(".nmt").classList.contains("dvn") && NCOL[i] !== "dv") bad.push(where + " nc" + i + " name colour hidden in the lobby");
+        { const c = row.querySelector(".nmt>.nmc[data-notr]"), bd = row.querySelector(".ttl .devb"); if (!c || c.textContent !== Prof.d.n || (dev && !bd)) bad.push(where + " " + k + i + " name layers wrong in the lobby"); }
+        if (k === "tt" && i > 0 && !(row.querySelector(".ttl") && [...row.querySelector(".ttl").childNodes].filter(n => n.nodeType === 3).map(n => n.nodeValue).join("") === TTL[i])) bad.push(where + " tt" + i + " title hidden in the lobby");
+        if (k === "nc" && i > 0 && row.querySelector(".nmt .nmc").classList.contains("dvn") && NCOL[i] !== "dv") bad.push(where + " nc" + i + " name colour hidden in the lobby");
         const sig = k === "fc" ? AVC[i] : k === "nc" || k === "ns" ? look($("#pv")).n : k === "tt" ? TTL[i] : look($("#pv")).av; (seen[k] = seen[k] || {}); if (seen[k][sig] !== undefined) bad.push(where + " " + k + i + " looks the same as " + k + seen[k][sig]); else seen[k][sig] = i; };
       const tapAll = async mode => { Studio.open(); await w(20); if (mode === "dev") $("#sdev").click(); await w(20);
         for (const rb of [...document.querySelectorAll("#srail button")]) { rb.click(); await w(5);
