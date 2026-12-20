@@ -779,3 +779,4 @@ html.en .insp .ib p,html.en .clog,html.en #vl .vx{text-align:left}
 .ttl.dvttl{color:#ffe14d}
 .avx.dv1::after{will-change:opacity}
 @media (prefers-reduced-motion:reduce){.avx.dv>img,.avx.dv::after,.avx.dv::before,.dvn,.dvbadge,.devb,.dvnum.bump{animation:none!important}}
+#tdev[hidden],#tdv:not(.on){display:none!important}
