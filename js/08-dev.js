@@ -4,7 +4,7 @@
    Developer: a live player counter, special abilities for your own rounds, and a look (aura + DEV badge) that no one else can pick. */
 const Dev=(()=>{const H="1d81b8fc3d84bd2b3543176ab950fa0d3717c70e3c2bc7f35057c31ce0aa968a",K="fz_dev",KA="fz_devab";
  const AU=[["بدون",0],["نيون",1],["نار",2],["جليتش",3],["ذهب ملكي",4]];
- const ab={fo:"",it:0,tm:0,dg:0,tg:1,au:1};try{Object.assign(ab,JSON.parse(ls(KA)||"{}"))}catch(e){}
+ const ab={fo:"",it:0,tm:0,dg:0,tg:1,au:1,pk:0};try{Object.assign(ab,JSON.parse(ls(KA)||"{}"))}catch(e){}
  const on=()=>ls(K)===H,saveAb=()=>ls(KA,JSON.stringify(ab));
  const hex=async s=>{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")};
  /* what other players see on me (presence): the aura and the badge, only while I am a developer */
@@ -36,7 +36,7 @@ const Dev=(()=>{const H="1d81b8fc3d84bd2b3543176ab950fa0d3717c70e3c2bc7f35057c31
   box.querySelectorAll(".dvopt").forEach(b=>{const v=+b.dataset.v,m=b.querySelector(".av");if(m.dataset.k!==v+"|"+d.a+"|"+d.b){m.dataset.k=v+"|"+d.a+"|"+d.b;m.innerHTML=avHtml({n:pr.n,av:d.a,bg:d.b,dv:v});m.style.setProperty("--fc",AVC[d.c])}b.classList.toggle("on",v===(ab.au|0))})}
  function render(){if(!on()){tabTo("play");return}
   document.querySelectorAll("#dvfo button").forEach(b=>b.classList.toggle("on",b.dataset.v===(ab.fo||"")));
-  $("#dvit").checked=!!ab.it;$("#dvtm").checked=!!ab.tm;$("#dvdg").checked=!!ab.dg;$("#dvtg").checked=!!ab.tg;
+  $("#dvit").checked=!!ab.it;$("#dvpk").checked=!!ab.pk;$("#dvtm").checked=!!ab.tm;$("#dvdg").checked=!!ab.dg;$("#dvtg").checked=!!ab.tg;
   look();paint();beat();clearInterval(poll);poll=setInterval(()=>{if(T.cur!=="dev"){clearInterval(poll);poll=0;return}beat()},15000)}
  function apply(){const o=on();$("#tdev").hidden=!o;document.body.classList.toggle("isdev",o);
   if(o&&ab.dg)$("#tdbg").style.display="";else if(!DEBUG)$("#tdbg").style.display="none"}
@@ -53,8 +53,9 @@ const Dev=(()=>{const H="1d81b8fc3d84bd2b3543176ab950fa0d3717c70e3c2bc7f35057c31
  /* ---- controls ---- */
  document.querySelectorAll("#dvfo button").forEach(b=>b.onclick=()=>{ab.fo=b.dataset.v;saveAb();Snd.pop();render()});
  const tog=(id,k,f)=>$("#"+id).addEventListener("change",e=>{ab[k]=e.target.checked?1:0;saveAb();Snd.pop();if(f)f()});
- tog("dvit","it",()=>{if($("#s3").classList.contains("on"))Case.render()});tog("dvtm","tm");tog("dvdg","dg",apply);tog("dvtg","tg",()=>{look();push()});
+ tog("dvit","it",()=>{if($("#s3").classList.contains("on"))Case.render()});tog("dvtm","tm");tog("dvpk","pk",()=>{if($("#s3").classList.contains("on"))Case.render()});tog("dvdg","dg",apply);tog("dvtg","tg",()=>{look();push()});
+ $("#dvout").onclick=()=>{try{localStorage.removeItem(K)}catch(e){}apply();push();tabTo("play");toast("رجعت لاعب عادي")};
  $("#dvnew").onclick=()=>{const m=$("#dvnewm");if(!(N.host&&N.gl)){m.textContent="لازم تكون المضيف (أو لعب فردي) وداخل جولة";Snd.snap();return}m.textContent="";tabTo("play");startRound()};
  
  apply();if(on()){setTimeout(push,1500);try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}   /* once unlocked it stays on this device for good (asks the browser not to evict it) */
- return{on,ab,pres,render,fo:()=>on()&&ab.fo||"",items:()=>on()&&!!ab.it,freeze:()=>on()&&!!ab.tm,live:last}})();
+ return{on,ab,pres,render,fo:()=>on()&&ab.fo||"",items:()=>on()&&!!ab.it,peek:()=>on()&&!!ab.pk,freeze:()=>on()&&!!ab.tm,live:last}})();

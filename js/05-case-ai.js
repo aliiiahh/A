@@ -12,7 +12,7 @@ const Case={
  render(){const el=$("#case");el.textContent="";this.badge();$("#cnt").textContent="اخترت: "+G.sel.length+" / "+this.lim();
   for(let r=0;r<3;r++)for(let c=0;c<4;c++){const d=document.createElement("div");d.className="sl";d.style.gridArea=(r+1)+"/"+(c+1);el.appendChild(d)}
   G.lay.forEach(({it,r,c})=>{const b=document.createElement("button");b.className="it"+(G.sel.includes(it.id)?" sel":"");b.dataset.id=it.id;b.style.gridArea=(r+1)+"/"+(c+1)+"/span "+it.h+"/span "+it.w;
-   b.innerHTML="<b>"+itemImg(it)+"</b><span>"+it.n+"</span>";b.onclick=()=>Case.pick(it);el.appendChild(b)});
+   b.innerHTML="<b>"+itemImg(it)+"</b><span>"+it.n+"</span>";b.onclick=()=>Case.pick(it);if(typeof Dev!=="undefined"&&Dev.peek()&&/^(one|hard)$/.test(D.sc[G.sc].mode||"")&&fits(D.sc[G.sc],it.id)){b.classList.add("dvhint");b.insertAdjacentHTML("beforeend",'<i class="dvck">✓</i>')}el.appendChild(b)});
   {const q=D.sc[G.sc];$("#ctt").textContent=q.t}},
  pick(it){Snd.pop();const i=G.sel.indexOf(it.id);if(i>=0)G.sel.splice(i,1);else{G.sel.push(it.id);if(G.sel.length>this.lim())G.sel.shift()}
   this.insp(it);this.mark()},

@@ -274,7 +274,7 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
     localStorage.setItem("fz_dev", "1d81b8fc3d84bd2b3543176ab950fa0d3717c70e3c2bc7f35057c31ce0aa968a"); Dev.render(); tabTo("dev"); $("#tdev").hidden = false; await w(50);
     const inTab = T.cur === "dev" && $("#tdv").classList.contains("on") && /dv1/.test($("#dvav").innerHTML) && Dev.pres().dv === 1;
     const aura = /avx[^"]* dv dv2/.test(avHtml({ n: "x", av: 0, dv: 2 })) && !/ dv/.test(avHtml({ n: "x", av: 0 }));
-    const stays = Dev.on() && !$("#tdev").hidden; localStorage.removeItem("fz_dev"); Dev.render(); await w(50); const out = stays && T.cur === "play";
+    const stays = Dev.on() && !$("#tdev").hidden && !!$("#dvout") && !!$("#dvpk"); localStorage.removeItem("fz_dev"); Dev.render(); await w(50); const out = stays && T.cur === "play";
     return hid0 && blocked && gate && wrong && inTab && aura && out; }), "developer mode: hidden tab, 7 taps open the password box, a wrong password is refused, dev look + leaving works");
   ok(!(await pg.evaluate(() => /أبعد مشهد/.test(document.documentElement.innerHTML) || !!document.querySelector("#hall,#far,#back4"))), "no 'farthest scene' control anywhere");
   ok(errs.filter(e => !/Peer|qrcode|SRI|integrity/.test(e)).length === 0, "no page errors " + JSON.stringify(errs));

@@ -780,3 +780,5 @@ html.en .insp .ib p,html.en .clog,html.en #vl .vx{text-align:left}
 .avx.dv1::after{will-change:opacity}
 @media (prefers-reduced-motion:reduce){.avx.dv>img,.avx.dv::after,.avx.dv::before,.dvn,.dvbadge,.devb,.dvnum.bump{animation:none!important}}
 #tdev[hidden],#tdv:not(.on){display:none!important}
+.it.dvhint{box-shadow:0 0 0 2px #3ddc84,0 0 14px rgba(61,220,132,.7)!important;position:relative}
+.it .dvck{position:absolute;top:2px;inset-inline-start:2px;background:#3ddc84;color:#06210f;font:900 12px/1 sans-serif;padding:3px 4px;pointer-events:none;font-style:normal}
