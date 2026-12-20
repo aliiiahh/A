@@ -26,16 +26,20 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   await pg.route("https://ai-faz3ah.ihavetobeali.workers.dev/**", r => { try { api.push(JSON.parse(r.request().postData())); } catch (e) {} r.fulfill({ status: 503, headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: '{"ok":false,"error":"not_configured"}' }); });
   const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
   const goRaw = async u => { await pg.goto("about:blank"); await pg.goto(u); };
+  const navOpen = async () => { if (await pg.evaluate(() => document.querySelector("#nav").classList.contains("off"))) { await pg.click("#ntg"); await pg.waitForTimeout(560); } };
+  const tab = async t => { await navOpen(); await pg.click("#tabs [data-tab=" + t + "]"); };
+  const closedNav = () => pg.evaluate(() => document.querySelector("#nav").classList.contains("off") && document.querySelector("#npanel").getBoundingClientRect().height < 2);
   const go = async u => { await goRaw(u); if (await pg.evaluate(() => document.querySelector("#nav").classList.contains("off"))) await pg.click("#ntg"); };
   await goRaw(base + "?debug=1");
-  ok(await pg.evaluate(() => document.querySelector("#nav").classList.contains("off") && getComputedStyle(document.querySelector("#tabs")).display === "none"), "top menu always starts closed (low profile)");
+  await pg.waitForTimeout(600); ok(await closedNav(), "top menu always starts closed (low profile): only the toggle shows");
+  ok(await pg.evaluate(() => !document.querySelector("#tabs [data-tab=group]")), "no Squad tab in the top menu");
   ok(!(await pg.evaluate(() => !!document.querySelector("#tens,#nopl,#hgo3"))), "removed controls (tension bar, بدون خطة, show-now) are gone");
   ok(!(await pg.isVisible("#pdock")) && !(await pg.isVisible("#bar")), "no players-count button on home before any group");
   await pg.click("#ntg");
 
   // ---- debug mode switch ----
-  await pg.click("#tabs [data-tab=set]"); await pg.click("#dbgsw"); ok(await pg.evaluate(() => !DEBUG && localStorage.getItem("fz_dbg") === "0" && document.querySelector("#dgpanel").hidden), "Settings debug switch turns debug mode off"); await pg.click("#dbgsw"); ok(await pg.evaluate(() => DEBUG === true && localStorage.getItem("fz_dbg") === "1" && !document.querySelector("#dgpanel").hidden), "and on again, persisted");
-  await pg.click("#tabs [data-tab=dbg]"); await pg.click("#dgrun"); await pg.waitForFunction(() => !Diag.running, null, { timeout: 90000 }); ok(await pg.evaluate(() => Diag.rows.length >= 10 && Diag.rows.some(r => /الذكاء الاصطناعي/.test(r.name))), "full self-test runs and includes AI checks"); await pg.click("#tabs [data-tab=play]"); api.length = 0; await pg.evaluate(() => localStorage.removeItem("fz_dbg"));
+  await tab("set"); await pg.click("#dbgsw"); ok(await pg.evaluate(() => !DEBUG && localStorage.getItem("fz_dbg") === "0" && document.querySelector("#dgpanel").hidden), "Settings debug switch turns debug mode off"); await pg.click("#dbgsw"); ok(await pg.evaluate(() => DEBUG === true && localStorage.getItem("fz_dbg") === "1" && !document.querySelector("#dgpanel").hidden), "and on again, persisted");
+  await tab("dbg"); await pg.click("#dgrun"); await pg.waitForFunction(() => !Diag.running, null, { timeout: 90000 }); ok(await pg.evaluate(() => Diag.rows.length >= 10 && Diag.rows.some(r => /الذكاء الاصطناعي/.test(r.name))), "full self-test runs and includes AI checks"); await tab("play"); api.length = 0; await pg.evaluate(() => localStorage.removeItem("fz_dbg"));
   // ---- round modes ----
   { const r = await pg.evaluate(() => { const cnt = {}; for (let i = 0; i < 5000; i++) { const m = modeOf(SCN.get(i, AIDS()).t); cnt[m] = (cnt[m] || 0) + 1; }
      const g = (mode, ids, text) => AI.gen({ mode, good: ["tape", "ruler"], bad: ["umb"], kw: [], ok: "تمت", fx: "launch" }, ids.map(id => getItem(id)), text || "جرب").outcome;
@@ -68,12 +72,12 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   // ---- version + tabs ----
   ok((await pg.textContent("#ver")) === "v" + pkg.version && (await pg.textContent("#sver")) === "v" + pkg.version, "version badge equals package.json (" + pkg.version + ")");
   ok(await pg.isVisible("#tdbg"), "debug tab visible only with ?debug=1");
-  for (const [t, id] of [["group", "tg"], ["set", "ts"], ["dbg", "td"]]) {
-    await pg.click(`#tabs [data-tab=${t}]`);
+  for (const [t, id] of [["set", "ts"], ["dbg", "td"]]) {
+    await tab(t);
     ok(await pg.evaluate(i => document.body.classList.contains("intab") && document.querySelector("#" + i).classList.contains("on") && document.querySelectorAll(".scr.tab.on").length === 1 && !document.querySelector("#s1").offsetParent, id), "tab " + t + " shows only its section");
   }
-  await pg.click("#tabs [data-tab=play]"); ok(await pg.isVisible("#s1") && !(await pg.evaluate(() => document.body.classList.contains("intab"))), "play tab returns to the game screen");
-  await pg.click("#ntg"); ok(await pg.evaluate(() => document.querySelector("#nav").classList.contains("off") && getComputedStyle(document.querySelector("#tabs")).display === "none"), "top menu collapses with the toggle button"); await pg.click("#ntg"); ok(await pg.isVisible("#tabs"), "top menu expands again");
+  await tab("play"); ok(await pg.isVisible("#s1") && !(await pg.evaluate(() => document.body.classList.contains("intab"))), "play tab returns to the game screen");
+  await navOpen(); await pg.click("#ntg"); await pg.waitForTimeout(600); ok(await closedNav(), "top menu folds up with the toggle button"); await pg.click("#ntg"); await pg.waitForTimeout(600); ok(await pg.evaluate(() => document.querySelector("#npanel").getBoundingClientRect().height > 30 && !!document.querySelector("#tabs [data-tab=play]").offsetParent), "top menu slides open again (العب always there)");
   await pg.emulateMedia({ reducedMotion: "no-preference" }); await pg.click("#ntg"); await pg.click("#ntg");
   ok(await pg.evaluate(() => { const nv = getComputedStyle(document.querySelector("#nav")), bs = [...document.querySelectorAll("#tabs button")].filter(b => b.offsetParent); return !document.querySelector("#tmenu") && document.querySelector("#tabs [data-tab=play]").textContent === "العب" && /rgba\(0, 0, 0, 0\)|transparent/.test(nv.backgroundColor) && nv.backdropFilter === "none" && bs.length >= 3 && bs.every(b => /navdrop/.test(getComputedStyle(b).animationName)) && new Set(bs.map(b => getComputedStyle(b).animationDelay)).size === bs.length; }), "no main-menu tab: «العب» opens the game, the open menu has no background and its buttons drop in one after another");
   await pg.emulateMedia({ reducedMotion: "reduce" }); await pg.click("#ntg"); await pg.click("#ntg");
@@ -151,7 +155,7 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   ok((await pg.evaluate(() => location.hash)) === "" && !(await pg.isVisible("#join")) && /حفلتك الأولى طارت/.test(await pg.textContent("#msg")), "refresh of a dead host room: hash dropped, explanation shown, no stuck screen");
   await go(base + "#BAD"); ok(!(await pg.isVisible("#join")) || await pg.isVisible("#jback"), "short/odd hash never traps the user");
   await pg.evaluate(async () => { const h = await peerRoom("LEAVE2", true); N.room = h; N.code = "LEAVE2"; N.host = true; location.hash = "LEAVE2"; $("#host").style.display = "none"; sessionStorage.setItem("fz_sess", "{}"); });
-  await pg.click("#tabs [data-tab=set]"); await pg.click("#leave3"); ok(await pg.textContent("#leave3") === "متأكد تبي تطلع من الحفلة؟" && await pg.evaluate(() => N.room !== null), "leaving a live room needs a confirming tap"); await pg.click("#leave3");
+  await tab("set"); await pg.click("#leave3"); ok(await pg.textContent("#leave3") === "متأكد تبي تطلع من الحفلة؟" && await pg.evaluate(() => N.room !== null), "leaving a live room needs a confirming tap"); await pg.click("#leave3");
   ok(await pg.evaluate(() => !sessionStorage.getItem("fz_sess") && location.hash === "" && N.room === null), "leaving the group clears the saved code so a refresh cannot bring the dead room back");
 
   // ---- Share button (replaces copy) ----
@@ -207,14 +211,15 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
     await pg.setViewportSize({ width: w, height: h }); await go(base);
     const chk = async name => ok(await pg.evaluate(w => { const de = document.documentElement; const r = id => document.querySelector(id).getBoundingClientRect();
       const inView = id => { const q = r(id); return q.width > 0 && q.left >= -1 && q.right <= w + 1; };
-      const home = document.body.classList.contains("home"), pt = r("#tabs [data-tab=play]");
-      return de.scrollWidth <= w + 1 && (home ? pt.width === 0 && !document.body.classList.contains("ingame") : inView("#tabs [data-tab=play]")) && inView("#ntg") && (w < 600 || inView("#ver")); }, w), w + "px " + name + ": no horizontal overflow, collapse toggle in view, play tab hidden on the main menu only");
+      return de.scrollWidth <= w + 1 && inView("#tabs [data-tab=play]") && inView("#ntg") && (w < 600 || inView("#ver")); }, w), w + "px " + name + ": no horizontal overflow, play tab + collapse toggle in view");
     const lk = async name => { const r = await pg.evaluate(() => { const sc = document.querySelector(".scr.on"), de = document.documentElement; return { doc: de.scrollHeight - innerHeight, scr: sc.scrollHeight - sc.clientHeight, ob: getComputedStyle(document.body).overscrollBehaviorY }; }); ok(r.doc <= 1 && r.ob === "none", w + "x" + h + " " + name + ": page locked (content scrolls inside the screen instead of shrinking) " + JSON.stringify(r)); };
     await lk("home");
-    await chk("home");
-    for (const t of ["group", "set"]) { await pg.click("#tabs [data-tab=" + t + "]"); await chk(t); }
-    await pg.click("#tabs [data-tab=play]"); await pg.fill("#nm", "لاعب"); await pg.click("#solo"); await pass(); await chk("case"); await lk("case");
-    ok(await pg.evaluate(() => { const b = document.querySelector("#nhome"); return document.body.classList.contains("ingame") && b.getBoundingClientRect().width > 0; }), w + "px in a game: the main-menu button shows");
+    await navOpen(); await chk("home");
+    for (const t of ["set"]) { await tab(t); await navOpen(); await chk(t); }
+    await tab("play"); await pg.fill("#nm", "لاعب"); await pg.click("#solo"); await pass(); await pg.waitForTimeout(600);
+    ok(await pg.evaluate(() => { const b = document.querySelector("#nhome").getBoundingClientRect(), t = document.querySelector("#ntg").getBoundingClientRect(); return document.querySelector("#nav").classList.contains("off") && (b.height < 2 || b.bottom <= 0 || b.right < t.left || b.left > t.right); }), w + "px in a game with the menu closed: the main-menu button never overlaps the toggle");
+    await navOpen(); await chk("case"); await lk("case");
+    ok(await pg.evaluate(() => { const b = document.querySelector("#nhome").getBoundingClientRect(), t = document.querySelector("#ntg").getBoundingClientRect(); return document.body.classList.contains("ingame") && b.width > 0 && (b.right <= t.left + 1 || b.left >= t.right - 1); }), w + "px in a game, menu open: the main-menu button shows beside the tabs, not on the toggle");
   await go(base);
   }
   await pg.waitForSelector("#boot", { state: "detached" });
