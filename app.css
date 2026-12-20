@@ -655,3 +655,11 @@ body.tv #rep2{display:none !important}
 #vl{padding-top:12px}
 #vl .vc.st{animation:none}
 #vl .vc.st.pick{animation:vpick .5s cubic-bezier(.34,1.56,.64,1)}
+/* diwaniya TV: the room reads from across the majlis — bigger stage, lobby, votes and board on wide screens */
+@media (min-width:1400px){
+ body.tv #s2 canvas,body.tv #s4 canvas{max-height:80vh}
+ body.tv #s5.on,body.tv #s6.on,body.tv #s7.on,body.tv #s8.on{zoom:1.2;max-width:1180px}
+}
+@media (min-width:1800px) and (min-height:900px){
+ body.tv #s5.on,body.tv #s6.on,body.tv #s7.on,body.tv #s8.on{zoom:1.45}
+}

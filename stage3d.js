@@ -431,7 +431,7 @@ function build3d(T,R,GL,S,plan,sc,opt){
   // result
   const res=S.res,ok=res&&GOOD;
   if(res&&resDone==null){resDone=ok?1:0;resT=t;D3.resT=t;D3.heatT=ok?0:1.7;D3.cont=null;const st0=F?F.st:"";resolve(ok);if(!ok)D3.rollT=t;
-   if(F)pow(ok?(OKW[st0]||"تمّت!"):(PW[F.st]&&F.st!==st0?PW[F.st]:"يا خراااب!"),above(F,1),t+.15,{F,big:1,bg:ok?"#3ddc84":"#ff4b5c",col:ok?"#06210f":"#fff"});if(ok)fx.emit("confetti",null,[DX,0,0],{s:1});else if(F){const q=fdim(F);fx.emit("smoke",F.g,[0,Math.min(3,q.h*.8),0],{s:Math.max(.6,Math.min(1.1,q.hw*.7))})}
+   if(F)pow(ok?(OKW[st0]||"تمّت!"):(PW[F.st]&&F.st!==st0?PW[F.st]:"يا خراااب!"),above(F,1),t+.15,{F,big:1,bg:ok?"#3ddc84":"#ff4b5c",col:ok?"#06210f":"#fff"});if(ok)fx.emit("confetti",null,[DX,0,0],{s:1});else if(F&&!F.emit.some(e=>e&&e.kind==="smoke"&&e.on!==false)){const q=fdim(F);fx.emit("smoke",F.g,[0,Math.min(3,q.h*.8),0],{s:Math.max(.55,Math.min(.95,q.hw*.6))})}
    const a=aimPt(F);if(ok)fx.emit("sparkle",null,[a.x,a.y-.4,a.z],{t0:t,s:1.8,cols:[0x3ddc84,0xffffff,0xffe14d,0x7ff0ff]});fx.emit("shock",null,[a.x,0,a.z],{t0:t,col:ok?0x3ddc84:0xff4b5c,s:1.6})}
   const fp=fctr(F,tv);
   {const bt=res&&!ok&&t-resT<1.1?resT:t-D3.boomT<.9?D3.boomT:null;boom.visible=bt!=null&&(t-bt)/(bt===resT?1.1:.9)<.8;if(boom.visible){const k=(t-bt)/(bt===resT?1.1:.9),at=bt===resT?TV3.set(fp.x,Math.min(fp.y+dm.cy,2.8),fp.z+.8):D3.boomAt;boom.position.copy(at);boom.scale.setScalar((1+eo(k)*2.9)*(bt===resT?1:D3.boomS||1));boomM.opacity=.82*Math.pow(1-k,1.6);boom.rotation.set(t,t*1.3,0)}}

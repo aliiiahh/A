@@ -302,7 +302,7 @@ function animalPose(R,st,t,ph){t+=ph||0;const s=Math.sin,a=Math.abs;let fx=null;
    FX — analytic particles. emit(kind, anchor Object3D, offset, opt) registers an emitter.
    ===================================================================================== */
 function FXSys(scene){const N={g:1400,p:700,w:900,s:420},geo={g:new T.BoxGeometry(1,1,1),p:new T.IcosahedronGeometry(1,0),w:new T.SphereGeometry(1,8,6),s:new T.IcosahedronGeometry(1,2)};
- const mats={g:new T.MeshBasicMaterial({color:0xffffff,toneMapped:false}),p:std({color:0xffffff,roughness:1,flatShading:true}),w:std({color:0xffffff,roughness:.12,metalness:.1}),s:std({color:0xffffff,roughness:1,metalness:0})};
+ const mats={g:new T.MeshBasicMaterial({color:0xffffff,toneMapped:false}),p:std({color:0xffffff,roughness:1,flatShading:true}),w:std({color:0xffffff,roughness:.12,metalness:.1}),s:std({color:0xffffff,roughness:1,metalness:0,emissive:0x26262c})};
  const IM={};for(const k in N){const m=new T.InstancedMesh(geo[k],mats[k],N[k]);m.frustumCulled=false;m.castShadow=false;m.receiveShadow=false;const C=new T.Color(1,1,1);for(let i=0;i<N[k];i++)m.setColorAt(i,C);scene.add(m);IM[k]=m}
  const em=[],M4=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(),VP=new T.Vector3(),VS=new T.Vector3(),C=new T.Color(),W=new T.Vector3();let n={g:0,p:0,w:0,s:0};
  const put=(k,x,y,z,s,col,rx,ry,sx,sy,sz)=>{if(n[k]>=N[k]||s<=.001)return;VP.set(x,y,z);E.set(rx||0,ry||0,0);Q.setFromEuler(E);VS.set(s*(sx||1),s*(sy||1),s*(sz||1));M4.compose(VP,Q,VS);IM[k].setMatrixAt(n[k],M4);IM[k].setColorAt(n[k],C.set(col));n[k]++};
@@ -310,8 +310,9 @@ function FXSys(scene){const N={g:1400,p:700,w:900,s:420},geo={g:new T.BoxGeometr
  const D={
   fire:(o,t,x,y,z,s,i)=>{for(let k=0;k<26;k++){const u=(t*1.6*(1+rnd(k+i)*.6)+rnd(k*3+i))%1,r1=rnd(k*7+i)-.5,r2=rnd(k*11+i)-.5;put("g",x+r1*.9*s*(1-u*.6)+Math.sin(t*6+k)*.08*s,y+u*u*1.9*s+u*.3*s,z+r2*.7*s*(1-u*.6),s*.32*Math.pow(1-u,.8),lerpC(FIRE,u),t*3+k,k)}},
   // smoke: many soft round puffs that billow up, swell, drift with the wind and thin out (capped, so a big fire never fills the frame)
-  smoke:(o,t,x,y,z,s,i)=>{s=Math.min(s,1.55);for(let k=0;k<24;k++){const u=(t*.3+k/24+rnd(k+i)*.04)%1,r1=rnd(k+i*3)-.5,r2=rnd(k*5+i)-.5,sw=Math.sin(t*1.3+k*1.7)*.16*s*u,g=(.17+u*.55)*s*(u<.12?u/.12:u>.78?Math.max(0,(1-u)/.22):1);
-   put("s",x+r1*.5*s+u*1.15*s*(o.wind||1)+sw,y+u*3.3*s+r2*.2*s,z+r2*.5*s,g,u<.25?0x4a4a52:u<.55?0x76767f:u<.8?0x9e9ea7:0xbdbdc4,k,u*2,1+r1*.3,.86,1-r1*.2)}},
+  // (a plume about as tall as a person, that spreads into a soft cloud as it rises and leans with the wind: it never hides the scene)
+  smoke:(o,t,x,y,z,s,i)=>{s=Math.min(s,1.2);for(let k=0;k<22;k++){const u=(t*.28+k/22+rnd(k+i)*.04)%1,r1=rnd(k+i*3)-.5,r2=rnd(k*5+i)-.5,sw=Math.sin(t*1.3+k*1.7)*.14*s*u,sp=.35+u*1.25,g=(.14+u*.42)*s*(u<.12?u/.12:u>.7?Math.max(0,(1-u)/.3):1);
+   put("s",x+r1*sp*s+u*1.0*s*(o.wind||1)+sw,y+u*2.5*s+r2*.2*s,z+r2*sp*.7*s,g,u<.2?0x6a6a73:u<.5?0x8f8f98:u<.78?0xb2b2ba:0xcfcfd6,k,u*2,1+r1*.3,.86,1-r1*.2)}},
   steam:(o,t,x,y,z,s,i)=>{for(let k=0;k<10;k++){const u=(t*.45+k/10)%1;put("p",x+(rnd(k+i)-.5)*.5*s+Math.sin(t*2+k)*.15*s,y+u*2*s,z+(rnd(k*3+i)-.5)*.4*s,s*(.12+u*.4)*(1-u),0xf2f4f8,k,u)}},
   cough:(o,t,x,y,z,s,i)=>{for(let k=0;k<6;k++){const u=(t*.8+k/6)%1;put("p",x+u*.3,y+u*.6,z+u*.9,s*(.08+u*.2)*(1-u),0xa4a4aa,k,u)}},
   breath:(o,t,x,y,z,s,i)=>{for(let k=0;k<5;k++){const u=(t*.6+k/5)%1;put("p",x,y+u*.3,z+u*.7,s*(.06+u*.14)*(1-u),0xe8f4ff,k,u)}},
