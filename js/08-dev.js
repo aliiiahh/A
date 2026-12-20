@@ -43,19 +43,18 @@ const Dev=(()=>{const H="1d81b8fc3d84bd2b3543176ab950fa0d3717c70e3c2bc7f35057c31
  /* ---- the hidden way in: 7 quick taps on the version badge ---- */
  let taps=0,tapT=0;const knock=()=>{const now=Date.now();taps=now-tapT<900?taps+1:1;tapT=now;
   if(on()){if(taps>=3){taps=0;tabTo("dev")}return}
-  if(taps>=4&&taps<7)toast("…"+(7-taps));
   if(taps>=7){taps=0;const g=$("#dvgate");$("#dvpw").value="";$("#dvmsg").textContent="";try{g.showModal()}catch(e){g.setAttribute("open","")}setTimeout(()=>$("#dvpw").focus(),60)}};
  ["#ver","#sver"].forEach(q=>{const e=$(q);if(e){e.addEventListener("click",knock);e.style.cursor="default";e.style.userSelect="none"}});
  $("#dvform").addEventListener("submit",async e=>{const sub=e.submitter;if(sub&&sub.value!=="ok")return;e.preventDefault();
   const pw=$("#dvpw").value.trim().toLowerCase();if(!pw)return;
   if(!(window.crypto&&crypto.subtle)){$("#dvmsg").textContent="يحتاج اتصال آمن (https)";return}
   const h=await hex(pw);if(h!==H){$("#dvmsg").textContent="غلط";const f=$("#dvform");f.classList.remove("shk");void f.offsetWidth;f.classList.add("shk");Snd.snap();return}
-  ls(K,H);$("#dvgate").close();apply();push();Snd.win&&Snd.win();toast("صرت مطوّر 👑");tabTo("dev")});
+  ls(K,H);try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}$("#dvgate").close();apply();push();Snd.win&&Snd.win();toast("صرت مطوّر 👑");tabTo("dev")});
  /* ---- controls ---- */
  document.querySelectorAll("#dvfo button").forEach(b=>b.onclick=()=>{ab.fo=b.dataset.v;saveAb();Snd.pop();render()});
  const tog=(id,k,f)=>$("#"+id).addEventListener("change",e=>{ab[k]=e.target.checked?1:0;saveAb();Snd.pop();if(f)f()});
  tog("dvit","it",()=>{if($("#s3").classList.contains("on"))Case.render()});tog("dvtm","tm");tog("dvdg","dg",apply);tog("dvtg","tg",()=>{look();push()});
  $("#dvnew").onclick=()=>{const m=$("#dvnewm");if(!(N.host&&N.gl)){m.textContent="لازم تكون المضيف (أو لعب فردي) وداخل جولة";Snd.snap();return}m.textContent="";tabTo("play");startRound()};
- $("#dvout").onclick=()=>{try{localStorage.removeItem(K)}catch(e){}apply();push();tabTo("play");toast("رجعت لاعب عادي")};
- apply();if(on())setTimeout(push,1500);
+ 
+ apply();if(on()){setTimeout(push,1500);try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}   /* once unlocked it stays on this device for good (asks the browser not to evict it) */
  return{on,ab,pres,render,fo:()=>on()&&ab.fo||"",items:()=>on()&&!!ab.it,freeze:()=>on()&&!!ab.tm,live:last}})();
