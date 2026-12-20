@@ -45,7 +45,7 @@ const SCENES3D={
 "الكيكة طاحت قبل التصوير":"party day clear | round_table 0,-1.2; cake@fallen .6,1; camera 3.4,-.4; bride@cry -2.6,.6 | cake@fallen",
 "البالونة فرقعت بوجه العروس":"party day clear | balloon@exploded .9,.2 fx=confetti; bride@shocked -.6,.6 | balloon bride@shocked",
 "الميكروفون عوّى وسط الكلام":"party day clear | mic@ringing 0,0; speaker@shaking 2.6,-1.4; man@hide -2.4,.6; guest@shocked 3.3,.9 | mic@ringing",
-"الضيف ما لقى كرسي":"party day clear | round_table 0,-1.4; chair -1.6,-.4; guest@sit -1.6,-.3; man@shocked 2.2,.8 | guest chair",
+"الضيف ما لقى كرسي":"party day clear | round_table 0,-1.4; chair -1.6,-.4; guest@cry -.2,.8; man@sit 1.6,-.5 on=1; man@shocked 2.6,1 | guest chair",
 "الدي جي نسي الأغنية":"party night clear | dj_booth@off 0,-1; dj@shocked 0,-1.9; bride@angry 2.8,.6 | dj_booth dj",
 "الفستان انفتق من الخلف":"party day clear | bride@hide 0,.3; groom@shocked 2.4,.4; camera@on 3.6,-1.2 | bride",
 "الإضاءة تعطلت في الرقصة":"party night clear | chandelier@off 0,-1.4; bride@walk -.6,.4; groom@phone 2.4,.6 | chandelier@off",

@@ -76,16 +76,18 @@ MD3.env=function(scene,place,time,weather,fx,dark){const T=MD3.T,H=MD3.H,own=[],
  const ind=E.indoor;const hemi=new T.HemisphereLight(TM.hs,TM.hg,ind?Math.max(.52,TM.hi*.8):TM.hi);root.add(hemi);
  const sun=new T.DirectionalLight(ind?(time==="night"?0xffc890:0xffe2b4):TM.sc,ind?(time==="night"?.85:1.05):TM.si);sun.position.set(TM.sp[0],ind?14:TM.sp[1],TM.sp[2]);sun.target.position.set(1,0,-1);root.add(sun.target);
  sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);const sc=sun.shadow.camera;sc.left=-17;sc.right=17;sc.top=14;sc.bottom=-12;sc.near=1;sc.far=60;sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;sun.shadow.radius=3;root.add(sun);E.sun=sun;
- if(dark){hemi.intensity=ind?.32:.3;sun.intensity=ind?.18:sun.intensity*.5;sun.color.set(0x8090c0)}
- else if(ind&&time==="night"){light(0xffc880,1.2,[-4,7,1],22);light(0xffc880,1.0,[8,7,1],22)}
+ // a power cut is a dimmer: lit (0) -> dark (1); the intro shows the lights GOING out (E.dim)
+ const LB={h:hemi.intensity,s:sun.intensity,c:sun.color.clone()},LD={h:ind?.32:.3,s:ind?.18:sun.intensity*.5,c:new T.Color(0x8090c0)};let wh=1,ws=1;
+ if(!dark&&ind&&time==="night"){light(0xffc880,1.2,[-4,7,1],22);light(0xffc880,1.0,[8,7,1],22)}
  if(!ind&&time==="night"){const f=new T.DirectionalLight(0x6070b0,.35);f.position.set(-6,8,12);root.add(f)}
  const fill=new T.DirectionalLight(0x8f86ff,ind?.32:.22);fill.position.set(6,6,16);root.add(fill);
- const rim=new T.DirectionalLight(TM.rim,dark?TM.ri*.5:TM.ri);rim.position.set(3,2.6,-14);root.add(rim);
+ const rim=new T.DirectionalLight(TM.rim,TM.ri);rim.position.set(3,2.6,-14);root.add(rim);
  /* ---------- weather ---------- */
  const fogc={clear:null,rain:0x5a6478,dust:0xc9a06a,fog:0xc8ccd2,wind:null}[weather];
  const bgc=new T.Color(TM.sky[2]);
- if(weather==="rain"){fx.emit("rain",null,[0,0,0],{wind:2});hemi.intensity*=.7;sun.intensity*=.45}
- if(weather==="dust"){fx.emit("sand",null,[0,0,0]);sun.intensity*=.6}
+ if(weather==="rain"){fx.emit("rain",null,[0,0,0],{wind:2});wh=.7;ws=.45}
+ if(weather==="dust"){fx.emit("sand",null,[0,0,0]);ws=.6}
+ E.dim=k=>{k=Math.max(0,Math.min(1,k));hemi.intensity=(LB.h+(LD.h-LB.h)*k)*wh;sun.intensity=(LB.s+(LD.s-LB.s)*k)*ws;rim.intensity=TM.ri*(1-.5*k);sun.color.copy(LB.c).lerp(LD.c,k)};E.dim(dark?1:0);E.dark=!!dark;
  if(weather==="wind"){fx.emit("leaves",null,[0,0,0])}
  scene.fog=fogc?new T.Fog(fogc,weather==="fog"?13:12,weather==="fog"?46:52):new T.Fog(ind?0x000000:bgc.getHex(),ind?60:45,ind?120:110);
  E.update=t=>{E.ticks.forEach(f=>f(t))};

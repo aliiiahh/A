@@ -513,19 +513,31 @@ h2{animation:floaty 5s ease-in-out infinite}
 .pvn{font-size:21px;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pvt{font-size:12px;color:#a9adc8;min-height:14px}
 #rnd{align-self:center}
+/* the idle movement moves the WHOLE framed avatar (picture, background and its coloured frame together) */
+@supports selector(:has(*)){
+.av:has(>.avx.m0){animation:mv0 3.2s ease-in-out infinite}
+.av:has(>.avx.m1){animation:mv1 .72s steps(4,end) infinite;transform-origin:50% 100%}
+.av:has(>.avx.m2){animation:mv2 .8s steps(1,end) infinite}
+.av:has(>.avx.m3){animation:mv3 2.6s steps(10,end) infinite}
+.av:has(>.avx.m4){animation:mv4 .32s steps(1,end) infinite}
+.av:has(>.avx.m5){animation:mv5 2.4s ease-in-out infinite}
+.av:has(>.avx.m6){animation:mv6 3.4s steps(6,end) infinite;transform-origin:50% 100%}
+.pvs.pop .av.av{animation:popin .38s cubic-bezier(.34,1.56,.64,1)}}
+@supports not selector(:has(*)){
 .avx.m0{animation:mv0 3.2s ease-in-out infinite}
-@keyframes mv0{50%{transform:translateY(-4%)}}
 .avx.m1{animation:mv1 .72s steps(4,end) infinite;transform-origin:50% 100%}
-@keyframes mv1{0%,100%{transform:none}25%{transform:scale(1.1,.86)}55%{transform:translateY(-22%) scale(.94,1.06)}}
 .avx.m2{animation:mv2 .8s steps(1,end) infinite}
-@keyframes mv2{0%,100%{transform:rotate(-9deg) translateX(-5%)}50%{transform:rotate(9deg) translateX(5%)}}
 .avx.m3{animation:mv3 2.6s steps(10,end) infinite}
-@keyframes mv3{0%,55%{transform:none}100%{transform:rotateY(360deg)}}
 .avx.m4{animation:mv4 .32s steps(1,end) infinite}
-@keyframes mv4{0%{transform:translate(-5%,0)}25%{transform:translate(5%,-3%)}50%{transform:translate(-3%,3%)}75%{transform:translate(4%,0)}}
 .avx.m5{animation:mv5 2.4s ease-in-out infinite}
-@keyframes mv5{0%,100%{transform:rotate(-3deg)}50%{transform:translateY(-16%) rotate(3deg)}}
 .avx.m6{animation:mv6 3.4s steps(6,end) infinite;transform-origin:50% 100%}
+}
+@keyframes mv0{50%{transform:translateY(-4%)}}
+@keyframes mv1{0%,100%{transform:none}25%{transform:scale(1.1,.86)}55%{transform:translateY(-22%) scale(.94,1.06)}}
+@keyframes mv2{0%,100%{transform:rotate(-9deg) translateX(-5%)}50%{transform:rotate(9deg) translateX(5%)}}
+@keyframes mv3{0%,55%{transform:none}100%{transform:rotateY(360deg)}}
+@keyframes mv4{0%{transform:translate(-5%,0)}25%{transform:translate(5%,-3%)}50%{transform:translate(-3%,3%)}75%{transform:translate(4%,0)}}
+@keyframes mv5{0%,100%{transform:rotate(-3deg)}50%{transform:translateY(-16%) rotate(3deg)}}
 @keyframes mv6{0%,100%{transform:none}50%{transform:rotate(-14deg) scaleY(.9)}}
 .rb{background:linear-gradient(90deg,#ff2e93,#ffe14d,#7cff6b,#22e6ff,#b38bff,#ff2e93) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent !important;-webkit-text-fill-color:transparent;animation:rbw 2.4s steps(12,end) infinite}
 .gd{background:linear-gradient(100deg,#c8960f 0 38%,#fff6b0 48%,#ffd84a 56%,#c8960f 66%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent !important;-webkit-text-fill-color:transparent;animation:rbw 2.8s steps(14,end) infinite}
