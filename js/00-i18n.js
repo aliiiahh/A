@@ -28,17 +28,19 @@ const I18N=(()=>{
   if(r===core){const w=core.replace(/[\s!.،؟?…]+$/,""),tail=core.slice(w.length);const e=w!==core&&dict.get(w);if(e)r=e+tail.replace(/،/g,",").replace(/؟/g,"?")}
   r=DIG(m[1]+r+m[3]);if(AR.test(r)&&miss.size<500)miss.add(core);if(cache.size>4000)cache.clear();cache.set(s,r);return r}
  const ATTR=["placeholder","title","aria-label","alt"];
+ /* set a translated attribute only when it changes: writing the same value back would queue another mutation and loop forever */
+ const sa=(e,a,v)=>{const t=tr(v);if(t!==v)e.setAttribute(a,t)};
  function node(n){if(n.nodeType===3){const v=n.nodeValue;if(v&&AR.test(v)){const p=n.parentNode;if(p&&(p.closest&&p.closest("[data-notr],script,style")))return;const t=tr(v);if(t!==v)n.nodeValue=t}return}
   if(n.nodeType!==1||n.closest("[data-notr]")||/^(SCRIPT|STYLE)$/.test(n.tagName))return;
-  for(const a of ATTR){const v=n.getAttribute(a);if(v&&AR.test(v))n.setAttribute(a,tr(v))}
+  for(const a of ATTR){const v=n.getAttribute(a);if(v&&AR.test(v))sa(n,a,v)}
   if((n.tagName==="INPUT"&&/^(button|submit)$/.test(n.type))&&AR.test(n.value))n.value=tr(n.value);
-  const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);let c;while((c=w.nextNode())){if(c.nodeType===3)node(c);else{if(c.closest("[data-notr]"))continue;for(const a of ATTR){const v=c.getAttribute(a);if(v&&AR.test(v))c.setAttribute(a,tr(v))}}}}
+  const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);let c;while((c=w.nextNode())){if(c.nodeType===3)node(c);else{if(c.closest("[data-notr]"))continue;for(const a of ATTR){const v=c.getAttribute(a);if(v&&AR.test(v))sa(c,a,v)}}}}
  function start(){if(lang!=="en")return;const d=document.documentElement;d.lang="en";d.dir="ltr";d.classList.add("en");
   document.title="faz3ah";const md=document.querySelector('meta[name=description]');if(md)md.content=tr(md.content);
   // canvas text (the 2D stage, speech bubbles and comic words in the 3D view)
   const P=CanvasRenderingContext2D.prototype;for(const f of["fillText","strokeText","measureText"]){const o=P[f];P[f]=function(t,...a){if(typeof t==="string"){t=tr(t);if(this.direction==="rtl"&&!AR.test(t))this.direction="ltr"}return o.call(this,t,...a)}}
   if(document.body)node(document.body);
-  new MutationObserver(L=>{for(const m of L){if(m.type==="characterData")node(m.target);else if(m.type==="attributes"){const v=m.target.getAttribute(m.attributeName);if(v&&AR.test(v)&&!m.target.closest("[data-notr]"))m.target.setAttribute(m.attributeName,tr(v))}else m.addedNodes.forEach(node)}})
+  new MutationObserver(L=>{for(const m of L){if(m.type==="characterData")node(m.target);else if(m.type==="attributes"){const v=m.target.getAttribute(m.attributeName);if(v&&AR.test(v)&&!m.target.closest("[data-notr]"))sa(m.target,m.attributeName,v)}else m.addedNodes.forEach(node)}})
    .observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTR});d.classList.add("trok")}
  function set(l){try{localStorage.setItem("fz_lang",l==="en"?"en":"ar")}catch(e){}location.reload()}
  return{get lang(){return lang},tr,start,set,miss,en:()=>lang==="en"}})();

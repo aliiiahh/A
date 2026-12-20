@@ -1,11 +1,14 @@
 "use strict";
-/* ===== CHARACTER LOOK DATA (v2.9): new avatars, accessories, movements, effects, frames, backgrounds, titles ===== */
-/* Everything with an index >= its «DEV» boundary is a developer exclusive: only a player who unlocked developer mode can pick it
-   (the picker hides it, Prof.load() resets it for anyone else), but everybody in the room SEES it on the developer. */
+/* ===== CHARACTER LOOK DATA (v3): pictures, picture colours, frames (colour / shape / style), backgrounds, accessories,
+   movements, effects, name colours + styles, titles ===== */
+/* Indices never move (they travel in presence and older pages read them), so new items are appended. Developer exclusives are
+   listed in LK.DEV per kind: only a player who unlocked developer mode can pick them (the studio shows them in its own
+   developer menu, Prof.fix() resets them for anyone else), but everybody in the room SEES them on the developer. */
 const LK=(()=>{
  const H="1d81b8fc3d84bd2b3543176ab950fa0d3717c70e3c2bc7f35057c31ce0aa968a",isDev=()=>ls("fz_dev")===H;
  /* extra palette letters for the new pictures */
- Object.assign(PAL,{a:"#2f3a5e",e:"#7ee0ff",f:"#ffd9a8",i:"#ff9bd2",j:"#1a1a2e",q:"#fff2a8",v:"#6a2fbf",x:"#00e676",z:"#b7ff3c"});
+ Object.assign(PAL,{a:"#2f3a5e",e:"#7ee0ff",f:"#ffd9a8",i:"#ff9bd2",j:"#1a1a2e",q:"#fff2a8",v:"#6a2fbf",x:"#00e676",z:"#b7ff3c",
+  E:"#7fa36b",K:"#8a8fa3",L:"#ff4fa3",O:"#ff7f11",R:"#8b0f24",S:"#e6ebf5",T:"#1b3a6b"});
  /* ---- avatars (24x24 sprite strings: r rect, e ellipse, l line, t triangle, x erase) ---- */
  Object.assign(SPEC,{
   panda:"e5,6,3,3,k;e19,6,3,3,k;e12,13,9,8,w;e8,12,2,3,k;e16,12,2,3,k;r8,11,1,2,w;r15,11,1,2,w;e12,16,2,1,k;r11,18,2,1,k;e6,17,2,1,p;e18,17,2,1,p;e5,21,3,2,k;e19,21,3,2,k",
@@ -24,12 +27,38 @@ const LK=(()=>{
   dev_terminal:"r2,3,20,15,d;r4,5,16,11,k;l6,8,10,11,x;l10,11,6,14,x;r12,14,5,2,x;r5,6,14,1,a;r10,18,4,2,d;r7,20,10,2,d;e4,4,1,1,r;e7,4,1,1,y;e10,4,1,1,g",
   dev_dragon:"t5,9,9,7,3,3,y;t19,9,15,7,21,3,y;t10,7,14,7,12,3,o;e12,14,8,7,g;e12,18,5,4,G;r7,11,3,2,y;r8,11,1,2,k;r14,11,3,2,y;r15,11,1,2,k;r10,17,1,1,k;r13,17,1,1,k;r9,20,1,2,w;r14,20,1,2,w;t5,20,8,20,6,23,G;t18,20,16,20,18,23,G",
   dev_phoenix:"t8,11,0,6,3,20,r;t16,11,24,6,21,20,r;t8,12,3,10,6,19,o;t16,12,21,10,18,19,o;t8,14,5,13,6,18,y;t16,14,19,13,18,18,y;t10,18,14,18,12,23,r;t11,18,13,18,12,22,y;e12,14,4,6,o;e12,15,2,4,y;e12,8,3,3,y;t10,5,14,5,12,0,r;r10,7,1,1,k;r13,7,1,1,k;t11,9,13,9,12,11,w",
-  dev_hacker:"e12,11,10,10,d;e12,13,6,6,k;r7,12,4,2,x;r13,12,4,2,x;r8,12,1,1,z;r14,12,1,1,z;r9,16,6,1,x;r8,16,1,1,x;r15,16,1,1,x;r4,19,16,3,d;r11,19,2,3,x"
+  dev_hacker:"e12,11,10,10,d;e12,13,6,6,k;r7,12,4,2,x;r13,12,4,2,x;r8,12,1,1,z;r14,12,1,1,z;r9,16,6,1,x;r8,16,1,1,x;r15,16,1,1,x;r4,19,16,3,d;r11,19,2,3,x",
+  /* v3 */
+  astro:"e3,12,2,3,K;e21,12,2,3,K;e12,11,10,10,w;e12,11,7,6,T;r7,8,3,2,l;r8,10,1,1,w;r15,13,2,1,e;r5,19,14,5,w;r9,20,6,2,b;r10,20,2,1,r;r19,1,1,3,d;e19,1,1,1,r",
+  pirate:"e12,13,8,8,t;t2,8,22,8,12,0,k;r3,7,18,2,k;r11,3,2,2,w;r10,5,4,1,w;r6,11,12,1,k;e9,12,2,2,k;r15,11,2,2,k;e12,19,6,4,N;r10,17,4,1,m;r20,15,1,2,y",
+  chef:"e8,3,4,3,w;e12,2,4,3,w;e16,3,4,3,w;r7,4,10,5,w;r7,8,10,1,s;e12,15,7,7,t;r9,13,2,2,k;r13,13,2,2,k;e8,17,1,1,p;e16,17,1,1,p;r8,17,8,2,N;r7,18,2,1,N;r15,18,2,1,N;r7,21,10,2,r",
+  zombie:"e12,12,9,10,E;r4,2,16,3,G;x6,4,2,1;x12,4,2,1;x17,4,1,1;e8,11,3,3,w;r8,11,1,1,k;e16,11,2,2,w;r16,11,1,1,r;r14,6,5,1,k;r15,5,1,3,k;r17,5,1,3,k;r8,17,8,2,k;r9,17,1,1,w;r12,18,1,1,w;r14,17,1,1,w",
+  vampire:"t2,23,8,10,8,23,R;t22,23,16,10,16,23,R;e12,12,7,9,S;r5,3,14,4,k;t9,6,15,6,12,9,k;r8,11,2,2,r;r14,11,2,2,r;r10,17,4,1,k;r10,18,1,1,w;r13,18,1,1,w;r8,20,8,4,k",
+  clown:"e4,9,4,5,L;e20,9,4,5,b;e12,12,8,9,w;r8,8,2,1,b;r14,8,2,1,b;r8,10,2,3,k;r14,10,2,3,k;e12,18,5,2,r;r8,17,8,1,w;e12,14,2,2,r;t9,4,15,4,12,0,y",
+  wizard:"t4,9,20,9,13,0,v;r5,8,14,2,y;r10,4,1,1,y;r14,6,1,1,y;e12,13,6,5,t;r8,10,3,1,w;r13,10,3,1,w;r9,12,2,1,k;r13,12,2,1,k;t6,15,18,15,12,23,w;e12,16,6,3,w",
+  unicorn:"t7,6,10,5,8,2,w;t17,6,14,5,16,2,w;e12,13,7,9,w;e12,19,5,3,i;t10,5,14,5,12,0,y;r11,3,2,1,O;e5,10,2,6,L;e6,15,2,3,v;e19,9,2,4,b;r9,12,2,2,k;r14,12,2,2,k;r10,19,1,1,k;r13,19,1,1,k",
+  shark:"t10,4,16,4,14,0,b;e12,12,10,9,b;e12,16,7,5,w;r7,9,2,2,k;r15,9,2,2,k;r7,15,10,3,m;r7,15,1,1,w;r9,15,1,1,w;r11,15,1,1,w;r13,15,1,1,w;r15,15,1,1,w;r8,17,1,1,w;r10,17,1,1,w;r12,17,1,1,w;r14,17,1,1,w;r3,12,1,3,B;r5,12,1,3,B",
+  bee:"e6,6,4,4,l;e18,6,4,4,l;e12,14,8,8,y;r4,13,16,2,k;r5,17,14,2,k;e9,10,2,2,k;e15,10,2,2,k;r9,9,1,1,w;r15,9,1,1,w;l9,5,7,1,k;l15,5,17,1,k;r11,21,2,2,k",
+  octopus:"e12,9,9,8,u;r4,15,3,7,u;r8,16,3,7,u;r13,16,3,7,u;r17,15,3,7,u;r3,21,2,1,u;r19,21,2,1,u;e9,10,2,2,w;e15,10,2,2,w;r9,10,1,1,k;r15,10,1,1,k;r7,5,1,1,v;r15,4,2,1,v;r11,14,2,1,k",
+  dino:"t13,3,17,3,15,0,G;t17,4,21,6,20,1,G;e12,10,9,7,g;r4,13,17,5,g;r6,13,1,1,w;r9,13,1,1,w;r12,13,1,1,w;r15,13,1,1,w;r18,13,1,1,w;r15,7,3,3,w;r16,8,1,1,k;r5,9,1,1,G;r8,18,8,6,g;r9,19,2,2,G;r14,19,2,2,G",
+  gamer:"e12,6,8,4,r;r3,6,4,2,r;e12,13,7,8,t;l4,10,8,4,k;l20,10,16,4,k;r3,10,3,6,k;r18,10,3,6,k;r4,12,1,2,x;r19,12,1,2,x;l6,16,10,19,d;r10,18,2,2,k;r9,12,2,2,k;r14,12,2,2,k;r10,17,4,1,k",
+  tamr:"e12,3,3,1,y;e12,13,7,10,N;e10,9,2,3,n;e9,12,2,2,w;e15,12,2,2,w;r9,12,1,1,k;r15,12,1,1,k;r10,17,4,1,h;e8,15,1,1,p;e16,15,1,1,p;r11,7,1,1,n;r14,20,1,1,n",
+  sun:"t12,0,10,5,14,5,y;t12,23,10,18,14,18,y;t0,12,5,10,5,14,y;t23,12,18,10,18,14,y;t3,3,8,6,6,8,O;t20,3,16,6,18,8,O;t3,20,6,15,8,18,O;t20,20,18,15,16,18,O;e12,12,7,7,y;r7,10,4,2,k;r13,10,4,2,k;r11,10,2,1,k;r9,15,6,1,r;r10,16,4,1,r",
+  monkey:"e4,11,3,3,n;e20,11,3,3,n;e4,11,1,1,t;e20,11,1,1,t;e12,11,8,9,n;e12,14,6,6,t;e9,9,3,3,t;e15,9,3,3,t;r9,9,1,2,k;r14,9,1,2,k;r11,13,1,1,N;r13,13,1,1,N;r9,16,6,1,N",
+  /* v3 developer exclusives */
+  dev_glitch:"e12,12,9,9,c;r2,8,20,2,L;r4,15,18,1,y;x3,12,3,1;r8,10,2,3,k;r14,10,2,3,k;r7,10,1,3,r;r16,10,1,3,b;r9,17,7,1,k;r19,4,3,1,x;r1,18,4,1,x",
+  dev_ai:"e12,12,9,8,L;l6,9,10,7,i;l12,5,12,19,R;l15,9,18,12,i;l7,14,10,16,i;r9,10,6,5,k;r10,11,4,3,x;r8,11,1,1,s;r8,13,1,1,s;r15,11,1,1,s;r15,13,1,1,s;r11,20,2,3,d",
+  dev_king:"r3,10,4,11,w;r17,10,4,11,w;e12,13,6,7,f;e12,8,9,6,w;r4,8,16,1,r;r6,2,12,3,y;r6,0,2,2,y;r11,0,2,2,y;r16,0,2,2,y;r11,3,2,1,r;r8,12,2,2,k;r14,12,2,2,k;r9,16,6,1,k;e12,19,4,2,k",
+  dev_neon:"e12,11,8,9,x;r4,11,16,9,x;x7,18,3,3;x14,18,3,3;e9,10,2,3,j;e15,10,2,3,j;e12,15,2,2,j;r3,3,1,1,z;r20,5,1,1,z;r2,15,1,1,z"
  });
+ /* the first 28 are also the pool for players who never picked one (every page must agree on it, so it never grows) */
  const AVP=["cat","dog","camel","teddy","mask","rocket","granny","cop","cactus","fish","mom","pizza","c_dallah","c_ball","c_flower","c_coffee","c_sandwich","c_balloon","panda","lion","penguin","alien","ghost","ninja","owl","frog","saqr","rajjal"],
-  AVD=["dev_robot","dev_crown","dev_terminal","dev_dragon","dev_phoenix","dev_hacker"];
+  AVD=["dev_robot","dev_crown","dev_terminal","dev_dragon","dev_phoenix","dev_hacker"],
+  AV3=["astro","pirate","chef","zombie","vampire","clown","wizard","unicorn","shark","bee","octopus","dino","gamer","tamr","sun","monkey"],
+  AVD3=["dev_glitch","dev_ai","dev_king","dev_neon"],AV=AVP.concat(AVD,AV3,AVD3);
  /* ---- frame colours, backgrounds ---- */
- const FC=["#ffe14d","#1de9ff","#ff2e93","#7cff6b","#ff9a3c","#b38bff","#ff6a6a","#4aa8ff","#ffffff","#00f5d4","#f15bb5","#c9ff4d"];
+ const FC=["#ffe14d","#1de9ff","#ff2e93","#7cff6b","#ff9a3c","#b38bff","#ff6a6a","#4aa8ff","#ffffff","#00f5d4","#f15bb5","#c9ff4d",
+  "#ff4fa3","#7fffd4","#ffd700","#c0c7d6","#ff6f61","#6c5ce7","#00b894","#2b2b36"];
  const BG=["#15151f","#3a1d5c","#12385a","#124a2c","#5a1d2b","#5a4210","#2b2b2b","#0a5a5a",
   "repeating-linear-gradient(45deg,#3a1d5c 0 4px,#6a2d9c 4px 8px)","conic-gradient(#12385a 25%,#1f5f96 0 50%,#12385a 0 75%,#1f5f96 0) 0 0/8px 8px",
   "linear-gradient(#ff2e93 0 34%,#ff9a3c 0 67%,#ffd84a 0)","linear-gradient(#06062d 0 55%,#2b1a5c 0 80%,#ff2e93 0)",
@@ -40,17 +69,36 @@ const LK=(()=>{
   "conic-gradient(from 90deg,#22e6ff,#b38bff,#ff2e93,#22e6ff)","repeating-linear-gradient(90deg,#0a3a2a 0 3px,#0f5a3f 3px 6px)",
   "linear-gradient(160deg,#134e5e,#71b280)","linear-gradient(#000 0 50%,#2b2b36 0) 0 0/8px 8px",
   /* developer exclusives */
-  "repeating-linear-gradient(0deg,#001a00 0 2px,#003d00 2px 4px)","linear-gradient(120deg,#ffe14d,#ff9a3c,#ff2e93,#b38bff,#1de9ff)","radial-gradient(circle,#5a4200,#120a00 75%)"];
- const BGDEV=BG.length-3;
+  "repeating-linear-gradient(0deg,#001a00 0 2px,#003d00 2px 4px)","linear-gradient(120deg,#ffe14d,#ff9a3c,#ff2e93,#b38bff,#1de9ff)","radial-gradient(circle,#5a4200,#120a00 75%)",
+  /* v3 */
+  "linear-gradient(135deg,#a18cd1,#fbc2eb)","linear-gradient(160deg,#0f2027,#203a43,#2c5364)","linear-gradient(180deg,#ff512f,#dd2476)",
+  "radial-gradient(circle at 30% 30%,#fff7ae,#f9d423 40%,#e65c00)","repeating-linear-gradient(45deg,#1b1b2f 0 6px,#e94560 6px 12px)","repeating-radial-gradient(circle,#162447 0 4px,#1f4068 4px 8px)",
+  "conic-gradient(from 0deg,#ff0080,#ff8c00,#40e0d0,#7b68ee,#ff0080)","linear-gradient(#87ceeb 0 60%,#3cb371 0)","linear-gradient(#0b0b2b 0 68%,#c2b280 0)",
+  "radial-gradient(circle at 50% 120%,#ff8c00,#3d0c02 70%)","repeating-conic-gradient(#222 0 25%,#ddd 0 50%) 0 0/8px 8px","linear-gradient(120deg,#d4fc79,#96e6a1)",
+  "linear-gradient(to top,#30cfd0,#330867)","radial-gradient(#ffffff33 1px,transparent 1.6px) 0 0/6px 6px,#3a1c71","linear-gradient(45deg,#c79081,#dfa579)",
+  "linear-gradient(#141e30,#243b55)","repeating-linear-gradient(0deg,#2d3436 0 2px,#636e72 2px 3px)","linear-gradient(90deg,#ff9966,#ff5e62)",
+  /* v3 developer exclusives */
+  "linear-gradient(90deg,#00ff9c,#00b8ff,#b400ff,#00ff9c)","radial-gradient(circle,#ffe14d 0 10%,#ff2e93 32%,#120020 70%)","repeating-linear-gradient(135deg,#000 0 3px,#ffe14d 3px 6px)"];
  /* ---- movements (names; the keyframes live in app.css as mv7..mv15) ---- */
- const MV=["هادي","نطّاط","رقّاص","دوّار","مرعوب","طاير","نعسان","نابض","أرجوحة","راقص","متقلّب","عائم","زنبرك","هولو","تلاشي","ملكي"],MVDEV=13;
+ const MV=["هادي","نطّاط","رقّاص","دوّار","مرعوب","طاير","نعسان","نابض","أرجوحة","راقص","متقلّب","عائم","زنبرك","هولو","تلاشي","ملكي",
+  "يتمايل","قلب","زحلقة","قفزة عالية","دوخة","جيلي","يلوّح","توهّج","انتقال","عاصفة"];
  /* ---- name colours (rb / gd are animated; dv is the developer hologram) ---- */
- const NC=["#ffffff","#ffe14d","#1de9ff","#ff2e93","#7cff6b","#ff9a3c","#b38bff","#ff6a6a","rb","gd","#5cf0d0","#ffb3d1","#c9ff4d","#4aa8ff","dv"],NCDEV=14;
+ const NC=["#ffffff","#ffe14d","#1de9ff","#ff2e93","#7cff6b","#ff9a3c","#b38bff","#ff6a6a","rb","gd","#5cf0d0","#ffb3d1","#c9ff4d","#4aa8ff","dv",
+  "#ff4fa3","#7fffd4","#ffd700","#ff6f61","#a29bfe","#55efc4","#fab1a0","#74b9ff","fr","ic","mx","gl"];
  /* ---- titles ---- */
  const TT=["بدون لقب","الفزّاع الأول","أبو الحلول","ملك الكوارث","خبير الدلّة","مستشار الطوارئ","صاحب الخطط الغريبة","المتفرّج المحترف","بطل الكشتات","حلّال المشاكل","سيد الفوضى","اللي ما يفزع","نصّاب الحلول","أسطورة الديوانية",
-  "مؤسس القعدة","عقل الربع","خبير القهوة","قايد الفزعة","ما يعرف يخسر","بروفيسور الكوارث","ضحكته تسمع من الجيران","ساكن في الشنطة"];
+  "مؤسس القعدة","عقل الربع","خبير القهوة","قايد الفزعة","ما يعرف يخسر","بروفيسور الكوارث","ضحكته تسمع من الجيران","ساكن في الشنطة",
+  "نجم السهرة","ملك الطقطقة","حارس الثلاجة","مدير الفوضى","خبير المشاوي","سفير الكبسة","عمدة الحارة","صاحب الفكرة الخطيرة","ما عنده سالفة","مؤرّخ الكوارث",
+  "وزير الضحك","عبقري آخر لحظة","مطفّي الحرايق","كابتن الكشتة","ملك الأعذار","أبو فكرة","حبيب الكل","النوم هوايته","يحب المغامرات","بطل بدون مجهود",
+  "مهندس الكوارث","سيد السيرفر","مبرمج الفزعات","مفتاح المطوّر"];
  /* ---- effects: a few pixel particles around the picture (CSS, see .fxl in app.css) ---- */
- const EF=["بدون","نجوم","قلوب","ثلج","جمر","نغمات","فقاعات","مدار","ماتريكس","برق","هالة نجمية","نبض ملكي"],EFDEV=8;
+ const EF=["بدون","نجوم","قلوب","ثلج","جمر","نغمات","فقاعات","مدار","ماتريكس","برق","هالة نجمية","نبض ملكي",
+  "قصاصات","ورد","أوراق","لمعة","دخان","عملات","نوم","يراعات","رموز","مدار ذهبي"];
+ /* ---- v3: picture colour (a filter on the picture only), frame shape, frame style, name style ---- */
+ const HU=["الأصلي","دافي","غابة","بحري","ليلكي","وردي","رمادي","ذهبي قديم","معكوس","فاقع","باهت","ليلي","قوس قزح","ذهب خالص"];
+ const SH=["مربّع","ناعم","دائري","ورقة","قطرة","درع","فقاعة","باب"];
+ const FS=["عادي","مزدوج","متقطّع","منقّط","مضيء","قوس قزح","نابض","ظل","ماتريكس","ذهب ملكي"];
+ const NS=["عادي","محدّد","ثلاثي الأبعاد","مضيء","بكسل","مائل","مموّج","قليتش"];
  /* ---- accessories drawn on a 24x24 canvas over the picture (the first 14 are in 06-ui-party.js) ---- */
  const ACC={
   14:R=>{R(7,0,10,1,"#ffe98d");R(5,1,3,1,"#ffe98d");R(16,1,3,1,"#ffe98d");R(7,2,10,1,"#e2a117");R(5,1,1,1,"#e2a117");R(18,1,1,1,"#e2a117")},   /* halo */
@@ -67,7 +115,37 @@ const LK=(()=>{
   /* developer exclusives */
   25:R=>{R(6,0,12,1,"#fff6c2");R(4,1,3,1,"#ffe14d");R(17,1,3,1,"#ffe14d");R(6,2,12,1,"#ffe14d");R(3,1,1,1,"#fff");R(20,1,1,1,"#fff");R(7,3,10,1,"#e2a117");R(11,0,2,1,"#fff")},   /* gold double halo */
   26:R=>{R(4,0,16,5,"#0b1118");R(4,0,16,1,"#2a3b4d");R(4,4,16,1,"#2a3b4d");R(7,1,1,1,"#00ff9c");R(6,2,1,1,"#00ff9c");R(7,3,1,1,"#00ff9c");R(12,1,1,1,"#00ff9c");R(11,2,1,1,"#00ff9c");R(10,3,1,1,"#00ff9c");R(15,1,1,1,"#00ff9c");R(16,2,1,1,"#00ff9c");R(15,3,1,1,"#00ff9c")},   /* </> badge */
-  27:R=>{R(2,9,20,3,"#151515");R(4,10,16,1,"#ff2e2e");R(3,10,1,1,"#ff8080");R(20,10,1,1,"#ff8080");R(1,9,1,3,"#3a3a3a");R(22,9,1,3,"#3a3a3a")}   /* laser visor */
- },ACDEV=25,ACN=28;
- return{H,isDev,AV:AVP.concat(AVD),AVP:AVP.length,FC,BG,BGDEV,MV,MVDEV,NC,NCDEV,TT,EF,EFDEV,ACC,ACDEV,ACN};
+  27:R=>{R(2,9,20,3,"#151515");R(4,10,16,1,"#ff2e2e");R(3,10,1,1,"#ff8080");R(20,10,1,1,"#ff8080");R(1,9,1,3,"#3a3a3a");R(22,9,1,3,"#3a3a3a")},   /* laser visor */
+  /* ---- v3 ---- */
+  28:R=>{R(4,9,7,3,"#151515");R(13,9,7,3,"#151515");R(11,9,2,1,"#151515");R(5,9,2,1,"#6a7fa8");R(14,9,2,1,"#6a7fa8");R(3,9,1,1,"#151515");R(20,9,1,1,"#151515")},   /* cool shades */
+  29:R=>{const c="#3d2210";R(8,16,8,2,c);R(6,17,3,1,c);R(15,17,3,1,c);R(5,16,1,1,c);R(18,16,1,1,c)},   /* moustache */
+  30:R=>{R(7,20,4,3,"#e8404f");R(13,20,4,3,"#e8404f");R(11,21,2,1,"#a8182a");R(8,21,1,1,"#ff8a95");R(14,21,1,1,"#ff8a95")},   /* bow tie */
+  31:R=>{R(3,4,18,1,"#3d8f4a");[[3,"#ff7eb6"],[8,"#ffe14d"],[13,"#ffffff"],[18,"#ff7eb6"]].forEach(([x,c])=>{R(x,2,3,3,c);R(x+1,3,1,1,"#ff9a3c")});R(6,4,2,1,"#5cc46a");R(16,4,2,1,"#5cc46a")},   /* flower crown */
+  32:R=>{R(5,2,14,5,"#2458c9");R(2,6,11,2,"#1b3d8f");R(11,1,2,1,"#74b8ff");R(14,3,3,2,"#fff");R(6,3,2,1,"#4a7fe8")},   /* cap */
+  33:R=>{R(3,3,18,2,"#151515");R(7,5,10,3,"#151515");R(11,1,2,2,"#151515");R(19,4,1,5,"#ffe14d");R(18,9,3,2,"#ffe14d");R(4,3,16,1,"#2b2b36")},   /* graduation cap */
+  34:R=>{const c="#6a2fbf";R(11,0,2,1,c);R(10,1,4,2,c);R(9,3,6,2,c);R(8,5,8,2,c);R(4,7,16,2,c);R(11,3,1,1,"#ffe14d");R(13,5,1,1,"#ffe14d");R(9,6,1,1,"#ffe14d")},   /* wizard hat */
+  35:R=>{R(3,4,18,4,"#151515");R(1,6,22,2,"#151515");R(7,1,10,3,"#151515");R(11,3,2,2,"#fff");R(10,5,4,1,"#fff");R(3,7,18,1,"#e2a117")},   /* pirate hat */
+  36:R=>{const g="#e2a117";R(14,8,5,1,g);R(14,13,5,1,g);R(14,8,1,6,g);R(18,8,1,6,g);R(15,9,3,4,"rgba(200,240,255,.45)");R(18,14,1,5,g)},   /* monocle */
+  37:R=>{R(6,14,12,6,"#bfe6ff");R(4,15,2,1,"#fff");R(18,15,2,1,"#fff");R(6,16,12,1,"#9cc9e8");R(6,18,12,1,"#9cc9e8")},   /* face mask */
+  38:R=>{R(4,3,16,4,"#e8404f");R(19,5,3,2,"#e8404f");R(21,7,2,2,"#e8404f");[[6,4],[10,5],[14,4],[17,5]].forEach(([x,y])=>R(x,y,1,1,"#fff"))},   /* bandana */
+  39:R=>{const g="#3d8f4a",l="#7cd67f";for(let i=0;i<5;i++){R(2+i,9-i*2,2,2,i%2?l:g);R(20-i,9-i*2,2,2,i%2?l:g)}R(10,0,4,1,g)},   /* laurel wreath */
+  40:R=>{const c="#3d2210";R(5,15,14,4,c);R(7,19,10,2,c);R(9,21,6,1,c);R(10,16,4,1,"#1a0e06");R(4,12,2,4,c);R(18,12,2,4,c)},   /* full beard */
+  41:R=>{const k="#151515";[[4,9],[14,9]].forEach(([x,y])=>{R(x+1,y,4,1,k);R(x+1,y+5,4,1,k);R(x,y+1,1,4,k);R(x+5,y+1,1,4,k);R(x+1,y+1,4,4,"rgba(190,230,255,.28)")});R(10,11,4,1,k)},   /* round glasses */
+  42:R=>{R(5,2,14,5,"#9aa3b5");R(4,6,16,2,"#59607a");R(11,2,2,6,"#59607a");R(1,1,3,2,"#f4ecd8");R(2,3,3,2,"#f4ecd8");R(20,1,3,2,"#f4ecd8");R(19,3,3,2,"#f4ecd8");R(7,3,2,1,"#c9d0de")},   /* viking helmet */
+  43:R=>{R(17,3,5,5,"#ff7eb6");R(18,4,3,3,"#ffb3d1");R(19,5,1,1,"#ffe14d");R(15,8,3,1,"#3d8f4a");R(16,7,1,1,"#5cc46a")},   /* flower pin */
+  /* v3 developer exclusives */
+  44:R=>{const c="#22e6ff";R(5,6,14,1,c);R(5,2,1,4,c);R(18,2,1,4,c);R(11,0,2,6,c);R(8,3,1,3,c);R(15,3,1,3,c);R(4,1,3,1,"#bff8ff");R(17,1,3,1,"#bff8ff");R(11,0,2,1,"#fff")},   /* neon crown */
+  45:R=>{const g="#00e676",d="#0b3d22";R(3,0,18,4,d);"10110100101101001".split("").forEach((b,i)=>R(3+i,b==="1"?1:2,1,1,g));R(3,0,18,1,"#1f6f4a")},   /* binary halo */
+  46:R=>{const w="#fff6c2",g="#ffd84a";R(0,9,3,7,w);R(1,7,2,2,w);R(21,9,3,7,w);R(21,7,2,2,w);R(0,12,2,1,g);R(22,12,2,1,g);R(1,15,2,2,g);R(21,15,2,2,g)}   /* golden wings */
+ },ACN=47;
+ /* developer exclusives, per kind (indices) */
+ const rng=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+ const DEV={av:new Set(rng(28,33).concat(rng(50,53))),bg:new Set([22,23,24,43,44,45]),ac:new Set([25,26,27,44,45,46]),mv:new Set([13,14,15,24,25]),ef:new Set([8,9,10,11,20,21]),
+  nc:new Set([14,25,26]),tt:new Set([42,43,44,45]),hu:new Set([12,13]),sh:new Set(),fs:new Set([8,9]),ns:new Set([7]),fc:new Set()};
+ const N={av:AV.length,bg:BG.length,ac:ACN,mv:MV.length,ef:EF.length,nc:NC.length,tt:TT.length,hu:HU.length,sh:SH.length,fs:FS.length,ns:NS.length,fc:FC.length};
+ /* indices a player may pick: everyone gets the public ones, a developer also the exclusives */
+ const pub=k=>rng(0,N[k]-1).filter(i=>!DEV[k].has(i)),dev=k=>[...DEV[k]].sort((a,b)=>a-b),isDv=(k,i)=>DEV[k].has(i);
+ return{H,isDev,AV,AVP:AVP.length,FC,BG,MV,NC,TT,EF,HU,SH,FS,NS,ACC,ACN,DEV,N,pub,dev,isDv,
+  /* kept for older code paths: the v2.9 boundaries */
+  BGDEV:22,ACDEV:25,NCDEV:14,MVDEV:13,EFDEV:8};
 })();

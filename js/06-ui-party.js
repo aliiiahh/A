@@ -141,7 +141,10 @@ const AV=LK.AV,AVP=LK.AVP,AVC=LK.FC,EFN=LK.EF.length;
 const BGS=LK.BG,NCOL=LK.NC,ACN=LK.ACN,MVS=LK.MV,TTL=LK.TT;
 /* developer look on a name: holographic text + a DEV badge (shown only for a player whose presence carries it) */
 function devTag(e,pr){if(!pr)return;if(Number.isInteger(pr.dv)&&pr.dv>0)e.classList.add("dvn");if(pr.dt)e.appendChild(el("small","devb","DEV"))}
-function nameCol(e,nc){e.classList.remove("rb","gd","dvn");e.style.color="";if(!(Number.isInteger(nc)&&nc>0&&nc<NCOL.length))return;const c=NCOL[nc];if(c==="rb"||c==="gd")e.classList.add(c);else if(c==="dv")e.classList.add("dvn");else e.style.color=c}
+/* name colour (hex, or an animated token) + name style; the same rules build the studio's sample tiles (nameAttr) */
+const NCLS={rb:"rb",gd:"gd",dv:"dvn",fr:"nfr",ic:"nic",mx:"nmx",gl:"ngl"},NSN=LK.NS.length;
+function nameAttr(nc,ns){let cls="",col="";if(Number.isInteger(nc)&&nc>0&&nc<NCOL.length){const c=NCOL[nc];if(NCLS[c])cls=NCLS[c];else col=c}if(Number.isInteger(ns)&&ns>0&&ns<NSN)cls+=(cls?" ":"")+"ns"+ns;return{cls,col}}
+function nameCol(e,nc,ns){e.classList.remove("rb","gd","dvn","nfr","nic","nmx","ngl","ns1","ns2","ns3","ns4","ns5","ns6","ns7");e.style.color="";const a=nameAttr(nc,ns);if(a.cls)e.classList.add(...a.cls.split(" "));if(a.col)e.style.color=a.col}
 function setFc(e,fc){if(Number.isInteger(fc)&&fc>=0&&fc<AVC.length)e.style.setProperty("--fc",AVC[fc])}
 const ACU={};function accUrl(i){if(!i)return "";if(ACU[i])return ACU[i];const c=document.createElement("canvas");c.width=c.height=24;const x=c.getContext("2d"),R=(a,b,w,h,f)=>{x.fillStyle=f;x.fillRect(a,b,w,h)};
  if(i===1){R(5,2,14,4,"#ffd84a");[5,9,13,17].forEach(a=>R(a,0,2,3,"#ffd84a"));R(5,5,14,1,"#a87408");R(11,3,2,2,"#d3162b")}
@@ -162,14 +165,14 @@ const ACU={};function accUrl(i){if(!i)return "";if(ACU[i])return ACU[i];const c=
 /* effect particles: six <i> around the picture, the look is pure CSS (.fxl.fN in app.css) */
 const EFP=[[8,70,0],[72,18,-.4],[30,8,-.8],[84,62,-1.2],[50,82,-1.6],[16,38,-2]],EFC={};
 function efHtml(e){return EFC[e]||(EFC[e]='<span class="fxl f'+e+'" aria-hidden="true">'+EFP.map(q=>'<i style="--x:'+q[0]+'%;--y:'+q[1]+'%;--d:'+q[2]+'s"></i>').join("")+'</span>')}
-function avHtml(pr){const b=Number.isInteger(pr.bg)&&pr.bg>0&&pr.bg<BGS.length?pr.bg:0,a=Number.isInteger(pr.ac)&&pr.ac>0&&pr.ac<ACN?pr.ac:0,m=Number.isInteger(pr.mv)&&pr.mv>0&&pr.mv<MVS.length?pr.mv:0,ef=Number.isInteger(pr.ef)&&pr.ef>0&&pr.ef<EFN?pr.ef:0;
- const dv=Number.isInteger(pr.dv)&&pr.dv>0&&pr.dv<5?pr.dv:0;
- return '<span class="avx m'+m+(dv?' dv dv'+dv:'')+'" style="background:'+BGS[b]+'">'+img(AV[avOf(pr)])+(a?'<img class="acc px" alt="" src="'+accUrl(a)+'">':"")+(ef?efHtml(ef):"")+'</span>'}
-const pk=p=>[p.peer,p.presence.n,p.presence.av,p.presence.fc,p.presence.bg,p.presence.ac,p.presence.nc,p.presence.mv,p.presence.tt,p.presence.ef,p.presence.dv,p.presence.dt,p.presence.host?1:0].join("|");
+function avHtml(pr){const I=(v,n)=>Number.isInteger(v)&&v>0&&v<n?v:0,b=I(pr.bg,BGS.length),a=I(pr.ac,ACN),m=I(pr.mv,MVS.length),ef=I(pr.ef,EFN),dv=I(pr.dv,5),
+  hu=I(pr.hu,LK.HU.length),sh=I(pr.sh,LK.SH.length),fs=I(pr.fs,LK.FS.length);
+ return '<span class="avx m'+m+(hu?' hu'+hu:'')+(sh?' shp'+sh:'')+(fs?' fs'+fs:'')+(dv?' dv dv'+dv:'')+'" style="background:'+BGS[b]+'">'+img(AV[avOf(pr)])+(a?'<img class="acc px" alt="" src="'+accUrl(a)+'">':"")+(ef?efHtml(ef):"")+'</span>'}
+const pk=p=>{const q=p.presence;return[p.peer,q.n,q.av,q.fc,q.bg,q.ac,q.nc,q.mv,q.tt,q.ef,q.hu,q.sh,q.fs,q.ns,q.dv,q.dt,q.host?1:0].join("|")};
 const avOf=(pr)=>{let a=0;for(const ch of String(pr.n))a=(a*31+ch.charCodeAt(0))>>>0;return Number.isInteger(pr.av)&&pr.av>=0&&pr.av<AV.length?pr.av:a%AVP};
 function playerRow(d,p){const h=!!p.presence.host,m=!!p.isMe;d.className="pc"+(h?" host":"")+(m?" me":"");
  const av=document.createElement("span");av.className="av";av.innerHTML=avHtml(p.presence);setFc(av,p.presence.fc);
- const nm=el("span","nm"),nb=el("b","nmt",p.presence.n);nameCol(nb,p.presence.nc);devTag(nb,p.presence);nm.appendChild(nb);if(p.presence.dt){nm.appendChild(el("small","ttl dvttl","صانع فزعة"))}else{const tt=p.presence.tt;if(Number.isInteger(tt)&&tt>0&&tt<TTL.length)nm.appendChild(el("small","ttl",TTL[tt]))}
+ const nm=el("span","nm"),nb=el("b","nmt",p.presence.n);nameCol(nb,p.presence.nc,p.presence.ns);devTag(nb,p.presence);nm.appendChild(nb);if(p.presence.dt){nm.appendChild(el("small","ttl dvttl","صانع فزعة"))}else{const tt=p.presence.tt;if(Number.isInteger(tt)&&tt>0&&tt<TTL.length)nm.appendChild(el("small","ttl",TTL[tt]))}
  const tg=document.createElement("span");tg.className="tgs";
  if(h){const t=document.createElement("span");t.className="tg h";t.innerHTML=img("crown")+"المضيف";tg.appendChild(t)}
  if(m){const t=document.createElement("span");t.className="tg m";t.textContent="أنت";tg.appendChild(t)}
@@ -197,7 +200,7 @@ const pn=n=>n===1?"لاعب واحد":n===2?"لاعبان":n<=10?n+" لاعبي�
   const pick=v?m.presence.v.f:N.vp&&N.vp.r===g.r?N.vp.f:"",sg=vs.map(p=>pk(p)+(p.presence.s.t||"")).join("|")+"|"+pick;if(sg!==N.vsig){const again=N.vsr===g.r;N.vsig=sg;N.vsr=g.r;fill($("#vl"),vs.filter(p=>!p.isMe&&!N.tv||N.tv),(d,p,i)=>{
    const b=el("button","vc"+(pick===p.peer?" pick":pick?" dim":"")+(again?" st":""));b.type="button";b.disabled=!!pick||N.tv;b.style.setProperty("--i",i);
    const o=(()=>{try{return planFor(g,p).outcome}catch(e){return""}})(),OL={saved:["انحلّت","ok"],absurd_win:["بالصدفة","lk"],backfire:["ارتدّت","bf"],chaotic_fail:["خربت","no"]}[o];
-   const av=el("span","av");av.innerHTML=avHtml(p.presence);setFc(av,p.presence.fc);const tx=el("span","vx"),nm=el("b","",p.presence.n);nameCol(nm,p.presence.nc);devTag(nm,p.presence);tx.appendChild(nm);tx.appendChild(el("span","vp",p.presence.s.t||"بدون كلام"));
+   const av=el("span","av");av.innerHTML=avHtml(p.presence);setFc(av,p.presence.fc);const tx=el("span","vx"),nm=el("b","",p.presence.n);nameCol(nm,p.presence.nc,p.presence.ns);devTag(nm,p.presence);tx.appendChild(nm);tx.appendChild(el("span","vp",p.presence.s.t||"بدون كلام"));
    b.appendChild(av);b.appendChild(tx);if(OL)b.appendChild(el("small","vo "+OL[1],OL[0]));if(pick===p.peer)b.appendChild(el("i","vk","صوتك"));
    b.onclick=()=>{if(b.disabled)return;N.vp={r:g.r,f:p.peer};N.room.presence({v:N.vp});Snd.win();sync()};d.appendChild(b)})}
   if(N.host&&!N.adv&&vs.every(p=>p.presence.v&&p.presence.v.r===g.r)){N.adv=1;finish()}}
@@ -218,7 +221,7 @@ function scoreboard(g,ps){
  fill(sb,L,(d,p,i)=>{const pts=t[p.peer],gn=gain(p),prev=prevOf(p),o=O.indexOf(p),pp=Math.min(100,Math.round(prev/WIN*100)),np=Math.min(100,Math.round(pts/WIN*100));
   d.className="sbr"+(p.isMe?" me":"")+(won&&i===0?" win":"")+(i===0?" lead":"");d.style.setProperty("--i",o);
   const rk=el("span","rk r"+Math.min(o+1,4),String(o+1)),av=el("span","av");av.innerHTML=avHtml(p.presence);setFc(av,p.presence.fc);
-  const m=el("div","sbm"),top=el("div","sbt"),nm=el("span","nm"),nb=el("b","nmt",p.presence.n);nameCol(nb,p.presence.nc);devTag(nb,p.presence);nm.appendChild(nb);
+  const m=el("div","sbm"),top=el("div","sbt"),nm=el("span","nm"),nb=el("b","nmt",p.presence.n);nameCol(nb,p.presence.nc,p.presence.ns);devTag(nb,p.presence);nm.appendChild(nb);
   {const tt=p.presence.tt;if(Number.isInteger(tt)&&tt>0&&tt<TTL.length)nm.appendChild(el("small","ttl",TTL[tt]))}top.appendChild(nm);if(p.isMe)top.appendChild(el("span","tg m","أنت"));
   const bar=el("div","pbar");bar.setAttribute("role","progressbar");bar.setAttribute("aria-valuemin","0");bar.setAttribute("aria-valuemax",String(WIN));bar.setAttribute("aria-valuenow",String(Math.min(pts,WIN)));bar.setAttribute("aria-label",p.presence.n+": "+pts+" من "+WIN);
   const f=el("i"),old=el("em");f.style.width=pp+"%";old.style.width=pp+"%";bar.appendChild(f);bar.appendChild(old);
@@ -237,7 +240,7 @@ function scoreboard(g,ps){
   if(r.o!==r.i){const up=r.o>r.i,c=el("span","chg "+(up?"up":"dn"),(up?"▲":"▼")+Math.abs(r.o-r.i));r.d.appendChild(c)}});
  const pod=$("#pod");pod.textContent="";const top3=L.slice(0,3),ord=top3.length>2?[1,0,2]:top3.length>1?[1,0]:top3.length?[0]:[],drop=end+420;
  ord.forEach(j=>{const p=top3[j],c=el("div","pc2 p"+(j+1)),pa=el("div","pa"),av=el("span","av"),bk=el("div","blk");av.innerHTML=avHtml(p.presence);setFc(av,p.presence.fc);pa.appendChild(av);
-  if(j===0){const cr=el("span","crn");cr.innerHTML=img("crown");pa.appendChild(cr)}const pn=el("b","pn",p.presence.n);nameCol(pn,p.presence.nc);devTag(pn,p.presence);
+  if(j===0){const cr=el("span","crn");cr.innerHTML=img("crown");pa.appendChild(cr)}const pn=el("b","pn",p.presence.n);nameCol(pn,p.presence.nc,p.presence.ns);devTag(pn,p.presence);
   bk.appendChild(el("span","",String(j+1)));bk.appendChild(el("small","",ptsAr(t[p.peer])));c.appendChild(pa);c.appendChild(pn);c.appendChild(bk);
   c.style.setProperty("--k",j);c.style.setProperty("--dd",(rm?0:drop+(top3.length-1-j)*260)+"ms");pod.appendChild(c)});
  confetti(false);
@@ -261,53 +264,41 @@ $("#host").onclick=()=>enter("host",newCode());
 $("#ghost2").onclick=()=>{tabTo("play");setTimeout(()=>$("#host").click(),60)};$("#gjoin3").onclick=()=>{tabTo("play");setTimeout(()=>{const g=$("#gcode");g.focus();g.scrollIntoView({block:"center",behavior:RM.matches?"auto":"smooth"})},260)};
 $("#solo").onclick=()=>enter("solo");
 /* ===== profile / tabs / leave / refresh ===== */
+/* profile fields: n name, a picture (-1 = by name), c frame colour, b background, h accessory, k name colour, m movement, t title,
+   e effect, u picture colour, p frame shape, y frame style, w name style */
+const PF={a:"av",c:"fc",b:"bg",h:"ac",k:"nc",m:"mv",t:"tt",e:"ef",u:"hu",p:"sh",y:"fs",w:"ns"};
 const Prof={d:null,clean:n=>String(n||"").replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\u0000-\u001f<>]/g,"").replace(/\s+/g," ").trim().slice(0,14),
- /* every value is range-checked; developer exclusives (index >= their boundary) are reset for anyone who has not unlocked developer mode */
- fix(d){const ri=(v,m)=>Number.isInteger(v)&&v>=0&&v<m?v:0,dv=LK.isDev();
-  d.b=ri(d.b,BGS.length);d.h=ri(d.h,ACN);d.k=ri(d.k,NCOL.length);d.m=ri(d.m,MVS.length);d.t=ri(d.t,TTL.length);d.e=ri(d.e,EFN);d.n=this.clean(d.n);
-  d.a=Number.isInteger(d.a)&&d.a>=-1&&d.a<AV.length?d.a:-1;d.c=Number.isInteger(d.c)&&d.c>=0&&d.c<AVC.length?d.c:0;
-  if(!dv){if(d.a>=AVP)d.a=-1;if(d.b>=LK.BGDEV)d.b=0;if(d.h>=LK.ACDEV)d.h=0;if(d.k>=LK.NCDEV)d.k=0;if(d.m>=LK.MVDEV)d.m=0;if(d.e>=LK.EFDEV)d.e=0}
+ /* every value is range-checked; developer exclusives (LK.DEV) are reset for anyone who has not unlocked developer mode */
+ fix(d){const dv=LK.isDev();d.n=this.clean(d.n);
+  for(const f in PF){const k=PF[f],n=LK.N[k],lo=f==="a"?-1:0;let v=d[f];if(!(Number.isInteger(v)&&v>=lo&&v<n))v=lo;if(v>=0&&!dv&&LK.isDv(k,v))v=lo;d[f]=v}
   return d},
- load(){let d=null;try{d=JSON.parse(ls("fz_prof")||"null")}catch(e){}return this.d=this.fix(Object.assign({n:"",a:-1,c:0,b:0,h:0,k:0,m:0,t:0,e:0},d&&typeof d==="object"?d:{}))},
+ load(){let d=null;try{d=JSON.parse(ls("fz_prof")||"null")}catch(e){}return this.d=this.fix(Object.assign({n:"",a:-1,c:0,b:0,h:0,k:0,m:0,t:0,e:0,u:0,p:0,y:0,w:0},d&&typeof d==="object"?d:{}))},
  save(x){const d=this.fix(Object.assign(this.d||this.load(),x));this.d=d;ls("fz_prof",JSON.stringify(d));this.apply()},
- pres(n){const d=this.d;return{n:n||d.n||"لاعب",av:d.a,fc:d.c,bg:d.b,ac:d.h,nc:d.k,mv:d.m,tt:d.t,ef:d.e}},
- chip(e){const d=this.d,pr={n:d.n||"لاعب",av:d.a,fc:d.c,bg:d.b,ac:d.h,nc:d.k,mv:d.m,ef:d.e},k=[pr.n,d.a,d.c,d.b,d.h,d.k,d.m,d.e].join("|");if(e.dataset.k===k)return;e.dataset.k=k;e.textContent="";const a=el("span","av");a.innerHTML=avHtml(pr);a.style.setProperty("--fc",AVC[d.c]);const n=el("span","",pr.n);nameCol(n,pr.nc);e.appendChild(a);e.appendChild(n)},
- /* developer exclusives are only shown in the pickers while developer mode is on */
- vis(){const dv=LK.isDev();[["#avh",AVP],["#bgh",LK.BGDEV],["#ach",LK.ACDEV],["#nch",LK.NCDEV],["#mvh",LK.MVDEV],["#efh",LK.EFDEV]].forEach(([q,from])=>document.querySelectorAll(q+" button").forEach((b,i)=>{b.hidden=!dv&&i>=from;b.classList.toggle("dvo",i>=from)}))},
- apply(){const d=this.d,ai=d.a<0?avOf({n:d.n||"لاعب"}):d.a;if(document.activeElement!==$("#nm"))$("#nm").value=d.n;
-  this.vis();this.chip($("#who"));
-  [["#avh",ai],["#fch",d.c],["#bgh",d.b],["#ach",d.h],["#nch",d.k],["#mvh",d.m],["#tth",d.t],["#efh",d.e]].forEach(([q,v])=>document.querySelectorAll(q+" button").forEach((b,i)=>{const on=i===v;if(b.classList.contains("on")!==on)b.classList.toggle("on",on);b.setAttribute("aria-checked",String(on))}));
-  /* live pictures inside the pickers (rebuilt only when what they depend on changes) */
-  const T=(q,key,fn)=>{const box=$(q);if(!box||box.dataset.k===key)return;box.dataset.k=key;box.querySelectorAll("button").forEach((b,i)=>{b.innerHTML=fn(i)})};
-  T("#avh",[d.b,d.h].join(),i=>avHtml({av:i,bg:d.b,ac:d.h}));
-  T("#ach",[ai,d.b].join(),i=>i?avHtml({av:ai,bg:d.b,ac:i}):"<span>بدون</span>");
-  T("#mvh",[ai,d.b,d.h].join(),i=>'<span class="av" style="--fc:'+AVC[d.c]+'">'+avHtml({av:ai,bg:d.b,ac:d.h,mv:i})+'</span><small>'+MVS[i]+'</small>');
-  T("#efh",[ai,d.b,d.h].join(),i=>'<span class="av" style="--fc:'+AVC[d.c]+'">'+avHtml({av:ai,bg:d.b,ac:d.h,ef:i})+'</span><small>'+LK.EF[i]+'</small>');
-  pvDraw(d);
+ look(d,n){d=d||this.d;return{n:n||d.n||"لاعب",av:d.a,fc:d.c,bg:d.b,ac:d.h,nc:d.k,mv:d.m,tt:d.t,ef:d.e,hu:d.u,sh:d.p,fs:d.y,ns:d.w}},
+ pres(n){return this.look(this.d,n)},
+ chip(e){const d=this.d,pr=this.look(d),k=JSON.stringify(pr);if(e.dataset.k===k)return;e.dataset.k=k;e.textContent="";const a=el("span","av");a.innerHTML=avHtml(pr);a.style.setProperty("--fc",AVC[d.c]);const n=el("span","",pr.n);nameCol(n,pr.nc,pr.ns);e.appendChild(a);e.appendChild(n)},
+ apply(){const d=this.d;if(document.activeElement!==$("#nm"))$("#nm").value=d.n;
+  this.chip($("#who"));pvDraw(d);try{Studio.refresh()}catch(e){}
   if(N.room&&N.code)Promise.resolve(N.room.presence(Object.assign(this.pres(),(typeof Dev!=="undefined")?Dev.pres():{}))).catch(()=>{});sync()}};
-/* live preview of the character: re-rendered only when the look changes (typing the name never restarts its animation) */
-function pvDraw(d){const pv=$("#pv");if(!pv)return;const ai=d.a<0?avOf({n:d.n||"لاعب"}):d.a,dp=(()=>{try{return Dev.on()?Dev.pres():{}}catch(e){return{}}})(),key=[ai,d.b,d.h,d.m,d.c,d.e,dp.dv|0].join();
- if(pv.dataset.k!==key){pv.dataset.k=key;pv.innerHTML='<div class="pvs"><span class="av">'+avHtml({av:ai,bg:d.b,ac:d.h,mv:d.m,ef:d.e,dv:dp.dv|0})+'</span></div><b class="pvn"></b><small class="pvt"></small>';pv.querySelector(".av").style.setProperty("--fc",AVC[d.c]);pv.style.setProperty("--fc",AVC[d.c])}
- const n=pv.querySelector(".pvn");n.textContent=d.n||"لاعب";nameCol(n,d.k);{const t=pv.querySelector(".pvt");t.textContent=dp.dt?"DEV · صانع فزعة":d.t>0?TTL[d.t]:"";if(dp.dv)n.classList.add("dvn")}}
-function pvPop(){const s=document.querySelector("#pv .pvs");if(!s)return;s.classList.remove("pop");void s.offsetWidth;s.classList.add("pop");if(RM.matches||!s.animate)return;
+/* the developer's aura + badge (only on a developer's own page) */
+const devLook=()=>{try{return Dev.on()?Dev.pres():{}}catch(e){return{}}};
+/* live preview of the character (home card + studio stage): re-rendered only when the look changes, so typing the name never restarts its animation */
+function pvDraw(d,box){const pv=box||$("#pv");if(!pv)return;const pr=Prof.look(d),dp=devLook();pr.av=d.a<0?avOf({n:d.n||"لاعب"}):d.a;pr.dv=dp.dv|0;
+ const key=JSON.stringify([pr.av,pr.bg,pr.ac,pr.mv,pr.fc,pr.ef,pr.hu,pr.sh,pr.fs,pr.dv]);
+ if(pv.dataset.k!==key){pv.dataset.k=key;pv.innerHTML='<div class="pvs"><span class="av">'+avHtml(pr)+'</span></div><b class="pvn"></b><small class="pvt"></small>';pv.querySelector(".av").style.setProperty("--fc",AVC[d.c]);pv.style.setProperty("--fc",AVC[d.c])}
+ const n=pv.querySelector(".pvn");if(n.textContent!==(d.n||"لاعب"))n.textContent=d.n||"لاعب";nameCol(n,d.k,d.w);if(dp.dv)n.classList.add("dvn");
+ const t=pv.querySelector(".pvt"),tt=dp.dt?"DEV · صانع فزعة":d.t>0?TTL[d.t]:"";if(t.textContent!==tt)t.textContent=tt}
+function pvPop(sel){const s=document.querySelector((sel||"#pv")+" .pvs");if(!s)return;s.classList.remove("pop");void s.offsetWidth;s.classList.add("pop");clearTimeout(s._pt);s._pt=setTimeout(()=>s.classList.remove("pop"),420);   /* the pop must end, or it would stop the idle movement */
+ if(RM.matches||!s.animate)return;
  const C=["#ffe14d","#22e6ff","#ff2e93","#7cff6b"];for(let i=0;i<10;i++){const q=el("i","spk"),a=i/10*Math.PI*2,r=44+Math.random()*26;q.style.background=C[i%4];s.appendChild(q);
   q.animate([{transform:"translate(0,0)",opacity:1},{transform:"translate("+(Math.cos(a)*r|0)+"px,"+(Math.sin(a)*r|0)+"px)",opacity:0}],{duration:560,easing:"steps(7,end)"}).onfinish=()=>q.remove()}}
+/* a random look: public items only, unless the developer asks for one from the developer menu */
+function rndLook(dev){const R=a=>a[Math.floor(Math.random()*a.length)],from=k=>dev?LK.pub(k).concat(LK.dev(k)):LK.pub(k),x={};for(const f in PF)x[f]=R(from(PF[f]));if(Math.random()<.35)x.p=0;if(Math.random()<.4)x.y=0;if(Math.random()<.5)x.u=0;return x}
+function rndRoll(dev,done){if(N.rndT)return;let k=0;const step=()=>{const x=rndLook(dev);
+  if(++k<10){const v=Object.assign({},Prof.d,x);pvDraw(v);try{Studio.preview(v)}catch(e){}pvPop();Snd.beep(380+k*55,.05,"square",.045);N.rndT=setTimeout(step,60+k*14)}else{N.rndT=0;Prof.save(x);pvPop();Snd.win();done&&done()}};step()}
 const pick=x=>{Prof.save(x);pvPop();Snd.pop()};
 Prof.load();
-const mkb=(box,label,html,fn)=>{const b=document.createElement("button");b.type="button";b.setAttribute("role","radio");b.setAttribute("aria-label",label);if(html)b.innerHTML=html;b.onclick=fn;$(box).appendChild(b);return b};
-BGS.forEach((c,i)=>{mkb("#bgh","خلفية "+(i+1),"",()=>pick({b:i})).style.background=c});
-for(let i=0;i<ACN;i++)mkb("#ach","إكسسوار "+(i+1),"",()=>pick({h:i}));
-NCOL.forEach((c,i)=>{const b=mkb("#nch","لون اسم "+(i+1),"",()=>pick({k:i}));if(c==="rb"||c==="gd"||c==="dv")b.className="nc-"+c;else b.style.background=c});
-MVS.forEach((t,i)=>mkb("#mvh",t,"",()=>pick({m:i})).classList.add("tile"));
-LK.EF.forEach((t,i)=>mkb("#efh",t,"",()=>pick({e:i})).classList.add("tile"));
-TTL.forEach((t,i)=>{const b=el("button","chip",t);b.type="button";b.setAttribute("role","radio");b.onclick=()=>pick({t:i});$("#tth").appendChild(b)});
-$("#rnd").onclick=()=>{if(N.rndT)return;const R=n=>Math.floor(Math.random()*n),dv=LK.isDev();let k=0;
- const step=()=>{const x={a:R(dv?AV.length:AVP),c:R(AVC.length),b:R(dv?BGS.length:LK.BGDEV),h:R(dv?ACN:LK.ACDEV),k:R(dv?NCOL.length:LK.NCDEV),m:R(dv?MVS.length:LK.MVDEV),t:R(TTL.length),e:R(dv?EFN:LK.EFDEV)};
-  if(++k<10){pvDraw(Object.assign({},Prof.d,x));pvPop();Snd.beep(380+k*55,.05,"square",.045);N.rndT=setTimeout(step,60+k*14)}else{N.rndT=0;Prof.save(x);pvPop();Snd.win()}};step()};
-AV.forEach((id,i)=>mkb("#avh","صورة "+(i+1),"",()=>pick({a:i})));
-AVC.forEach((c,i)=>{mkb("#fch","لون "+(i+1),"",()=>pick({c:i})).style.background=c});
-/* studio tabs: one panel at a time under the live preview */
-document.querySelectorAll("#ctabs button").forEach(t=>t.onclick=()=>{Snd.pop();document.querySelectorAll("#ctabs button").forEach(x=>{const on=x===t;x.classList.toggle("on",on);x.setAttribute("aria-selected",String(on))});document.querySelectorAll("#cpan .cp").forEach(c=>c.classList.toggle("on",c.dataset.p===t.dataset.p))});
+$("#rnd").onclick=()=>rndRoll(false);
 $("#nm").addEventListener("input",()=>Prof.save({n:$("#nm").value}));
 const navH=()=>document.documentElement.style.setProperty("--nh",$("#nav").offsetHeight+"px");navH();addEventListener("resize",navH);
 $("#ver").textContent="v"+VERSION;$("#sver").textContent="v"+VERSION;if(DEBUG){$("#tdbg").style.display="";document.body.classList.add("dbg")}

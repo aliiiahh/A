@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>faz3ah lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0a0f'/%3E%3Cpath d='M22 8h20v6h-4v14l14 22a6 6 0 0 1-5 9H17a6 6 0 0 1-5-9l14-22V14h-4z' fill='%2322e6ff'/%3E%3C/svg%3E">
+<!--
+  faz3ah lab: one page that runs the real game on emulated iOS / iPadOS / Android / macOS / Linux devices at once
+  (viewport, user agent, platform, touch points, pixel ratio, pointer media queries, separate storage per device),
+  then drives it: boot, layout, character studio, English, a solo round, and a two-device online party over an
+  in-page network (P2P and the room relay, with latency, link drops and reloads).
+  Open it from a local server at the repo root:  /tools/lab/   (or run: node tools/lab/run.cjs)
+  URL options: ?auto=1  d=ios,android,macos,linux  c=boot,layout,studio,english,solo,party  net=p2p|relay|live  ai=stub|live
+               lat=30 (ms)  scale=1 (true size)  host=ios guest=android  solo=ios,linux
+  Results: window.LAB.report (JSON), window.LAB.done === true when finished.
+-->
+<style>
+:root{--bg:#07070b;--pan:#10101a;--line:#23233a;--ink:#ecebf6;--dim:#8f93b3;--ok:#3ddc84;--warn:#ffcc33;--bad:#ff4f64;--neon:#22e6ff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0,#151033,var(--bg) 60%);color:var(--ink);font:13px/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px;background:rgba(7,7,11,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:17px;letter-spacing:.02em}header h1 b{color:var(--neon)}
+.sum{font:700 13px ui-monospace,monospace;padding:4px 10px;border-radius:99px;background:#1a1a2b}
+.sum.ok{background:rgba(61,220,132,.16);color:var(--ok)}.sum.bad{background:rgba(255,79,100,.16);color:var(--bad)}.sum.run{color:var(--neon)}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.bar label{display:inline-flex;gap:4px;align-items:center;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--pan);cursor:pointer;user-select:none}
+.bar label:has(input:checked){border-color:var(--neon);color:#fff}
+.bar input{accent-color:var(--neon);margin:0}
+select,button{font:inherit;color:inherit;background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer}
+button.go{background:var(--neon);color:#001014;font-weight:800;border-color:var(--neon)}button.go:disabled{opacity:.5;cursor:wait}
+.sep{width:1px;height:22px;background:var(--line)}
+main{display:flex;flex-wrap:wrap;gap:18px;padding:18px;align-items:flex-start}
+.dev{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:250px;box-shadow:0 10px 30px -18px #000}
+.dev.run{border-color:var(--neon)}.dev.fail{border-color:var(--bad)}.dev.pass{border-color:rgba(61,220,132,.6)}
+.dh{display:flex;align-items:center;gap:8px}.dh b{font-size:13px}.dh small{color:var(--dim);font:11px ui-monospace,monospace;margin-inline-start:auto}
+.os{font:800 10px ui-monospace,monospace;padding:2px 6px;border-radius:5px;background:#252540}
+.os.iOS,.os.iPadOS{background:#2b2b2e;color:#fff}.os.Android{background:#163d24;color:#7dffaf}.os.macOS{background:#2a2440;color:#d7c9ff}.os.Linux{background:#3d2a10;color:#ffc46b}
+.shell{position:relative;align-self:center;background:#000;overflow:hidden}
+.shell.phone{border-radius:34px;padding:10px;background:linear-gradient(145deg,#2a2a33,#0c0c10);box-shadow:inset 0 0 0 2px #444,0 0 0 1px #000}
+.shell.phone .scr{border-radius:24px}
+.shell.desk{border-radius:10px 10px 4px 4px;padding:26px 0 0;background:#1e1e26;box-shadow:0 0 0 1px #000}
+.shell.desk::before{content:"";position:absolute;left:12px;top:9px;width:9px;height:9px;border-radius:50%;background:#ff5f57;box-shadow:14px 0 #febc2e,28px 0 #28c840}
+.shell.Linux::before{left:auto;right:12px;background:#e95420;box-shadow:-14px 0 #777,-28px 0 #777}
+.shell .ttl{position:absolute;top:5px;left:0;right:0;text-align:center;font:11px ui-monospace,monospace;color:#9a9ab0;pointer-events:none}
+.scr{position:relative;overflow:hidden;background:#000}
+.scr iframe{border:0;transform-origin:0 0;display:block;background:#000}
+.notch{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:34%;height:22px;border-radius:20px;background:#000;z-index:2;pointer-events:none;box-shadow:0 0 0 1px #222}
+.punch{position:absolute;top:9px;left:50%;width:11px;height:11px;margin-left:-5px;border-radius:50%;background:#000;z-index:2;pointer-events:none;box-shadow:0 0 0 2px #1a1a1a}
+.homeb{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:32%;height:4px;border-radius:4px;background:rgba(255,255,255,.75);z-index:2;pointer-events:none}
+.res{display:flex;flex-direction:column;gap:3px;font:12px ui-monospace,monospace;max-width:420px}
+.rk{display:flex;gap:6px;align-items:baseline;cursor:pointer;padding:2px 4px;border-radius:5px}.rk:hover{background:#1a1a2b}
+.rk i{font-style:normal;width:14px;text-align:center}.rk .n{min-width:58px;color:#cfd2ee}.rk .m{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.rk.pass i{color:var(--ok)}.rk.warn i{color:var(--warn)}.rk.fail i{color:var(--bad)}.rk.run i{color:var(--neon)}
+.rk+pre{display:none;margin:0 0 4px 20px;padding:6px;background:#0b0b12;border-radius:6px;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;font-size:11px;color:#b9bcd8}
+.rk.open+pre{display:block}
+#party{min-width:520px}
+#party .pair{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+#log{margin:0 18px 18px;padding:10px;background:#0b0b12;border:1px solid var(--line);border-radius:10px;max-height:240px;overflow:auto;font:11px/1.5 ui-monospace,monospace;color:#9da1c2;white-space:pre-wrap}
+</style></head>
+<body>
+<header>
+ <h1>faz3ah <b>lab</b></h1><span class="sum" id="sum">idle</span>
+ <div class="bar" id="devs"></div><span class="sep"></span><div class="bar" id="chks"></div><span class="sep"></span>
+ <div class="bar"><select id="net" title="network"><option value="p2p">net: p2p→relay</option><option value="relay">net: relay only</option><option value="live">net: live (real servers)</option></select>
+  <select id="ai" title="AI worker"><option value="stub">ai: offline stub</option><option value="live">ai: live worker</option></select>
+  <button class="go" id="run">▶ Run</button><button id="copy" title="copy the JSON report">⧉ JSON</button></div>
+</header>
+<main id="grid"></main>
+<pre id="log"></pre>
+<script>
+"use strict";
+const Q=new URLSearchParams(location.search),ROOT=new URL("../../",location.href).href,$=s=>document.querySelector(s);
+/* the game's globals are const (not window properties): read them in the page's own global scope */
+const V=(w,x)=>{try{return w.eval(x)}catch(e){return undefined}};
+/* ---------- devices ---------- */
+const DEVICES={
+ ios:{n:"iPhone 15 Pro · Safari 18",os:"iOS",w:393,h:852,dpr:3,touch:5,platform:"iPhone",vendor:"Apple Computer, Inc.",lang:"ar-SA",shell:"phone",cam:"notch",
+  ua:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1"},
+ se:{n:"iPhone SE · Safari 17",os:"iOS",w:375,h:667,dpr:2,touch:5,platform:"iPhone",vendor:"Apple Computer, Inc.",lang:"ar-SA",shell:"phone",
+  ua:"Mozilla/5.0 (iPhone; CPU iPhone OS 17_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Mobile/15E148 Safari/604.1"},
+ ipad:{n:"iPad Air · Safari 18",os:"iPadOS",w:820,h:1180,dpr:2,touch:5,platform:"MacIntel",vendor:"Apple Computer, Inc.",lang:"ar-SA",shell:"phone",
+  ua:"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15"},
+ android:{n:"Pixel 9 · Chrome 131",os:"Android",w:412,h:915,dpr:2.625,touch:5,platform:"Linux armv8l",vendor:"Google Inc.",lang:"ar-SA",shell:"phone",cam:"punch",
+  ua:"Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"},
+ galaxy:{n:"Galaxy A15 · Chrome 131",os:"Android",w:360,h:800,dpr:3,touch:5,platform:"Linux armv8l",vendor:"Google Inc.",lang:"ar-SA",shell:"phone",cam:"punch",
+  ua:"Mozilla/5.0 (Linux; Android 14; SM-A155F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"},
+ macos:{n:"MacBook Air · Safari 18",os:"macOS",w:1440,h:900,dpr:2,touch:0,platform:"MacIntel",vendor:"Apple Computer, Inc.",lang:"ar",shell:"desk",
+  ua:"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15"},
+ linux:{n:"Ubuntu · Firefox 133",os:"Linux",w:1366,h:768,dpr:1,touch:0,platform:"Linux x86_64",vendor:"",lang:"en-US",shell:"desk",
+  ua:"Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0"}};
+const CHECKS=["boot","layout","studio","solo","english","party"];
+const OPT={net:Q.get("net")||"p2p",ai:Q.get("ai")||"stub",lat:+(Q.get("lat")||30),scale:Q.get("scale")==="1"};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function until(fn,ms,label){const t=performance.now();for(;;){let v;try{v=fn()}catch(e){v=null}if(v)return v;if(performance.now()-t>ms)throw new Error("timeout "+ms+"ms: "+label);await sleep(40)}}
+const logEl=$("#log"),log=(...a)=>{const s=a.join(" ");logEl.textContent+=(performance.now()/1000).toFixed(1).padStart(6)+"s  "+s+"\n";logEl.scrollTop=1e9;console.log("[lab]",s)};
+
+/* ---------- the in-page network: a PeerJS stand-in and the room relay (same protocol as worker/ai-worker.mjs Relay) ---------- */
+const NET={p2p:{},relay:{},owned:new Map()};let pn=0;
+const own=(w,o)=>{if(!NET.owned.has(w))NET.owned.set(w,new Set());NET.owned.get(w).add(o)};
+const later=(f,ms)=>setTimeout(()=>{try{f()}catch(e){}},ms==null?Math.max(1,OPT.lat*(.6+Math.random()*.8)):ms);
+/* in-order delivery per receiver (a WebSocket and a reliable data channel never reorder): jittered latency, but never before the previous message */
+const fifo=(o,f)=>{const now=performance.now(),at=Math.max(now+Math.max(1,OPT.lat*(.6+Math.random()*.8)),(o._q||0)+0.5);o._q=at;setTimeout(()=>{try{f()}catch(e){}},at-now)};
+function peerFor(w){
+ class Conn{constructor(id){this.peer=id;this.w=w;this.open=false;this.h={};this.other=null}
+  on(e,cb){(this.h[e]=this.h[e]||[]).push(cb)}off(){}emit(e,d){(this.h[e]||[]).slice().forEach(cb=>{try{cb(d)}catch(x){}})}
+  send(d){const o=this.other;if(!this.open||!o)return;const s=JSON.stringify(d);fifo(o,()=>{if(o.open)o.emit("data",o.w.JSON.parse(s))})}
+  close(){if(!this.open)return;this.open=false;later(()=>this.emit("close"),1);const o=this.other;if(o&&o.open){fifo(o,()=>{o.open=false;o.emit("close")})}}}
+ return class Peer{constructor(id){this.w=w;this.h={};this.destroyed=false;this.disconnected=false;this.conns=[];this.id=typeof id==="string"?id:"anon"+(++pn);own(w,this);
+   const taken=NET.p2p[this.id];if(taken&&!taken.destroyed){this.destroyed=true;later(()=>this.emit("error",{type:"unavailable-id",message:"ID taken"}));return}
+   NET.p2p[this.id]=this;later(()=>this.emit("open",this.id))}
+  on(e,cb){(this.h[e]=this.h[e]||[]).push(cb)}off(){}emit(e,d){(this.h[e]||[]).slice().forEach(cb=>{try{cb(d)}catch(x){}})}
+  connect(pid){const t=NET.p2p[pid],a=new Conn(pid);if(!t||t.destroyed||w.FZ_NOP2P||(t.w&&t.w.FZ_NOP2P)){later(()=>this.emit("error",{type:"peer-unavailable"}));return a}
+   const b=new Conn(this.id);b.w=t.w;a.other=b;b.other=a;this.conns.push(a);t.conns.push(b);
+   later(()=>{if(t.destroyed||this.destroyed)return;t.emit("connection",b);a.open=b.open=true;b.emit("open");a.emit("open")});return a}
+  reconnect(){}disconnect(){}destroy(){if(this.destroyed)return;this.destroyed=true;if(NET.p2p[this.id]===this)delete NET.p2p[this.id];this.conns.forEach(c=>c.close())}}}
+function wsFor(w){
+ return class FWS{constructor(url){const u=new URL(url);this.w=w;this.code=u.pathname.split("/").pop();this.r=u.searchParams.get("r");this.id=u.searchParams.get("id");this.k=u.searchParams.get("k");this.readyState=0;own(w,this);later(()=>this._open())}
+  _open(){if(w.FZ_NORELAY){this.gone=1;this.readyState=3;this.onerror&&this.onerror({});this.onclose&&this.onclose({code:1006});return}
+   this.readyState=1;this.onopen&&this.onopen({});const R=NET.relay[this.code]=NET.relay[this.code]||{host:null,g:{},key:""};
+   if(this.r==="h"){if(R.key&&R.key!==this.k)return this._close(4003,"taken");R.key=this.k;if(R.host&&R.host!==this)R.host._close(4001,"replaced");R.host=this;this._rx({g:Object.keys(R.g)});Object.values(R.g).forEach(g=>g._rx({h:1}))}
+   else{if(R.g[this.id])R.g[this.id]._close(4001,"replaced");R.g[this.id]=this;this._rx({h:R.host?1:0});R.host&&R.host._rx({f:this.id,o:1})}}
+  _rx(o){const d=typeof o==="string"?o:JSON.stringify(o);fifo(this,()=>{if(this.readyState===1&&this.onmessage)this.onmessage({data:d})})}
+  send(s){if(this.readyState!==1)return;if(s==="ping")return this._rx("pong");const m=JSON.parse(s),R=NET.relay[this.code];if(!R)return;
+   if(this.r==="h"){if(R.host!==this)return;(m.to==="*"?Object.values(R.g):[R.g[m.to]].filter(Boolean)).forEach(g=>m.x?g._close(4000,"dropped"):g._rx({d:m.d}))}
+   else if(R.host&&R.g[this.id]===this)R.host._rx({f:this.id,d:m.d})}
+  close(){this._close(1000,"",true)}
+  /* the room forgets the socket at once; a close decided by the server reaches the page AFTER the data already on its way (as a real close frame does) */
+  _close(code,reason,local){if(this.gone)return;this.gone=1;const R=NET.relay[this.code];
+   if(R){if(this.r==="h"&&R.host===this){R.host=null;Object.values(R.g).forEach(g=>g._rx({h:0}))}else if(this.r==="g"&&R.g[this.id]===this){delete R.g[this.id];R.host&&R.host._rx({f:this.id,x:1})}}
+   const fin=()=>{if(this.readyState===3)return;this.readyState=3;this.onclose&&this.onclose({code,reason})};
+   if(local){this.readyState=2;setTimeout(fin,1)}else fifo(this,fin)}}}
+/* cut every link a page holds (as a network blip would); kill = the page is gone (reload / close) */
+function drop(w){const s=NET.owned.get(w);if(!s)return 0;let n=0;s.forEach(o=>{if(o.conns){o.conns.forEach(c=>{if(c.open){n++;c.close()}})}else if(o.readyState===1){n++;o._close(1006,"blip",true)}});return n}
+function kill(w){const s=NET.owned.get(w);if(!s)return;s.forEach(o=>{try{o.destroy?o.destroy():o._close(1001,"going away",true)}catch(e){}});NET.owned.delete(w)}
+
+/* ---------- dressing a page as a device (called by the game's first inline script, before any other script runs) ---------- */
+const CARDS=[];
+function attach(w){const c=CARDS.find(c=>{try{return c.ifr.contentWindow===w}catch(e){return false}});if(!c)return;const P=c.prof,N=w.navigator;c.w=w;
+ const def=(o,k,v)=>{try{Object.defineProperty(o,k,{get:()=>v,configurable:true})}catch(e){}};
+ def(N,"userAgent",P.ua);def(N,"appVersion",P.ua.replace(/^Mozilla\//,""));def(N,"platform",P.platform);def(N,"vendor",P.vendor);def(N,"maxTouchPoints",P.touch);
+ def(N,"language",P.lang);def(N,"languages",[P.lang,"en"]);def(w,"devicePixelRatio",P.dpr);
+ if(P.touch){if(!("ontouchstart" in w))w.ontouchstart=null}else{try{delete w.ontouchstart;delete w.Window.prototype.ontouchstart;delete w.Document.prototype.ontouchstart;delete w.HTMLElement.prototype.ontouchstart}catch(e){}}
+ const mm=w.matchMedia.bind(w);w.matchMedia=q=>{const m=/^\s*\((any-)?(pointer|hover)\s*:\s*(\w+)\)\s*$/.exec(q);if(!m)return mm(q);
+  const v=m[2]==="pointer"?(P.touch?"coarse":"fine"):(P.touch?"none":"hover"),r=mm(q);return{matches:m[3]===v,media:q,onchange:null,addListener(){},removeListener(){},addEventListener(){},removeEventListener(){},dispatchEvent(){return false}}};
+ /* each device keeps its own storage (keys prefixed in the lab's storage) */
+ const ns=(st,pre)=>{const keys=()=>Object.keys(st).filter(k=>k.startsWith(pre));const o={getItem:k=>st.getItem(pre+k),setItem:(k,v)=>st.setItem(pre+k,String(v)),removeItem:k=>st.removeItem(pre+k),clear:()=>keys().forEach(k=>st.removeItem(k)),key:i=>{const k=keys()[i];return k?k.slice(pre.length):null}};Object.defineProperty(o,"length",{get:()=>keys().length});return o};
+ try{Object.defineProperty(w,"localStorage",{value:ns(localStorage,c.ns),configurable:true});Object.defineProperty(w,"sessionStorage",{value:ns(sessionStorage,c.ns),configurable:true})}catch(e){c.note("storage override failed: "+e.message)}
+ /* what the page does wrong */
+ const L=w.__lab={errs:[],res:[],api:0,long:0,longMax:0,t0:performance.now()};
+ w.addEventListener("error",e=>{if(e.target&&e.target!==w&&(e.target.src||e.target.href)){L.res.push(String(e.target.src||e.target.href).replace(ROOT,"/"));return}L.errs.push(String(e.message||e.error||e)+(e.filename?" @"+e.filename.split("/").pop()+":"+e.lineno:""))},true);
+ w.addEventListener("unhandledrejection",e=>L.errs.push("unhandled rejection: "+String(e.reason&&e.reason.message||e.reason)));
+ const ce=w.console.error.bind(w.console);w.console.error=(...a)=>{L.errs.push(a.map(String).join(" ").slice(0,300));ce(...a)};
+ try{new w.PerformanceObserver(l=>l.getEntries().forEach(x=>{L.long++;L.longMax=Math.max(L.longMax,Math.round(x.duration))})).observe({type:"longtask",buffered:true})}catch(e){}
+ /* AI worker: offline stub (fast, deterministic; the game falls back to its local banks) */
+ if(OPT.ai!=="live"){const f=w.fetch.bind(w);w.fetch=(u,o)=>{const s=String(u&&u.url||u);if(/workers\.dev/.test(s)){L.api++;return w.Promise.resolve(new w.Response('{"error":"lab offline"}',{status:503,headers:{"content-type":"application/json"}}))}return f(u,o)};N.sendBeacon=()=>true}
+ /* network: the lab's in-page P2P + relay (PeerJS still loads, but cannot replace the stand-in) */
+ if(OPT.net!=="live"){const Pc=peerFor(w);Object.defineProperty(w,"Peer",{get:()=>Pc,set(){},configurable:false});w.FZ_WS=wsFor(w);if(OPT.net==="relay")w.FZ_NOP2P=1}
+ /* the 3D engine warms up on idle: skip that warm-up (the round itself still loads it) */
+ const ric=w.requestIdleCallback;w.requestIdleCallback=(f,o)=>/V3\.load/.test(String(f))?0:(ric?ric.call(w,f,o):w.setTimeout(f,1));
+ w.addEventListener("pagehide",()=>kill(w));
+ c.attached++}
+
+/* ---------- a device card ---------- */
+function card(id,prof,label,box){const el=document.createElement("section");el.className="dev";el.dataset.id=id;
+ const s=OPT.scale?1:Math.min(1,(prof.shell==="phone"?560:330)/prof.h,(prof.shell==="phone"?330:560)/prof.w);
+ el.innerHTML='<div class="dh"><span class="os '+prof.os+'">'+prof.os+'</span><b>'+(label||prof.n)+'</b><small>'+prof.w+'×'+prof.h+' @'+prof.dpr+'x'+(prof.touch?' touch':'')+'</small></div>'+
+  '<div class="shell '+prof.shell+' '+prof.os+'">'+(prof.shell==="desk"?'<span class="ttl">'+(prof.os==="macOS"?"Safari":"Firefox")+' — faz3ah</span>':'')+'<div class="scr" style="width:'+Math.round(prof.w*s)+'px;height:'+Math.round(prof.h*s)+'px">'+
+  (prof.cam==="notch"?'<i class="notch"></i>':prof.cam==="punch"?'<i class="punch"></i>':'')+(prof.shell==="phone"&&prof.os!=="Android"?'<i class="homeb"></i>':'')+
+  '<iframe title="'+id+'" width="'+prof.w+'" height="'+prof.h+'" style="transform:scale('+s+')" allow="clipboard-write"></iframe></div></div><div class="res"></div>';
+ (box||$("#grid")).appendChild(el);
+ const c={id,prof,el,ifr:el.querySelector("iframe"),w:null,ns:"lab:"+id+":",attached:0,notes:[],res:{},note(m){this.notes.push(m);log(id+": "+m)},
+  get d(){return this.w&&this.w.document},
+  clear(){[localStorage,sessionStorage].forEach(st=>Object.keys(st).filter(k=>k.startsWith(this.ns)).forEach(k=>st.removeItem(k)))},
+  store(k,v){v==null?localStorage.removeItem(this.ns+k):localStorage.setItem(this.ns+k,v)},
+  async load(hash){const t0=performance.now(),n=this.attached;this.w=null;this.ifr.src=ROOT+"index.html"+(hash||"");await until(()=>this.attached>n&&this.w,15000,"page attached");await this.booted();return performance.now()-t0},
+  async reload(){const t0=performance.now(),n=this.attached;this.w.location.reload();await until(()=>this.attached>n,15000,"reloaded");await this.booted();return performance.now()-t0},
+  async booted(){await until(()=>{const d=this.d;return d&&d.readyState!=="loading"&&!d.getElementById("boot")&&V(this.w,"Prof.d")&&V(this.w,"Studio.open")},20000,"boot screen gone")},
+  row(k){let r=this.el.querySelector('.rk[data-k="'+k+'"]');if(!r){r=document.createElement("div");r.className="rk";r.dataset.k=k;r.innerHTML='<i>·</i><span class="n">'+k+'</span><span class="m"></span>';const p=document.createElement("pre");r.onclick=()=>r.classList.toggle("open");this.el.querySelector(".res").append(r,p)}return r},
+  set(k,st,msg,det){const r=this.row(k);r.className="rk "+st+(r.classList.contains("open")?" open":"");r.querySelector("i").textContent={pass:"✓",warn:"!",fail:"✗",run:"◌"}[st];r.querySelector(".m").textContent=msg||"";r.nextSibling.textContent=det?JSON.stringify(det,null,1):"";this.res[k]={st,msg,...(det||{})}}};
+ CARDS.push(c);return c}
+
+/* ---------- probes (run from the lab against a page; same origin, so plain DOM access) ---------- */
+const AR=/[\u0600-\u06FF]/;
+function cssPath(e){const p=[];for(let x=e;x&&x.nodeType===1&&p.length<4;x=x.parentElement){let s=x.tagName.toLowerCase();if(x.id){p.unshift(s+"#"+x.id);break}const c=[...x.classList].slice(0,2).join(".");if(c)s+="."+c;p.unshift(s)}return p.join(">")}
+function visible(w,e){if(!e.getClientRects().length)return false;const cs=w.getComputedStyle(e);return cs.visibility!=="hidden"&&+cs.opacity>0.02}
+/* things wider than the screen that the user could see (clipped / scrolling containers are fine) */
+function overflow(w,root){const d=w.document,W=d.documentElement.clientWidth,out=[];
+ for(const e of (root||d.body).querySelectorAll("*")){if(out.length>=8)break;const r=e.getBoundingClientRect();if(!r.width||(r.right<=W+1&&r.left>=-1))continue;if(!visible(w,e))continue;
+  const cs=w.getComputedStyle(e);if(cs.pointerEvents==="none"&&!e.textContent.trim())continue;if(e.closest(".fxl,.scr.out,[aria-hidden=true]"))continue;
+  let clipped=false;for(let a=e.parentElement;a&&a!==d.body;a=a.parentElement){const s=w.getComputedStyle(a);if(s.overflowX!=="visible"||s.overflow==="hidden"||s.overflow==="clip"){const ar=a.getBoundingClientRect();if(ar.right<=W+1&&ar.left>=-1){clipped=true;break}}}
+  if(!clipped)out.push(cssPath(e)+" ["+Math.round(r.left)+"→"+Math.round(r.right)+" of "+W+"]")}
+ return{page:d.documentElement.scrollWidth>W+1?d.documentElement.scrollWidth:0,items:out}}
+function smallTargets(w,root){const out=[];for(const e of (root||w.document.body).querySelectorAll("button,a[href],input,select,[role=button],[role=tab],[role=radio]")){if(!visible(w,e)||e.disabled)continue;
+ const r=e.getBoundingClientRect();if(r.width<40||r.height<40)out.push(cssPath(e)+" "+Math.round(r.width)+"×"+Math.round(r.height))}return out}
+function arabicLeft(w){const d=w.document,out=[];const tw=d.createTreeWalker(d.body,NodeFilter.SHOW_TEXT);let n;
+ while((n=tw.nextNode())){const t=n.nodeValue.trim();if(!t||!AR.test(t))continue;const p=n.parentElement;if(!p||p.closest("[data-notr],script,style,#who,.pvn,.st-nm")||!visible(w,p))continue;out.push(t.slice(0,40))}return out}
+const click=(w,sel)=>{const e=typeof sel==="string"?w.document.querySelector(sel):sel;if(!e)throw new Error("missing "+sel);e.click();return e};
+const typeIn=(w,sel,v)=>{const e=w.document.querySelector(sel);e.value=v;e.dispatchEvent(new w.Event("input",{bubbles:true}));e.dispatchEvent(new w.Event("change",{bubbles:true}))};
+const scr=w=>{const e=w.document.querySelector(".scr.on:not(.tab)");return e?e.id:""};
+const errsOf=c=>{const L=c.w&&c.w.__lab;return L?L.errs.filter(e=>!/qrcode|peerjs|ERR_|Failed to load resource|favicon/i.test(e)):[]};
+
+/* ---------- the checks ---------- */
+const RUN={
+ async boot(c){const ms=await c.load();const L=c.w.__lab,d=c.d,wk=d.documentElement.classList.contains("wk"),wantWk=/iOS|iPadOS|macOS/.test(c.prof.os);
+  const det={ms:Math.round(ms),ua:c.w.navigator.userAgent.slice(0,60)+"…",webkitPath:wk,longTasks:L.long,longestTask:L.longMax,failedLoads:L.res.slice(0,6),errors:errsOf(c)};
+  const st=det.errors.length||wk!==wantWk?"fail":"pass";return[st,Math.round(ms)+"ms"+(wk?" · WebKit font path":"")+(L.long?" · "+L.long+" long tasks (max "+L.longMax+"ms)":""),det]},
+ async layout(c){const w=c.w,o=overflow(w),small=c.prof.touch?smallTargets(w,w.document.querySelector("#s1")):[];
+  const det={pageWidth:o.page,overflow:o.items,smallTapTargets:small.slice(0,12),errors:errsOf(c)};
+  return[o.page||o.items.length||det.errors.length?"fail":small.length?"warn":"pass",(o.page?"page scrolls sideways ("+o.page+"px) · ":"")+(o.items.length?o.items.length+" overflowing · ":"")+(small.length?small.length+" small tap targets":"fits")||"fits",det]},
+ async studio(c){const w=c.w,d=c.d,t0=performance.now();click(w,"#sopen");await until(()=>!d.getElementById("studio").hidden,3000,"studio opens");
+  const visited=[],bad=[];for(const b of [...d.querySelectorAll("#srail button")]){b.click();await sleep(30);const sec=[...d.querySelectorAll("#sbody .st-sec")].find(s=>!s.hidden);
+   if(!sec||sec.dataset.c!==b.dataset.c){bad.push("section "+b.dataset.c);continue}visited.push(b.dataset.c);
+   for(const g of sec.querySelectorAll(".st-grid")){const t=g.querySelectorAll(".st-t");if(t.length>1)t[1].click()}}
+  const o=overflow(w,d.getElementById("studio")),stR=d.getElementById("studio").getBoundingClientRect(),W=d.documentElement.clientWidth,Hh=d.documentElement.clientHeight;
+  if(Math.abs(stR.width-W)>1||Math.abs(stR.height-Hh)>1)bad.push("studio is "+Math.round(stR.width)+"×"+Math.round(stR.height)+" on a "+W+"×"+Hh+" screen");
+  const body=d.getElementById("sbody").getBoundingClientRect();if(body.height<120)bad.push("the option list is only "+Math.round(body.height)+"px tall");
+  click(w,"#srnd");await sleep(1300);click(w,"#sundo");await sleep(50);
+  const small=c.prof.touch?smallTargets(w,d.getElementById("studio")).filter(s=>!/st-t|dvsw/.test(s)):[];
+  click(w,"#sdone");await until(()=>d.getElementById("studio").hidden,2000,"studio closes");
+  const det={ms:Math.round(performance.now()-t0),sections:visited,problems:bad,overflow:o.items,pageWidth:o.page,smallTapTargets:small.slice(0,10),profile:V(w,"Prof.d"),errors:errsOf(c)};
+  return[bad.length||o.items.length||o.page||det.errors.length?"fail":small.length?"warn":"pass",visited.length+" sections · "+det.ms+"ms"+(bad.length?" · "+bad[0]:""),det]},
+ async solo(c){const w=c.w,d=c.d,t0=performance.now(),trail=[];let last="",picked=0,typed=0;
+  click(w,"#solo");const T=Math.max(60000,+(Q.get("solot")||0));
+  for(;;){const s=scr(w),el=Math.round(performance.now()-t0);if(s!==last){trail.push(s+"@"+(el/1000).toFixed(1)+"s");last=s}
+   if(performance.now()-t0>T)break;
+   if(s==="s2"){const b=d.getElementById("skip");if(b&&!b.disabled)b.click()}
+   else if(s==="s3"){if(picked<2){const it=[...d.querySelectorAll("#case .it:not(.off):not(.sel)")];if(it[picked]){it[picked].click();picked++}}
+    else if(!typed){typeIn(w,"#plan","ارمي الشريط على الباب وثبته");typed=1}else{const r=d.getElementById("run");if(r&&!r.disabled)r.click()}}
+   else if(s==="s4"){const b=d.getElementById("hnx4");if(b&&!b.disabled&&b.offsetParent)b.click()}
+   else if(s==="s6"){const b=d.getElementById("hgo");if(b&&b.offsetParent)b.click()}
+   else if(s==="s7"){const b=d.getElementById("hfin");if(b&&b.offsetParent)b.click()}
+   else if(s==="s8"||(s==="s1"&&trail.length>2))break;
+   await sleep(120)}
+  const reached=trail.map(x=>x.split("@")[0]),done=reached.includes("s4")||reached.includes("s8"),det={trail,ms:Math.round(performance.now()-t0),apiCalls:c.w.__lab.api,errors:errsOf(c)};
+  V(w,"leaveToMenu()");
+  return[!done||det.errors.length?"fail":"pass",(done?"round played":"stuck at "+last)+" · "+trail.join(" → "),det]},
+ async english(c){c.store("fz_lang","en");const ms=await c.load();const w=c.w,d=c.d;
+  click(w,"#sopen");await until(()=>!d.getElementById("studio").hidden,3000,"studio opens");for(const b of [...d.querySelectorAll("#srail button")]){b.click();await sleep(25)}
+  const inStudio=arabicLeft(w);click(w,"#sdone");await sleep(80);const home=arabicLeft(w),miss=[...(V(w,"I18N.miss")||[])];
+  const det={dir:d.documentElement.dir,ms:Math.round(ms),missing:miss.slice(0,20),arabicOnScreen:home.slice(0,10),arabicInStudio:inStudio.slice(0,10),errors:errsOf(c)};
+  c.store("fz_lang",null);
+  return[det.errors.length||d.documentElement.dir!=="ltr"?"fail":miss.length||home.length||inStudio.length?"warn":"pass",miss.length||home.length||inStudio.length?(miss.length+" untranslated · "+(home.length+inStudio.length)+" Arabic bits on screen"):"all English",det]}};
+
+/* ---------- the online party: two devices, one room ---------- */
+async function party(hp,gp){const box=document.createElement("section");box.className="dev";box.id="party";box.innerHTML='<div class="dh"><span class="os">NET</span><b>Online party · '+OPT.net+' · '+OPT.lat+'ms</b></div><div class="pair"></div><div class="res"></div>';
+ $("#grid").appendChild(box);const pair=box.querySelector(".pair");
+ const H_=card("party-host",DEVICES[hp],"Host · "+DEVICES[hp].n,pair),G=card("party-guest",DEVICES[gp],"Guest · "+DEVICES[gp].n,pair);
+ const P={el:box,res:{}};P.row=k=>{let r=box.querySelector('.res .rk[data-k="'+k+'"]');if(!r){r=document.createElement("div");r.className="rk";r.dataset.k=k;r.innerHTML='<i>·</i><span class="n">'+k+'</span><span class="m"></span>';const p=document.createElement("pre");r.onclick=()=>r.classList.toggle("open");box.querySelector(".res").append(r,p)}return r};
+ P.set=function(k,st,msg,det){const r=this.row(k);r.className="rk "+st;r.querySelector("i").textContent={pass:"✓",warn:"!",fail:"✗",run:"◌"}[st];r.querySelector(".m").textContent=msg||"";r.nextSibling.textContent=det?JSON.stringify(det,null,1):"";this.res[k]={st,msg,...(det||{})}};
+ H_.clear();G.clear();H_.store("fz_prof",JSON.stringify({n:"المضيف",a:3,c:1,b:15,h:1,k:9,m:0,t:3,e:1,u:0,p:2,y:4,w:1}));G.store("fz_prof",JSON.stringify({n:"الضيف",a:7,c:4,b:20,h:8,k:3,m:2,t:5,e:2,u:3,p:0,y:0,w:0}));
+ const step=async(k,fn)=>{P.set(k,"run","…");const t0=performance.now();try{const r=await fn();const ms=Math.round(performance.now()-t0);P.set(k,r&&r.st||"pass",(r&&r.msg||"")+" · "+ms+"ms",Object.assign({ms},r&&r.det||{}));return true}
+  catch(e){const rr=NET.relay[code];P.set(k,"fail",e.message,{net:{relay:rr?{host:!!rr.host,guests:Object.keys(rr.g)}:null,p2p:Object.keys(NET.p2p)},hostRoom:H_.w&&V(H_.w,"({code:N.code,host:N.host,room:!!N.room,stats:N.room&&N.room.stats&&N.room.stats(),sess:sessionStorage.getItem('fz_sess'),msg:document.getElementById('msg').textContent})"),hostErr:errsOf(H_),guestErr:errsOf(G),host:{scr:H_.w&&scr(H_.w),link:H_.w&&V(H_.w,"LINK")},guest:{scr:G.w&&scr(G.w),link:G.w&&V(G.w,"LINK")}});return false}};
+ const n=c=>V(c.w,"N.room&&N.code?peers().length:0")||0,stats=c=>V(c.w,"N.room&&N.room.stats?N.room.stats():null"),ph=c=>V(c.w,"N.lastG&&N.lastG.ph||''")||"",lk=c=>V(c.w,"LINK.t")||"";
+ let code="";
+ await Promise.all([H_.load(),G.load()]);
+ (await step("host",async()=>{click(H_.w,"#host");code=await until(()=>{const t=H_.d.getElementById("gc").textContent.trim();return /^[A-HJ-NP-Z2-9]{6}$/.test(t)&&V(H_.w,"!!N.room")&&t},15000,"room code");return{msg:"room "+code}}))&&
+ (await step("join",async()=>{typeIn(G.w,"#gcode",code);await until(()=>!G.d.getElementById("gjoin").disabled,3000,"join button");click(G.w,"#gjoin");
+   await until(()=>n(H_)===2&&n(G)===2,20000,"both see 2 players");const sh=stats(H_),sg=stats(G);return{msg:"guest in via "+(sg&&sg.via||"?")+(sg&&sg.rtt?" · rtt "+sg.rtt+"ms":""),det:{host:sh,guest:sg}}}))&&
+ (await step("presence",async()=>{V(G.w,"Prof.save({m:7,u:5})");await until(()=>V(H_.w,"peers().some(p=>!p.isMe&&p.presence.mv===7&&p.presence.hu===5)"),5000,"host sees the guest's new look");return{msg:"look change reached the host"}}))&&
+ (await step("start",async()=>{click(H_.w,"#start");await until(()=>scr(H_.w)==="s2"&&scr(G.w)==="s2",20000,"both on the disaster");return{msg:"both on the disaster ("+ph(G)+")"}}))&&
+ (await step("blip",async()=>{const cut=drop(G.w);await sleep(200);await until(()=>n(H_)===2&&!lk(G)&&stats(G)&&stats(G).via,20000,"link heals");return{msg:cut+" links cut → healed, still "+scr(G.w),det:{guest:stats(G)}}}))&&
+ (await step("guest-reload",async()=>{await G.reload();await until(()=>n(G)===2&&n(H_)===2&&V(G.w,"N.code")===code&&!lk(G)&&stats(G)&&stats(G).via,25000,"guest back in the room and linked");return{msg:"guest auto-rejoined "+code+" on "+scr(G.w)+" ("+ph(G)+")"}}))&&
+ (await step("host-reload",async()=>{const t=JSON.stringify(V(H_.w,"N.gl&&N.gl.t")||{});await H_.reload();await until(()=>V(H_.w,"N.code")===code&&n(H_)===2&&n(G)===2&&!lk(G)&&stats(G)&&stats(G).via&&V(H_.w,"N.room.stats().links")===1,30000,"host back with the guest linked");
+   const t2=JSON.stringify(V(H_.w,"N.gl&&N.gl.t")||{});return{st:t===t2?"pass":"warn",msg:"host resumed "+code+(t===t2?" with the same scores":" (scores changed)")}}))&&
+ (await step("end",async()=>{V(H_.w,"leaveToMenu()");await until(()=>scr(G.w)==="s1"||/انتهت|المضيف|ended|host/i.test(G.d.getElementById("msg").textContent),15000,"guest told the party ended");return{msg:"guest back on the menu: "+(G.d.getElementById("msg").textContent||"").slice(0,40)}}));
+ P.set("errors",errsOf(H_).length||errsOf(G).length?"fail":"pass",errsOf(H_).length+errsOf(G).length+" page errors",{host:errsOf(H_),guest:errsOf(G)});
+ return P.res}
+
+/* ---------- run ---------- */
+const LAB=window.LAB={attach,peerFor,wsFor,drop,kill,NET,DEVICES,CHECKS,CARDS,report:null,done:false,run};
+async function run(devs,checks){$("#run").disabled=true;LAB.done=false;$("#grid").textContent="";CARDS.length=0;logEl.textContent="";const t0=performance.now();
+ const sum=$("#sum");sum.className="sum run";sum.textContent="running…";log("devices",devs.join(","),"· checks",checks.join(","),"· net",OPT.net,"· ai",OPT.ai);
+ const per=checks.filter(k=>k!=="party"),soloOn=(Q.get("solo")||"").split(",").filter(Boolean);
+ const cards=devs.map(id=>card(id,DEVICES[id]));
+ const jobs=cards.map(async c=>{c.clear();c.el.classList.add("run");
+  for(const k of per){if(k==="solo"&&soloOn.length&&!soloOn.includes(c.id))continue;if(k!=="boot"&&!c.w)break;c.set(k,"run","…");
+   try{const [st,msg,det]=await RUN[k](c);c.set(k,st,msg,det)}catch(e){c.set(k,"fail",e.message,{errors:errsOf(c),screen:c.w&&scr(c.w)});if(k==="boot")break}}
+  c.el.classList.remove("run");c.el.classList.add(Object.values(c.res).some(r=>r.st==="fail")?"fail":"pass")});
+ await Promise.all(jobs);
+ let net=null;if(checks.includes("party")){const hp=Q.get("host")||(devs.find(d=>DEVICES[d].touch)||"ios"),gp=Q.get("guest")||(devs.find(d=>d!==hp&&DEVICES[d].os!==DEVICES[hp].os)||"android");net=await party(hp,gp)}
+ const R={when:new Date().toISOString(),ms:Math.round(performance.now()-t0),opt:OPT,devices:{},party:net};
+ for(const c of cards)R.devices[c.id]={name:c.prof.n,os:c.prof.os,viewport:c.prof.w+"x"+c.prof.h,checks:c.res};
+ const all=[...Object.values(R.devices).flatMap(d=>Object.values(d.checks)),...(net?Object.values(net):[])],fails=all.filter(r=>r.st==="fail").length,warns=all.filter(r=>r.st==="warn").length;
+ R.summary={checks:all.length,pass:all.length-fails-warns,warn:warns,fail:fails};
+ sum.className="sum "+(fails?"bad":"ok");sum.textContent=(fails?"✗ "+fails+" failed":"✓ all passed")+(warns?" · "+warns+" warnings":"")+" · "+all.length+" checks · "+(R.ms/1000).toFixed(1)+"s";
+ log("done:",sum.textContent);LAB.report=R;LAB.done=true;$("#run").disabled=false;return R}
+
+/* ---------- controls ---------- */
+const want=(Q.get("d")||"ios,android,macos,linux").split(","),wantC=(Q.get("c")||"boot,layout,studio,english,party").split(",");
+$("#devs").innerHTML=Object.entries(DEVICES).map(([k,v])=>'<label title="'+v.n+'"><input type="checkbox" value="'+k+'"'+(want.includes(k)?" checked":"")+'>'+k+'</label>').join("");
+$("#chks").innerHTML=CHECKS.map(k=>'<label><input type="checkbox" value="'+k+'"'+(wantC.includes(k)?" checked":"")+'>'+k+'</label>').join("");
+$("#net").value=OPT.net;$("#ai").value=OPT.ai;$("#net").onchange=e=>OPT.net=e.target.value;$("#ai").onchange=e=>OPT.ai=e.target.value;
+const picked=q=>[...document.querySelectorAll(q+" input:checked")].map(i=>i.value);
+$("#run").onclick=()=>run(picked("#devs"),picked("#chks"));
+$("#copy").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(JSON.stringify(LAB.report,null,1));$("#copy").textContent="✓ copied";setTimeout(()=>$("#copy").textContent="⧉ JSON",1200)};
+if(Q.get("auto")==="1")run(want.filter(k=>DEVICES[k]),wantC.filter(k=>CHECKS.includes(k)));
+</script>
+</body></html>

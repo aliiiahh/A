@@ -6,6 +6,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%230a0a0f%27/%3E%3Cpath d=%27M36 6 18 36h12l-4 22 20-32H33z%27 fill=%27%23ffe14d%27 stroke=%27%231de9ff%27 stroke-width=%273%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
 <meta name="theme-color" content="#07070b">
 <script>/* WebKit (Safari and every iOS browser) does not join the pixel font's Arabic letters: there Arabic falls back to Tajawal, Latin stays pixel */
+/* test lab (tools/lab): when this page runs inside the lab, the lab dresses it as the emulated device first. A no-op anywhere else. */
+try{if(window.parent!==window&&parent.LAB&&parent.LAB.attach)parent.LAB.attach(window)}catch(e){}
 (function(){var u=navigator.userAgent,d=document.documentElement;if(/AppleWebKit/.test(u)&&!/(Chrome|Chromium|Edg|OPR)\//.test(u)||/iP(hone|ad|od)/.test(u)||navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)d.classList.add("wk");try{if(localStorage.getItem("fz_lang")==="en"){d.lang="en";d.dir="ltr";d.classList.add("en")}}catch(e){}})();</script>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;800;900&display=swap" rel="stylesheet">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://0.peerjs.com"><link rel="preconnect" href="https://ai-faz3ah.ihavetobeali.workers.dev" crossorigin>
@@ -35,14 +37,7 @@
  <button class="btn g" id="jback" type="button">ارجع للبداية</button>
  <button class="btn g" id="solo"> العب لحالك</button>
  <div class="gj"><input type="text" id="gcode" maxlength="12" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="اكتب الكود" aria-label="كود الحفلة"><button class="btn" id="gjoin" disabled>ادخل بالكود</button></div><div class="row"><button class="btn g" id="gtv" type="button">📺 افتحها كشاشة ديوانية (تلفزيون)</button></div>
- <div class="pcard" id="pcard"><div class="sub">شخصيتك</div><div class="pv" id="pv" aria-hidden="true"></div><button class="btn g" id="rnd" type="button">🎲 شكل عشوائي</button><input type="text" id="nm" maxlength="14" placeholder="وش اسمك؟" aria-label="اسمك في الحفلة"><div id="ctabs" role="tablist" aria-label="تخصيص الشخصية"><button type="button" role="tab" data-p="look" class="on" aria-selected="true">🎭 المظهر</button><button type="button" role="tab" data-p="mv" aria-selected="false">🕺 الحركة</button><button type="button" role="tab" data-p="ef" aria-selected="false">✨ التأثير</button><button type="button" role="tab" data-p="ac" aria-selected="false">🎩 الإكسسوار</button><button type="button" role="tab" data-p="bg" aria-selected="false">🖼 الخلفية</button><button type="button" role="tab" data-p="nm" aria-selected="false">🏷 الاسم</button><button type="button" role="tab" data-p="dv" aria-selected="false" hidden class="dvo">👑 حصري</button></div>
- <div id="cpan"><div class="cp on" data-p="look" role="tabpanel"><div class="sub sm">الصورة</div><div id="avh" role="radiogroup" aria-label="الصورة الرمزية"></div><div class="sub sm">لون الإطار</div><div id="fch" role="radiogroup" aria-label="لون الإطار"></div></div>
- <div class="cp" data-p="mv" role="tabpanel"><div id="mvh" class="opt tiles" role="radiogroup" aria-label="حركة الشخصية"></div></div>
- <div class="cp" data-p="ef" role="tabpanel"><div id="efh" class="opt tiles" role="radiogroup" aria-label="تأثير حول الشخصية"></div></div>
- <div class="cp" data-p="ac" role="tabpanel"><div id="ach" class="opt" role="radiogroup" aria-label="الإكسسوار"></div></div>
- <div class="cp" data-p="bg" role="tabpanel"><div id="bgh" class="opt" role="radiogroup" aria-label="لون الخلفية"></div></div>
- <div class="cp" data-p="dv" role="tabpanel"><div class="sub sm">هالة حصرية</div><p class="dvst">ما يقدر أحد غيرك يختارها. يشوفونها عليك في الغرفة.</p><div class="dvau" id="dvau"></div><label class="dvsw"><input type="checkbox" id="dvtg"><i></i><span>شارة DEV ولقب «صانع فزعة» جنب اسمك</span></label></div>
-<div class="cp" data-p="nm" role="tabpanel"><div class="sub sm">لون الاسم</div><div id="nch" class="opt" role="radiogroup" aria-label="لون الاسم"></div><div class="sub sm">اللقب</div><div id="tth" class="opt chips" role="radiogroup" aria-label="اللقب"></div></div></div></div>
+ <div class="pcard" id="pcard"><div class="sub">شخصيتك</div><div class="pv" id="pv" role="button" tabindex="0" aria-label="افتح استوديو الشخصية"></div><input type="text" id="nm" maxlength="14" placeholder="وش اسمك؟" aria-label="اسمك في الحفلة"><div class="pcb"><button class="btn st-open" id="sopen" type="button">🎨 استوديو الشخصية</button><button class="btn g" id="rnd" type="button">🎲 عشوائي</button></div></div>
  <div class="row"><button class="btn g" id="snd">الصوت: شغّال</button></div>
  <p class="note" id="msg"></p><button class="btn" id="retry" style="display:none">جرّب مرة ثانية</button>
 </section>
@@ -105,8 +100,18 @@
  </div>
  <div class="row"><button type="button" class="btn g" id="dvout">اطلع من وضع المطوّر</button></div>
 </section>
+<div id="studio" class="studio" role="dialog" aria-modal="true" aria-labelledby="sttl" hidden>
+ <div class="st-top"><button type="button" class="st-x" id="sclose" aria-label="إغلاق الاستوديو">✕</button><h2 id="sttl">استوديو الشخصية</h2><button type="button" class="st-dv" id="sdev" hidden aria-pressed="false">👑 قائمة المطوّر</button></div>
+ <div class="st-stage"><div class="st-spot" aria-hidden="true"></div><div class="pv st-pv" id="spv" aria-hidden="true"></div>
+  <input type="text" id="snm" maxlength="14" placeholder="وش اسمك؟" aria-label="اسمك في الحفلة">
+  <div class="st-acts"><button type="button" class="btn g" id="sundo" disabled>↶ تراجع</button><button type="button" class="btn g" id="srnd">🎲 عشوائي</button><button type="button" class="btn" id="sdone">تم ✓</button></div>
+  <p class="st-stat" id="sstat"></p></div>
+ <div class="st-panel"><div class="st-rail" id="srail" role="tablist" aria-label="أقسام التخصيص"></div><div class="st-body" id="sbody">
+  <section class="st-sec dvz" data-c="d-aura" hidden><h3>هالة حصرية</h3><p class="dvst">ما يقدر أحد غيرك يختارها. يشوفونها عليك في الغرفة.</p><div class="dvau" id="dvau"></div><label class="dvsw"><input type="checkbox" id="dvtg"><i></i><span>شارة DEV ولقب «صانع فزعة» جنب اسمك</span></label></section>
+ </div></div>
+</div>
 <dialog id="dvgate" class="dvgate"><form method="dialog" id="dvform"><h3>🔒</h3><input type="password" id="dvpw" autocomplete="off" dir="ltr" aria-label="password" data-notr><small id="dvmsg"></small><div class="row"><button class="btn" id="dvok" value="ok">دخول</button><button class="btn g" value="cancel" formnovalidate>إلغاء</button></div></form></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="err" style="position:fixed;inset:auto 8px 8px 8px;background:#e8404f;color:#fff;border:3px solid #000;border-radius:10px;padding:8px;display:none;z-index:9;font-weight:800"></div>
-<script defer src="js/01-data.js"></script><script defer src="js/02-ai-schema.js"></script><script defer src="js/03-scene.js"></script><script defer src="js/04-engine.js"></script><script defer src="js/05-case-ai.js"></script><script defer src="js/05b-look.js"></script><script defer src="js/05c-net.js"></script><script defer src="js/06-ui-party.js"></script>
+<script defer src="js/01-data.js"></script><script defer src="js/02-ai-schema.js"></script><script defer src="js/03-scene.js"></script><script defer src="js/04-engine.js"></script><script defer src="js/05-case-ai.js"></script><script defer src="js/05b-look.js"></script><script defer src="js/05c-net.js"></script><script defer src="js/06-ui-party.js"></script><script defer src="js/06b-studio.js"></script>
 <script defer src="js/07-diag.js"></script><script defer src="js/08-dev.js"></script></body></html>
