@@ -303,7 +303,7 @@ function animalPose(R,st,t,ph){t+=ph||0;const s=Math.sin,a=Math.abs;let fx=null;
    ===================================================================================== */
 function FXSys(scene){const N={g:1400,p:700,w:900,s:420},geo={g:new T.BoxGeometry(1,1,1),p:new T.IcosahedronGeometry(1,0),w:new T.SphereGeometry(1,8,6),s:new T.IcosahedronGeometry(1,2)};
  const mats={g:new T.MeshBasicMaterial({color:0xffffff,toneMapped:false}),p:std({color:0xffffff,roughness:1,flatShading:true}),w:std({color:0xffffff,roughness:.12,metalness:.1}),s:std({color:0xffffff,roughness:1,metalness:0,emissive:0x26262c})};
- const IM={};for(const k in N){const m=new T.InstancedMesh(geo[k],mats[k],N[k]);m.frustumCulled=false;m.castShadow=false;m.receiveShadow=false;const C=new T.Color(1,1,1);for(let i=0;i<N[k];i++)m.setColorAt(i,C);scene.add(m);IM[k]=m}
+ const IM={};for(const k in N){const m=new T.InstancedMesh(geo[k],mats[k],N[k]);m.frustumCulled=false;m.castShadow=false;m.receiveShadow=false;const C=new T.Color(1,1,1);for(let i=0;i<N[k];i++)m.setColorAt(i,C);m.count=0;scene.add(m);IM[k]=m}
  const em=[],M4=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(),VP=new T.Vector3(),VS=new T.Vector3(),C=new T.Color(),W=new T.Vector3();let n={g:0,p:0,w:0,s:0};
  const put=(k,x,y,z,s,col,rx,ry,sx,sy,sz)=>{if(n[k]>=N[k]||s<=.001)return;VP.set(x,y,z);E.set(rx||0,ry||0,0);Q.setFromEuler(E);VS.set(s*(sx||1),s*(sy||1),s*(sz||1));M4.compose(VP,Q,VS);IM[k].setMatrixAt(n[k],M4);IM[k].setColorAt(n[k],C.set(col));n[k]++};
  const FIRE=[0xfff3a0,0xffd23a,0xff8a1e,0xff4b1e,0xb8200e],lerpC=(L,u)=>L[Math.min(L.length-1,Math.floor(u*L.length))];
@@ -357,10 +357,11 @@ function FXSys(scene){const N={g:1400,p:700,w:900,s:420},geo={g:new T.BoxGeometr
   update(t){n={g:0,p:0,w:0,s:0};for(const e of em){if(!e.on||!D[e.kind])continue;if(e.anchor){if(e.anchor.visible===false&&!e.force)continue;e.anchor.updateWorldMatrix(true,false);W.set(e.off[0],e.off[1],e.off[2]).applyMatrix4(e.anchor.matrixWorld)}else W.set(e.off[0],e.off[1],e.off[2]);
     D[e.kind](e,t,W.x,W.y,W.z,e.s,e.i)}
    if(em.length>160&&em.some(e=>e.done)){for(let j=em.length-1;j>=0;j--)if(em[j].done)em.splice(j,1)}
-   for(const k in IM){VS.set(0,0,0);M4.compose(VP.set(0,-50,0),Q.identity(),VS);for(let j=n[k];j<IM[k]._n;j++)IM[k].setMatrixAt(j,M4);IM[k]._n=n[k];IM[k].instanceMatrix.needsUpdate=true;if(IM[k].instanceColor)IM[k].instanceColor.needsUpdate=true}},
+   /* draw only the live particles and upload only their slice: the pools hold 3,420 slots, and drawing the empty ones cost ~170k triangles a frame */
+   for(const k in IM){const m=IM[k],c=n[k];m.count=c;if(!c)continue;const A=m.instanceMatrix;A.updateRange.offset=0;A.updateRange.count=c*16;A.needsUpdate=true;const B=m.instanceColor;if(B){B.updateRange.offset=0;B.updateRange.count=c*3;B.needsUpdate=true}}},
   dispose(){for(const k in IM){scene.remove(IM[k]);IM[k].dispose()}for(const k in geo)geo[k].dispose();for(const k in mats)mats[k].dispose()},
   em,kinds:Object.keys(D)};
- for(const k in IM)IM[k]._n=N[k];return api}
+ return api}
 /* =====================================================================================
    OBJECT INSTANCE: model + state layer. inst(o, ctx) -> {g, set(st), update(t,dt), st, h, top, w}
    ===================================================================================== */

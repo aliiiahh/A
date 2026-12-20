@@ -36,10 +36,10 @@ const Dev=(()=>{const H=LK.H,K="fz_dev",KA="fz_devab";
  function render(){if(!on()){tabTo("play");return}
   document.querySelectorAll("#dvfo button").forEach(b=>b.classList.toggle("on",b.dataset.v===(ab.fo||"")));
   $("#dvit").checked=!!ab.it;$("#dvpk").checked=!!ab.pk;$("#dvtm").checked=!!ab.tm;$("#dvdg").checked=!!ab.dg;$("#dvtg").checked=!!ab.tg;
-  look();paint();beat();clearInterval(poll);poll=setInterval(()=>{if(T.cur!=="dev"){clearInterval(poll);poll=0;return}beat()},15000)}
+  look();paint();beat();try{Ann.render()}catch(e){}clearInterval(poll);poll=setInterval(()=>{if(T.cur!=="dev"){clearInterval(poll);poll=0;return}beat()},15000)}
  function apply(){const o=on();if(typeof Prof!=="undefined"&&Prof.d)Prof.save({});   /* shows / hides + resets the developer-only looks */
   $("#tdev").hidden=!o;try{Studio.dev(o)}catch(e){}if(o&&$("#dvau"))look();document.body.classList.toggle("isdev",o);
-  if(o&&ab.dg)$("#tdbg").style.display="";else if(!DEBUG)$("#tdbg").style.display="none"}
+  if(o&&ab.dg)$("#tdbg").style.display="";else if(!DEBUG)$("#tdbg").style.display="none";try{Meta.dev()}catch(e){}}
  /* ---- the hidden way in: 7 quick taps on the version badge ---- */
  let taps=0,tapT=0;const knock=()=>{const now=Date.now();taps=now-tapT<900?taps+1:1;tapT=now;
   if(on()){if(taps>=3){taps=0;tabTo("dev")}return}
@@ -49,7 +49,7 @@ const Dev=(()=>{const H=LK.H,K="fz_dev",KA="fz_devab";
   const pw=$("#dvpw").value.trim().toLowerCase();if(!pw)return;
   if(!(window.crypto&&crypto.subtle)){$("#dvmsg").textContent="يحتاج اتصال آمن (https)";return}
   const h=await hex(pw);if(h!==H){$("#dvmsg").textContent="غلط";const f=$("#dvform");f.classList.remove("shk");void f.offsetWidth;f.classList.add("shk");Snd.snap();return}
-  ls(K,H);try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}$("#dvgate").close();apply();push();Snd.win&&Snd.win();toast("صرت مطوّر 👑");tabTo("dev")});
+  ls(K,H);try{Ann.remember(pw)}catch(x){}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}$("#dvgate").close();apply();push();Snd.win&&Snd.win();toast("صرت مطوّر 👑");tabTo("dev")});
  /* ---- controls ---- */
  document.querySelectorAll("#dvfo button").forEach(b=>b.onclick=()=>{ab.fo=b.dataset.v;saveAb();Snd.pop();render()});
  const tog=(id,k,f)=>$("#"+id).addEventListener("change",e=>{ab[k]=e.target.checked?1:0;saveAb();Snd.pop();if(f)f()});

@@ -26,3 +26,13 @@ class_name = "Relay"
 [[migrations]]
 tag = "v2-relay"
 new_sqlite_classes = ["Relay"]
+
+# Developer announcements: one SQLite-backed Durable Object holds a hibernating WebSocket from every open game and pushes
+# the developer's line to all of them at once (/live/ws, /live/say).
+[[durable_objects.bindings]]
+name = "SAY"
+class_name = "Say"
+
+[[migrations]]
+tag = "v3-say"
+new_sqlite_classes = ["Say"]

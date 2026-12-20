@@ -51,7 +51,9 @@ function peerRoom(code,host,opts){opts=opts||{};return new Promise((res,rej)=>{c
  const pid="faz3ah-"+code,popt={debug:0,config:{iceServers:ICE(),iceCandidatePoolSize:4}},hs=[],fire=()=>hs.forEach(h=>{try{h()}catch(e){}});
  const kh=[],lh=[],banned=new Set(),grace={};let me=host?"host":guestId(code),list=[{peer:me,kind:"viewer",presence:{}}],conns={},conn=null,done=0,peer=null,closed=0,myP={},bcT=0,hub=null,hbT=0;
  const key=opts.key||rid(16);
- const ok=()=>{if(!done){done=1;res(R)}},bad=e=>{if(!done){done=1;closed=1;stopAll();rej(e)}};
+ /* opts.now: hand the room over at once (the lobby shows instantly, the links come up in the background) and report the outcome on R.ready */
+ let rdy=null,rdn=null;const ready=new Promise((a,b)=>{rdy=a;rdn=b});ready.catch(()=>{});
+ const ok=()=>{if(!done){done=1;rdy(R);res(R)}},bad=e=>{if(!done){done=1;closed=1;stopAll();rdn(e);rej(e)}};
  const snapshot=()=>({t:"all",list:list.map(x=>({peer:x.peer,kind:"viewer",presence:x.presence}))});
  /* host: the whole room goes out in one message per change, coalesced so a burst of patches costs one send */
  const flush=()=>{bcT=0;const m=snapshot();Object.values(conns).forEach(c=>{try{c.open&&c.send(m)}catch(e){}})};
@@ -64,7 +66,8 @@ function peerRoom(code,host,opts){opts=opts||{};return new Promise((res,rej)=>{c
   presence(x){const m=list.find(y=>y.peer===me);if(m)mergeP(m,x);
    if(host)bc();else{const t={presence:myP};mergeP(t,x);myP=t.presence;fire();if(conn&&conn.open)try{conn.send({t:"p",patch:x})}catch(e){}}return Promise.resolve()},
   stats:()=>({host,id:me,via:host?[peer&&peer.open?"p2p":"",hub&&hub.up?"relay":""].filter(Boolean).join("+"):LINK.via,rtt:LINK.rtt,links:Object.keys(conns).length,relayed:Object.values(conns).filter(c=>c.relay).length}),
-  key};
+  key,ready,get up(){return!!done&&!closed}};
+ if(opts.now)res(R);
  function stopAll(){clearInterval(hbT);clearTimeout(bcT);Object.values(grace).forEach(clearTimeout);try{conn&&conn.close()}catch(e){}try{Object.values(conns).forEach(c=>c.close())}catch(e){}try{peer&&peer.destroy()}catch(e){}try{hub&&hub.close()}catch(e){}}
  const lock=async()=>{try{if(navigator.wakeLock)await navigator.wakeLock.request("screen")}catch(e){}};
  /* the PeerJS signalling socket drops on its own (phone sleeps, network switch): reconnect it with backoff */
@@ -98,7 +101,7 @@ function peerRoom(code,host,opts){opts=opts||{};return new Promise((res,rej)=>{c
   setTimeout(()=>{if(!done)bad(new Error("ما قدرنا نوصل لخادم الاتصال، تأكد من النت"))},15000);
  }else{
   /* ---- GUEST ---- */
-  let p2pUp=0,p2pDead=!Pc,hostHb=0,rx=0,t0=Date.now(),tries=0,lostAt=0,dialing=0,cands=[];
+  let p2pUp=0,p2pDead=!Pc,hostHb=0,rx=0,t0=Date.now(),tries=0,lostAt=0,dialing=0,cands=[];LINK.via="";LINK.rtt=0;
   const tell=t=>{LINK.t=t;fire()};
   const adopt=c=>{if(closed)return;const prev=conn,old=cands;conn=c;cands=[];dialing=0;tries=0;lostAt=0;rx=Date.now();
    old.forEach(x=>{if(x!==c)try{x.close()}catch(e){}});if(prev&&prev!==c)try{prev.close()}catch(e){}

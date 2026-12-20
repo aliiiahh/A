@@ -50,7 +50,7 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   await pg.waitForTimeout(600); ok(await closedNav(), "top menu always starts closed (low profile): only the toggle shows");
   ok(await pg.evaluate(() => !document.querySelector("#tabs [data-tab=group]")), "no Squad tab in the top menu");
   ok(!(await pg.evaluate(() => !!document.querySelector("#tens,#nopl,#hgo3"))), "removed controls (tension bar, بدون خطة, show-now) are gone");
-  ok(!(await pg.isVisible("#pdock")) && !(await pg.isVisible("#bar")), "no players-count button on home before any group");
+  ok(!(await pg.isVisible("#pdock")) && !(await pg.$("#bar")), "no players-count button on home before any group, and no top code bar");
   await pg.click("#ntg");
 
   // ---- debug mode switch ----
@@ -487,6 +487,39 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   ok(await pg.evaluate(() => { const g = N.gl, B = g.rb && g.rb.me, chips = document.querySelectorAll("#sb .bkc").length, hp = g.hp, rec = !$("#rec").hidden && document.querySelectorAll("#rec .hts i").length === 3;
     return (B && B.length >= 1 && chips >= 1 && (hp === 3 || hp === 2) && rec && !document.querySelector("#pod").childElementCount && Meta.stats().r === 1 && /محاولة|لحالك|نقاطك/.test($("#wn").textContent)) || JSON.stringify({ B, chips, hp, rec, st: Meta.stats(), wn: $("#wn").textContent }); }) === true, "solo scoreboard: the round's breakdown as chips, three hearts (one lost on a failure), no podium, the round counted once for achievements");
   await pg.evaluate(() => { delete window.FZ_NOTW; Meta.reset(); });
+  // ---- v4.1: pixel emoji, the developer's announcement banner, the developer-only achievement, a party that opens at once ----
+  ok(await pg.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), d = document.createElement("div"); d.id = "pxt"; d.textContent = "🔥 نار 🏆 و ❤️"; document.body.appendChild(d); await w(30);
+    const sp = [...d.querySelectorAll(".pxi")].map(x => x.className).join("|"), txt = d.textContent, bg = getComputedStyle(d.querySelector(".pxi")).backgroundImage;
+    const inp = document.createElement("input"); inp.value = "🔥"; document.body.appendChild(inp); await w(20); const field = inp.value === "🔥" && !inp.querySelector(".pxi");
+    const all = Object.keys(PXI.emoji).every(e => PXI.has(PXI.emoji[e])), sizes = Object.values(PXI.grids).every(g => g.length === 12 && g.every(r => r.length === 12));
+    d.remove(); inp.remove(); return (sp === "pxi pxi-fire|pxi pxi-trophy|pxi pxi-heart" && txt === "🔥 نار 🏆 و ❤️" && /^url\("data:image\/svg/.test(bg) && field && all && sizes) || JSON.stringify({ sp, txt, bg: bg.slice(0, 30), field, all, sizes }); }) === true, "pixel emoji: emoji in the page become pixel-art icons (12×12 grids) while the text stays the same, form fields are left alone");
+  ok(await pg.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), box = $("#ann");
+    const a = Ann.show({ id: "uitest1", m: "هلا والله <b>بالكل</b>", n: "Ali", fx: 0 }), again = Ann.show({ id: "uitest1", m: "مرة ثانية", n: "Ali" }), empty = Ann.show({ id: "uitest0", m: "  " });
+    await w(30); const shown = !box.hidden && box.querySelector(".an-m").textContent === "هلا والله <b>بالكل</b>" && !box.querySelector(".an-m b") && box.querySelector(".an-n").textContent === "Ali" && !!box.querySelector(".an-dev");
+    const top = box.getBoundingClientRect().top < 140 && +getComputedStyle(box).zIndex > 50;
+    box.click(); await w(40); const gone = box.hidden;
+    Ann.peek([{ peer: "me", isMe: true, presence: { say: { id: "uitest2", m: "من نفسي", t: Date.now() } } }]); await w(20); const notMine = box.hidden;
+    Ann.peek([{ peer: "x", isMe: false, presence: { say: { id: "uitest3", m: "قديمة", t: Date.now() - 120000 } } }]); await w(20); const notOld = box.hidden;
+    Ann.peek([{ peer: "x", isMe: false, presence: { say: { id: "uitest4", m: "الكل يجي الحين", n: "Dev", t: Date.now() } } }]); await w(30); const fromRoom = !box.hidden && /الكل يجي الحين/.test(box.textContent);
+    box.click(); await w(40);
+    return (a && !again && !empty && shown && top && gone && notMine && notOld && fromRoom && box.hidden) || JSON.stringify({ a, again, empty, shown, top, gone, notMine, notOld, fromRoom }); }) === true, "announcements: a banner at the top with the sender, a DEV badge and the text as plain text, shown once per message, tap to close, and it also reaches a party through presence (not your own, not stale ones)");
+  { const r = await pg.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); Meta.reset(); localStorage.removeItem("fz_dev"); Dev.render();
+    const pub = Meta.vis().length === 35 && !Meta.vis().some(a => a.id === "dev"); Meta.dev(); const noUnlock = !Meta.has("dev");
+    tabTo("ach"); await w(30); const noCard = !document.querySelector("#agr .acd.dev");
+    localStorage.setItem("fz_dev", LK.H); Dev.render(); Meta.dev(); await w(30); const got = Meta.has("dev") && Meta.vis()[0].id === "dev" && Meta.vis().length === 36;
+    Meta.render(); const card = document.querySelector("#agr .acd.dev"), first = card && card === document.querySelector("#agr .acd") && card.classList.contains("on") && /سوّي اللعبة/.test(card.textContent), hdr = /\/ 36/.test($("#ahd").textContent);
+    let toast = false; for (let i = 0; i < 150 && !toast; i++) { toast = $("#achT").classList.contains("dev") && /سوّي اللعبة/.test($("#achT").textContent); if (!toast) await w(60); }
+    localStorage.removeItem("fz_dev"); Dev.render(); Meta.render(); const hidden = !document.querySelector("#agr .acd.dev") && /\/ 35/.test($("#ahd").textContent); tabTo("play"); Meta.reset();
+    return (pub && noUnlock && noCard && got && first && hdr && toast && hidden) || JSON.stringify({ pub, noUnlock, noCard, got, first, hdr, toast, hidden, at: $("#achT").className + " " + $("#achT").textContent }); });
+    ok(r === true, "the 'Made the Game' achievement: invisible and locked for players, unlocked at once with its own gold card and toast in developer mode, hidden again when developer mode is off" + (r === true ? "" : " " + r)); }
+  ok(await pg.evaluate(() => { const pv = document.querySelector(".pv"), pen = pv ? getComputedStyle(pv, "::after").content : "none";
+    return (!/✎/.test(pen) && !document.querySelector('link[href*="fonts.googleapis"]') && !!document.querySelector('link[rel=preload][href="fonts/fz-pixel.woff2"]') && [...document.styleSheets].some(s => { try { return [...s.cssRules].some(r => /fz-tajawal-800\.woff2/.test(r.cssText)); } catch (e) { return false; } })) || JSON.stringify({ pen }); }) === true, "no pencil badge on the avatar, fonts are self-hosted (with bigger dots under ي), not loaded from Google");
+  { await go(base); await pg.evaluate(() => { window.FZ_NORELAY = 1; const P0 = window.Peer; window.__P0 = P0; window.Peer = class extends P0 { emit(e, d) { if (e === "open" && !this._d) { this._d = 1; setTimeout(() => P0.prototype.emit.call(this, e, d), 1500); return; } return super.emit(e, d); } }; });
+    await pg.fill("#nm", "مستعجل"); const t0 = Date.now(); await pg.click("#host"); await pg.waitForSelector("#s5.on", { timeout: 3000 }); const dt = Date.now() - t0;
+    const early = await pg.evaluate(() => ({ up: N.room.up, code: N.code, pill: $("#npill") ? $("#npill").textContent : "" }));
+    await pg.waitForFunction(() => N.room && N.room.up, null, { timeout: 8000 }); const late = await pg.evaluate(() => !!N.room.up && document.querySelector("#s5.on") !== null);
+    ok(dt < 900 && !early.up && /^[A-HJ-NP-Z2-9]{6}$/.test(early.code) && late, "a new party opens its lobby at once (" + dt + " ms) while the connection finishes in the background " + JSON.stringify(early));
+    await pg.evaluate(() => { leaveToMenu(""); window.Peer = window.__P0; delete window.FZ_NORELAY; }); }
   ok(!(await pg.evaluate(() => /أبعد مشهد/.test(document.documentElement.innerHTML) || !!document.querySelector("#hall,#far,#back4"))), "no 'farthest scene' control anywhere");
   ok(errs.filter(e => !/Peer|qrcode|SRI|integrity/.test(e)).length === 0, "no page errors " + JSON.stringify(errs));
   await b.close(); srv.close();

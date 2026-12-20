@@ -45,12 +45,15 @@ const Meta=(()=>{
   ["tw8","🎲","خبير المفاجآت","جرّب كل مفاجآت الجولات الثمان","twn",8,60],
   ["late1","🐢","آخر لحظة","خلّ الوقت يخلص عليك","late",1]
  ].map(a=>({id:a[0],ic:a[1],n:a[2],d:a[3],k:a[4],goal:a[5],tt:a[6]}));
- const ID={};L.forEach(a=>ID[a.id]=a);
+ /* the developer's own achievement: it only exists on a device in developer mode (never listed or counted for anyone else) */
+ const DV={id:"dev",ic:"👑",n:"سوّي اللعبة",d:"ما ينفتح إلا لصانع فزعة نفسه",k:"dev",goal:1,dev:1};
+ const isDev=()=>{try{return typeof Dev!=="undefined"&&Dev.on()}catch(e){return false}},vis=()=>isDev()?[DV].concat(L):L;
+ const ID={};L.forEach(a=>ID[a.id]=a);ID.dev=DV;
  const val=a=>a.k==="jk3"?cnt("jks"):a.k==="twn"?cnt("tws"):S[a.k]||0;
  /* ---- unlock toasts: one at a time, a little fanfare ---- */
  const Q=[];let busy=0;
  function pump(){if(busy||!Q.length)return;busy=1;const a=Q.shift(),t=$("#achT");if(!t){busy=0;return}
-  t.innerHTML='<i aria-hidden="true">'+a.ic+'</i><span><small>🏆 إنجاز جديد!</small><b></b>'+(a.tt?'<em></em>':'')+'</span>';t.querySelector("b").textContent=a.n;if(a.tt)t.querySelector("em").textContent="🎁 لقب جديد: «"+LK.TT[a.tt]+"»";
+  t.classList.toggle("dev",!!a.dev);t.innerHTML='<i aria-hidden="true">'+a.ic+'</i><span><small>'+(a.dev?"👑 إنجاز أسطوري!":"🏆 إنجاز جديد!")+'</small><b></b>'+(a.tt?'<em></em>':'')+'</span>';t.querySelector("b").textContent=a.n;if(a.tt)t.querySelector("em").textContent="🎁 لقب جديد: «"+LK.TT[a.tt]+"»";
   t.classList.remove("on");void t.offsetWidth;t.classList.add("on");
   try{[523,659,784,1047].forEach((f,i)=>setTimeout(()=>Snd.beep(f,.12,"square",.06),i*90));navigator.vibrate&&navigator.vibrate([25,40,25,40,60])}catch(e){}
   setTimeout(()=>{t.classList.remove("on");setTimeout(()=>{busy=0;pump()},380)},3300)}
@@ -77,20 +80,22 @@ const Meta=(()=>{
   check()}
  /* ---- the achievements tab ---- */
  const NUM=n=>Number(n||0).toLocaleString("en-US");
- function render(){const hd=$("#ahd"),st=$("#ast"),gr=$("#agr");if(!hd)return;const got=L.filter(a=>A[a.id]).length,pc=Math.round(got/L.length*100);
-  hd.innerHTML='<div class="ahb"><b dir="ltr">'+got+' / '+L.length+'</b><span>'+pc+'%</span></div><div class="abar"><i style="width:'+pc+'%"></i></div>';
+ function render(){const hd=$("#ahd"),st=$("#ast"),gr=$("#agr");if(!hd)return;const V=vis(),got=V.filter(a=>A[a.id]).length,pc=Math.round(got/V.length*100);
+  hd.innerHTML='<div class="ahb"><b dir="ltr">'+got+' / '+V.length+'</b><span>'+pc+'%</span></div><div class="abar"><i style="width:'+pc+'%"></i></div>';
   const ST=[["🎮","جولات",S.r],["✅","نجاة",S.sv],["🍀","بالحظ",S.aw],["💥","خراب",S.cf],["👑","فوز بحفلة",S.win],["😂","تصويت",S.vt],["🔥","أطول سلسلة",S.stk],["❤️","أفضل محاولة",Rules.best()],["🗓","تحديات اليوم",S.day],["📅","أيام ورا بعض",Rules.dStreak()]];
   st.textContent="";ST.forEach((x,i)=>{const c=el("div","asc");c.style.setProperty("--i",i);c.appendChild(el("i","",x[0]));c.appendChild(el("b","",NUM(x[2])));c.appendChild(el("small","",x[1]));st.appendChild(c)});
-  gr.textContent="";L.slice().sort((a,b)=>(A[b.id]?1:0)-(A[a.id]?1:0)||(val(b)/b.goal)-(val(a)/a.goal)).forEach((a,i)=>{const on=!!A[a.id],v=Math.min(a.goal,val(a)),c=el("div","acd"+(on?" on":""));c.style.setProperty("--i",Math.min(i,14));
+  gr.textContent="";V.slice().sort((a,b)=>(b.dev?1:0)-(a.dev?1:0)||(A[b.id]?1:0)-(A[a.id]?1:0)||(val(b)/b.goal)-(val(a)/a.goal)).forEach((a,i)=>{const on=!!A[a.id],v=Math.min(a.goal,val(a)),c=el("div","acd"+(on?" on":"")+(a.dev?" dev":""));c.style.setProperty("--i",Math.min(i,14));
    c.appendChild(el("i","aic",on?a.ic:"🔒"));const tx=el("div","atx");tx.appendChild(el("b","",a.n));tx.appendChild(el("small","",a.d));
    if(!on&&a.goal>1){const p=el("div","apr");const f=el("i");f.style.width=Math.round(v/a.goal*100)+"%";p.appendChild(f);p.appendChild(el("span","",v+"/"+a.goal));tx.appendChild(p)}
    if(a.tt)tx.appendChild(el("em","att","🎁 لقب «"+LK.TT[a.tt]+"»"));c.appendChild(tx);if(on){const d=new Date(A[a.id]);c.appendChild(el("small","adt",d.getDate()+"/"+(d.getMonth()+1)))}gr.appendChild(c)})}
  /* ---- the home screen: the daily badge and three numbers ---- */
  function home(){const h=$("#hst"),dn=$("#dnew");if(dn){const done=!!Rules.dDone();dn.textContent=done?"✓":"جديد";dn.classList.toggle("done",done)}
-  if(!h)return;const got=L.filter(a=>A[a.id]).length,b=Rules.best(),ds=Rules.dStreak();h.innerHTML="";
-  [["🏆",got+"/"+L.length,"ach"],["❤️",b?String(b):"—",""],["🔥",String(ds),""]].forEach(([i,v,go],k)=>{const x=el(go?"button":"span","hsi");if(go){x.type="button";x.onclick=()=>tabTo("ach")}x.title=["الإنجازات","أفضل محاولة لحالك","أيام تحدي اليوم ورا بعض"][k];x.innerHTML='<i aria-hidden="true">'+i+'</i><b dir="ltr">'+v+'</b><small>'+["إنجازات","أفضل رقم","أيام ورا بعض"][k]+'</small>';h.appendChild(x)})}
+  if(!h)return;const V=vis(),got=V.filter(a=>A[a.id]).length,b=Rules.best(),ds=Rules.dStreak();h.innerHTML="";
+  [["🏆",got+"/"+V.length,"ach"],["❤️",b?String(b):"—",""],["🔥",String(ds),""]].forEach(([i,v,go],k)=>{const x=el(go?"button":"span","hsi");if(go){x.type="button";x.onclick=()=>tabTo("ach")}x.title=["الإنجازات","أفضل محاولة لحالك","أيام تحدي اليوم ورا بعض"][k];x.innerHTML='<i aria-hidden="true">'+i+'</i><b dir="ltr">'+v+'</b><small>'+["إنجازات","أفضل رقم","أيام ورا بعض"][k]+'</small>';h.appendChild(x)})}
  home();
- return{L,ev,score,render,home,byId:id=>ID[id],has:id=>!!A[id],stats:()=>S,
+ /* developer mode switched on (or found on at load): the developer's achievement unlocks once, with its own fanfare */
+ function dev(){if(isDev()&&!A.dev){A.dev=Date.now();save();Q.unshift(DV);setTimeout(pump,900)}home();if(T.cur==="ach")render()}
+ return{L,ev,score,render,home,dev,byId:id=>ID[id],has:id=>!!A[id],stats:()=>S,vis,
   /* tests: start clean, or with everything unlocked */
   reset(){S={};A={};save();home()},unlockAll(){L.forEach(a=>{A[a.id]=A[a.id]||Date.now()});save();home()}};
 })();

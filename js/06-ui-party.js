@@ -75,7 +75,7 @@ function stage(){const tok=++stageTok,sc=D.sc[G.sc],S=Stage(N.plan,sc);if(curV3)
  Promise.resolve().then(()=>V3.load()).then(ok=>ok?V3.make(S,N.plan,sc,{spec:curZ()}):null).catch(e=>{console.warn("3D stage failed:",e&&e.message);return null}).then(run)}
 
 const QB=()=>(/^https?:/.test(location.origin)?location.origin+location.pathname.replace(/index\.html$/,""):location.href.split("#")[0])+"#";
-async function openRoom(role,code,snap){return peerRoom(code,role==="host",snap?{resume:1,key:snap.k}:{})}
+async function openRoom(role,code,snap){return peerRoom(code,role==="host",Object.assign({now:1},snap?{resume:1,key:snap.k}:{}))}
 /* the room survives a page reload: the tab remembers it (sessionStorage) and the host also keeps the game state, so a refresh,
    an iOS tab eviction or a crash comes straight back into the same room, same code, same scores (guests keep their ids, see guestId) */
 const Sess={K:"fz_sess",get(){try{const o=JSON.parse(sessionStorage.getItem(this.K)||"null");return o&&o.c&&Date.now()-(o.at||0)<20*60000?o:null}catch(e){return null}},
@@ -92,14 +92,20 @@ const GC={A:"ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
 const newCode=()=>GC.gen();
 const API_BASE=new URL(API).origin;
 const inviteLink=c=>API_BASE+"/join/"+c;   // invite preview page (og:image is the barcode); redirects to the game
-async function enter(role,code,snap){
+/* opening or joining a party never waits on the network: the lobby is on screen at once (its pill says «نجهّز الحفلة…» / «نوصل…»)
+   and the links come up behind it. A code clash quietly takes a fresh code; a real failure goes back to the start with «حاول مرة ثانية». */
+const ROOM_ERR={"peer-unavailable":"الحفلة غير موجودة أو المضيف أغلق الصفحة","network":"ما قدرنا نوصل لخادم الاتصال","unavailable-id":"الكود مستخدم، جرّب مرة ثانية"};
+async function enter(role,code,snap,left){
  if(N.ent)return;N.ent=1;const role0=role;$("#retry").style.display="none";$("#msg").textContent="";
  const nm=Prof.clean($("#nm").value)||Prof.d.n||"لاعب";N.tv=role==="tv";N.host=role==="host"||role==="solo";document.body.classList.toggle("tv",N.tv);if(N.tv)role="join";
  if(role==="solo")N.room=stub();
- else{let tries=role==="host"&&!snap?3:1;for(;;){try{N.code=code;N.room=await openRoom(role,code,role==="host"?snap:null);break}catch(e){if(--tries>0){code=newCode();continue}if(snap)Sess.drop();
-  const em={"peer-unavailable":"الحفلة غير موجودة أو المضيف أغلق الصفحة","network":"ما قدرنا نوصل لخادم الاتصال","unavailable-id":"الكود مستخدم، جرّب مرة ثانية"};
-  $("#msg").textContent=(e&&(em[e.type]||e.message))||"ما قدرنا نفتح الحفلة";$("#retry").style.display="";$("#retry").onclick=()=>enter(role0,code);N.ent=0;return}}}
- document.body.classList.toggle("host",N.host);N.ent=0;
+ else{if(left==null)left=role==="host"&&!snap?3:1;N.code=code;let room;
+  try{room=await openRoom(role,code,role==="host"?snap:null)}catch(e){room=null;N.ent=0;$("#msg").textContent=(e&&(ROOM_ERR[e.type]||e.message))||"ما قدرنا نفتح الحفلة";$("#retry").style.display="";$("#retry").onclick=()=>enter(role0,code);return}
+  N.room=room;
+  if(room.ready)room.ready.then(()=>{if(N.room===room)sync()},e=>{if(N.room!==room)return;
+   if(--left>0&&role0==="host"&&!snap&&e&&e.type==="unavailable-id"){try{room.leave()}catch(x){}N.room=null;N.key="";N.qrk="";N.ent=0;enter("host",newCode(),null,left);return}
+   if(snap)Sess.drop();leaveToMenu((e&&(ROOM_ERR[e.type]||e.message))||"ما قدرنا نفتح الحفلة");$("#retry").style.display="";$("#retry").onclick=()=>enter(role0,code)})}
+ document.body.classList.toggle("host",N.host);N.ent=0;try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
  N.room.onPeers(sync);if(!N.poll)N.poll=setInterval(sync,700);
  if(N.room.onKick){N.room.onKick(()=>leaveToMenu("طردك المضيف من الروم. "+SARC.kick[Math.floor(Math.random()*SARC.kick.length)]));N.room.onLost(()=>leaveToMenu("انقطع المضيف، الحفلة خلصت"))}
  if(role!=="solo")Sess.put({c:code,r:role0,k:N.room.key});
@@ -139,9 +145,10 @@ function sync(){try{sync0()}catch(e){err("خطأ: "+e.message)}try{netPill()}cat
 /* connection pill (lobby + group tab): direct or through the relay, and the round-trip time */
 function netPill(){const st=N.room&&N.code&&N.room.stats?N.room.stats():null;let t="",k="";
  if(st){if(LINK.t){t="⏳ "+LINK.t;k="wait"}else if(st.host){const n=st.links;t=(st.via?"📶 الحفلة شغّالة":"⏳ نجهّز الحفلة…")+(n?" · "+n+(n===1?" جهاز متصل":" أجهزة متصلة"):"")+(st.relayed?" ("+st.relayed+" عبر الخادم)":"");k=st.via?"ok":"wait"}
+  else if(!st.via){t="⏳ نوصل للحفلة…";k="wait"}
   else{t=(st.via==="relay"?"🛰 متصل عبر خادم فزعة":"⚡ متصل مباشر")+(st.rtt?" · "+st.rtt+"ms":"");k=st.rtt>400?"slow":"ok"}}
- for(const id of["#netp","#netp2"]){const e=$(id);if(!e)continue;e.hidden=!t;if(e.textContent!==t)e.textContent=t;e.dataset.k=k}}
-function sync0(){if(!N.room)return;const ps=peers(),h=ps.find(p=>p.presence.host),g=h&&h.presence.g;N.lastG=g||null;if(T.cur==="group")renderGroup();else if(T.cur==="dbg")renderDbg();
+ for(const id of["#netp","#netp2"]){const e=$(id);if(!e)continue;if(e.hidden!==!t)e.hidden=!t;if(e.dataset.v!==t){e.dataset.v=t;e.textContent=t}if(e.dataset.k!==k)e.dataset.k=k}}
+function sync0(){if(!N.room)return;const ps=peers(),h=ps.find(p=>p.presence.host),g=h&&h.presence.g;N.lastG=g||null;try{Ann.peek(ps)}catch(e){}if(T.cur==="group")renderGroup();else if(T.cur==="dbg")renderDbg();
  if(!g){$("#pm").textContent="ننتظر المضيف…";if(!document.querySelector("#s5.on"))show(5);return}
  if(g.win)WIN=g.win;const key=g.ph+"|"+g.r+"|"+(g.k||0);if(key!==N.key){N.key=key;N.adv=0;clearTimeout(N.tm);phase(g,ps)}
  live(g,ps)}
@@ -251,11 +258,10 @@ function hset(){const b=$("#hset");if(!b)return;b.hidden=!N.host;if(!N.host)retu
 function live(g,ps){
  if(g.ph==="intro"&&g.zr===g.r&&g.z&&N.zOn!==g.z&&curV3&&curV3.setSpec&&document.querySelector("#s2.on")){N.zOn=g.z;const sp=SSPEC.unpack(g.z);if(sp)curV3.setSpec(sp)}
 const pn=n=>n===1?"لاعب واحد":n===2?"لاعبان":n<=10?n+" لاعبين":n+" لاعباً";
- {const dk=$("#pdock");if(N.code&&ps.length){dk.hidden=false;$("#pdsum").textContent="اللاعبين ("+ps.length+") ▾";const L=ps.slice().sort((a,b)=>(b.presence.host?1:0)-(a.presence.host?1:0)),sg=L.map(pk).join(",");if(sg!==N.dsg){N.dsg=sg;fill($("#pdl"),L,playerRow)}}else{dk.hidden=true;N.dsg=""}}
- $("#bar").innerHTML=N.code?"الكود: <bdi dir=\"ltr\">"+N.code+"</bdi> · "+pn(ps.length)+(g.r?" · الجولة "+g.r:"")+(LINK.t?" · "+LINK.t:""):"";
+ {const dk=$("#pdock");if(N.code&&ps.length){dk.hidden=false;{const s=$("#pdsum"),t="اللاعبين ("+ps.length+") ▾";if(s.dataset.v!==t){s.dataset.v=t;s.textContent=t}}const L=ps.slice().sort((a,b)=>(b.presence.host?1:0)-(a.presence.host?1:0)),sg=L.map(pk).join(",");if(sg!==N.dsg){N.dsg=sg;fill($("#pdl"),L,playerRow)}}else{dk.hidden=true;N.dsg=""}}
  if(g.ph==="lobby"){const L=ps.slice().sort((a,b)=>(b.presence.host?1:0)-(a.presence.host?1:0)),sg=L.map(p=>pk(p)+(p.isMe?1:0)).join(",");if(sg!==N.psg){N.psg=sg;fill($("#pl"),L,playerRow)}
   if(N.host&&ps.length>=4&&N.h4!==N.code){N.h4=N.code;try{Meta.ev("host",{n:ps.length})}catch(e){}}}
- else if(g.ph==="plan"){const sb=subs(g,ps),mine=sb.some(p=>p.isMe),n=sb.length+(N.sub&&!mine?1:0);$("#wt").textContent=(N.sub&&!mine?"خطتك وصلت، نجهّز المشهد… ":"")+"وصلت "+n+" من "+ps.length+" خطة";
+ else if(g.ph==="plan"){const sb=subs(g,ps),mine=sb.some(p=>p.isMe),n=sb.length+(N.sub&&!mine?1:0);{const w=$("#wt"),t=(N.sub&&!mine?"خطتك وصلت، نجهّز المشهد… ":"")+"وصلت "+n+" من "+ps.length+" خطة";if(w.dataset.v!==t){w.dataset.v=t;w.textContent=t}}
   if(N.host){const A=N.arr&&N.arr.r===g.r?N.arr:(N.arr={r:g.r,o:[]});sb.forEach(p=>{if(!A.o.includes(p.peer))A.o.push(p.peer)})}waitLive(g,ps);
   if(N.host&&ps.length&&sb.length===ps.length&&!N.adv){N.adv=1;goPlay()}}
  else if(g.ph==="play")rxLive(g,ps);
@@ -402,7 +408,9 @@ fitMO=new MutationObserver(fitSoon);fitMO.observe(document.body,{childList:true,
 /* warm the 3D engine only once the menu is idle (needed by the intro/stage, not by any menu) */
 (window.requestIdleCallback||(f=>setTimeout(f,2500)))(()=>V3.load(),{timeout:6000});
 /* connection indicator, boot screen, keyboard shortcuts */
-function cnSet(){const el=$("#cn"),t=$("#cnt2");if(!el)return;let k="on",m="متصل";if(!navigator.onLine){k="off";m="بلا إنترنت"}else if(N.room&&N.code&&LINK.t){k="wait";m="نعيد الاتصال"}el.className="cn "+k;t.textContent=m}
+/* write text / a class only when it changes: the 700 ms room loop would otherwise rewrite the same words every tick (layout + observers for nothing) */
+const setTx=(e,t)=>{if(e&&e.textContent!==t)e.textContent=t},setCl=(e,c)=>{if(e&&e.className!==c)e.className=c};
+function cnSet(){const el=$("#cn"),t=$("#cnt2");if(!el)return;let k="on",m="متصل";if(!navigator.onLine){k="off";m="بلا إنترنت"}else if(N.room&&N.code&&LINK.t){k="wait";m="نعيد الاتصال"}setCl(el,"cn "+k);if(t.dataset.v!==m){t.dataset.v=m;t.textContent=m}}
 addEventListener("online",cnSet);addEventListener("offline",cnSet);setInterval(cnSet,2000);cnSet();
 (function(){const hide=()=>{const b=$("#boot");if(b){b.classList.add("off");setTimeout(()=>b.remove(),450);stag(document.querySelector(".scr.on"))}};const go=()=>{const done=()=>{try{TLC.clear()}catch(e){}requestAnimationFrame(()=>requestAnimationFrame(hide))};try{Promise.race([document.fonts.load("700 20px PX"),new Promise(r=>setTimeout(r,1800))]).then(done,done)}catch(e){done()}};if(document.readyState==="complete")go();else addEventListener("load",go);setTimeout(hide,3000)})();
 addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;const tg=e.target,typing=tg&&(tg.tagName==="INPUT"||tg.tagName==="TEXTAREA");
@@ -429,7 +437,7 @@ function leaveToMenu(msg){clearInterval(N.poll);clearInterval(N.tk);N.poll=0;cle
  N.room=null;N.gl=null;N.code="";N.host=false;N.psg="";N.sg2="";N.qrk="";N.used=new Set();N.cats=[];N.usedS=[];N.placesS=[];N.pw={};N.tv=0;N.cfg=null;N.ssg="";(N.sbT||[]).forEach(clearTimeout);N.sbT=[];confetti(false);document.body.classList.remove("tv");N.ent=0;N.busy=0;N.sub=0;G.sel=[];LINK.t="";
  document.body.classList.remove("host");Sess.drop();
  try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
- $("#bar").textContent="";$("#join").style.display="none";$("#host").style.display="";$("#solo").style.display="";$("#daily").style.display="";$("#retry").style.display="none";
+ $("#join").style.display="none";$("#host").style.display="";$("#solo").style.display="";$("#daily").style.display="";$("#retry").style.display="none";
  tabTo("play");show(1);$("#msg").textContent=msg||"";Prof.apply();try{Meta.home()}catch(e){}}
 /* leaving a live room needs a second tap within 3 s; outside a room the same buttons just go back to the start screen */
 for(const id of["leave5","leave2","leave3","nhome"]){const b=$("#"+id),t0=b.innerHTML;let at=0;const reset=()=>{clearTimeout(at);at=0;b.classList.remove("arm");b.innerHTML=t0};

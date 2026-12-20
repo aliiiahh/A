@@ -220,3 +220,44 @@ test("relay: a guest reconnecting with the same id replaces its old socket; the 
   assert.equal(await (await rq("https://w.test/relay/abcdef?r=g&id=x", { upgrade: "websocket", origin: "https://aliiiahh.github.io" })).text(), "to-ABCDEF");
   assert.equal((await worker.fetch(new Request("https://w.test/relay/ABCDEF", { headers: { upgrade: "websocket" } }), {})).status, 503);
 });
+
+// ---- developer announcements (Durable Object "Say") ----
+const fakeSay = () => {
+  const socks = [], store = new Map();
+  const state = { storage: { get: async k => store.get(k), put: async (k, v) => { store.set(k, v); } }, acceptWebSocket(ws) { socks.push(ws); }, getWebSockets() { return socks.filter(w => !w.closed); } };
+  const sock = () => ({ got: [], closed: 0, send(m) { this.got.push(m === "pong" ? m : JSON.parse(m)); }, close(c) { this.closed = c || 1; } });
+  return { S: new _test.Say(state), state, sock, socks, store };
+};
+test("announcements: a valid token reaches every open game at once; wrong token, empty text, no binding and bad origin are refused", async () => {
+  const { S, state, sock } = fakeSay();
+  const a = sock(), b = sock(), dead = sock(); state.acceptWebSocket(a); state.acceptWebSocket(b); state.acceptWebSocket(dead); dead.closed = 1;
+  const TOKEN = "test-token-for-announcements", env = { SAY_HASH: await _test.sha256hex(TOKEN), SAY: { idFromName: n => n, get: () => ({ fetch: (u, o) => S.fetch(new Request(u, o)) }) } };
+  const GH = "https://aliiiahh.github.io";
+  const say = (body, ip, origin) => worker.fetch(new Request("https://w.test/live/say", { method: "POST", headers: { origin: origin || GH, "content-type": "text/plain", "x-forwarded-for": ip }, body: JSON.stringify(body) }), env);
+  let r = await say({ k: TOKEN, m: "  هلا   والله <b>بالكل</b>  ", n: "Ali", fx: 9, id: "abc12345" }, "31.0.0.1"), j = await r.json();
+  assert.equal(r.status, 200); assert.equal(j.ok, true); assert.equal(j.sent, 2); assert.equal(r.headers.get("access-control-allow-origin"), GH);
+  const got = a.got.pop().say; assert.deepEqual(b.got.pop().say, got); assert.equal(dead.got.length, 0);
+  assert.equal(got.m, "هلا والله b بالكل /b"); assert.equal(got.n, "Ali"); assert.equal(got.fx, 3); assert.equal(got.id, "abc12345"); assert.ok(got.t > 0);   // markup is defused, whitespace folded, fx clamped
+  assert.equal((await say({ k: "wrong", m: "hi" }, "31.0.0.2")).status, 401);
+  assert.equal((await say({ m: "hi" }, "31.0.0.3")).status, 401);
+  assert.equal((await say({ k: TOKEN, m: "   " }, "31.0.0.4")).status, 400);
+  assert.equal((await say({ k: TOKEN, m: "x".repeat(400) }, "31.0.0.5")).status, 200); assert.equal(a.got.pop().say.m.length, 140);
+  assert.equal((await say({ k: TOKEN, m: "hi" }, "31.0.0.6", "https://evil.example")).status, 403);
+  assert.equal((await worker.fetch(new Request("https://w.test/live/say", { method: "POST", headers: { "x-forwarded-for": "31.0.0.7" }, body: JSON.stringify({ k: TOKEN, m: "hi" }) }), {})).status, 503);
+  for (let i = 0; i < 12; i++) await say({ k: TOKEN, m: "spam " + i }, "31.0.0.8");
+  assert.equal((await say({ k: TOKEN, m: "one too many" }, "31.0.0.8")).status, 429);
+  await S.webSocketMessage(a, "ping"); assert.equal(a.got.pop(), "pong");
+  assert.notEqual(_test.SAY_HASH, env.SAY_HASH); assert.match(_test.SAY_HASH, /^[0-9a-f]{64}$/);
+});
+test("announcements: a game that connects shortly after still gets the latest line; the socket route checks origin and upgrade", async () => {
+  const { S, store } = fakeSay();
+  store.set("last", { id: "x1", m: "مرحبا", n: "Dev", fx: 0, t: Date.now() - 1000 });
+  assert.deepEqual((await S.latest()).m, "مرحبا");
+  const old = fakeSay(); old.store.set("last", { id: "x2", m: "قديم", n: "Dev", fx: 0, t: Date.now() - 60000 }); assert.equal(await old.S.latest(), null);
+  const env = { ALLOWED_ORIGIN: "https://aliiiahh.github.io", SAY: { idFromName: n => n, get: n => ({ fetch: async () => new Response("say-" + n) }) } };
+  const rq = (u, h) => worker.fetch(new Request(u, { headers: h || {} }), env);
+  assert.equal((await rq("https://w.test/live/ws", { upgrade: "websocket", origin: "https://evil.example" })).status, 403);
+  assert.equal((await rq("https://w.test/live/ws")).status, 426);
+  assert.equal(await (await rq("https://w.test/live/ws", { upgrade: "websocket", origin: "https://aliiiahh.github.io" })).text(), "say-all");
+  assert.equal((await worker.fetch(new Request("https://w.test/live/ws", { headers: { upgrade: "websocket" } }), {})).status, 503);
+});

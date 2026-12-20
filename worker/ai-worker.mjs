@@ -724,6 +724,21 @@ async function core(ctx, env) {
   }
   if (ctx.method !== "POST") return R(405, { ok: false, error: "method" }, { Allow: "POST, OPTIONS" });
   if (!originOk) return R(403, { ok: false, error: "origin", detail: "origin not allowed: " + clean(origin, 80) });
+  // developer announcement: {k: token, m: text, n: name, fx: 0-3}; the token's SHA-256 must match SAY_HASH
+  if (/\/live\/say\/?$/.test(String(ctx.url || "").split("?")[0])) {
+    if (!env.SAY) return R(503, { ok: false, error: "not_configured", detail: "SAY durable object binding is missing" });
+    const ip = clean(ctx.get("cf-connecting-ip") || (ctx.get("x-forwarded-for") || "").split(",")[0] || "?", 60);
+    if (limited("say:" + ip, 12, 0)) return R(429, { ok: false, error: "rate" }, { "Retry-After": "30" });
+    let b = {}; try { b = JSON.parse(ctx.raw || "{}") || {}; } catch (e) {}
+    const k = typeof b.k === "string" ? b.k.slice(0, 128) : "";
+    if (!k || (await sha256hex(k)) !== String(env.SAY_HASH || SAY_HASH)) return R(401, { ok: false, error: "key" });
+    const m = clean(b.m, SAY_MAX).replace(/\s+/g, " ").trim();
+    if (!m) return R(400, { ok: false, error: "empty" });
+    const say = { id: /^[a-z0-9]{4,24}$/.test(b.id || "") ? b.id : Math.random().toString(36).slice(2, 12), m, n: clean(b.n, 24) || "Dev", fx: Math.max(0, Math.min(3, b.fx | 0)) };
+    const res = await env.SAY.get(env.SAY.idFromName("all")).fetch("https://say/say", { method: "POST", body: JSON.stringify(say) });
+    const j = await res.json().catch(() => ({}));
+    return R(200, { ok: true, sent: j.sent | 0, id: say.id });
+  }
   // live player counter: every open game sends an anonymous heartbeat (random id, nothing personal); the Durable Object counts the ones seen in the last 150 s
   if (/\/live\/?$/.test(String(ctx.url || "").split("?")[0])) {
     if (!env.LIVE) return R(503, { ok: false, error: "not_configured", detail: "LIVE durable object binding is missing" });
@@ -808,6 +823,51 @@ export class Live {
   }
 }
 
+
+/* ===== ANNOUNCEMENTS: one Durable Object holds a WebSocket from every open game (hibernation API: an idle socket costs
+   nothing, "ping" is answered with "pong" without waking it). The developer posts a line to /live/say and it reaches every
+   screen at once as {say:{id,m,n,fx,t}}; a game that connects within SAY_KEEP ms still gets the latest one. */
+const SAY_KEEP = 25000, SAY_MAX = 140;
+// SHA-256 of the developer's announcement token (the token itself is derived from the developer password on the device). Tests override it with env.SAY_HASH.
+const SAY_HASH = "cdb95fe51b72d00a8c31b9084ec15dba10699557d2c31b9fcc97c61bc905eabf";
+export class Say {
+  constructor(state) {
+    this.state = state; this.last = null;
+    try { if (globalThis.WebSocketRequestResponsePair && state.setWebSocketAutoResponse) state.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); } catch (e) {}
+  }
+  socks() { try { return this.state.getWebSockets(); } catch (e) { return []; } }
+  async latest() { if (!this.last) { try { this.last = (await this.state.storage.get("last")) || null; } catch (e) {} } return this.last && Date.now() - this.last.t < SAY_KEEP ? this.last : null; }
+  // POST {id,m,n,fx}: send to every socket, answer {sent}; anything else: a new socket (the worker has checked origin + upgrade)
+  async fetch(request) {
+    if (request.method === "POST") {
+      let b = {}; try { b = await request.json(); } catch (e) {}
+      const say = { id: String(b.id || "").slice(0, 24), m: String(b.m || "").slice(0, SAY_MAX), n: String(b.n || "").slice(0, 24), fx: Math.max(0, Math.min(3, b.fx | 0)), t: Date.now() };
+      this.last = say; try { await this.state.storage.put("last", say); } catch (e) {}
+      const s = JSON.stringify({ say }); let sent = 0;
+      for (const ws of this.socks()) { try { ws.send(s); sent++; } catch (e) {} }
+      return new Response(JSON.stringify({ sent }), { headers: { "Content-Type": "application/json" } });
+    }
+    const pair = new WebSocketPair(), client = pair[0], server = pair[1];
+    this.state.acceptWebSocket(server);
+    const l = await this.latest(); if (l) { try { server.send(JSON.stringify({ say: l })); } catch (e) {} }
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  async webSocketMessage(ws, msg) { if (msg === "ping") { try { ws.send("pong"); } catch (e) {} } }
+  async webSocketClose(ws, code) { try { ws.close(code === 1005 || !code ? 1000 : code, "bye"); } catch (e) {} }
+  async webSocketError() {}
+}
+function sayRoute(request, env) {
+  const hdr = { "Cache-Control": "no-store", "X-Faz3ah-Worker": "ai-faz3ah" };
+  const origin = request.headers.get("origin");
+  const allowed = DEFAULT_ORIGINS.concat(String(env.ALLOWED_ORIGIN || "").split(",").map(x => x.trim().replace(/\/$/, "")).filter(Boolean));
+  if (origin && !allowed.includes(origin)) return new Response("origin", { status: 403, headers: hdr });
+  if ((request.headers.get("upgrade") || "").toLowerCase() !== "websocket") return new Response("expected a websocket", { status: 426, headers: Object.assign({ Upgrade: "websocket" }, hdr) });
+  if (!env.SAY) return new Response("announcements not configured", { status: 503, headers: hdr });
+  const ip = clean(request.headers.get("cf-connecting-ip") || (request.headers.get("x-forwarded-for") || "").split(",")[0] || "?", 60);
+  if (limited("sayws:" + ip, 40, 0)) return new Response("rate", { status: 429, headers: Object.assign({ "Retry-After": "30" }, hdr) });
+  return env.SAY.get(env.SAY.idFromName("all")).fetch(request);
+}
+const sha256hex = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(s))))].map(x => x.toString(16).padStart(2, "0")).join("");
 
 /* ===== ROOM RELAY: the guaranteed path for online play =====
    One Durable Object per room code relays JSON messages between the host and its guests over WebSockets (hibernation API,
@@ -908,6 +968,7 @@ export default {
     // online rooms: /relay/CODE is a WebSocket into that room's relay (see Relay above)
     const rm = String(request.url).split("?")[0].match(/\/relay\/([A-Za-z0-9]{6})\/?$/);
     if (rm) return relayRoute(request, env || {}, rm[1].toUpperCase());
+    if (/\/live\/ws\/?$/.test(String(request.url).split("?")[0])) return sayRoute(request, env || {});
     let r;
     try { r = await core({ url: request.url, method: request.method, get: n => request.headers.get(n), raw: request.method === "POST" ? await request.text() : "" }, env || {}); }
     catch (e) { r = { status: 500, obj: { ok: false, error: "internal", detail: clean(e && e.message, 120) } }; }
@@ -917,4 +978,4 @@ export default {
     return new Response(r.obj === null ? null : JSON.stringify(r.obj), { status: r.status, headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Faz3ah-Worker": "ai-faz3ah", "X-Faz3ah-Source": SRC }, r.extra || {}) });
   }
 };
-export const _test = { Relay, relayRoute, runChain, callGroq, callGemini, deadModels, PROVIDER_MS, DEFAULT_MODEL, ALT_MODEL, qrPng, inviteUrl, inviteMeta, invitePage, CODE_RE, CODE_ALPHABET, limited, cache, pool, validScene, validPlan, textIssues, planRequest, sceneRequest, scene3dRequest, validScene3d, s3covers, S3, SYSTEM_SCENE3D, pickFewShot, bankScene, placeIndex, iconOf, BANK_SC, BANK_PL, PLACES };
+export const _test = { Relay, relayRoute, Say, sayRoute, SAY_HASH, sha256hex, runChain, callGroq, callGemini, deadModels, PROVIDER_MS, DEFAULT_MODEL, ALT_MODEL, qrPng, inviteUrl, inviteMeta, invitePage, CODE_RE, CODE_ALPHABET, limited, cache, pool, validScene, validPlan, textIssues, planRequest, sceneRequest, scene3dRequest, validScene3d, s3covers, S3, SYSTEM_SCENE3D, pickFewShot, bankScene, placeIndex, iconOf, BANK_SC, BANK_PL, PLACES };
