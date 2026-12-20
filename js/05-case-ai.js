@@ -4,7 +4,7 @@ const Case={
  lim(){const l=(MD[D.sc[G.sc].mode]||MD.two).lim;return (typeof Dev!=="undefined")&&Dev.items()?Math.max(l,6):l},
  pack(){const sc=D.sc[G.sc],R=3,C=4,g=Array.from({length:R},()=>Array(C).fill(0)),out=[],seen=new Set(),FS=fitOf(sc),sh=a=>a.sort(()=>Math.random()-.5),
   cat=k=>window.IC&&IC.cat[k]&&SPEC["c_"+k]?getItem("c"+k):null,env=Number.isInteger(sc.env)?sc.env:envOf(sc),place=sh((PPOOL[env]||PPOOL[2]).slice());
-  const cand=[...(sc.good||[]).map(id=>getItem(id)),...(sc.bad||[]).map(id=>getItem(id)).slice(0,1),...sh([...FS.fit].filter(k=>!FS.keys.has(k)&&place.includes(k)).map(cat).filter(Boolean)).slice(0,3),...place.map(cat).filter(Boolean),...sh(Object.keys(IC.cat).map(cat).filter(Boolean))];
+  const gi=Rules.tw()==="gold"&&(N.gl||N.lastG||{}).gi,cand=[...(gi?[getItem(gi)]:[]),...(sc.good||[]).map(id=>getItem(id)),...(sc.bad||[]).map(id=>getItem(id)).slice(0,1),...sh([...FS.fit].filter(k=>!FS.keys.has(k)&&place.includes(k)).map(cat).filter(Boolean)).slice(0,3),...place.map(cat).filter(Boolean),...sh(Object.keys(IC.cat).map(cat).filter(Boolean))];
   for(const it of cand){if(out.length>=12||!it)continue;const k=ikey(it);if(seen.has(k)||seen.has(it.n))continue;
    const sp=[];for(let r=0;r+it.h<=R;r++)for(let c=0;c+it.w<=C;c++){let ok=1;for(let a=0;a<it.h;a++)for(let b=0;b<it.w;b++)if(g[r+a][c+b])ok=0;if(ok)sp.push([r,c])}
    if(!sp.length)continue;const[r,c]=sp[Math.random()*sp.length|0];for(let a=0;a<it.h;a++)for(let b=0;b<it.w;b++)g[r+a][c+b]=1;seen.add(k);seen.add(it.n);out.push({it,r,c})}
@@ -12,9 +12,13 @@ const Case={
  render(){const el=$("#case");el.textContent="";this.badge();$("#cnt").textContent="اخترت: "+G.sel.length+" / "+this.lim();
   for(let r=0;r<3;r++)for(let c=0;c<4;c++){const d=document.createElement("div");d.className="sl";d.style.gridArea=(r+1)+"/"+(c+1);el.appendChild(d)}
   G.lay.forEach(({it,r,c})=>{const b=document.createElement("button");b.className="it"+(G.sel.includes(it.id)?" sel":"");b.dataset.id=it.id;b.style.gridArea=(r+1)+"/"+(c+1)+"/span "+it.h+"/span "+it.w;
-   b.innerHTML="<b>"+itemImg(it)+"</b><span>"+it.n+"</span>";b.onclick=()=>Case.pick(it);if(typeof Dev!=="undefined"&&Dev.peek()&&/^(one|hard)$/.test(D.sc[G.sc].mode||"")&&fits(D.sc[G.sc],it.id)){b.classList.add("dvhint");b.insertAdjacentHTML("beforeend",'<i class="dvck">✓</i>')}el.appendChild(b)});
+   b.innerHTML="<b>"+itemImg(it)+"</b><span>"+it.n+"</span>";b.onclick=()=>Case.pick(it);this.deco(b,it);if(typeof Dev!=="undefined"&&Dev.peek()&&/^(one|hard)$/.test(D.sc[G.sc].mode||"")&&fits(D.sc[G.sc],it.id)){b.classList.add("dvhint");b.insertAdjacentHTML("beforeend",'<i class="dvck">✓</i>')}el.appendChild(b)});
   {const q=D.sc[G.sc];$("#ctt").textContent=q.t}},
- pick(it){Snd.pop();const i=G.sel.indexOf(it.id);if(i>=0)G.sel.splice(i,1);else{G.sel.push(it.id);if(G.sel.length>this.lim())G.sel.shift()}
+ /* twists on the bag: the golden item glows, a blind bag hides every item until it is picked once; the hint joker marks a right one */
+ deco(b,it){const tw=Rules.tw(),g=N.gl||N.lastG||{},hid=tw==="blind"&&!(G.rev||[]).includes(it.id)&&!G.sel.includes(it.id);b.classList.toggle("hid",hid);b.setAttribute("aria-label",hid?"غرض مخفي":it.n);
+  b.classList.toggle("gold",tw==="gold"&&it.id===g.gi);b.classList.toggle("hint",G.hint===it.id);if(tw==="gold"&&it.id===g.gi&&!b.querySelector(".gtag"))b.insertAdjacentHTML("beforeend",'<i class="gtag" aria-hidden="true">🌟</i>')},
+ pick(it){Snd.pop();if(Rules.tw()==="blind"&&!(G.rev||[]).includes(it.id)){G.rev=(G.rev||[]).concat(it.id);const b=document.querySelector('#case .it[data-id="'+CSS.escape(it.id)+'"]');if(b){this.deco(b,it);b.classList.remove("flip");void b.offsetWidth;b.classList.add("flip")}Snd.snap()}
+  const i=G.sel.indexOf(it.id);if(i>=0)G.sel.splice(i,1);else{G.sel.push(it.id);if(G.sel.length>this.lim())G.sel.shift()}
   this.insp(it);this.mark()},
  insp(it){const on=G.sel.includes(it.id),by=id=>(G.lay.find(l=>l.it.id===id)||{}).it,L=this.lim();
   const chips=L>1&&G.sel.length?'<div class="isel">'+G.sel.map(by).filter(Boolean).map(x=>'<span class="ic2'+(x.id===it.id?' cur':'')+'" title="'+x.n+'">'+itemImg(x)+'</span>').join("")+(G.sel.length<L?'<span class="ic2 nx">+</span>':'')+'</div>':'';

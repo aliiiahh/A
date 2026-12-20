@@ -90,7 +90,9 @@ const LK=(()=>{
   "مؤسس القعدة","عقل الربع","خبير القهوة","قايد الفزعة","ما يعرف يخسر","بروفيسور الكوارث","ضحكته تسمع من الجيران","ساكن في الشنطة",
   "نجم السهرة","ملك الطقطقة","حارس الثلاجة","مدير الفوضى","خبير المشاوي","سفير الكبسة","عمدة الحارة","صاحب الفكرة الخطيرة","ما عنده سالفة","مؤرّخ الكوارث",
   "وزير الضحك","عبقري آخر لحظة","مطفّي الحرايق","كابتن الكشتة","ملك الأعذار","أبو فكرة","حبيب الكل","النوم هوايته","يحب المغامرات","بطل بدون مجهود",
-  "مهندس الكوارث","سيد السيرفر","مبرمج الفزعات","مفتاح المطوّر","صانع فزعة"];
+  "مهندس الكوارث","سيد السيرفر","مبرمج الفزعات","مفتاح المطوّر","صانع فزعة",
+  /* 47+: earned with achievements (locked until then) */
+  "منقذ الحي","ابن الحظ","أبو بومرنغ","القنّاص","قلب الأسد","البرق","البركان","مضحك الحفلة","أسطورة الفزعات","صاحب الديوانية","نفسه طويل","مدمن فزعة","مخضرم","خبير المفاجآت"];
  /* ---- effects: a few pixel particles around the picture (CSS, see .fxl in app.css) ---- */
  const EF=["بدون","نجوم","قلوب","ثلج","جمر","نغمات","فقاعات","مدار","ماتريكس","برق","هالة نجمية","نبض ملكي",
   "قصاصات","ورد","أوراق","لمعة","دخان","عملات","نوم","يراعات","رموز","مدار ذهبي"];
@@ -145,6 +147,10 @@ const LK=(()=>{
  const N={av:AV.length,bg:BG.length,ac:ACN,mv:MV.length,ef:EF.length,nc:NC.length,tt:TT.length,hu:HU.length,sh:SH.length,fs:FS.length,ns:NS.length,fc:FC.length};
  /* indices a player may pick: everyone gets the public ones, a developer also the exclusives */
  const pub=k=>rng(0,N[k]-1).filter(i=>!DEV[k].has(i)),dev=k=>[...DEV[k]].sort((a,b)=>a-b),isDv=(k,i)=>DEV[k].has(i);
+ /* achievement rewards: an option stays locked until its achievement is unlocked on this device (the developer has everything) */
+ const ACHL={tt:{47:"sv50",48:"aw10",49:"bf5",50:"one5",51:"hard3",52:"fast5",53:"stk6",54:"vt10",55:"win5",56:"host4",57:"run10",58:"day7",59:"r100",60:"tw8"}};
+ let achC=null,achS="";const achGot=()=>{const r=ls("fz_ach")||"{}";if(r!==achS){achS=r;try{achC=JSON.parse(r)||{}}catch(e){achC={}}}return achC||{}};
+ const lockOf=(k,i)=>ACHL[k]&&ACHL[k][i]||"",locked=(k,i)=>{const a=lockOf(k,i);return !!a&&!isDev()&&!achGot()[a]};
  /* ---- accessory names (Arabic, English): the studio labels its tiles with them ---- */
  const ACNM=[["بدون","None"],["تاج","Crown"],["كاب","Cap"],["قبعة سيرك","Circus hat"],["عصابة راس","Headband"],["نظارة شمسية","Sunglasses"],["شنب","Moustache"],
   ["هالة","Halo"],["شماغ","Shemagh"],["سماعات","Headphones"],["قبعة شيف","Chef hat"],["قبعة تخرّج","Grad cap"],["إكليل ورد","Flower crown"],["رقعة عين","Eye patch"],
@@ -166,11 +172,12 @@ const LK=(()=>{
   bg:[["سادة",[0,1,2,3,4,5,6,7]],["تدرّجات",[12,17,18,20,25,26,27,31,36,37,39,40,42]],["مشاهد",[10,11,14,15,16,28,32,33,34]],["نقوش",[8,9,13,19,21,29,30,35,38,41]]],
   mv:[["",[0]],["هادئة",[6,7,8,11,16,23]],["مرحة",[1,2,5,9,12,21,22]],["مجنونة",[3,4,10,17,18,19,20]]],
   ef:[["",[0]],["لطيفة",[1,2,5,13,15,18,19]],["طبيعة",[3,4,6,14,16]],["احتفال",[7,12,17]]],
-  hu:[["",[0]],["دافئة",[1,7,9,5]],["باردة",[2,3,11,4]],["خاصة",[6,10,8]]]};
+  hu:[["",[0]],["دافئة",[1,7,9,5]],["باردة",[2,3,11,4]],["خاصة",[6,10,8]]],
+  tt:[["",rng(0,41)],["🏆 ألقاب الإنجازات",rng(47,60)]]};
  /* every public index exactly once: anything a group forgot lands in a last group, so nothing can disappear from the studio */
  const ord=k=>{const P=new Set(pub(k));let g=k==="fc"?byHue(FC,k):k==="nc"?byHue(NC,k):GRP[k]?GRP[k].map(([h,a])=>[h,a.filter(i=>P.has(i))]):[["",pub(k)]];
   const seen=new Set(g.flatMap(x=>x[1])),rest=pub(k).filter(i=>!seen.has(i));if(rest.length)g.push(["المزيد",rest]);return g.filter(x=>x[1].length)};
- return{H,isDev,AV,AVP:AVP.length,FC,BG,MV,NC,TT,EF,HU,SH,FS,NS,ACC,ACN,DEV,N,pub,dev,isDv,ACNM,ord,
+ return{H,isDev,AV,AVP:AVP.length,FC,BG,MV,NC,TT,EF,HU,SH,FS,NS,ACC,ACN,DEV,N,pub,dev,isDv,ACNM,ord,ACHL,lockOf,locked,
   /* kept for older code paths: the v2.9 boundaries */
   BGDEV:22,ACDEV:25,NCDEV:14,MVDEV:13,EFDEV:8};
 })();

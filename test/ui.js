@@ -379,7 +379,7 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
      the profile, the tile, the stage, the home card, what other players receive and how a player row draws it must all follow, and no two options may look the same */
   for (const dev of [false, true]) {
     const r = await pg.evaluate(async dev => { const w = ms => new Promise(r => setTimeout(r, ms)), H = "1d81b8fc3d84bd2b3543176ab950fa0d3717c70e3c2bc7f35057c31ce0aa968a";
-      if (dev) localStorage.setItem("fz_dev", H); else localStorage.removeItem("fz_dev"); Dev.render(); Prof.save({ n: "سارة", a: 3, c: 0, b: 0, h: 0, k: 0, m: 0, t: 0, e: 0, u: 0, p: 0, y: 0, w: 0 });
+      Meta.unlockAll(); if (dev) localStorage.setItem("fz_dev", H); else localStorage.removeItem("fz_dev"); Dev.render(); Prof.save({ n: "سارة", a: 3, c: 0, b: 0, h: 0, k: 0, m: 0, t: 0, e: 0, u: 0, p: 0, y: 0, w: 0 });
       const F = { av: "a", hu: "u", fc: "c", sh: "p", fs: "y", bg: "b", ac: "h", mv: "m", ef: "e", nc: "k", ns: "w", tt: "t" }, bad = [], seen = {};
       const look = box => { const v = box.querySelector(".av"), n = box.querySelector(".pvn"), c = n.querySelector(".nmc"); return { av: v.innerHTML, fc: v.style.getPropertyValue("--fc"), n: n.className + "|" + c.className + "|" + c.style.color, t: box.querySelector(".pvt").textContent }; };
       const exp = () => { const d = Prof.d, pr = Prof.look(d), dp = Dev.pres(); pr.av = d.a < 0 ? avOf({ n: d.n }) : d.a; if (dev) pr.dv = dp.dv | 0; return pr; };
@@ -408,6 +408,85 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
       const n = Object.values(seen).reduce((s, o) => s + Object.keys(o).length, 0); localStorage.removeItem("fz_dev"); Dev.render(); Prof.save({ a: -1, c: 0, b: 0, h: 0, k: 0, m: 0, t: 0, e: 0, u: 0, p: 0, y: 0, w: 0 });
       return { bad: bad.slice(0, 12), nbad: bad.length, n }; }, dev);
     ok(r.nbad === 0 && r.n > (dev ? 320 : 270), (dev ? "developer" : "normal player") + ": all " + r.n + " options tapped one by one in the studio, each one saved, marked, drawn on the stage + home card + lobby row, sent to the room, and different from every other option " + JSON.stringify(r)); }
+  // ---- v4: twists, jokers, the scoring breakdown, streaks, solo hearts, daily challenge, awards, achievements, reactions ----
+  ok(await pg.evaluate(() => { const real = planFor, OUT = {}; planFor = (g, p) => ({ outcome: OUT[p.peer] || "chaotic_fail" });
+    const P = (peer, s, v) => ({ peer, isMe: peer === "a", presence: { n: peer, s: Object.assign({ r: 5, t: "خطة", i: [] }, s), v: v ? { r: 5, f: v } : null } });
+    const run = (g, ps, o) => { Object.assign(OUT, o); return Rules.score(Object.assign({ r: 5, sk: "c0", o: ps.map(p => p.peer), t: {} }, g), ps); };
+    const sum = B => B.reduce((a, x) => a + x[1], 0), bad = [];
+    try {
+      /* a normal round: outcome, the fastest win, votes */
+      let ps = [P("a", {}, "b"), P("b", {}, "a"), P("c", {}, "a")], r = run({}, ps, { a: "saved", b: "absurd_win", c: "chaotic_fail" });
+      if (JSON.stringify(r.rb.a) !== '[["S",2],["Q",1],["V",2]]' || r.rp.a !== 5 || JSON.stringify(r.rb.b) !== '[["A",1],["V",1]]' || r.rp.c !== 0 || r.t.a !== 5 || r.st.a !== 1 || r.st.c !== 0) bad.push("normal " + JSON.stringify(r.rb));
+      /* every breakdown adds up to its points */
+      for (const id in r.rb) if (sum(r.rb[id]) !== r.rp[id]) bad.push("sum " + id);
+      /* a streak of 3 earns +1, a failure resets it */
+      r = run({ st: { a: 2, b: 5 } }, [P("a"), P("b")], { a: "saved", b: "chaotic_fail" }); if (!r.rb.a.some(x => x[0] === "K") || r.st.a !== 3 || r.st.b !== 0) bad.push("streak");
+      /* the double joker (once a game) and a double round stack as their own lines */
+      r = run({ tw: "x2" }, [P("a", { j: "x2" })], { a: "saved" }); if (JSON.stringify(r.rb.a) !== '[["S",2],["J",2],["X",4]]' || r.rp.a !== 8 || r.gs.a.j !== 1) bad.push("x2 " + JSON.stringify(r.rb.a));
+      r = run({ gs: { a: { j: 1 } } }, [P("a", { j: "x2" })], { a: "saved" }); if (r.rp.a !== 2) bad.push("joker twice");
+      /* chaos: wrecking it is what scores */
+      r = run({ tw: "chaos" }, [P("a"), P("b")], { a: "backfire", b: "saved" }); if (r.rp.a < 2 || r.rp.b !== 0) bad.push("chaos " + JSON.stringify(r.rp));
+      /* golden item on a win; speed doubles the fastest bonus */
+      r = run({ tw: "gold", gi: "tape" }, [P("a", { i: ["tape"] })], { a: "saved" }); if (!r.rb.a.some(x => x[0] === "G" && x[1] === 2)) bad.push("gold");
+      r = run({ tw: "speed" }, [P("a"), P("b")], { a: "saved", b: "saved" }); if (!r.rb.a.some(x => x[0] === "Q" && x[1] === 2) || r.rb.b.some(x => x[0] === "Q")) bad.push("speed");
+      /* bounty: beat the leader's round and steal a point; robin: last place doubles */
+      r = run({ tw: "bounty", t: { a: 10, b: 2 } }, [P("a"), P("b")], { a: "chaotic_fail", b: "saved" }); if (!r.rb.b.some(x => x[0] === "B") || r.t.a !== 9) bad.push("bounty " + JSON.stringify(r.t));
+      r = run({ tw: "robin", t: { a: 10, b: 2 } }, [P("a"), P("b")], { a: "saved", b: "saved" }); if (!r.rb.b.some(x => x[0] === "R") || r.rb.a.some(x => x[0] === "R")) bad.push("robin");
+      /* solo: a failure costs a heart, the run ends at zero; the daily challenge ends after 5 rounds */
+      r = run({ solo: 1, hp: 2 }, [P("a")], { a: "chaotic_fail" }); if (r.hp !== 1 || r.over) bad.push("heart");
+      r = run({ solo: 1, hp: 1 }, [P("a")], { a: "backfire" }); if (r.hp !== 0 || !r.over) bad.push("over");
+      r = run({ solo: 1, hp: 1 }, [P("a")], { a: "saved" }); if (r.hp !== 1) bad.push("win keeps the heart");
+      r = run({ solo: 1, daily: "2026-12-20", r0: 1, dg: "SAC" }, [P("a")], { a: "absurd_win" }); if (r.dg !== "SACA" || r.over) bad.push("daily 4");
+      r = run({ solo: 1, daily: "2026-12-20", r0: 0, r: 5, dg: "SACA" }, [P("a")], { a: "saved" }); if (r.dg !== "SACAS" || !r.over) bad.push("daily 5");
+      /* awards come from the game stats */
+      const A = Rules.awards({ t: { a: 24, b: 9 }, gs: { a: { v: 3, s: 4 }, b: { f: 5, q: 2 } } }, [P("a"), P("b")]);
+      if (A[0][1] !== "بطل الحفلة" || A[0][2] !== "a" || !A.some(x => x[1] === "ملك الخراب" && x[2] === "b") || !A.some(x => x[1] === "ملك الضحك" && x[2] === "a")) bad.push("awards " + JSON.stringify(A));
+    } catch (e) { bad.push("throws " + e.message); }
+    planFor = real; return bad.length ? JSON.stringify(bad) : true; }) === true, "v4 scoring: every round is a breakdown that adds up (outcome, fastest, votes, streak, joker, double round, chaos, gold, speed, bounty, robin), solo hearts end the run, the daily challenge ends after 5, awards");
+  ok(await pg.evaluate(() => { const cf0 = N.cfg, g = { r: 4, r0: 0 }, seen = {}; let n = 0; N.cfg = Object.assign({}, cf0 || {}); delete N.cfg.tw;
+    for (let i = 0; i < 2000; i++) { const k = Rules.pickTw(g, 4); if (k) { n++; seen[k] = 1; } }
+    let soloBad = 0; for (let i = 0; i < 500; i++) { const k = Rules.pickTw({ r: 4, solo: 1 }, 4); if (k && !TW_SOLO.includes(k)) soloBad++; }
+    const first = Rules.pickTw({ r: 1, r0: 0 }, 1), after = Rules.pickTw({ r: 4, r0: 0, tw: "x2" }, 5), daily = Rules.pickTw({ r: 0, r0: 0, daily: "2026-12-20" }, 5) + "|" + Rules.pickTw({ r: 0, r0: 0, daily: "2026-12-20" }, 3);
+    N.cfg.tw = false; let off = 0; for (let i = 0; i < 300; i++) if (Rules.pickTw(g, 4)) off++; N.cfg = cf0;
+    return (n > 650 && n < 1050 && Object.keys(seen).length === 8 && !soloBad && first === "" && after === "" && daily === "x2|" && off === 0) || JSON.stringify({ n, seen, soloBad, first, after, daily, off }); }) === true, "twists: about 4 rounds in 10, all 8 kinds, never round 1 or two in a row, solo only gets the solo ones, the daily challenge doubles its last round, the host can switch them off");
+  ok(await pg.evaluate(() => { const a = Rules.dailySc("2026-12-20", 0), b = Rules.dailySc("2026-12-20", 0), c = Rules.dailySc("2026-12-21", 0), d = [0, 1, 2, 3, 4].map(k => Rules.dailySc("2026-12-20", k).t);
+    const sh = Rules.dShare("2026-12-20", 7, "SACFS");
+    return (a && a.t === b.t && JSON.stringify(a.good) === JSON.stringify(b.good) && c.t !== a.t && new Set(d).size >= 4 && Rules.dnum("2026-12-20") === 354 && Rules.dGrid("SACF") === "🟩🟨🟥💥" && /#354/.test(sh) && sh.includes("🟩🟨🟥💥🟩") && sh.includes("7")) || JSON.stringify({ a: a && a.t, c: c && c.t, d, sh }); }) === true, "daily challenge: the same 5 disasters for everybody on a day, new ones tomorrow, a Wordle-style share card");
+  ok(await pg.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), room0 = N.room; Meta.reset(); localStorage.removeItem("fz_dev"); Dev.render();
+    const lock0 = LK.locked("tt", 47) && LK.locked("tt", 60) && !LK.locked("tt", 3);
+    for (let i = 0; i < 10; i++) Meta.ev("look"); let look = false; for (let i = 0; i < 100 && !look; i++) { look = Meta.has("look10") && $("#achT").classList.contains("on") && /ستايلي/.test($("#achT").textContent); if (!look) await w(60); }
+    N.room = { peers: () => [{ peer: "me", isMe: true, presence: {} }] }; const ps = N.room.peers();
+    const g = { gid: "tst", r: 3, sk: "c0", tw: "gold", rb: { me: [["S", 2], ["Q", 1], ["G", 2], ["V", 2]] }, t: { me: 7 }, st: { me: 3 } };
+    Meta.score(g, ps); Meta.score(g, ps); const S = Meta.stats(), once = S.r === 1 && S.sv === 1 && S.fast === 1 && S.gold === 1 && S.vt === 2 && S.stk === 3 && Meta.has("r1") && Meta.has("sv1") && Meta.has("gold1") && Meta.has("stk3");
+    N.room = room0; tabTo("ach"); await w(50); const cards = document.querySelectorAll("#agr .acd").length, on = document.querySelectorAll("#agr .acd.on").length, hdr = /\/ 35/.test($("#ahd").textContent), stats = document.querySelectorAll("#ast .asc").length;
+    Meta.unlockAll(); const open = !LK.locked("tt", 47) && !LK.locked("tt", 60); tabTo("play"); const home = /35\/35/.test($("#hst").textContent);
+    Meta.reset(); const relock = LK.locked("tt", 47);
+    return (lock0 && look && once && cards === 35 && on >= 5 && hdr && stats === 10 && open && home && relock) || JSON.stringify({ lock0, look, once, S, cards, on, hdr, stats, open, home, relock }); }) === true, "achievements: 35 of them, unlocked by play (a round counts once), a toast on unlock, the tab lists them with lifetime stats, 14 titles stay locked until earned");
+  ok(await pg.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms));
+    N.rxs = {}; $("#rxl").textContent = ""; rxLive({ r: 3, k: 0 }, [{ peer: "b", isMe: false, presence: { x: { r: 3, k: 0, e: 1, c: 5 } } }]); await w(40); const fly = $("#rxl").querySelectorAll(".rxf").length;
+    rxLive({ r: 3, k: 0 }, [{ peer: "b", isMe: false, presence: { x: { r: 3, k: 0, e: 1, c: 5 } } }]); await w(40); const again = $("#rxl").querySelectorAll(".rxf").length;
+    rxLive({ r: 3, k: 0 }, [{ peer: "b", isMe: false, presence: { x: { r: 2, k: 0, e: 1, c: 9 } } }]); await w(40); const old = $("#rxl").querySelectorAll(".rxf").length;
+    N.arr = { r: 7, o: ["b", "c"] }; N.sub = 0; const P = (peer, s) => ({ peer, isMe: peer === "a", presence: { n: peer, s: s ? { r: 7 } : null } });
+    waitLive({ r: 7 }, [P("a"), P("b", 1), P("c", 1)]); const wv = [...document.querySelectorAll("#wav .wv")], st = wv.map(x => x.querySelector(".wst").textContent).join("");
+    tabTo("set"); renderHow(); const how = document.querySelectorAll("#howb h4").length === 5 && document.querySelectorAll("#howb li").length >= 20; tabTo("play");
+    return (fly === 1 && again === 1 && old === 1 && wv.length === 3 && st.includes("⚡") && st.includes("✅") && st.includes("✍️") && !!$("#tip").textContent && how) || JSON.stringify({ fly, again, old, n: wv.length, st, how }); }) === true, "live reactions float once per tap (not again on a repeat, not from another round), the waiting screen shows who is done and who was fastest, how-to-play lists the rules");
+  /* a solo run in the real UI: twist card, jokers, blind bag, three-words gate, hearts on the scoreboard */
+  await go(base); await pg.evaluate(() => { window.FZ_NOTW = 1; sessionStorage.removeItem("fz_jk"); Meta.reset(); }); await pg.click("#solo"); await pass();
+  ok(await pg.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), g = N.gl, jk = [...document.querySelectorAll("#jkr .jk")].map(b => b.dataset.j).join("");
+    const hud = !$("#hud3").hidden && /❤️❤️❤️/.test($("#hud3").textContent) && /الجولة 1/.test($("#hud3").textContent);
+    setG({ tw: "blind" }); Case.render(); await w(20); const hid = [...document.querySelectorAll("#case .it")], blind = hid.length > 0 && hid.every(b => b.classList.contains("hid") && b.getAttribute("aria-label") === "غرض مخفي");
+    document.querySelector('#jkr [data-j="h"]').click(); await w(20); const rev = (G.rev || []).length === 1 && fits(D.sc[G.sc], G.rev[0]) && document.querySelectorAll("#case .it.hid").length === hid.length - 1 && document.querySelector('#jkr [data-j="h"]').disabled;
+    setG({ tw: "short" }); twCard($("#twb")); $("#plan").value = "ارمي الشريط على المكيف بسرعة"; gate(); const short = $("#run").disabled && /ثلاث كلمات/.test($("#pmsg").textContent) && /الغرض|ثلاث كلمات/.test($("#twb").textContent);
+    $("#plan").value = "ارمي الشريط بسرعة"; gate(); const shortOk = !$("#run").disabled || G.sel.length === 0;
+    setG({ tw: "" }); Case.render(); const x = document.querySelector('#jkr [data-j="x"]'); x.click(); const armed = N.jx && x.classList.contains("arm"); x.click(); const disarmed = !N.jx;
+    return (jk === "hsx" && hud && blind && rev && short && shortOk && armed && disarmed) || JSON.stringify({ jk, hud, blind, rev, short, shortOk, armed, disarmed }); }) === true, "solo in the bag: three jokers, hearts over the bag, a blind bag hides every item, the peek joker reveals a right one (once), the three-words twist blocks a long plan, the double joker arms and disarms");
+  await pg.evaluate(() => { if (!G.sel.length) Case.pick(G.lay[0].it); $("#plan").value = "ارمي الشريط"; gate(); });
+  await pg.click("#run", { force: true }); await pg.waitForSelector("#s4.on", { timeout: 15000 }); await pg.waitForSelector("#hnx4:not([disabled])", { timeout: 40000 });
+  ok(await pg.evaluate(() => !!document.querySelector("#rhd .rout b") && /فزعتك/.test($("#rhd").textContent)), "the result header names the plan and shows its outcome");
+  await pg.click("#hnx4", { force: true }); await pg.waitForSelector("#s8.on", { timeout: 15000 }); await new Promise(r => setTimeout(r, 400));
+  ok(await pg.evaluate(() => { const g = N.gl, B = g.rb && g.rb.me, chips = document.querySelectorAll("#sb .bkc").length, hp = g.hp, rec = !$("#rec").hidden && document.querySelectorAll("#rec .hts i").length === 3;
+    return (B && B.length >= 1 && chips >= 1 && (hp === 3 || hp === 2) && rec && !document.querySelector("#pod").childElementCount && Meta.stats().r === 1 && /محاولة|لحالك|نقاطك/.test($("#wn").textContent)) || JSON.stringify({ B, chips, hp, rec, st: Meta.stats(), wn: $("#wn").textContent }); }) === true, "solo scoreboard: the round's breakdown as chips, three hearts (one lost on a failure), no podium, the round counted once for achievements");
+  await pg.evaluate(() => { delete window.FZ_NOTW; Meta.reset(); });
   ok(!(await pg.evaluate(() => /أبعد مشهد/.test(document.documentElement.innerHTML) || !!document.querySelector("#hall,#far,#back4"))), "no 'farthest scene' control anywhere");
   ok(errs.filter(e => !/Peer|qrcode|SRI|integrity/.test(e)).length === 0, "no page errors " + JSON.stringify(errs));
   await b.close(); srv.close();

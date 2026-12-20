@@ -256,6 +256,16 @@ async function party(hp,gp){const box=document.createElement("section");box.clas
    await until(()=>n(H_)===2&&n(G)===2,20000,"both see 2 players");const sh=stats(H_),sg=stats(G);return{msg:"guest in via "+(sg&&sg.via||"?")+(sg&&sg.rtt?" · rtt "+sg.rtt+"ms":""),det:{host:sh,guest:sg}}}))&&
  (await step("presence",async()=>{V(G.w,"Prof.save({m:7,u:5})");await until(()=>V(H_.w,"peers().some(p=>!p.isMe&&p.presence.mv===7&&p.presence.hu===5)"),5000,"host sees the guest's new look");return{msg:"look change reached the host"}}))&&
  (await step("start",async()=>{click(H_.w,"#start");await until(()=>scr(H_.w)==="s2"&&scr(G.w)==="s2",20000,"both on the disaster");return{msg:"both on the disaster ("+ph(G)+")"}}))&&
+ /* a whole round across the two devices: bag, two plans (in the order they arrived), the host steps through them, both vote, both see the same scores with every point explained */
+ (await step("round",async()=>{await until(()=>!H_.d.getElementById("skip").disabled,40000,"disaster played");click(H_.w,"#skip");await until(()=>scr(H_.w)==="s3"&&scr(G.w)==="s3",15000,"both in the bag");
+  for(const D of[G,H_]){V(D.w,'(()=>{const b=document.querySelector("#case .it");b&&b.click();const p=document.getElementById("plan");p.value="ارمي الشريط";p.dispatchEvent(new Event("input"));document.getElementById("run").click()})()');await sleep(250)}
+  await until(()=>scr(H_.w)==="s4"&&scr(G.w)==="s4",30000,"the plans play");const order=V(H_.w,"JSON.stringify(N.gl.o.map(id=>peers().find(p=>p.peer===id).presence.n))");
+  for(let i=0;i<2;i++){await until(()=>!H_.d.getElementById("hnx4").disabled&&!!H_.d.querySelector("#rhd .rout:not(:empty)"),60000,"plan "+(i+1)+" played and its result shown");click(H_.w,"#hnx4");await sleep(500)}
+  await until(()=>scr(H_.w)==="s7"&&scr(G.w)==="s7",15000,"vote");
+  for(const D of[H_,G]){await until(()=>D.d.querySelector("#vl .vc:not(:disabled)"),8000,"a vote card");D.d.querySelector("#vl .vc:not(:disabled)").click()}
+  await until(()=>scr(H_.w)==="s8"&&scr(G.w)==="s8",15000,"scores on both");await sleep(300);
+  const rb=V(G.w,"JSON.stringify(N.lastG.rb)"),same=V(G.w,"JSON.stringify(N.lastG.t)")===V(H_.w,"JSON.stringify(N.gl.t)"),votes=V(H_.w,"Object.values(N.gl.rb).filter(b=>b.some(x=>x[0]==='V')).length"),chips=V(G.w,"document.querySelectorAll('#sb .bkc').length");
+  if(!same||votes!==2||!chips)throw new Error("scores differ or votes/breakdown missing: "+rb);return{msg:"bag → plans "+order+" → vote → same scores, "+chips+" score chips",det:{rb:JSON.parse(rb)}}}))&&
  (await step("blip",async()=>{const cut=drop(G.w);await sleep(200);await until(()=>n(H_)===2&&!lk(G)&&stats(G)&&stats(G).via,20000,"link heals");return{msg:cut+" links cut → healed, still "+scr(G.w),det:{guest:stats(G)}}}))&&
  (await step("guest-reload",async()=>{await G.reload();await until(()=>n(G)===2&&n(H_)===2&&V(G.w,"N.code")===code&&!lk(G)&&stats(G)&&stats(G).via,25000,"guest back in the room and linked");return{msg:"guest auto-rejoined "+code+" on "+scr(G.w)+" ("+ph(G)+")"}}))&&
  (await step("host-reload",async()=>{const t=JSON.stringify(V(H_.w,"N.gl&&N.gl.t")||{});await H_.reload();await until(()=>V(H_.w,"N.code")===code&&n(H_)===2&&n(G)===2&&!lk(G)&&stats(G)&&stats(G).via&&V(H_.w,"N.room.stats().links")===1,30000,"host back with the guest linked");

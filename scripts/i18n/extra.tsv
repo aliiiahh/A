@@ -252,3 +252,222 @@ DEV · صانع فزعة	DEV · faz3ah creator
 شارة DEV: شغّالة	DEV badge: on
 شارة DEV: مطفية	DEV badge: off
 صانع فزعة	faz3ah creator
+# v4.0: twists, jokers, scoring chips, solo run, daily challenge, awards, achievements
+جولة دبل	Double Round
+كل نقطة تاخذها هالجولة تصير نقطتين!	Every point you score this round counts twice!
+الغرض الذهبي	Golden Item
+فيه غرض ذهبي بالشنطة: استخدمه وانجح وخذ +٢… بس يمكن يكون فخ!	There's a golden item in the bag: use it, win, and bag +2… but it might be a trap!
+ثلاث كلمات بس	Three Words Max
+خطتك لازم تكون ٣ كلمات أو أقل. قل اللي عندك باختصار!	Your plan gets 3 words, tops. Keep it snappy!
+جولة الخراب	Chaos Round
+انقلبت الآية: اللي يخرّبها أكثر ياخذ نقاط أكثر!	Plot twist: the bigger the mess, the more points you get!
+روبن هود	Robin Hood
+الأخير بالترتيب ياخذ نقاطه دبل هالجولة!	Whoever's in last place scores double this round!
+راس المتصدّر	Bounty on the Leader
+اللي يجيب نقاط أكثر من المتصدّر يسرق منه نقطة!	Outscore the leader this round and you steal a point from them!
+سباق	Race
+أسرع فزعة ناجحة تاخذ +٢ بدل +١!	The fastest winning rescue gets +2 instead of +1!
+شنطة عمياء	Blind Bag
+الأغراض مخفية! اختر على عماك وشوف وش يطلع لك.	The items are hidden! Grab blind and see what you get.
+مفاجأة الجولة	Round twist
+مفاجأة الجولة!	Round twist!
+لمحة	Peek
+يكشف لك غرض صح من الشنطة	Shows you one right item in the bag
+شنطة جديدة	New Bag
+يبدّل كل الأغراض اللي بالشنطة	Swaps every item in the bag
+دبل	Double
+يضاعف نقاطك هالجولة	Doubles your points this round
+لمحة: يكشف لك غرض صح من الشنطة	Peek: shows you one right item in the bag
+شنطة جديدة: يبدّل كل الأغراض اللي بالشنطة	New Bag: swaps every item in the bag
+دبل: يضاعف نقاطك هالجولة	Double: doubles your points this round
+الجوكرات	Jokers
+جوكر	Joker
+✖️2 الدبل جاهز! ينحسب إذا أرسلت خطتك	✖️2 Double armed! It counts once you send your plan
+شلت الدبل	Double disarmed
+ما فيه غرض صح باقي تكشفه… أنت أصلاً ماسكه!	No right item left to reveal… you're already holding it!
+🔎 هذا واحد صح: «{n}»	🔎 This one's legit: «{n}»
+🔄 شنطة جديدة!	🔄 Fresh bag!
+خطتك بثلاث كلمات بس…	Your plan, in three words…
+🤐 ثلاث كلمات بس! عندك {n}	🤐 Three words max! You've got {n}
+غرض مخفي	Hidden item
+ذهبي	Golden
+صعبة	Hard
+الأسرع	Fastest
+تصويت	Votes
+على نار	On Fire
+سرقة	Steal
+انسرق	Robbed
+فزعتك	Your rescue
+بدون كلام… بس أغراض	No words… just items
+انحلّت بالحظ!	Fixed by pure luck!
+راح قلب	Lost a heart
+💔 راح قلب!	💔 Lost a heart!
+تفاعل	Reactions
+🔥 سلسلة {n}	🔥 Streak {n}
+سلسلة نجاحات: {n}	Win streak: {n}
+تحدي اليوم · {n}	Daily challenge · {n}
+تحدي اليوم	Daily challenge
+🗓 تحدي اليوم	🗓 Daily challenge
+❤️ العب لحالك	❤️ Play solo
+نقاطك: {n}	Your points: {n}
+انتهت المحاولة!	Run over!
+خلص تحدي اليوم!	Daily challenge done!
+وصلت للجولة {n}	Made it to round {n}
+محاولة جديدة	New run
+أفضل رقم لك: {n}	Your best: {n}
+هالمرة:	This run:
+🏆 رقم قياسي جديد!	🏆 New record!
+🔥 أيام ورا بعض: {n}	🔥 Day streak: {n}
+هذي محاولة تدريب: أول محاولة اليوم هي اللي تنحسب	Practice run: only your first try of the day counts
+📤 شارك نتيجتك	📤 Share your result
+نسخنا نتيجتك، الصقها للربع	Copied your result, paste it to the squad
+⭐ فزعة الجولة	⭐ Rescue of the round
+🏅 جوائز الحفلة	🏅 Party awards
+بطل الحفلة	Party Champ
+ملك الضحك	King of Laughs
+العقل المدبّر	The Mastermind
+المحظوظ	Lucky Charm
+ملك الخراب	King of Chaos
+البرق	Lightning
+السلسلة النارية	Hot Streak
+القنّاص	The Sniper
+لمسة الذهب	Midas Touch
+نجم الجمهور	Crowd Favorite
+💡 الجوكر «✖️2 دبل» يضاعف نقاطك مرة وحدة بالحفلة. اختار جولتك صح!	💡 The «✖️2 Double» joker doubles your points once per party. Pick your round wisely!
+💡 أسرع فزعة ناجحة تاخذ ⚡ نقطة زيادة.	💡 The fastest winning rescue gets ⚡ a bonus point.
+💡 ثلاث نجاحات ورا بعض = 🔥 سلسلة ونقطة زيادة كل جولة.	💡 Three wins in a row = 🔥 on fire, plus a bonus point every round.
+💡 «🔎 لمحة» يكشف لك غرض صح، و«🔄 شنطة جديدة» يبدّل الشنطة كلها.	💡 «🔎 Peek» shows you a right item, and «🔄 New Bag» swaps the whole bag.
+💡 الجولات الصعبة 💀 تعطي نقطة زيادة إذا انحلّت.	💡 Hard rounds 💀 give a bonus point if you fix them.
+💡 كل صوت تاخذه في التصويت = نقطة.	💡 Every vote you get = one point.
+💡 جرّب «تحدي اليوم» 🗓: خمس كوارث، نفسها للكل، وشارك نتيجتك.	💡 Try the «Daily challenge» 🗓: five disasters, the same for everyone. Share your result!
+💡 في «جولة الخراب» 💥 الخراب هو اللي يكسب!	💡 In a «Chaos Round» 💥 wrecking it is how you win!
+💡 الغرض الذهبي 🌟 يعطي +٢… إذا ما كان فخ.	💡 The golden item 🌟 gives +2… unless it's a trap.
+💡 افتح تبويب 🏆 الإنجازات وشوف وش باقي عليك.	💡 Open the 🏆 Achievements tab and see what's left.
+📖 طريقة اللعب والنقاط	📖 How to play & scoring
+النقاط	Points
+الشنطة	The bag
+المشهد	The scene
+التصويت	Voting
+تصير قدامك بثلاثي الأبعاد.	Plays out right in front of you, in 3D.
+اختر الأغراض حسب نوع الجولة، واكتب خطتك بسطر.	Pick items that fit the round type, then write your plan in one line.
+تشوف فزعة كل واحد تتمثّل، وتتفاعل بالإيموجي.	Watch everyone's rescue play out and react with emoji.
+صوّت لأضحك فزعة (مو فزعتك).	Vote for the funniest rescue (not your own).
++١ إذا انحلّت الجولة الصعبة	+1 if you fix a hard round
++١ لأسرع فزعة ناجحة	+1 for the fastest winning rescue
+الضحك	Laughs
++١ لكل صوت	+1 per vote
++١ كل جولة بعد ٣ نجاحات ورا بعض	+1 every round after 3 wins in a row
+الجوكرات (كل واحد مرة بالحفلة)	Jokers (each one once per party)
+مفاجآت الجولات	Round twists
+مفاجآت الجولات 🎲	Round twists 🎲
+شغّالة	On
+مسكّرة	Off
+ثلاث قلوب	Three hearts
+كل فزعة تخرب تاخذ قلب. كم جولة تصمد؟	Every failed rescue costs a heart. How long can you last?
+خمس كوارث نفسها للكل كل يوم، وشارك نتيجتك.	Five disasters, the same for everyone, every day. Share your result.
+🏆 إنجازاتي	🏆 Achievements
+الإنجازات	Achievements
+إنجازات	Achievements
+أرقامك	Your numbers
+أفضل رقم	Best score
+أيام ورا بعض	Day streak
+أفضل محاولة لحالك	Best solo run
+أيام تحدي اليوم ورا بعض	Daily challenge day streak
+🏆 إنجاز جديد!	🏆 Achievement unlocked!
+🎁 لقب جديد: «{n}»	🎁 New title: «{n}»
+🎁 لقب «{n}»	🎁 Title: «{n}»
+🔒 يفتح مع إنجاز «{n}»	🔒 Unlocks with the «{n}» achievement
+🏆 ألقاب الإنجازات	🏆 Achievement titles
+جولات	Rounds
+بالحظ	By luck
+خراب	Chaos
+فوز بحفلة	Party wins
+أطول سلسلة	Best streak
+أفضل محاولة	Best run
+تحديات اليوم	Daily challenges
+أول فزعة	First Rescue
+العب أول جولة	Play your first round
+أول نجاة	First Save
+انجح في أول فزعة	Win your first rescue
+يد الإطفاء	Fire Brigade
+انجح في ١٠ فزعات	Win 10 rescues
+منقذ الحي	Neighborhood Hero
+انجح في ٥٠ فزعة	Win 50 rescues
+ابن الحظ	Lucky Duck
+انجح بالحظ ١٠ مرات	Win by dumb luck 10 times
+خبير الخراب	Disaster Expert
+خرّبها ١٠ مرات… عادي!	Wreck it 10 times… no biggie!
+بومرنغ	Boomerang
+خلّ الخطة ترتد عليك ٥ مرات	Have your plan backfire 5 times
+قنّاص	Sharpshooter
+انجح في ٥ جولات «غرض واحد بس»	Win 5 «one item only» rounds
+قلب الأسد	Lionheart
+انجح في ٣ جولات صعبة	Win 3 hard rounds
+تحت الضغط	Under Pressure
+انجح في ٥ جولات مؤقتة	Win 5 timed rounds
+كن أسرع فزعة ناجحة ٥ مرات	Be the fastest winning rescue 5 times
+٣ نجاحات ورا بعض	3 wins in a row
+بركان	Volcano
+٦ نجاحات ورا بعض	6 wins in a row
+مضحك الحفلة	Life of the Party
+اجمع ١٠ أصوات	Collect 10 votes
+البطل	The Champ
+افز بحفلة	Win a party
+الأسطورة	The Legend
+افز بـ٥ حفلات	Win 5 parties
+صاحب الديوانية	Host with the Most
+افتح حفلة فيها ٤ لاعبين أو أكثر	Host a party with 4+ players
+ولد الحارة	Homie
+ادخل حفلة واحد من ربعك	Join a friend's party
+لمسة ذهب	Golden Touch
+انجح بالغرض الذهبي	Win with the golden item
+فنان الخراب	Chaos Artist
+اكسب نقاط في جولة الخراب	Score in a Chaos Round
+على عماك	Blindfolded
+انجح في شنطة عمياء	Win with a blind bag
+قليل الكلام	Few Words Club
+انجح بخطة ثلاث كلمات	Win with a three-word plan
+سارق الراس	Headhunter
+اسرق نقطة من المتصدّر	Steal a point from the leader
+لاعب جوكر	Wild Card
+استخدم الجوكرات الثلاثة	Use all three jokers
+نفسه طويل	Marathoner
+اوصل الجولة ١٠ في محاولة لحالك	Reach round 10 in a solo run
+ما ينكسر	Unbreakable
+اجمع ٣٠ نقطة في محاولة لحالك	Score 30 points in a solo run
+فزعة اليوم	Rescue of the Day
+خلّص تحدي اليوم	Finish the daily challenge
+مدمن فزعة	faz3ah Addict
+خلّص تحدي اليوم ٧ أيام ورا بعض	Finish the daily challenge 7 days in a row
+يوم مثالي	Perfect Day
+خلّص تحدي اليوم بدون ولا خراب	Finish the daily challenge without a single wreck
+ستايلي	Drip Check
+غيّر شكلك ١٠ مرات في الاستوديو	Change your look 10 times in the studio
+دولابي	My Closet
+احفظ طقم في الاستوديو	Save an outfit in the studio
+جمهور حماسي	Hype Crowd
+أرسل ٢٠ تفاعل وأنت تتفرج	Send 20 reactions while watching
+مخضرم	Veteran
+العب ١٠٠ جولة	Play 100 rounds
+خبير المفاجآت	Twist Master
+جرّب كل مفاجآت الجولات الثمان	Try all eight round twists
+آخر لحظة	Last Second
+خلّ الوقت يخلص عليك	Let the clock run out on you
+أبو بومرنغ	Boomerang Bro
+البركان	The Volcano
+أسطورة الفزعات	Rescue Legend
+# v4.0 changelog
+فزعة ٤: اللعبة كلها تغيّرت	faz3ah 4: the whole game leveled up
+٨ مفاجآت تقلب الجولة: جولة دبل، الغرض الذهبي، ثلاث كلمات بس، جولة الخراب، روبن هود، راس المتصدّر، سباق، وشنطة عمياء. المضيف يقدر يسكّرها من إعداداته	8 twists that flip a round upside down: Double Round, Golden Item, Three Words Max, Chaos Round, Robin Hood, Bounty on the Leader, Race and Blind Bag. The host can switch them off in their settings
+٣ جوكرات لكل لاعب بالحفلة: 🔎 لمحة تكشف غرض صح، 🔄 شنطة جديدة، و✖️2 دبل يضاعف نقاطك	3 jokers per player per party: 🔎 Peek shows a right item, 🔄 New Bag, and ✖️2 Double doubles your points
+نقاطك صارت مفصّلة: تشوف من وين جات كل نقطة (نجاة، حظ، صعبة، أسرع واحد، تصويت، على نار…)	Your points come itemized now: see where every point came from (saved, luck, hard, fastest, votes, on fire…)
+٣ نجاحات ورا بعض تولّعك 🔥 وتعطيك نقطة زيادة كل جولة، وأسرع فزعة ناجحة تاخذ ⚡ نقطة	3 wins in a row set you 🔥 on fire for a bonus point every round, and the fastest winning rescue grabs ⚡ a point
+الفزعات تنعرض بترتيب وصولها، ومع كل وحدة عنوان فيه صاحبها وخطته ونتيجتها	Rescues play in the order they arrived, each with a header showing who, their plan and how it went
+«العب لحالك» صار محاولة بثلاث قلوب ❤️: كل فزعة تخرب تاخذ قلب، وفيه رقم قياسي تكسره	«Play solo» is now a run with three hearts ❤️: every failed rescue costs one, and there's a record to break
+تحدي اليوم 🗓: خمس كوارث نفسها للكل كل يوم، ونتيجتك مربعات ملوّنة تشاركها مع ربعك	Daily challenge 🗓: five disasters, the same for everyone, every day, and a grid of colored squares to share with the squad
+تفاعل بالإيموجي 😂🔥😱👏🤦 وأنت تتفرج، ويطير على شاشات الكل	React with emoji 😂🔥😱👏🤦 while you watch, and it flies across everyone's screen
+شاشة الانتظار تبيّن مين خلّص ومين للحين يكتب، مع نصايح عن القوانين	The waiting screen shows who's done and who's still typing, plus tips about the rules
+بعد كل جولة ⭐ فزعة الجولة، وآخر الحفلة جوائز: ملك الضحك، العقل المدبّر، ملك الخراب، البرق…	After each round ⭐ Rescue of the round, and party awards at the end: King of Laughs, The Mastermind, King of Chaos, Lightning…
+٣٥ إنجاز 🏆 في تبويب خاص فيه أرقامك، و١٤ لقب جديد ما ينفتح إلا بالإنجازات	35 achievements 🏆 in their own tab with your stats, and 14 new titles you can only unlock with achievements
+«طريقة اللعب والنقاط» في الإعدادات تشرح كل شي	«How to play & scoring» in Settings explains everything
+كل شي جديد مترجم للإنجليزي	Everything new is translated to English

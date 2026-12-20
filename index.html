@@ -27,7 +27,7 @@ try{if(window.parent!==window&&parent.LAB&&parent.LAB.attach)parent.LAB.attach(w
 
 <div id="boot" role="status" aria-live="polite"><div class="bl"><i></i><i></i><i></i></div><p>لحظة… نجهّز الكارثة</p></div>
 <nav id="nav" aria-label="التنقل"><button id="ntg" type="button" aria-expanded="true" aria-controls="tabs" aria-label="إخفاء القائمة العلوية">▲</button><div id="npanel"><div id="ninner">
- <div id="tabs" role="tablist"><button type="button" role="tab" data-tab="play" class="on">العب</button><button type="button" role="tab" data-tab="set">الإعدادات</button><button type="button" role="tab" data-tab="dbg" id="tdbg" style="display:none">تشخيص</button><button type="button" role="tab" data-tab="dev" id="tdev" hidden>المطوّر</button></div><button id="nhome" type="button" title="القائمة الرئيسية" aria-label="القائمة الرئيسية"><i aria-hidden="true">⌂</i><span>القائمة الرئيسية</span></button><span class="cn on" id="cn" role="status" aria-live="polite" title="حالة الاتصال"><i></i><b id="cnt2">متصل</b></span><span class="ver" id="ver"></span></div></div></nav>
+ <div id="tabs" role="tablist"><button type="button" role="tab" data-tab="play" class="on">العب</button><button type="button" role="tab" data-tab="ach">🏆 إنجازاتي</button><button type="button" role="tab" data-tab="set">الإعدادات</button><button type="button" role="tab" data-tab="dbg" id="tdbg" style="display:none">تشخيص</button><button type="button" role="tab" data-tab="dev" id="tdev" hidden>المطوّر</button></div><button id="nhome" type="button" title="القائمة الرئيسية" aria-label="القائمة الرئيسية"><i aria-hidden="true">⌂</i><span>القائمة الرئيسية</span></button><span class="cn on" id="cn" role="status" aria-live="polite" title="حالة الاتصال"><i></i><b id="cnt2">متصل</b></span><span class="ver" id="ver"></span></div></div></nav>
 <div id="bar"></div><details id="pdock" hidden><summary id="pdsum"></summary><div class="pdl" id="pdl"></div></details>
 
 <section class="scr on" id="s1">
@@ -35,7 +35,8 @@ try{if(window.parent!==window&&parent.LAB&&parent.LAB.attach)parent.LAB.attach(w
  <button class="btn big" id="host"> افتح حفلة</button>
  <button class="btn big" id="join" style="display:none"> ادخل الحفلة</button>
  <button class="btn g" id="jback" type="button">ارجع للبداية</button>
- <button class="btn g" id="solo"> العب لحالك</button>
+ <div class="row solo2"><button class="btn g" id="solo">❤️ العب لحالك</button><button class="btn g" id="daily" type="button">🗓 تحدي اليوم<small class="dnew" id="dnew"></small></button></div>
+ <div class="hst" id="hst" aria-label="أرقامك"></div>
  <div class="gj"><input type="text" id="gcode" maxlength="12" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="اكتب الكود" aria-label="كود الحفلة"><button class="btn" id="gjoin" disabled>ادخل بالكود</button></div><div class="row"><button class="btn g" id="gtv" type="button">📺 افتحها كشاشة ديوانية (تلفزيون)</button></div>
  <div class="pcard" id="pcard"><div class="sub">شخصيتك</div><div class="pv" id="pv" role="button" tabindex="0" aria-label="افتح استوديو الشخصية"></div><input type="text" id="nm" maxlength="14" placeholder="وش اسمك؟" aria-label="اسمك في الحفلة"><div class="pcb"><button class="btn st-open" id="sopen" type="button">🎨 استوديو الشخصية</button><button class="btn g" id="rnd" type="button">🎲 عشوائي</button></div></div>
  <div class="row"><button class="btn g" id="snd">الصوت: شغّال</button></div>
@@ -43,34 +44,35 @@ try{if(window.parent!==window&&parent.LAB&&parent.LAB.attach)parent.LAB.attach(w
 </section>
 
 <section class="scr" id="s2">
- <div class="sh2" id="sh2" role="heading" aria-level="2"><span class="live"><i></i>تحصل الحين</span><b id="shp"></b><em id="shr"></em></div><canvas id="c1" width="1600" height="900"></canvas>
+ <div class="sh2" id="sh2" role="heading" aria-level="2"><span class="live"><i></i>تحصل الحين</span><b id="shp"></b><em id="shr"></em></div><canvas id="c1" width="1600" height="900"></canvas><div class="twc" id="twc" hidden></div>
  <div class="row gate"><button class="btn g" id="rep2">↻ عيد المشهد</button><button class="btn big ho nxt" id="skip" disabled>شوف الكارثة…</button><span class="gu hw">ننتظر المضيف يضغط «التالي»<i></i></span></div>
 </section>
 
 <section class="scr" id="s3">
- <div class="who" id="who"></div><h2 id="ctt"></h2>
+ <div class="who" id="who"></div><p class="hud3" id="hud3" hidden></p><h2 id="ctt"></h2><div class="twc twb" id="twb" hidden></div>
  <div class="case" id="case"></div>
  <div class="row"><span class="mbd" id="mbd"></span><span class="note" id="cnt"></span><button class="btn g" id="clr">شيل الاختيار</button></div>
+ <div class="jkr" id="jkr" role="group" aria-label="الجوكرات"></div>
  <div class="insp" id="insp">اضغط على غرض وشوف وش يسوي. تقدر تختار غرضين.</div>
- <input type="text" id="plan" maxlength="90" placeholder="خطتك بسطر واحد… حتى لو مو في الحقيبة" aria-describedby="pmsg">
+ <div class="plw"><input type="text" id="plan" maxlength="90" placeholder="خطتك بسطر واحد… حتى لو مو في الحقيبة" aria-describedby="pmsg"><b class="wcnt" id="wcnt" hidden></b></div>
  <p class="note warn" id="pmsg" role="alert"></p>
  <button class="btn big" id="run" disabled>نفّذ الفزعة</button>
 </section>
 
 <section class="scr" id="s4">
- <canvas id="c2" width="1600" height="900"></canvas>
+ <div class="rhd" id="rhd"></div><div class="cvw"><canvas id="c2" width="1600" height="900"></canvas><div class="rxl" id="rxl" aria-hidden="true"></div></div><div class="rxb" id="rxb" role="group" aria-label="تفاعل" hidden></div>
  <div class="row gate"><button class="btn g" id="rep">↻ عيد المشهد</button><button class="btn big ho nxt" id="hnx4" disabled>استنّى النتيجة…</button><span class="gu hw">ننتظر المضيف يضغط «التالي»<i></i></span></div>
 </section>
 <section class="scr" id="s5"><h2>الحفلة </h2><p class="sub" id="pm">امسح الكود بجوالك وادخل</p><span class="netp" id="netp" hidden></span><canvas id="qr"></canvas>
  <div class="gcode" id="gc" dir="ltr" aria-label="كود الحفلة"></div>
  <div class="row"><button class="btn" id="gshare" type="button">مشاركة</button></div>
  <p class="sub" dir="ltr" id="lk" style="word-break:break-all"></p><div class="vote" id="pl"></div>
- <details id="hset" class="hset" hidden><summary>إعدادات المضيف</summary><p class="sub">النقاط للفوز</p><div class="chips" id="hs-win"></div><p class="sub">أنواع الجولات</p><div class="chips" id="hs-modes"></div><p class="sub">الأماكن</p><div class="chips" id="hs-places"></div><p class="sub">📺 شاشة الديوانية: افتح هذا الرابط على التلفزيون<br><bdi dir="ltr" id="tvlk" style="word-break:break-all"></bdi></p></details>
+ <details id="hset" class="hset" hidden><summary>إعدادات المضيف</summary><p class="sub">النقاط للفوز</p><div class="chips" id="hs-win"></div><p class="sub">أنواع الجولات</p><div class="chips" id="hs-modes"></div><p class="sub">الأماكن</p><div class="chips" id="hs-places"></div><p class="sub">مفاجآت الجولات 🎲</p><div class="chips" id="hs-tw"></div><p class="sub">📺 شاشة الديوانية: افتح هذا الرابط على التلفزيون<br><bdi dir="ltr" id="tvlk" style="word-break:break-all"></bdi></p></details>
  <button class="btn big ho" id="start">ابدأ</button><button class="btn g" id="leave5">مغادرة المجموعة</button></section>
-<section class="scr" id="s6"><h2>تمّ يا بعدي!</h2><p class="sub" id="wt"></p><p class="sub">طالع الشاشة… الفزعات جايّة</p><p class="note" id="aist"></p><span class="srcb" id="srcb"></span>
+<section class="scr" id="s6"><h2>تمّ يا بعدي!</h2><p class="sub" id="wt"></p><div class="wav" id="wav"></div><p class="sub">طالع الشاشة… الفزعات جايّة</p><p class="tip" id="tip"></p><p class="note" id="aist"></p><span class="srcb" id="srcb"></span>
  <button class="btn ho" id="hgo"> ابدأ العرض الآن</button></section>
 <section class="scr" id="s7"><h2 id="vt"></h2><div class="grid" id="vl"></div><button class="btn ho" id="hfin">وريني النتيجة</button></section>
-<section class="scr" id="s8"><div class="cf" id="cf" aria-hidden="true"></div><h2 id="wn"></h2><p class="sub" id="wsub"></p><div class="pod" id="pod" aria-hidden="true"></div><div class="vote" id="sb"></div>
+<section class="scr" id="s8"><div class="cf" id="cf" aria-hidden="true"></div><h2 id="wn"></h2><p class="sub" id="wsub"></p><div class="pod" id="pod" aria-hidden="true"></div><div class="rec" id="rec" hidden></div><div class="mvp" id="mvp" hidden></div><div class="vote" id="sb"></div><div class="awd" id="awd" hidden></div><button class="btn" id="dshare" type="button" hidden>📤 شارك نتيجتك</button>
  <button class="btn big ho" id="hnx">كارثة جديدة</button><span class="gu hw">ننتظر المضيف يبدأ الكارثة الجاية<i></i></span>
  
  </section>
@@ -82,8 +84,10 @@ try{if(window.parent!==window&&parent.LAB&&parent.LAB.attach)parent.LAB.attach(w
  <div class="gcode" id="gc2" dir="ltr"></div><canvas id="qr2"></canvas>
  <div class="row"><button class="btn" id="gshare2" type="button">مشاركة</button></div>
  <div class="vote" id="pl2"></div><button class="btn g" id="leave2">مغادرة المجموعة</button></section>
+<section class="scr tab" id="ta"><h2>🏆 إنجازاتي</h2><div class="ahd" id="ahd"></div><div class="ast" id="ast"></div><div class="agr" id="agr"></div></section>
 <section class="scr tab" id="ts"><h2>الإعدادات</h2><div class="row"><button class="btn g" id="snd2">الصوت: شغّال</button></div><div class="row lang" data-notr><span class="lgl">اللغة · Language</span><button class="btn g" type="button" data-lang="ar" lang="ar">العربية</button><button class="btn g" type="button" data-lang="en" lang="en">English 🇺🇸</button></div><div class="row"><button class="btn g" id="dbgsw">وضع الاختبار (Debug): مقفل</button></div>
  <p class="sub">الإصدار <b dir="ltr" id="sver"></b></p><button class="btn g" id="leave3">مغادرة الحفلة والرجوع للبداية</button>
+ <details class="how" id="how"><summary>📖 طريقة اللعب والنقاط</summary><div id="howb"></div></details>
  <h3 class="clh">سجل التحديثات</h3><div class="clog" id="clog"></div></section>
 <section class="scr tab" id="td"><h2>تشخيص</h2><div id="dgpanel"><div class="row"><button class="btn" id="dgrun">فحص شامل</button><button class="btn g" id="dgcopy">نسخ التقرير</button></div><div id="dgs" role="status"></div><div id="dgr"></div></div><pre id="dbgp" dir="ltr" style="white-space:pre-wrap;word-break:break-all;font-size:12px"></pre></section>
 <section class="scr tab" id="tdv"><h2 class="dvh"><span class="dvbadge">DEV</span> لوحة المطوّر</h2>
@@ -112,7 +116,7 @@ try{if(window.parent!==window&&parent.LAB&&parent.LAB.attach)parent.LAB.attach(w
  </div></div>
 </div>
 <dialog id="dvgate" class="dvgate"><form method="dialog" id="dvform"><h3>🔒</h3><input type="password" id="dvpw" autocomplete="off" dir="ltr" aria-label="password" data-notr><small id="dvmsg"></small><div class="row"><button class="btn" id="dvok" value="ok">دخول</button><button class="btn g" value="cancel" formnovalidate>إلغاء</button></div></form></dialog>
-<div id="toast" role="status" aria-live="polite"></div>
+<div id="toast" role="status" aria-live="polite"></div><div id="achT" class="achT" role="status" aria-live="polite"></div>
 <div id="err" style="position:fixed;inset:auto 8px 8px 8px;background:#e8404f;color:#fff;border:3px solid #000;border-radius:10px;padding:8px;display:none;z-index:9;font-weight:800"></div>
-<script defer src="js/01-data.js"></script><script defer src="js/02-ai-schema.js"></script><script defer src="js/03-scene.js"></script><script defer src="js/04-engine.js"></script><script defer src="js/05-case-ai.js"></script><script defer src="js/05b-look.js"></script><script defer src="js/05c-net.js"></script><script defer src="js/06-ui-party.js"></script><script defer src="js/06b-studio.js"></script>
-<script defer src="js/07-diag.js"></script><script defer src="js/08-dev.js"></script></body></html>
+<script defer src="js/01-data.js"></script><script defer src="js/02-ai-schema.js"></script><script defer src="js/03-scene.js"></script><script defer src="js/04-engine.js"></script><script defer src="js/05-case-ai.js"></script><script defer src="js/05b-look.js"></script><script defer src="js/05c-net.js"></script><script defer src="js/05d-rules.js"></script><script defer src="js/06-ui-party.js"></script><script defer src="js/06b-studio.js"></script>
+<script defer src="js/06c-meta.js"></script><script defer src="js/07-diag.js"></script><script defer src="js/08-dev.js"></script></body></html>

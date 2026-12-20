@@ -10,7 +10,7 @@ const Studio=(()=>{
  /* short words that mean something else inside game sentences («باب» door, «قطع» cut, «أوراق» papers…) are translated here only, not in the shared dictionary */
  const GH={"حيوانات":"Animals","ناس":"People","خيال ورعب":"Spooky","أشياء وأكل":"Things & food","قبعات":"Hats","فوق الراس":"On top","عيون ونظارات":"Eyes",
   "الوجه":"Face","سادة":"Plain","تدرّجات":"Gradients","مشاهد":"Scenes","نقوش":"Patterns","هادئة":"Chill","مرحة":"Fun","مجنونة":"Wild","لطيفة":"Cute","طبيعة":"Nature",
-  "احتفال":"Party","دافئة":"Warm","باردة":"Cool","خاصة":"Special","ألوان":"Colours","فاتح وغامق":"Light & dark","متحرّكة":"Animated","المزيد":"More"};
+  "احتفال":"Party","دافئة":"Warm","باردة":"Cool","خاصة":"Special","ألوان":"Colours","فاتح وغامق":"Light & dark","متحرّكة":"Animated","المزيد":"More","🏆 ألقاب الإنجازات":"🏆 Achievement titles"};
  const LOC={"باب":"Arch","قطع":"Gear","أوراق":"Leaves","ورقة":"Leaf","انتقال":"Teleport","الإطار":"Frame","ظل":"Shadow","نوم":"Zzz","ورد":"Petals","قلب":"Flip","رموز":"Code"};
  const T=s=>I18N.en()&&(LOC[s]||GH[s])||s;
  const acName=i=>LK.ACNM[i]?LK.ACNM[i][I18N.en()?1:0]:"";
@@ -58,7 +58,8 @@ const Studio=(()=>{
     b.setAttribute("aria-label",ariaOf(k,i));b.innerHTML='<span class="st-p"></span>'+(NAMES[k]&&k!=="tt"?'<small>'+esc(T(NAMES[k][i]))+'</small>':k==="ac"&&i?'<small>'+esc(acName(i))+'</small>':'');grid.appendChild(b)}}
    g.appendChild(grid);sec.appendChild(g)}
   body.appendChild(sec);return sec}
- body.addEventListener("click",e=>{const b=e.target.closest(".st-t");if(!b)return;const k=b.dataset.k,i=+b.dataset.i;const none=k==="av"?-1:0;if(fv(Prof.d,k)===i){if(i===none){pop();return}mark();Prof.save({[F[k]]:none});pop();Snd.snap();return}mark();Prof.save({[F[k]]:i});pop();Snd.pop()});
+ body.addEventListener("click",e=>{const b=e.target.closest(".st-t");if(!b)return;const k=b.dataset.k,i=+b.dataset.i;
+  if(LK.locked(k,i)){const a=(typeof Meta!=="undefined")&&Meta.byId(LK.lockOf(k,i));toast("🔒 يفتح مع إنجاز «"+(a?a.n:"")+"»: "+(a?a.d:""));Snd.snap();b.classList.remove("shk");void b.offsetWidth;b.classList.add("shk");return}const none=k==="av"?-1:0;if(fv(Prof.d,k)===i){if(i===none){pop();return}mark();Prof.save({[F[k]]:none});pop();Snd.snap();return}mark();Prof.save({[F[k]]:i});pop();Snd.pop();try{Meta.ev("look")}catch(x){}});
  /* mouse only: hovering a tile tries it on the stage without picking it */
  body.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;const b=e.target.closest(".st-t");if(!b)return;pvDraw(Object.assign({},Prof.d,{[F[b.dataset.k]]:+b.dataset.i}),spv)});
  body.addEventListener("pointerleave",()=>pvDraw(Prof.d,spv));
@@ -68,7 +69,7 @@ const Studio=(()=>{
   if(id==="fit"){fits();return}
   sec.querySelectorAll(".st-grid").forEach(grid=>{const k=grid.id.slice(2),key=JSON.stringify(DEP[k](d));
    if(grid.dataset.dk!==key){grid.dataset.dk=key;grid.querySelectorAll(".st-t").forEach(b=>{b.firstChild.innerHTML=tile(k,+b.dataset.i,d)})}
-   const v=fv(d,k);grid.querySelectorAll(".st-t").forEach(b=>{const on=+b.dataset.i===v;if(b.classList.contains("on")!==on){b.classList.toggle("on",on);b.setAttribute("aria-checked",String(on))}})})}
+   const v=fv(d,k);grid.querySelectorAll(".st-t").forEach(b=>{const lk=LK.locked(k,+b.dataset.i);if(b.classList.contains("lock")!==lk){b.classList.toggle("lock",lk);b.setAttribute("aria-disabled",String(lk))}const on=+b.dataset.i===v;if(b.classList.contains("on")!==on){b.classList.toggle("on",on);b.setAttribute("aria-checked",String(on))}})})}
  /* ---- the rail ---- */
  function drawRail(){const dev=st.mode==="dev",C=dev?DCATS:CATS;rail.innerHTML="";
   for(const c of C){const b=document.createElement("button");b.type="button";b.setAttribute("role","tab");b.dataset.c=c.id;const on=c.id===st.cur[st.mode];b.className=on?"on":"";b.setAttribute("aria-selected",String(on));
@@ -89,7 +90,7 @@ const Studio=(()=>{
   a.forEach((f,i)=>{const c=el("div","st-fit"+(f?"":" empty"));
    if(f){const v=Prof.fix(Object.assign({},Prof.d,f)),pr=Prof.look(v);pr.av=ai(v);c.innerHTML=AVS(pr,v.c)}else c.innerHTML='<span class="st-none">فاضي</span>';
    c.appendChild(el("b","","طقم "+(i+1)));const r=el("div","st-fr"),sv=el("button","btn g","💾 احفظ"),wr=el("button","btn","👕 البس");sv.type=wr.type="button";wr.disabled=!f;
-   sv.onclick=()=>{const all=fitsGet();all[i]=lookOf(Prof.d);ls("fz_fits",JSON.stringify(all));Snd.pop();toast("انحفظ في طقم "+(i+1));fits()};
+   sv.onclick=()=>{const all=fitsGet();all[i]=lookOf(Prof.d);ls("fz_fits",JSON.stringify(all));Snd.pop();toast("انحفظ في طقم "+(i+1));fits();try{Meta.ev("fit")}catch(x){}};
    wr.onclick=()=>{if(!f)return;mark();Prof.save(f);pop();Snd.win()};r.appendChild(sv);r.appendChild(wr);c.appendChild(r);box.appendChild(c)})}
  /* ---- undo ---- */
  function mark(){st.undo.push(JSON.stringify(lookOf(Prof.d)));if(st.undo.length>30)st.undo.shift();$("#sundo").disabled=false}
