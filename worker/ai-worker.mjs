@@ -724,6 +724,18 @@ async function core(ctx, env) {
   }
   if (ctx.method !== "POST") return R(405, { ok: false, error: "method" }, { Allow: "POST, OPTIONS" });
   if (!originOk) return R(403, { ok: false, error: "origin", detail: "origin not allowed: " + clean(origin, 80) });
+  // live player counter: every open game sends an anonymous heartbeat (random id, nothing personal); the Durable Object counts the ones seen in the last 150 s
+  if (/\/live\/?$/.test(String(ctx.url || "").split("?")[0])) {
+    if (!env.LIVE) return R(503, { ok: false, error: "not_configured", detail: "LIVE durable object binding is missing" });
+    const ip = clean(ctx.get("cf-connecting-ip") || (ctx.get("x-forwarded-for") || "").split(",")[0] || "?", 60);
+    if (limited("live:" + ip, 20, 0)) return R(429, { ok: false, error: "rate" }, { "Retry-After": "60" });
+    let b = {}; try { b = JSON.parse(ctx.raw || "{}") || {}; } catch (e) {}
+    const beat = { id: /^[a-z0-9]{6,24}$/.test(b.id || "") ? b.id : "", r: /^[A-Za-z0-9]{1,12}$/.test(b.r || "") ? b.r : "", g: b.g ? 1 : 0, bye: b.bye ? 1 : 0 };
+    const stub = env.LIVE.get(env.LIVE.idFromName("all"));
+    const res = await stub.fetch("https://live/beat", { method: "POST", body: JSON.stringify(beat) });
+    const j = await res.json();
+    return R(200, { ok: true, n: j.n | 0, rooms: j.rooms | 0, play: j.play | 0 });
+  }
   if (!env.GROQ_API_KEY && !env.GEMINI_API_KEY) return R(503, { ok: false, error: "not_configured", detail: "GROQ_API_KEY secret is missing on this runtime" });
   const raw = ctx.raw || "";
   if (raw.length > 6000) return R(413, { ok: false, error: "too_large" });
@@ -782,6 +794,19 @@ async function core(ctx, env) {
   return R(200, { ok: true, data, diag });
 }
 // ===== CORE END =====
+
+/* One Durable Object instance ("all") holds the heartbeats in memory: id -> {t, room, in game}. Evicted when idle: it simply refills within one beat. */
+export class Live {
+  constructor(state) { this.state = state; this.m = new Map(); }
+  async fetch(request) {
+    let b = {}; try { b = await request.json(); } catch (e) {}
+    const now = Date.now();
+    if (b && b.id) { if (b.bye) this.m.delete(b.id); else { this.m.set(b.id, { t: now, r: b.r || "", g: b.g ? 1 : 0 }); if (this.m.size > 50000) this.m.delete(this.m.keys().next().value); } }
+    const rooms = new Set(); let play = 0;
+    for (const [k, v] of this.m) { if (now - v.t > 150000) { this.m.delete(k); continue; } if (v.r) rooms.add(v.r); if (v.g) play++; }
+    return new Response(JSON.stringify({ n: this.m.size, rooms: rooms.size, play }), { headers: { "Content-Type": "application/json" } });
+  }
+}
 
 const SRC = "worker";
 export default {

@@ -12,3 +12,48 @@
 تحصل الحين	Happening now
 شلنا «من عينيك أنت». بداله شارة حمراء نابضة «تحصل الحين» + المكان بأيقونته + رقم الجولة، وتدخل بحركة	Removed «Through your own eyes». Now a pulsing red «Happening now» badge + the place with its icon + the round number, sliding in
 عنوان المشهد صار حي	The scene header is alive
+المطوّر	Dev
+لوحة المطوّر	Dev Panel
+أونلاين الحين	Online right now
+غرف شغّالة:	Live rooms:
+داخل جولة:	In a round:
+في غرفتك:	In your room:
+قدرات خاصة	Special powers
+نتيجة خطتي	My plan's outcome
+تلقائي	Auto
+نجاة	Saved
+حظ	Lucky
+كارثة	Disaster
+ارتدّت	Backfire
+شنطة مفتوحة: لين ٦ أغراض	Bottomless bag: up to 6 items
+تجميد المؤقّت في جولات الوقت	Freeze the clock in timed rounds
+أدوات التشخيص في القائمة	Diagnostics tab in the menu
+مصيبة جديدة الحين	New disaster, right now
+شكلك الحصري	Your exclusive look
+ما يقدر أحد غيرك يختاره. يشوفونه عليك في الغرفة.	Nobody else can pick this. The whole room sees it on you.
+شارة DEV ولقب «صانع فزعة» جنب اسمك	DEV badge + the «faz3ah creator» title next to your name
+صانع فزعة	faz3ah creator
+اطلع من وضع المطوّر	Leave dev mode
+دخول	Enter
+إلغاء	Cancel
+غلط	Nope
+صرت مطوّر 👑	You're a dev now 👑
+رجعت لاعب عادي	Back to regular player
+بدون	None
+نيون	Neon
+نار	Fire
+جليتش	Glitch
+ذهب ملكي	Royal gold
+يحمّل…	Loading…
+آخر تحديث: قبل {n} ث	Updated {n}s ago
+لازم تكون المضيف (أو لعب فردي) وداخل جولة	You gotta be the host (or solo) and in a round
+العداد العالمي يحتاج نشر الووركر الجديد (deploy-worker)	The global counter needs the new worker deployed (deploy-worker)
+تعذّر الوصول للعداد	Couldn't reach the counter
+يحتاج اتصال آمن (https)	Needs a secure connection (https)
+العداد ما ردّ ({n})	The counter didn't answer ({n})
+البطل يستخدم غرضك أنت	The hero uses YOUR item
+البطل يمسك نفس الغرض اللي اخترته بنفس شكله في الشنطة: اخترت لزق قوي؟ يطلع لك الشريط الرمادي حقك، مو شريط أصفر من عنده	The hero holds the exact item you picked, same look as in your bag: picked strong tape? You get your grey duct tape, not some random yellow tape
+«لصق» صارت تنفهم: البطل يلزّق الغرض على المشكلة بدل ما يرميه	«stick» finally gets it: the hero slaps the item onto the problem instead of yeeting it
+الستارة والباب والدولاب يطيحون على وجههم قدّام الناس ويتمايلون قبلها، والستارة تطيح فعلاً على أبو سعود	Curtains, doors and wardrobes wobble, then faceplant onto whoever's in front, and the curtain actually lands on Abu Saud
+شلنا علامة الصح الخضراء اللي كانت مدفونة في الأرض في بداية كل مشهد	Yeeted the green checkmark that was buried in the floor at the start of every scene
+شلنا مربّع الكلام اللي تحت مشهد الفزعة	Removed the text box under the fix scene

@@ -267,6 +267,15 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
     return same && startRank === "2" && first.querySelector(".rk").textContent === "1" && first.style.translate === "" && !!first.querySelector(".chg.up") && !!document.querySelectorAll("#sb .sbr")[1].querySelector(".chg.dn") && first.querySelector(".avx").classList.contains("m2") && first.querySelector(".ttl").textContent === TTL[3] && first.querySelector(".nmt").classList.contains("rb") && WIN === 24; }), "leaderboard: rows start in last round's order and slide to the new ranks (▲/▼), a repeated sync does not replay it, avatars keep their movement, title and name colour");
   await pg.emulateMedia({ reducedMotion: "reduce" });
   ok(await pg.evaluate(() => { const me0 = {peer:"a",isMe:true,kind:"viewer",presence:{n:"أنا",av:0,fc:0}}; N.sub = 1; live({ph:"plan",r:7},[me0]); const t1 = document.querySelector("#wt").textContent; N.sub = 0; live({ph:"plan",r:7},[me0]); const t0 = document.querySelector("#wt").textContent; return /وصلت 1 من 1/.test(t1) && /وصلت 0 من 1/.test(t0); }), "after sending a plan the waiting screen counts it immediately (not 0 of N while the scene is prepared)");
+  ok(await pg.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms));
+    const hid0 = $("#tdev").hidden; tabTo("dev"); const blocked = T.cur === "play";
+    for (let i = 0; i < 7; i++) $("#sver").click(); await w(50); const gate = $("#dvgate").open;
+    $("#dvpw").value = "not-the-password"; $("#dvok").click(); await w(300); const wrong = !Dev.on() && $("#dvmsg").textContent !== "" && $("#dvgate").open; $("#dvgate").close();
+    localStorage.setItem("fz_dev", "1d81b8fc3d84bd2b3543176ab950fa0d3717c70e3c2bc7f35057c31ce0aa968a"); Dev.render(); tabTo("dev"); $("#tdev").hidden = false; await w(50);
+    const inTab = T.cur === "dev" && $("#tdv").classList.contains("on") && /dv1/.test($("#dvav").innerHTML) && Dev.pres().dv === 1;
+    const aura = /avx[^"]* dv dv2/.test(avHtml({ n: "x", av: 0, dv: 2 })) && !/ dv/.test(avHtml({ n: "x", av: 0 }));
+    $("#dvout").click(); await w(50); const out = !Dev.on() && $("#tdev").hidden && T.cur === "play" && Dev.pres().dv === null;
+    return hid0 && blocked && gate && wrong && inTab && aura && out; }), "developer mode: hidden tab, 7 taps open the password box, a wrong password is refused, dev look + leaving works");
   ok(!(await pg.evaluate(() => /أبعد مشهد/.test(document.documentElement.innerHTML) || !!document.querySelector("#hall,#far,#back4"))), "no 'farthest scene' control anywhere");
   ok(errs.filter(e => !/Peer|qrcode|SRI|integrity/.test(e)).length === 0, "no page errors " + JSON.stringify(errs));
   await b.close(); srv.close();

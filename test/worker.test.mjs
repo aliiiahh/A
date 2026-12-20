@@ -164,3 +164,17 @@ test("quality gate (scene): junk Arabic is rejected (no retry); the Worker then 
   const r = await post({ mode: "scene", room: "qg2", ids: ["tape"], recent: ["x1"] }, "14.2.2.2"), b = await j(r);
   assert.equal(r.status, 200); assert.equal(b.fallback, "bank"); assert.equal(calls.length, 1); assert.match(b.diag.chain[0].r, /^rejected: bad title/); assert.equal(b.diag.src, "bank");
 });
+
+test("live counter: heartbeats are counted by the Durable Object, ids are validated, no binding -> 503", async () => {
+  const { Live } = await import("../worker/ai-worker.mjs");
+  const obj = new Live({});
+  const LIVE = { idFromName: n => n, get: () => ({ fetch: (u, o) => obj.fetch(new Request(u, o)) }) };
+  const GH = "https://aliiiahh.github.io";
+  const beat = (b, ip) => worker.fetch(new Request("https://w.test/live", { method: "POST", headers: { origin: GH, "content-type": "text/plain", "x-forwarded-for": ip }, body: JSON.stringify(b) }), { LIVE });
+  let j = await (await beat({ id: "abc123x", r: "K3THLR", g: 1 }, "21.0.0.1")).json(); assert.equal(j.ok, true); assert.equal(j.n, 1); assert.equal(j.rooms, 1); assert.equal(j.play, 1);
+  j = await (await beat({ id: "zzz999y" }, "21.0.0.2")).json(); assert.equal(j.n, 2); assert.equal(j.play, 1);
+  j = await (await beat({ id: "<script>" }, "21.0.0.3")).json(); assert.equal(j.n, 2);
+  j = await (await beat({ id: "zzz999y", bye: 1 }, "21.0.0.2")).json(); assert.equal(j.n, 1);
+  const r = await beat({ id: "abc123x" }, "21.0.0.4"); assert.equal(r.headers.get("access-control-allow-origin"), GH);
+  const no = await worker.fetch(new Request("https://w.test/live", { method: "POST", headers: { "x-forwarded-for": "21.0.0.5" }, body: "{}" }), {}); assert.equal(no.status, 503);
+});

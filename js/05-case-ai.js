@@ -1,7 +1,7 @@
 "use strict";
 /* ===== CASE ===== */
 const Case={
- lim(){return(MD[D.sc[G.sc].mode]||MD.two).lim},
+ lim(){const l=(MD[D.sc[G.sc].mode]||MD.two).lim;return (typeof Dev!=="undefined")&&Dev.items()?Math.max(l,6):l},
  pack(){const sc=D.sc[G.sc],R=3,C=4,g=Array.from({length:R},()=>Array(C).fill(0)),out=[],seen=new Set(),FS=fitOf(sc),sh=a=>a.sort(()=>Math.random()-.5),
   cat=k=>window.IC&&IC.cat[k]&&SPEC["c_"+k]?getItem("c"+k):null,env=Number.isInteger(sc.env)?sc.env:envOf(sc),place=sh((PPOOL[env]||PPOOL[2]).slice());
   const cand=[...(sc.good||[]).map(id=>getItem(id)),...(sc.bad||[]).map(id=>getItem(id)).slice(0,1),...sh([...FS.fit].filter(k=>!FS.keys.has(k)&&place.includes(k)).map(cat).filter(Boolean)).slice(0,3),...place.map(cat).filter(Boolean),...sh(Object.keys(IC.cat).map(cat).filter(Boolean))];

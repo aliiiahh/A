@@ -90,9 +90,11 @@ function build3d(T,R,GL,S,plan,sc,opt){
  /* ---- player items: a real model when the icon names a kind, else the voxel extrusion of its pixel sprite ---- */
  const BOXG=new T.BoxGeometry(1,1,1),VMAT=MD3.std({color:0xffffff});own.push(BOXG,VMAT);
  const voxel=(id,size)=>{const L=sprList(id),im=new T.InstancedMesh(BOXG,VMAT,L.length),M=new T.Matrix4(),C=new T.Color(),q=new T.Quaternion();L.forEach((b,i)=>{M.compose(new T.Vector3(b[0]*size,b[1]*size,b[2]*size),q,new T.Vector3(b[3]*size,b[4]*size,b[5]*size));im.setMatrixAt(i,M);im.setColorAt(i,C.set(b[6]))});im.castShadow=true;own.push(im);const g=new T.Group();g.add(im);return g};
- const props={};Object.values(S.props).forEach(p=>{let g=null;const k=typeof SSPEC!=="undefined"&&(SSPEC.kindOf(p.icon)||SSPEC.kindOf(p.label));
+ /* the hero holds exactly the item the player picked: its own (reworked) pixel picture, the same one the bag card shows; a 3D model only when there is no such picture */
+ const icOf=p=>{const ic=String(p.icon||"");let q=/^c_/.test(ic)?ic.slice(2):null;try{if(!q&&window.IC&&IC.idFor)q=IC.idFor(String(p.label||""),ic,p.id)}catch(e){}return q&&SPEC["c_"+q]?"c_"+q:null};
+ const props={};Object.values(S.props).forEach(p=>{let g=null;const own=icOf(p),k=!own&&typeof SSPEC!=="undefined"&&(SSPEC.kindOf(p.icon)||SSPEC.kindOf(p.label));
   if(k&&SSPEC.FAMOF[k]!=="person"&&MD3.KB[k]){try{const I=MD3.inst({k,st:"idle"},{fx:null}),bb=new T.Box3().setFromObject(I.g),c=new T.Vector3(),z=new T.Vector3();bb.getCenter(c);bb.getSize(z);const s=1.5/Math.max(z.x,z.y,z.z,.01);I.g.position.set(-c.x*s,-c.y*s,-c.z*s);I.g.scale.setScalar(s);g=new T.Group();g.add(I.g)}catch(e){g=null}}
-  if(!g)g=voxel(p.icon,1.8);g.visible=false;scene.add(g);props[p.id]=g});
+  if(!g)g=voxel(own||p.icon,own?1.5:1.8);g.visible=false;scene.add(g);props[p.id]=g});
  /* ---- result markers: an explosion shell, a pixel check / cross, and the red "this is the problem" arrow + floor ring ---- */
  const boomM=new T.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:.85,depthWrite:false,toneMapped:false}),boom=new T.Mesh(new T.IcosahedronGeometry(1,1),boomM);own.push(boomM,boom.geometry);boom.visible=false;scene.add(boom);
  const glow=new T.PointLight(0xffffff,0,22,1.5);glow.position.set(DX,4,3);scene.add(glow);
@@ -190,10 +192,11 @@ function build3d(T,R,GL,S,plan,sc,opt){
  /* ---- animated state change (the disaster happening, the fix undoing it): the model eases from how it stands NOW into the new state's
     pose (a fall accelerates and bounces, a car sinks into the sand, a fixed one stands back up), the new layer (puddle, sand mound, ice,
     debris) grows in while the old one shrinks away, and the old fire/smoke/drips fade out instead of vanishing ---- */
+ const fwdFall=I=>I.fam!=="vehicle"&&I.fam!=="person"&&I.fam!=="animal"&&I.h>1.2&&I.wz<Math.min(I.wx,I.h)*.45;   // same rule as MD3 faceDown
  const MDUR={fallen:.62,spill:.62,stuck:.95,flat:.3,burning:.6,hot:.5,smoking:.5,leaking:.7,flooded:1.2,frozen:.7,melted:1.2,exploded:.2,broken:.3,flying:.9,floating:.9,off:.12,torn:.3,dirty:.5};
- function morph(I,st,t,dur,lean){if(I.fam==="person"||I.fam==="animal"){I.t0=t;I.set(st);return null}
+ function morph(I,st,t,dur,lean,leanX){if(I.fam==="person"||I.fam==="animal"){I.t0=t;I.set(st);return null}
   if(I.mo){I.g.remove(I.mo.old);I.mo.oe.forEach(x=>x&&(x.on=false));I.mo=null}
-  const m=I.model,p0=m.position.clone(),r0=m.rotation.clone(),s0=m.scale.clone();if(lean)r0.z+=lean;
+  const m=I.model,p0=m.position.clone(),r0=m.rotation.clone(),s0=m.scale.clone();if(lean)r0.z+=lean;if(leanX)r0.x+=leanX;
   const old=new T.Group();while(I.layer.children.length)old.add(I.layer.children[0]);I.g.add(old);const oe=I.emit.slice();
   I.t0=t;I.set(st);oe.forEach(x=>{if(x){x.on=true;if(x.s0==null)x.s0=x.s}});
   const M=I.mo={t0:t,dur:dur||MDUR[st]||.45,fall:/^(fallen|spill)$/.test(st),p0,r0,s0,p1:m.position.clone(),r1:m.rotation.clone(),s1:m.scale.clone(),old,oe,lights:[]};
@@ -215,10 +218,10 @@ function build3d(T,R,GL,S,plan,sc,opt){
  const above=(F,y)=>{const a=aimPt(F),d=fdim(F);a.y=Math.min(4.3,Math.max(a.y,fpos(F,TV).y+d.h)+(y||.7));return a};
  /* ---- the disaster happens (intro): impact, flash, debris; the problem object squashes; everyone turns and reacts ---- */
  function incident(t){incDone=1;const F=focusObj();if(incN>1&&typeof Snd!=="undefined")try{Snd.snap()}catch(e){}
-  if(F){(F._bu||[]).forEach(e=>e&&(e.on=false));F._bu=null;F.lean=F.g.rotation.z;F.g.rotation.z=0;F.g.scale.setScalar(F.o.s||1)}
+  if(F){(F._bu||[]).forEach(e=>e&&(e.on=false));F._bu=null;F.lean=F.g.rotation.z;F.g.rotation.z=0;F.leanX=F.g.rotation.x;F.g.rotation.x=0;F.g.scale.setScalar(F.o.s||1)}
   // everyone ACTS it: the nearest flinch first, calm people get startled then point at it, people right next to it jump back
   objs.forEach(I=>{if(I.fam==="person"){const d=F?Math.hypot(I.base.x-F.base.x,I.base.z-F.base.z):2;I.react=t+(I===F?0:.1+Math.min(.5,d*.07));I.calm=I.calm||(I!==F?2:0)}
-   else if(I.calm){I.calm=0;if(I===F)morph(I,I.spSt,t,0,F.lean);else at(t+.1+(I.i%5)*.08,tt=>{morph(I,I.spSt,tt,.45);fx.emit("burst",I.g,[0,.2,0],{t0:tt,col:0xe6dcc8,s:.6})})}});
+   else if(I.calm){I.calm=0;if(I===F)morph(I,I.spSt,t,0,F.lean,F.leanX);else at(t+.1+(I.i%5)*.08,tt=>{morph(I,I.spSt,tt,.45);fx.emit("burst",I.g,[0,.2,0],{t0:tt,col:0xe6dcc8,s:.6})})}});
   if(F&&opt.intro){const d=fdim(F);makeRoom(aimPt(F),d.hw+1.25,F,t+.12)}
   if(F){const fl=F.mo&&F.mo.fall;F.sq=t+(fl?F.mo.dur*.75:0);pow(PW[F.spSt||F.st]||"يا ساتر!",above(F),t+(fl?.3:.04),{big:1,F});if((F.spSt||F.st)==="exploded"){const q=fdim(F);D3.boomT=t;D3.boomAt.copy(aimPt(F));D3.boomS=Math.min(1,.3+Math.max(q.hw,q.h*.5)*.35)}
    const fp=fctr(F,V()),d=fdim(F),col=stCol(F);
@@ -423,7 +426,8 @@ function build3d(T,R,GL,S,plan,sc,opt){
       else if(/^(broken|jammed|off)$/.test(ss)&&I.elec)B("electric",[0,h*.6,.2],{s:.8});
       else if(ss==="frozen")B("breath",[0,h+.1,0],{s:1.6});
       else if(ss==="melted")B("heat",[0,h,0],{s:1})}
-     if(/^(fallen|spill)$/.test(ss))I.g.rotation.z=-.26*a*a+Math.sin(t*(9+a*10))*.09*tr;   // wobbles... leans... (the fall itself is the morph)
+     if(ss==="fallen"&&fwdFall(I))I.g.rotation.x=.24*a*a+Math.abs(Math.sin(t*(9+a*10)))*.07*tr;   // a tall flat thing rocks on its base, tipping toward the people in front
+     else if(/^(fallen|spill)$/.test(ss))I.g.rotation.z=-.26*a*a+Math.sin(t*(9+a*10))*.09*tr;   // wobbles... leans... (the fall itself is the morph)
      else if(ss==="exploded"){I.g.scale.setScalar(s0*(1+.24*a*(.55+.45*Math.sin(t*38))));I.g.position.x+=Math.sin(t*61)*.05*tr}   // swells up, throbbing, before it pops
      else{I.g.rotation.z=Math.sin(t*44)*.06*tr;I.g.position.y+=Math.abs(Math.sin(t*33))*.07*tr;I.g.position.x+=Math.sin(t*51)*.05*tr}
      I.g.position.y+=Math.abs(Math.sin(I.g.rotation.z))*I.wx*s0*.5}}
@@ -446,7 +450,7 @@ function build3d(T,R,GL,S,plan,sc,opt){
   {const on=t>=D3.mkT&&!res,k=on?Math.min(1,(t-D3.mkT)/.3):0,out=Math.max(0,Math.min(1,(t-D3.mkOut)/.45)),s=on?(k<1?eo(k)*(1+.25*Math.sin(k*Math.PI)):1)*(1-out):0,fy=fp.y,top=Math.min(fy+dm.h+.55,5.6);
    mk.visible=ring.visible=s>.01;if(mk.visible){mk.position.set(fp.x,top+Math.abs(Math.sin(t*5))*.4,fp.z);mk.rotation.y=Math.sin(t*1.6)*.5;mk.scale.setScalar(s*Math.max(.8,Math.min(1.4,dm.h*.35)));
     const rr=s*Math.max(.9,Math.max(dm.hw,dm.hd)*1.12)*(1+.06*Math.sin(t*7));ring.position.set(fp.x,(F&&F.up?fy:0)+.06,fp.z);ring.scale.set(rr,1,rr*.8);ring.rotation.y=t*.9;ring.children.forEach(b=>b.scale.set(.12/rr*1.6,.06,.26/rr*1.6))}
-   const rk=res?Math.min(1,(t-resT-.25)/.35):0,M=ok?chk:crs;chk.visible=ok&&rk>0;crs.visible=!!res&&!ok&&rk>0;if(M.visible){M.position.set(fp.x,Math.min(fp.y+dm.cy+.9,3.8)+Math.sin(t*3)*.12,fp.z+dm.hd+.7);M.rotation.y=ok?Math.sin(t*2)*.6:0;M.rotation.z=ok?0:Math.sin(t*9)*.08;M.scale.setScalar(Math.max(.8,Math.min(1.6,dm.h*.4))*eo(rk)*(1+.3*Math.sin(rk*Math.PI)))}}
+   const rk=res?Math.min(1,(t-resT-.25)/.35):0,M=ok?chk:crs;chk.visible=!!(ok&&rk>0);crs.visible=!!res&&!ok&&rk>0;if(M.visible){M.position.set(fp.x,Math.min(fp.y+dm.cy+.9,3.8)+Math.sin(t*3)*.12,fp.z+dm.hd+.7);M.rotation.y=ok?Math.sin(t*2)*.6:0;M.rotation.z=ok?0:Math.sin(t*9)*.08;M.scale.setScalar(Math.max(.8,Math.min(1.6,dm.h*.4))*eo(rk)*(1+.3*Math.sin(rk*Math.PI)))}}
   fx.update(t);if(env)env.update(t);
   // power cut (intro): lit until it happens, then the lights stutter... and die
   if(env&&env.dark&&env.dim){const u=t-incT;env.dim(!opt.intro?1:!incDone||u<0?(t>incT-BUW&&Math.floor(t*13)%4===0?.4:0):u<.55?([1,.15,1,.4,1,.1,1][Math.floor(u/.08)]||1):1)}

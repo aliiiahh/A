@@ -25,7 +25,7 @@
 
 <div id="boot" role="status" aria-live="polite"><div class="bl"><i></i><i></i><i></i></div><p>لحظة… نجهّز الكارثة</p></div>
 <nav id="nav" aria-label="التنقل"><button id="ntg" type="button" aria-expanded="true" aria-controls="tabs" aria-label="إخفاء القائمة العلوية">▲</button><div id="npanel"><div id="ninner">
- <div id="tabs" role="tablist"><button type="button" role="tab" data-tab="play" class="on">العب</button><button type="button" role="tab" data-tab="set">الإعدادات</button><button type="button" role="tab" data-tab="dbg" id="tdbg" style="display:none">تشخيص</button></div><button id="nhome" type="button" title="القائمة الرئيسية" aria-label="القائمة الرئيسية"><i aria-hidden="true">⌂</i><span>القائمة الرئيسية</span></button><span class="cn on" id="cn" role="status" aria-live="polite" title="حالة الاتصال"><i></i><b id="cnt2">متصل</b></span><span class="ver" id="ver"></span></div></div></nav>
+ <div id="tabs" role="tablist"><button type="button" role="tab" data-tab="play" class="on">العب</button><button type="button" role="tab" data-tab="set">الإعدادات</button><button type="button" role="tab" data-tab="dbg" id="tdbg" style="display:none">تشخيص</button><button type="button" role="tab" data-tab="dev" id="tdev" hidden>المطوّر</button></div><button id="nhome" type="button" title="القائمة الرئيسية" aria-label="القائمة الرئيسية"><i aria-hidden="true">⌂</i><span>القائمة الرئيسية</span></button><span class="cn on" id="cn" role="status" aria-live="polite" title="حالة الاتصال"><i></i><b id="cnt2">متصل</b></span><span class="ver" id="ver"></span></div></div></nav>
 <div id="bar"></div><details id="pdock" hidden><summary id="pdsum"></summary><div class="pdl" id="pdl"></div></details>
 
 <section class="scr on" id="s1">
@@ -56,7 +56,7 @@
 </section>
 
 <section class="scr" id="s4">
- <canvas id="c2" width="1600" height="900"></canvas><div class="cap" id="cap">…</div>
+ <canvas id="c2" width="1600" height="900"></canvas>
  <div class="row gate"><button class="btn g" id="rep">↻ عيد المشهد</button><button class="btn big ho nxt" id="hnx4" disabled>استنّى النتيجة…</button><span class="gu hw">ننتظر المضيف يضغط «التالي»<i></i></span></div>
 </section>
 <section class="scr" id="s5"><h2>الحفلة </h2><p class="sub" id="pm">امسح الكود بجوالك وادخل</p><canvas id="qr"></canvas>
@@ -84,7 +84,26 @@
  <p class="sub">الإصدار <b dir="ltr" id="sver"></b></p><button class="btn g" id="leave3">مغادرة الحفلة والرجوع للبداية</button>
  <h3 class="clh">سجل التحديثات</h3><div class="clog" id="clog"></div></section>
 <section class="scr tab" id="td"><h2>تشخيص</h2><div id="dgpanel"><div class="row"><button class="btn" id="dgrun">فحص شامل</button><button class="btn g" id="dgcopy">نسخ التقرير</button></div><div id="dgs" role="status"></div><div id="dgr"></div></div><pre id="dbgp" dir="ltr" style="white-space:pre-wrap;word-break:break-all;font-size:12px"></pre></section>
+<section class="scr tab" id="tdv"><h2 class="dvh"><span class="dvbadge">DEV</span> لوحة المطوّر</h2>
+ <div class="dvgrid">
+  <div class="dvc live"><div class="dvl"><i></i>أونلاين الحين</div><b id="dvn" class="dvnum">—</b><div class="dvsub"><span>غرف شغّالة: <b id="dvr">—</b></span><span>داخل جولة: <b id="dvp">—</b></span><span>في غرفتك: <b id="dvm">0</b></span></div><small id="dvst" class="dvst"></small></div>
+  <div class="dvc"><h3>قدرات خاصة</h3>
+   <div class="dvrow"><span>نتيجة خطتي</span><div class="seg" id="dvfo"><button type="button" data-v="">تلقائي</button><button type="button" data-v="saved">نجاة</button><button type="button" data-v="absurd_win">حظ</button><button type="button" data-v="chaotic_fail">كارثة</button><button type="button" data-v="backfire">ارتدّت</button></div></div>
+   <label class="dvsw"><input type="checkbox" id="dvit"><i></i><span>شنطة مفتوحة: لين ٦ أغراض</span></label>
+   <label class="dvsw"><input type="checkbox" id="dvtm"><i></i><span>تجميد المؤقّت في جولات الوقت</span></label>
+   <label class="dvsw"><input type="checkbox" id="dvdg"><i></i><span>أدوات التشخيص في القائمة</span></label>
+   <div class="row"><button type="button" class="btn" id="dvnew">مصيبة جديدة الحين</button></div><small class="dvst" id="dvnewm"></small>
+  </div>
+  <div class="dvc"><h3>شكلك الحصري</h3><p class="dvst">ما يقدر أحد غيرك يختاره. يشوفونه عليك في الغرفة.</p>
+   <div class="dvpv"><span class="av" id="dvav"></span><b id="dvname" class="dvname"></b></div>
+   <div class="dvau" id="dvau"></div>
+   <label class="dvsw"><input type="checkbox" id="dvtg"><i></i><span>شارة DEV ولقب «صانع فزعة» جنب اسمك</span></label>
+  </div>
+ </div>
+ <div class="row"><button type="button" class="btn g" id="dvout">اطلع من وضع المطوّر</button></div>
+</section>
+<dialog id="dvgate" class="dvgate"><form method="dialog" id="dvform"><h3>🔒</h3><input type="password" id="dvpw" autocomplete="off" dir="ltr" aria-label="password" data-notr><small id="dvmsg"></small><div class="row"><button class="btn" id="dvok" value="ok">دخول</button><button class="btn g" value="cancel" formnovalidate>إلغاء</button></div></form></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="err" style="position:fixed;inset:auto 8px 8px 8px;background:#e8404f;color:#fff;border:3px solid #000;border-radius:10px;padding:8px;display:none;z-index:9;font-weight:800"></div>
 <script defer src="js/01-data.js"></script><script defer src="js/02-ai-schema.js"></script><script defer src="js/03-scene.js"></script><script defer src="js/04-engine.js"></script><script defer src="js/05-case-ai.js"></script><script defer src="js/06-ui-party.js"></script>
-<script defer src="js/07-diag.js"></script></body></html>
+<script defer src="js/07-diag.js"></script><script defer src="js/08-dev.js"></script></body></html>
