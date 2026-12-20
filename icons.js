@@ -54,7 +54,7 @@ rope:C(32,32,22,"none")+N("M10 32A22 22 0 0 1 54 32A22 22 0 0 1 10 32","#6a4222"
 ladder:L(18,4,12,60,"#140f22",8)+L(18,4,12,60,"#d9a066",5)+L(46,4,52,60,"#140f22",8)+L(46,4,52,60,"#d9a066",5)+[14,26,38,50].map((y,i)=>L(16-i*1.4,y,48+i*1.4,y,"#140f22",7)+L(16-i*1.4,y,48+i*1.4,y,"#b3804f",4)).join(""),
 plank:R(4,20,56,24,"w",2)+L(10,28,54,28,"#a87438",1.6)+L(8,34,50,36,"#a87438",1.6)+C(14,32,1.6,"#6a3d16")+C(50,32,1.6,"#6a3d16")+H("M6 22H58"),
 wrench:T(-40,R(28,16,8,42,"s",3)+P("M18 2H30V12H34V2H46V18Q46 26 40 28H24Q18 26 18 18Z","s")+C(32,56,5,"s")+H("M30 22V54")),
-jack:P("M6 46L32 20L58 46L32 58Z","o")+P("M32 4L44 16L32 28L20 16Z","gs".replace("gs","s"))+R(10,56,44,6,"d",2)+L(32,28,32,52,"#140f22",3)+C(32,40,3,"y"),
+jack:R(10,52,44,9,"d",3)+R(20,24,24,30,"r",4)+R(20,30,24,4,"#8a1520",0)+R(26,12,12,14,"s",2)+R(22,7,20,7,"d",2.5)+N("M44 46L58 36","#140f22",5)+N("M44 46L58 36","#c9d1e0",2.4)+C(58,36,3.4,"k")+H("M23 28V50")+C(32,42,3,"y"),
 glove:P("M14 22Q10 6 28 8Q46 6 50 24Q56 40 46 50H24Q12 46 14 22Z","r")+R(20,48,28,12,"wh",2)+N("M24 24Q30 30 42 24","#8b1a26",2.4)+L(22,52,46,52,"#c9d1e4",2)+H("M18 20Q22 12 30 12"),
 horn:P("M8 24L36 10V54L8 40Z","y")+R(2,24,10,16,"d",3)+P("M36 10Q52 6 56 32Q52 58 36 54Z","o")+R(20,40,10,18,"k",3)+L(46,18,58,10,"#ffd84a",3)+L(48,32,60,32,"#ffd84a",3)+L(46,46,58,54,"#ffd84a",3),
 magnet:P("M10 8H26V34Q26 42 32 42Q38 42 38 34V8H54V34Q54 56 32 56Q10 56 10 34Z","r")+R(10,8,16,12,"s",1)+R(38,8,16,12,"s",1)+H("M14 24V36"),
@@ -71,7 +71,7 @@ plate:C(32,32,26,"wh")+C(32,32,17,"cr")+N("M10 26A24 24 0 0 1 22 12","#ffffff",3
 flower:L(32,34,32,62,"#1f9a52",4)+P("M32 50Q44 44 50 52Q42 58 32 54Z","g")+[0,72,144,216,288].map(a=>E(32,22,7,10,"p").replace('<ellipse',`<ellipse transform="rotate(${a} 32 32)"`)).join("")+C(32,32,7,"y"),
 teddy:C(16,14,8,"br")+C(48,14,8,"br")+C(32,32,22,"br")+E(32,40,10,8,"#e3bd8c")+C(24,28,3,"k")+C(40,28,3,"k")+E(32,38,4,3,"k")+N("M28 44Q32 48 36 44","#140f22",2)+H("M16 26Q20 16 30 14"),
 honey:R(14,22,36,34,"y",6)+R(12,10,40,14,"o",4)+R(18,30,28,16,"cr",2)+C(32,38,4,"y")+P("M18 22Q18 32 22 32Q26 32 26 22Z","#ffc933")+H("M18 28V50"),
-sand:P("M2 56Q16 20 32 18Q48 20 62 56Z","#e8c87a")+[[20,44],[30,36],[42,46],[26,50],[48,52],[36,28]].map(a=>C(a[0],a[1],1.6,"#b8924a")).join("")+H("M12 48Q22 26 32 22"),
+sand:P("M4 58Q8 32 34 30Q60 32 62 58Z","y")+N("M14 50Q24 44 34 46M40 40Q48 40 54 46","#c98d5a",2)+[[20,52],[28,48],[42,52],[50,54],[36,38],[46,46],[26,42]].map(a=>C(a[0],a[1],1.5,"#9a5f2e")).join("")+P("M6 38H22L20 58H8Z","b")+E(14,38,8,2.6,"#1b3d8f")+N("M6 38Q14 28 22 38","#140f22",2)+T(20,R(38,6,5,22,"r",2.5)+P("M34 26H47L45 34Q40.5 38 36 34Z","r"))+H("M26 44Q34 34 46 34"),
 chair:R(14,4,36,6,"w",2)+R(16,10,6,36,"w",2)+R(42,10,6,36,"w",2)+R(12,34,40,8,"w",2)+R(14,42,6,20,"w",2)+R(44,42,6,20,"w",2)+R(24,14,16,16,"#b8873f",2),
 candle:R(22,22,20,34,"cr",3)+L(32,22,32,14,"#140f22",2.4)+P("M32 4Q40 12 36 18Q32 22 28 18Q24 12 32 4Z","o")+P("M32 10Q36 14 34 17Q32 19 30 17Q28 14 32 10Z","y")+E(32,56,18,4,"s")+H("M25 26V52"),
 box:P("M6 20L32 8L58 20V46L32 58L6 46Z","#c89a5c")+P("M6 20L32 32L58 20L32 8Z","#e3bd84")+L(32,32,32,58,"#140f22",2.4)+R(26,26,12,6,"#f1d9a8",1)+H("M8 24L30 34"),
@@ -88,7 +88,7 @@ compass:C(32,32,27,"y")+C(32,32,21,"wh")+P("M32 12L38 32L32 36L26 32Z","r")+P("M
 wood:[[6,36],[20,26],[34,36],[14,48],[30,50]].map(a=>R(a[0],a[1],26,12,"w",3)+C(a[0]+22,a[1]+6,3.6,"cr")).join(""),
 sandwich:P("M6 34Q6 14 32 14Q58 14 58 34Z","#e8a85c")+N("M8 38Q16 32 22 38Q28 44 34 38Q40 32 46 38Q52 44 56 38","#3ddc84",5)+R(8,42,48,6,"r",2)+R(8,48,48,6,"y",2)+P("M6 54H58Q56 62 32 62Q8 62 6 54Z","#e8a85c")+[[22,22],[34,19],[44,24]].map(a=>C(a[0],a[1],1.4,"#fff3d6")).join(""),
 key:C(20,22,13,"y")+C(20,22,5,"k")+R(28,19,30,7,"y",2)+R(46,26,6,10,"y",1)+R(54,26,5,8,"y",1)+H("M12 16Q16 10 24 10"),
-lid:E(32,38,26,12,"s")+E(32,34,22,8,"wh")+R(28,16,8,12,"d",3)+E(32,16,6,3,"d")+H("M14 34Q20 28 32 26"),
+lid:P("M5 45Q7 21 32 19Q57 21 59 45Z","s")+E(32,45,27.5,6.5,"s")+E(32,45,22,3.6,"#8b97ad")+R(25,10,14,10,"k",4)+R(28,8,8,4,"d",2)+H("M13 38Q17 26 30 23"),
 bread:P("M6 36Q4 14 32 14Q60 14 58 36Q58 54 32 54Q6 54 6 36Z","#e8a85c")+[[20,22,26,34],[32,20,38,32],[44,22,48,34]].map(a=>N(`M${a[0]} ${a[1]}L${a[2]} ${a[3]}`,"#a8641a",3)).join("")+H("M12 28Q16 20 28 17"),
 stove:R(6,34,52,18,"s",4)+R(12,28,40,8,"d",2)+P("M24 28Q32 12 40 28Z","o")+P("M28 28Q32 18 36 28Z","y")+C(18,44,3,"k")+C(46,44,3,"k")+R(6,52,52,6,"d",2),
 oven:R(6,6,52,52,"s",4)+R(12,22,40,28,"k",3)+R(16,26,32,20,"#7a4a22",2)+[16,26,36,46].map(x=>C(x,13,3,"d")).join("")+L(14,19,50,19,"#6a6f86",2)+H("M10 8H54"),
@@ -113,7 +113,7 @@ wand:T(-45,R(29,14,6,46,"k",2)+R(29,34,6,8,"wh",1)+P("M32 -2L37 8L48 9L40 16L42 
 plunger:R(29,4,6,34,"w",3)+P("M10 38H54Q54 58 32 58Q10 58 10 38Z","r")+E(32,38,22,6,"#b3202e")+H("M14 42Q18 52 26 54"),
 flag:R(10,4,6,58,"w",2)+P("M16 8Q30 2 40 8Q52 14 58 8V34Q52 40 40 34Q30 28 16 34Z","wh")+H("M20 12Q30 8 38 12"),
 pad:P("M6 30Q6 18 18 18H46Q58 18 58 30V42Q58 54 48 52L40 42H24L16 52Q6 54 6 42Z","k")+C(46,28,3,"r")+C(52,34,3,"b")+C(40,34,3,"g")+C(46,40,3,"y")+R(14,27,12,4,"s",1)+R(18,23,4,12,"s",1)+H("M10 24Q14 20 24 20"),
-egg:E(32,34,18,24,"cr")+P("M20 30Q32 20 44 30","none")+H("M22 22Q24 14 32 12")+N("M18 40Q32 52 46 40","#e3c48c",2),
+egg:E(32,58,16,3.4,"#0000002e")+T(-12,P("M32 4Q50 6 49 33Q48 54 32 54Q16 54 15 33Q14 6 32 4Z","cr")+N("M24 26L29 30L26 35L31 39","#b8955a",2)+H("M21 18Q24 9 31 8Q24 15 23 24Z")+[[39,22],[41,38],[34,46]].map(a=>C(a[0],a[1],1.4,"#d4b06a")).join("")),
 cactus:R(24,16,16,40,"g",8)+R(8,26,14,8,"g",4)+R(8,18,8,16,"g",4)+R(42,30,14,8,"g",4)+R(48,20,8,18,"g",4)+R(20,52,24,10,"o",2)+[[32,24],[32,34],[32,44],[12,24],[52,28]].map(a=>L(a[0]-3,a[1],a[0]+3,a[1],"#145a2e",1.6)).join(""),
 brush:T(-40,R(28,18,8,44,"c",3)+R(26,6,12,14,"wh",2)+[27,31,35].map(x=>L(x,2,x,8,"#fff",2.4)).join("")+H("M30 24V56")),
 kglove:P("M18 20H44V38Q52 38 50 46Q48 52 42 52H22Q16 52 16 44V26Z","y")+R(18,6,26,16,"o",3)+[22,28,34,40].map(x=>L(x,24,x,32,"#c88a10",1.8)).join(""),
@@ -122,6 +122,40 @@ bulb:P("M32 4Q50 4 50 24Q50 34 42 42V50H22V42Q14 34 14 24Q14 4 32 4Z","y")+R(22,
 glasses:C(18,34,12,"l")+C(46,34,12,"l")+N("M30 32Q32 28 34 32","#140f22",3)+L(6,30,2,22,"#140f22",3)+L(58,30,62,22,"#140f22",3)+N("M8 34A10 10 0 0 1 28 34A10 10 0 0 1 8 34","#5c361a",3)+N("M36 34A10 10 0 0 1 56 34A10 10 0 0 1 36 34","#5c361a",3)+N("M12 30Q15 26 19 26","#fff",2),
 brick:R(6,14,52,36,"r",2)+L(6,32,58,32,"#f1c5b0",3)+L(24,14,24,32,"#f1c5b0",3)+L(42,32,42,50,"#f1c5b0",3)+H("M8 16H56"),
 };
+/* v2.5 redraws: chunkier, clearer silhouettes for the items that read as thin lines or blobs at pixel size */
+const STAR=(cx,cy,ro,ri,n=5,a0=-90)=>{let d="";for(let i=0;i<n*2;i++){const a=(a0+i*180/n)*Math.PI/180,r=i%2?ri:ro;d+=(i?"L":"M")+(cx+Math.cos(a)*r).toFixed(1)+" "+(cy+Math.sin(a)*r).toFixed(1)}return d+"Z"};
+const CUBE=(x,y,s)=>P(`M${x} ${y+s*.3}L${x+s*.5} ${y}L${x+s} ${y+s*.3}L${x+s*.5} ${y+s*.6}Z`,"wh")+P(`M${x} ${y+s*.3}L${x+s*.5} ${y+s*.6}V${y+s*1.2}L${x} ${y+s*.9}Z`,"l")+P(`M${x+s} ${y+s*.3}L${x+s*.5} ${y+s*.6}V${y+s*1.2}L${x+s} ${y+s*.9}Z`,"s");
+Object.assign(I,{
+stick:T(38,R(27,3,10,58,"w",5)+E(32,19,6,2.4,"br")+E(32,38,6,2.4,"br")+E(32,52,6,2.4,"br")+H("M29 7h2.4v50H29z")),
+bat:T(40,P("M27 60V38Q23 22 25 7Q32 1 39 7Q41 22 37 38V60Z","w")+R(25,48,14,13,"k",3)+L(25,52,39,52,"#555a70",1.4)+L(25,56,39,56,"#555a70",1.4)+H("M28 10Q27 24 30 35h1.6Q30 23 31 10Z")),
+nail:T(32,E(32,10,15,5.5,"s")+P("M26 13H38V47L32 61L26 47Z","s")+[20,26,32,38,44].map(y=>L(27,y,37,y+2.4,"#5b6577",1.7)).join("")+H("M28.5 15h2.2v30h-2.2z")),
+peg:T(-22,P("M22 6H42V14H37L34.5 52L32 62L29.5 52L27 14H22Z","w")+N("M42 10Q56 4 54 17Q52 26 41 20","#e3c48c",3.4)+L(22,10,42,10,"#7a4a22",1.6)+H("M29.5 16L31 50h1.4L31.4 16Z")),
+knife:T(-38,P("M28 3Q44 9 42 38H27Z","s")+P("M27 30H42V38H27Z","#c9d1e0")+R(25,37,19,24,"k",5)+C(34.5,45,2.2,"s")+C(34.5,54,2.2,"s")+H("M30 8Q38 13 38 28h-6Z")),
+wand:T(-32,R(28.5,28,7,34,"k",3)+R(28.5,28,7,6,"wh",1.5)+R(28.5,55,7,6,"wh",1.5))+P(STAR(19,18,15,7),"y")+C(19,18,3,"#fff3a0")+N("M44 8v8M40 12h8M50 30v6M47 33h6M8 40v6M5 43h6","#ffe14d",2.6),
+brush:T(36,R(27.5,2,9,30,"w",4.5)+R(25,30,14,11,"s",1.5)+L(25,35,39,35,"#6a6f86",1.6)+P("M25 41H39L41.5 55Q32 63 22.5 55Z","br")+P("M23.6 50Q32 58 40.4 50L41.5 55Q32 63 22.5 55Z","r")+H("M30 5v24")),
+spoon:T(32,E(32,17,12,15,"s")+E(32,16,7.5,9.5,"l")+R(28.5,30,7,31,"s",3.5)+H("M26 10Q29 5 35 7")+C(32,57,1.6,"#8b97ad")),
+sand:P("M3 56Q12 32 32 24Q52 32 61 56Z","y")+P("M9 56Q19 42 32 37Q45 42 55 56Z","o")+[[18,46],[26,40],[38,44],[46,50],[30,50],[22,52],[42,36],[33,31]].map(a=>C(a[0],a[1],1.4,"#9a5f2e")).join("")+T(24,R(45,2,5,24,"w",2.5)+P("M40.5 24H54.5L52 36Q47.5 41 43 36Z","r"))+H("M12 50Q20 36 30 28"),
+charcoal:P("M5 52L11 36L25 31L32 42L27 56Z","d")+P("M25 57L29 38L43 30L57 38L59 54Z","k")+P("M15 31L24 19L38 21L41 32L28 36Z","d")+N("M33 43L40 47L47 42L52 45","#ff8a1e",2.4)+N("M12 46L19 43","#ffbe6b",2.2)+N("M24 27L31 25","#ff8a1e",2)+C(44,48,2.2,"o")+N("M24 15Q20 9 25 4M36 15Q32 9 37 4","#c9c9d6",2),
+wood:[[6,40],[30,40],[18,25]].map(([x,y])=>R(x,y,30,14,"w",7)+E(x+28,y+7,6,7,"cr")+E(x+28,y+7,3,3.6,"o")+L(x+4,y+4,x+20,y+4,"#7a4a22",1.6)).join("")+P("M40 22Q46 10 42 2Q54 12 50 24Z","o")+P("M43 22Q46 14 45 9Q51 16 48 23Z","y"),
+plank:T(-22,R(4,22,56,18,"w",2.5)+N("M8 28Q20 25 32 28T56 28","#7a4a22",1.6)+N("M8 34Q22 37 34 34T56 34","#7a4a22",1.6)+C(11,31,2.4,"s")+C(53,31,2.4,"s")+H("M6 24h52v3.5H6z")),
+jack:R(8,53,48,7,"d",2)+P("M32 19L49 36H43L32 25L21 36H15Z","o")+P("M15 40H21L32 51L43 40H49L32 56Z","o")+R(9,35.5,46,5,"s",2.5)+[16,22,28,34,40,46].map(x=>L(x,36,x+2,40,"#5b6577",1.4)).join("")+R(24,12,16,7,"d",2)+C(32,38,3.4,"d")+L(55,38,61,30,"#140f22",4)+L(55,38,61,30,"#c9d1e0",2)+H("M18 36L32 22"),
+lid:P("M5 45Q7 21 32 19Q57 21 59 45Z","s")+E(32,45,27.5,6.5,"s")+E(32,45,22,3.6,"#8b97ad")+R(25,10,14,10,"k",4)+R(28,8,8,4,"d",2)+H("M13 38Q17 26 30 23")+N("M14 22Q10 16 15 11M50 22Q54 16 49 11","#c9d1e0",2),
+colleague:P("M8 64Q10 44 32 41Q54 44 56 64Z","wh")+L(32,44,32,64,"#cdd5e4",2)+R(36,50,10,11,"c",1.5)+L(38,53,44,53,"#140f22",1.4)+E(32,27,11.5,13.5,"sk")+P("M17 31Q15 7 32 7Q49 7 47 31L50 46L42 42L42 25Q32 16 22 25L22 42L14 46Z","wh")+P("M18 12Q32 4 46 12V16Q32 10 18 16Z","r")+R(18,13,28,4.5,"k",2.2)+C(27.5,27,1.7,"#140f22")+C(36.5,27,1.7,"#140f22")+N("M27 34Q32 37 37 34","#3d2210",2.6)+N("M28 31.5Q32 30 36 31.5","#3d2210",2),
+camel:P("M7 41Q8 27 20 28Q24 15 33 23Q37 29 41 27L46 14Q48 6 57 8L59 14L54 17L52 33Q50 42 45 42V57H40V45H18V57H13V44Q7 45 7 41Z","y")+R(21,28,15,9,"r",2)+L(21,32,36,32,"#ffe14d",1.6)+C(54.5,11.5,1.6,"#140f22")+N("M8 38Q3 42 5 48","#9a5f2e",2.4)+H("M12 34Q16 29 21 30"),
+cotton:R(30,52,4,10,"g",1)+P("M18 50L24 40L32 46L40 40L46 50L36 54H28Z","br")+C(21,34,11.5,"wh")+C(43,34,11.5,"wh")+C(32,23,12.5,"wh")+C(32,40,11,"wh")+H("M24 18Q28 13 34 14"),
+cardamom:T(-32,E(20,34,8.5,15,"g")+N("M20 21V47","#1b6a38",1.8))+T(12,E(41,28,8.5,15,"g")+N("M41 15V41","#1b6a38",1.8))+T(70,E(34,50,7,13,"g")+N("M34 39V61","#1b6a38",1.6))+C(12,54,2.4,"k")+C(18,58,2.4,"k")+C(52,50,2.2,"k"),
+sugar:CUBE(4,30,26)+CUBE(32,30,26)+CUBE(18,10,26)+[[12,44],[20,40],[42,44],[50,48],[26,24],[34,20]].map(a=>C(a[0],a[1],1,"#cdd5e4")).join(""),
+stone:P("M6 46L12 26L28 16L46 18L58 32L56 50L36 58L16 56Z","s")+P("M12 26L28 16L46 18L38 28L20 32Z","wh")+P("M38 28L58 32L56 50L40 46Z","#8b97ad")+N("M24 40L30 44L28 50","#6a6f86",1.8)+P("M14 52Q22 48 30 52Q22 56 16 56Z","g"),
+egg:P("M14 50H50L46 61H18Z","r")+E(32,50,18,4,"#8a1520")+P("M32 4Q49 6 48 32Q47 48 32 48Q17 48 16 32Q15 6 32 4Z","cr")+H("M22 18Q25 9 31 8Q24 14 23 22Z")+[[38,22],[28,34],[40,36]].map(a=>C(a[0],a[1],1.3,"#d4b06a")).join(""),
+bag:P("M10 22H54L50 60H14Z","wh")+N("M22 22Q20 6 32 6Q44 6 42 22","#140f22",4.2)+N("M22 22Q20 6 32 6Q44 6 42 22","#cdd5e4",2)+P("M10 22H54L52 30H12Z","#e6ebf3")+N("M24 38Q32 46 40 38","#2aa7c9",3)+C(26,34,2,"c")+C(38,34,2,"c")+H("M14 32L17 56"),
+shirt:P("M22 6L32 12L42 6L58 16L51 28L45 24V60H19V24L13 28L6 16Z","b")+P("M26 6L32 16L38 6","wh")+L(32,16,32,58,"#1b3d8f",1.6)+[24,34,44].map(y=>C(32,y,1.6,"wh")).join("")+R(37,28,6,7,"#2458c9",1)+H("M20 26V56"),
+flag:R(9,4,6,58,"w",3)+C(12,5,4,"y")+P("M15 9Q26 4 36 9T58 9V35Q48 40 36 35T15 35Z","wh")+N("M15 22Q26 17 36 22T58 22","#e6ebf3",2)+H("M18 12Q26 9 34 12"),
+gum:P("M10 30Q10 16 24 16H40Q54 16 54 30V34Q54 48 40 48H24Q10 48 10 34Z","p")+P("M14 30Q14 20 24 20H40Q50 20 50 30","#ffd0ea")+R(22,8,20,10,"wh",3)+P("M42 46Q56 52 52 62Q46 58 44 52","p")+C(26,32,2,"#fff")+C(36,30,1.6,"#fff")+N("M28 38Q32 41 36 38","#a01f60",2.2),
+pump:R(12,56,40,6,"d",2)+R(26,22,12,36,"b",3)+R(28,30,8,4,"wh",1)+R(30,8,4,16,"s",1)+R(18,4,28,7,"k",3)+N("M38 50Q52 50 54 38Q56 26 48 22","#140f22",4)+N("M38 50Q52 50 54 38Q56 26 48 22","#44444f",2)+H("M28 26V54"),
+charger:R(20,6,24,28,"wh",5)+R(24,0,4,8,"s",1)+R(36,0,4,8,"s",1)+C(32,20,4,"c")+P("M30 18L34 18L31 23L35 23L28 30L30 24L27 24Z","y")+N("M32 34Q32 46 22 48Q10 50 14 60","#140f22",4.2)+N("M32 34Q32 46 22 48Q10 50 14 60","#cdd5e4",2)+R(10,56,10,7,"k",2),
+coin:C(32,32,26,"y")+C(32,32,20,"#f5c93a")+N("M32 12A20 20 0 0 1 52 32","#fff3a0",2.6)+P("M22 26H42L38 30H26ZM24 34H40V38H24Z","#b8860b")+[0,1,2,3,4,5,6,7].map(i=>{const a=i*Math.PI/4;return C(32+Math.cos(a)*23,32+Math.sin(a)*23,1.2,"#b8860b")}).join(""),
+plate:E(32,36,29,21,"wh")+E(32,34,20,13,"#eef2f8")+N("M12 36Q14 24 30 19","#fff",2.4)+E(32,34,20,13,"none")+[[20,30],[44,30],[32,46]].map(a=>C(a[0],a[1],1.6,"c")).join("")+N("M8 40A24 17 0 0 0 56 40","#2aa7c9",2.2),
+});
 const cache={};
 function svg(id){const b=I[id];return b?'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'+defs+b+'</svg>':null}
 function url(id){if(cache[id])return cache[id];const s=svg(id);if(!s)return null;return cache[id]="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s)}
@@ -140,17 +174,34 @@ const MAP=[[/ريموت|مفتاح التحكم/,"remote"],[/طوب|بلوك|ل�
 const OLD={tape:"tape",ruler:"ruler",umb:"umb",bat:"bat",fan:"fan",sock:"sock",water:"water",rope:"rope",shoe:"shoe",ice:"ice",papers:"files",tissue:"tissue",fish:"fish",yarn:"yarn",phone:"phone",shirt:"shirt",bone:"bone",nokia:"nokia",karak:"karak",mobo:"mobo",date:"dates",camel:"camel",mask:"mask",rice:"rice",shmagh:"shmagh",cd:"cd",remote:"remote",brick:"stone",gum:"gum",lens:"lens",teddy:"teddy",drum:"drum",pan:"lid",brush:"brush",cactus:"cactus",honey:"honey",wand:"wand",balloon:"balloon",coin:"coin",magnet:"magnet",alarm:"alarm",glove:"glove",onion:"onion",plunger:"plunger",flag:"flag",book:"book",lantern:"lantern",pad:"pad",egg:"egg",mirror:"mirror",ladder:"ladder",horn:"horn"};
 /* icon id for an item: by its name first (so "كشاف قوي" is a torch, never a ceiling bulb), then by its own id, then by the sprite it was given */
 function idFor(n,sp,id){const t=String(n||"").replace(/[\u064B-\u0652\u0640]/g,"");for(const [re,k] of MAP)if(re.test(t))return k;if(OLD[id])return OLD[id];if(OLD[sp])return OLD[sp];return null}
-/* pixel-art conversion: rasterise the drawing at 40x40, hard alpha, posterised palette, then shown with nearest-neighbour scaling */
-const PX={};
-function pixel(id,cb){if(PX[id])return cb(PX[id]);const u=url(id);if(!u)return;const im=new Image();im.onload=()=>{try{const N=40,c=document.createElement("canvas");c.width=c.height=N;const x=c.getContext("2d",{willReadFrequently:true});x.imageSmoothingQuality="high";x.drawImage(im,0,0,N,N);const d=x.getImageData(0,0,N,N),a=d.data;
- const q=v=>Math.min(255,Math.round(v/36)*36);
- for(let i=0;i<a.length;i+=4){if(a[i+3]<110){a[i+3]=0;continue}a[i+3]=255;a[i]=q(a[i]);a[i+1]=q(a[i+1]);a[i+2]=q(a[i+2])}
- x.putImageData(d,0,0);
- /* crisp 1px dark outline on the outside edge */
- const o=x.getImageData(0,0,N,N),b=o.data,w=(X,Y)=>X>=0&&Y>=0&&X<N&&Y<N&&b[(Y*N+X)*4+3]>0,add=[];
- for(let Y=0;Y<N;Y++)for(let X=0;X<N;X++)if(!w(X,Y)&&(w(X+1,Y)||w(X-1,Y)||w(X,Y+1)||w(X,Y-1)))add.push(X,Y);
- x.fillStyle="#140f22";for(let k=0;k<add.length;k+=2)x.fillRect(add[k],add[k+1],1,1);
- PX[id]=c.toDataURL();cb(PX[id])}catch(e){}};im.src=u}
+/* pixel-art STICKER LOGO for every item: the drawing rasterised at 36px with a little tilt, posterised, a light rim on its lit (top-left)
+   edges, a white sticker cut-line + a dark ink outline + a hard pixel drop shadow, on a 48px rounded badge in the colour of the item's
+   family (kitchen orange, tools steel blue, gadgets teal, clothes pink, paper yellow, nature green, fun purple) with a dithered shine */
+const FAM={k:["#ffc47a","#e0701c","#6a2a06"],t:["#9cbcf0","#4470a8","#15284a"],e:["#86f2e2","#0c9e8e","#053a35"],c:["#ffb2dc","#d8478f","#561136"],f:["#ccb0ff","#6d45d2","#27125a"],p:["#ffec96","#d8a624","#56400a"],n:["#b4e696","#469650","#163a1c"]},FOF={};
+[["k","coffee cup karak dallah dates spoon plate lid bread stove oven onion sugar cardamom knife cream milk sandwich honey rice egg kglove water oil fish"],
+ ["t","tape wrench jack pump hammer pliers peg nail ladder plank rope magnet pipe plunger stick broom bucket brush cleaner brick"],
+ ["e","phone nokia remote phonelight torch charger mobo cd pad alarm bulb horn lantern compass lens"],
+ ["c","shmagh sock towel shirt shoe glove facemask glasses perfume bakhoor pillow tissue umb fan bag briefcase cotton yarn mask"],
+ ["p","news paper folder files book ruler"],["n","sand charcoal wood stone cactus"]].forEach(([f,L])=>L.split(" ").forEach(k=>FOF[k]=f));
+const PX={},hx=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+function sticker(im,id){const N=48,O=36,c=document.createElement("canvas");c.width=c.height=N;const x=c.getContext("2d",{willReadFrequently:true});
+ const o=document.createElement("canvas");o.width=o.height=N;const ox=o.getContext("2d",{willReadFrequently:true});ox.imageSmoothingQuality="high";ox.translate(N/2,N/2-1);ox.rotate(-.12);ox.drawImage(im,-O/2,-O/2,O,O);
+ const d=ox.getImageData(0,0,N,N),a=d.data,q=v=>Math.min(255,Math.round(v/34)*34),on=new Uint8Array(N*N);
+ for(let i=0,p=0;i<a.length;i+=4,p++){if(a[i+3]<110){a[i+3]=0;continue}on[p]=1;a[i+3]=255;a[i]=q(a[i]);a[i+1]=q(a[i+1]);a[i+2]=q(a[i+2])}
+ for(let Y=0;Y<N;Y++)for(let X=0;X<N;X++){const p=Y*N+X;if(on[p]&&((X>0&&!on[p-1])||(Y>0&&!on[p-N]))){const i=p*4;for(let k=0;k<3;k++)a[i+k]=Math.min(255,a[i+k]+66)}}
+ const dil=m=>{const r=new Uint8Array(N*N);for(let Y=0;Y<N;Y++)for(let X=0;X<N;X++){const p=Y*N+X;if(m[p]||(X>0&&m[p-1])||(X<N-1&&m[p+1])||(Y>0&&m[p-N])||(Y<N-1&&m[p+N]))r[p]=1}return r},cut=dil(on),ink=dil(cut);
+ const B=x.createImageData(N,N),b=B.data,put=(p,c,al)=>{const i=p*4,A=al==null?1:al;b[i]=Math.round(b[i]*(1-A)+c[0]*A);b[i+1]=Math.round(b[i+1]*(1-A)+c[1]*A);b[i+2]=Math.round(b[i+2]*(1-A)+c[2]*A);b[i+3]=Math.max(b[i+3],Math.round(255*A))};
+ const [hi,mid,dk]=(FAM[FOF[id]]||FAM.f).map(hx),inR=(X,Y,x0,y0,x1,y1,r)=>{if(X<x0||X>x1||Y<y0||Y>y1)return false;const cx=X<x0+r?x0+r:X>x1-r?x1-r:X,cy=Y<y0+r?y0+r:Y>y1-r?y1-r:Y;return(X-cx)*(X-cx)+(Y-cy)*(Y-cy)<=r*r+.6};
+ const mix=(u,v,k)=>u.map((z,i)=>Math.round(z+(v[i]-z)*k));
+ for(let Y=0;Y<N;Y++)for(let X=0;X<N;X++){if(!inR(X,Y,1,1,46,46,9))continue;const p=Y*N+X;let col;
+  if(!inR(X,Y,2,2,45,45,8))col=dk;else if(!inR(X,Y,3,3,44,44,7))col=Y<N*.5?mix(hi,[255,255,255],.35):mix(mid,dk,.45);
+  else{const t=Y/N;col=t<.34?hi:t<.46?((X+Y)%2?hi:mid):mid;if((X-Y+96)%8===0&&t>.52)col=mix(mid,dk,.22);if(X+Y<20&&(X+Y)%3!==0)col=mix(col,[255,255,255],.28)}
+  put(p,col)}
+ [[39,7],[39,8],[38,7],[40,7],[39,6],[9,40]].forEach(([X,Y],k)=>put(Y*N+X,k<5?[255,255,255]:hi,k<5?.9:.8));   // a pixel sparkle
+ const sh=mix(dk,[0,0,0],.3);for(let Y=0;Y<N;Y++)for(let X=0;X<N;X++){const p=Y*N+X,s=(Y-2)*N+(X-2);if(Y>=2&&X>=2&&ink[s])put(p,sh,.62)}
+ for(let p=0;p<N*N;p++){if(ink[p])put(p,[20,15,34]);if(cut[p])put(p,[255,255,255]);if(on[p])put(p,[a[p*4],a[p*4+1],a[p*4+2]])}
+ x.putImageData(B,0,0);return c.toDataURL()}
+function pixel(id,cb){if(PX[id])return cb(PX[id]);const u=url(id);if(!u)return;const im=new Image();im.onload=()=>{try{PX[id]=sticker(im,id);cb(PX[id])}catch(e){}};im.src=u}
 const cat={"tissue": ["علبة مناديل", "علبة مناديل ورقية ناعمة."], "news": ["ورق جرايد", "جريدة اليوم بصفحاتها الكبيرة."], "fan": ["مروحة يد", "مروحة يدوية تنفع في الحر."], "cup": ["كوب", "كوب عادي للماء أو العصير."], "coffee": ["فنجان قهوة", "فنجان قهوة عربية حارّة."], "bucket": ["دلو", "دلو مليان ماء."], "umb": ["مظلة", "مظلة تحميك من المطر والشمس."], "shmagh": ["شماغ", "شماغ أحمر مقلّم."], "tape": ["لزق قوي", "شريط لاصق قوي للتثبيت."], "pillow": ["وسادة", "وسادة ناعمة ومنفوخة."], "stick": ["عصا", "عصا خشب طويلة."], "broom": ["مكنسة", "مكنسة بشعر قوي للكنس."], "sock": ["جورب", "جورب قطن مخطّط."], "towel": ["منشفة", "منشفة قطن كبيرة."], "perfume": ["عطر", "قارورة عطر فاخرة."], "bakhoor": ["مبخرة", "مبخرة بخور تفوح منها ريحة العود."], "phonelight": ["كشاف الجوال", "ضوء الجوال الساطع."], "torch": ["كشاف قوي", "كشاف يدوي بإضاءة قوية."], "lantern": ["فانوس", "فانوس ينير في الظلام."], "spoon": ["ملعقة", "ملعقة كبيرة للأكل."], "bat": ["مضرب", "مضرب خشب للكرة."], "ball": ["كرة", "كرة قدم جلد."], "phone": ["جوال", "جوال ذكي بشاشة لمس."], "alarm": ["منبّه", "منبّه برنّة عالية."], "dallah": ["دلّة", "دلّة قهوة عربية نحاسية."], "book": ["كتاب", "كتاب سميك بغلاف أحمر."], "ruler": ["مسطرة", "مسطرة تقيس بالسنتيمتر."], "lens": ["عدسة مكبّرة", "عدسة تكبّر الأشياء الصغيرة."], "balloon": ["بالون", "بالون أحمر منفوخ."], "water": ["قارورة ماء", "قارورة ماء باردة."], "karak": ["شاي كرك", "كوب شاي كرك بالحليب."], "dates": ["تمر", "صحن تمر سكري."], "drum": ["طبلة", "طبلة بإيقاع قوي."], "remote": ["ريموت", "ريموت تحكم للتلفزيون."], "nokia": ["نوكيا", "جوال قديم ما ينكسر."], "fish": ["سمكة", "سمكة زرقاء صغيرة."], "yarn": ["كبّة خيط", "كبّة صوف وردية."], "mirror": ["مرآة", "مرآة يد بإطار ذهبي."], "rope": ["حبل", "حبل سميك مفتول."], "ladder": ["سلّم", "سلّم خشب صغير."], "plank": ["لوح خشب", "لوح خشب مسطّح."], "wrench": ["مفتاح ربط", "مفتاح لفك المسامير والصواميل."], "jack": ["جاك", "جاك يرفع السيارة."], "glove": ["قفاز ملاكمة", "قفاز أحمر للملاكمة."], "horn": ["بوق", "بوق بصوت عالي."], "magnet": ["مغناطيس", "مغناطيس يسحب الحديد."], "bone": ["عظمة", "عظمة كبيرة."], "pump": ["منفاخ", "منفاخ هواء يدوي."], "bag": ["كيس", "كيس بلاستيك أبيض."], "shoe": ["حذاء", "حذاء رياضي أزرق."], "ice": ["كيس ثلج", "مكعبات ثلج باردة."], "shirt": ["قميص", "قميص أزرق قطن."], "mask": ["قناع مهرّج", "قناع مهرّج مضحك."], "charger": ["شاحن", "شاحن جوال بكيبل."], "coin": ["ريال", "ريال معدني لامع."], "plate": ["صحن", "صحن كبير أبيض."], "flower": ["زهرة", "وردة بنفسجية بساق خضراء."], "teddy": ["دبدوب", "دمية دب ناعمة."], "honey": ["عسل سدر", "علبة عسل سدر صافي."], "sand": ["رمل", "كومة رمل ناعم."], "chair": ["كرسي", "كرسي خشب."], "candle": ["شمعة", "شمعة مضيئة."], "box": ["كرتون", "صندوق كرتون مغلق."], "hammer": ["مطرقة", "مطرقة حديد بيد خشب."], "pliers": ["كماشة", "كماشة بمقابض حمراء."], "peg": ["وتد", "وتد خشب مدبّب."], "nail": ["مسمار", "مسمار حديد طويل."], "facemask": ["كمامة", "كمامة طبية زرقاء."], "briefcase": ["شنطة", "شنطة جلد للدوام."], "oil": ["زيت", "قارورة زيت."], "stone": ["حجر", "حجر رمادي ثقيل."], "charcoal": ["فحم", "فحم للشواء."], "compass": ["بوصلة", "بوصلة تحدد الاتجاه."], "wood": ["حطب", "حطب للنار."], "sandwich": ["سندويتش", "سندويتش بالخضار."], "key": ["مفتاح", "مفتاح ذهبي."], "lid": ["غطاء", "غطاء قدر."], "bread": ["خبز", "رغيف خبز طازج."], "stove": ["موقد", "موقد غاز صغير."], "oven": ["فرن", "فرن بباب زجاج."], "onion": ["بصلة", "بصلة حمراء."], "sugar": ["سكر", "مكعبات سكر."], "cardamom": ["هيل", "حبّات هيل خضراء."], "cleaner": ["منظّف", "بخّاخ منظّف."], "knife": ["سكين", "سكين حادّة."], "cream": ["كريمة", "علبة كريمة."], "milk": ["حليب", "علبة حليب."], "paper": ["ورقة", "ورقة بيضاء."], "folder": ["ملف", "ملف أوراق."], "files": ["ملفات", "ملفات مرتبة."], "cotton": ["قطن", "كتل قطن ناعمة."], "pipe": ["مفتاح أنابيب", "مفتاح السبّاك."], "colleague": ["زميل", "زميل من الدوام."], "camel": ["ناقة", "دمية جمل."], "mobo": ["لوحة إلكترونية", "لوحة كمبيوتر."], "cd": ["سي دي", "قرص ألعاب قديم."], "gum": ["علكة", "علكة وردية."], "wand": ["عصا سحرية", "عصا بنجمة ذهبية."], "plunger": ["سبّاكة", "مكبس مجاري أحمر."], "flag": ["راية", "راية بيضاء."], "pad": ["يد ألعاب", "يد بلايستيشن."], "egg": ["بيضة", "بيضة طازجة."], "cactus": ["صبّار", "نبتة صبّار."], "brush": ["فرشاة", "فرشاة بشعر ناعم."], "kglove": ["جوانتي مطبخ", "جوانتي مطبخ أصفر."], "rice": ["رز", "صحن رز."], "bulb": ["لمبة", "لمبة إضاءة."], "glasses": ["نظارة", "نظارة طبية."], "brick": ["طوبة", "طوبة حمراء."]};
-return{I,svg,url,pixel,idFor,MAP,cat};
+return{I,svg,url,pixel,idFor,MAP,cat,FOF};
 })();
