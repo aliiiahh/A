@@ -1,8 +1,10 @@
 "use strict";
-const VERSION="2.7.1";   // single source: package.json (test/ui.test.mjs keeps them equal; scripts/set-version.mjs bumps both)
+const VERSION="2.7.2";   // single source: package.json (test/ui.test.mjs keeps them equal; scripts/set-version.mjs bumps both)
 const $=s=>document.querySelector(s),W=800,H=450;
 /* What's new, newest first; shown in Settings. Every version bump adds an entry here (test/ui.js checks CHANGELOG[0].v === VERSION). */
 const CHANGELOG=[
+ {v:"2.7.2",d:"2026-12-20",t:"عنوان المشهد صار حي",i:[
+  "شلنا «من عينيك أنت». بداله شارة حمراء نابضة «تحصل الحين» + المكان بأيقونته + رقم الجولة، وتدخل بحركة"]},
  {v:"2.7.1",d:"2026-12-20",t:"قائمة علوية تنزلق",i:[
   "القائمة العلوية تنزل بنعومة وتدفّ الشاشة تحتها بدل ما تطلع فجأة، وترجع تنطوي لحالها بعد ما تختار",
   "زر «القائمة الرئيسية» صار داخل القائمة بس، ما عاد يركب فوق زر القائمة",

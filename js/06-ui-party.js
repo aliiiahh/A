@@ -30,7 +30,7 @@ function setG(x){N.gl=Object.assign({},N.gl||{},x);Promise.resolve(N.room.presen
 function qr(el,text){try{const q=qrcode(0,"M");q.addData(text);q.make();const n=q.getModuleCount(),z=8,c=el.getContext("2d");el.width=el.height=(n+8)*z;c.fillStyle="#fff";c.fillRect(0,0,el.width,el.height);c.fillStyle="#000";for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))c.fillRect((k+4)*z,(r+4)*z,z,z)}catch(e){el.style.display="none"}}
 /* the round's 3D scene (packed by the host into g.z once the AI director answered, or the verified bank scene) */
 function curZ(){const g=N.lastG;return g&&g.zr===g.r&&g.z?SSPEC.unpack(g.z):null}
-function intro(){show(2);const sc=D.sc[G.sc],tok=++stageTok;if(N.irdy!==(N.gl&&N.gl.r))gateOff("#skip");if(curV3){curV3.dispose();curV3=null}
+function intro(){show(2);const sc=D.sc[G.sc],tok=++stageTok;{const PI={"شارع":"🛣️","مكتب":"💼","مجلس":"🛋️","حفلة":"🎉","مول":"🛍️","ورشة":"🔧","كشتة":"⛺","مطبخ":"🍳"},pl=PLC[envOf(sc)]||"",r=(N.gl&&N.gl.r)||0;$("#shp").textContent=(PI[pl]||"📍")+" "+pl;$("#shr").textContent=r?"الجولة "+r:"";$("#sh2").classList.remove("go");void $("#sh2").offsetWidth;$("#sh2").classList.add("go")}if(N.irdy!==(N.gl&&N.gl.r))gateOff("#skip");if(curV3){curV3.dispose();curV3=null}
  V3.load().then(ok=>{if(tok!==stageTok)return;const S=V3.stub(),z=curZ(),v=ok?V3.make(S,{summary:"",props:[],timeline:[]},sc,{intro:1,spec:z}):null;N.zOn=z?N.lastG.z:"";let t=0;
   if(!v){const sk={f:0};Eng.start($("#c1"),dt=>{t+=dt;if(t>2.6)gateOn("#skip")},c=>introDraw(c,t,sc,sk));return}
   curV3=v;const sk={f:0};Eng.start($("#c1"),dt=>{t+=dt*(v.rate?v.rate():1);S.t=t;S.mood=v.hit&&v.hit()!=null&&t>v.hit()?"panic":"idle";if(v.acted&&v.acted())gateOn("#skip")},c=>{v.draw(c);introOverlay(c,t,sc,sk,v)})})}
