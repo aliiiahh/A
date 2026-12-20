@@ -19,7 +19,7 @@ const groq = (url, opt) => { const b = JSON.parse(opt.body), isScene = /"items"/
     const text = await resp.text(); if (q.method() === "POST") seen.push({ mode: JSON.parse(body).mode, status: resp.status, via: resp.headers.get("x-faz3ah-worker") }); else seen.push({ preflight: resp.status });
     r.fulfill({ status: resp.status, headers: Object.fromEntries(resp.headers.entries()), body: text }); });
   await pg.goto(base + "?debug=1"); await pg.fill("#nm", "اختبار"); await pg.click("#solo");
-  await pg.waitForSelector("#s3.on", { timeout: 15000 });
+  await pg.waitForSelector("#s2.on", { timeout: 15000 }); await pg.waitForSelector("#skip:not([disabled])", { timeout: 25000 }); await pg.click("#skip"); await pg.waitForSelector("#s3.on", { timeout: 8000 });
   await pg.fill("#plan", "ارمي الشريط"); await pg.click("#run");
   await pg.waitForSelector("#s4.on", { timeout: 15000 });
   const aist = await pg.evaluate(() => document.querySelector("#aist").textContent);

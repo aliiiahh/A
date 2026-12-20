@@ -18,20 +18,28 @@ function setG(x){N.gl=Object.assign({},N.gl||{},x);Promise.resolve(N.room.presen
 function qr(el,text){try{const q=qrcode(0,"M");q.addData(text);q.make();const n=q.getModuleCount(),z=8,c=el.getContext("2d");el.width=el.height=(n+8)*z;c.fillStyle="#fff";c.fillRect(0,0,el.width,el.height);c.fillStyle="#000";for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))c.fillRect((k+4)*z,(r+4)*z,z,z)}catch(e){el.style.display="none"}}
 /* the round's 3D scene (packed by the host into g.z once the AI director answered, or the verified bank scene) */
 function curZ(){const g=N.lastG;return g&&g.zr===g.r&&g.z?SSPEC.unpack(g.z):null}
-function intro(){show(2);const sc=D.sc[G.sc],tok=++stageTok;if(curV3){curV3.dispose();curV3=null}
+function intro(){show(2);const sc=D.sc[G.sc],tok=++stageTok;if(N.irdy!==(N.gl&&N.gl.r))gateOff("#skip");if(curV3){curV3.dispose();curV3=null}
  V3.load().then(ok=>{if(tok!==stageTok)return;const S=V3.stub(),z=curZ(),v=ok?V3.make(S,{summary:"",props:[],timeline:[]},sc,{intro:1,spec:z}):null;N.zOn=z?N.lastG.z:"";let t=0;
-  if(!v){const sk={f:0};Eng.start($("#c1"),dt=>{t+=dt},c=>introDraw(c,t,sc,sk));return}
-  curV3=v;const sk={f:0};Eng.start($("#c1"),dt=>{t+=dt;S.t=t;S.mood=t>1.1?"panic":"idle"},c=>{v.draw(c);introOverlay(c,t,sc,sk)})})}
-function introOverlay(c,t,sc,sk){
- if(t>1.1){if(!sk.f){sk.f=1;Snd.snap()}const s=Math.min(1,(t-1.1)*6);c.save();c.translate(655,150);c.scale(s,s);c.fillStyle="#fff";c.strokeStyle="#000";c.lineWidth=6;burst(c,0,0,90,t*.4,9);c.fill();c.stroke();txt(c,sc.c,0,0,32,"#d3162b","#fff",126,2);c.restore()}
- const m=lay(c,sc.t,700,2,32,18),ph=Math.max(56,m.Ls.length*m.z*1.3+24);panel(c,400,16+ph/2,732,ph,"rgba(5,5,10,.78)","#1de9ff","#1de9ff");txt(c,sc.t,400,16+ph/2,32,"#fff",null,700,2)}
+  if(!v){const sk={f:0};Eng.start($("#c1"),dt=>{t+=dt;if(t>2.6)gateOn("#skip")},c=>introDraw(c,t,sc,sk));return}
+  curV3=v;const sk={f:0};Eng.start($("#c1"),dt=>{t+=dt*(v.rate?v.rate():1);S.t=t;S.mood=v.hit&&v.hit()!=null&&t>v.hit()?"panic":"idle";if(v.acted&&v.acted())gateOn("#skip")},c=>{v.draw(c);introOverlay(c,t,sc,sk,v)})})}
+/* the game never moves on by itself after the disaster or a fix: the host presses «التالي» once it has been SEEN (guests see who they wait for) */
+const GATE={"#skip":["شوف الكارثة…","التالي ←"],"#hnx4":["استنّى النتيجة…","التالي ←"]};
+function gateOff(q){const b=$(q);if(!b)return;b.disabled=true;b.classList.remove("rdy");b.textContent=GATE[q][0]}
+function gateOn(q){const b=$(q);if(!b||!b.disabled)return;b.disabled=false;b.textContent=GATE[q][1];b.classList.add("rdy");if(N.host&&!N.tv){try{Snd.pop()}catch(e){}}}
+function introOverlay(c,t,sc,sk,v){
+ const h=v&&v.hit?v.hit():1.1,m=lay(c,sc.t,700,2,32,18),ph=Math.max(56,m.Ls.length*m.z*1.3+24);
+ // the title drops in, then (the instant it happens) the disaster's category stamps under it
+ const dk=Math.min(1,t*3.2),dy=(1-dk)*(1-dk)*-90;c.save();c.translate(0,dy);panel(c,400,16+ph/2,732,ph,"rgba(5,5,10,.78)","#1de9ff","#1de9ff");txt(c,sc.t,400,16+ph/2,32,"#fff",null,700,2);c.restore();
+ if(h!=null&&t>h&&sc.c){if(!sk.f){sk.f=1;Snd.snap()}const u=t-h,s=u<.18?(u/.18)*1.35:1.35-.35*Math.min(1,(u-.18)/.2);c.save();c.translate(400,16+ph+26);c.rotate(-.05);c.scale(s,s);
+  const w=Math.min(300,lay(c,sc.c,260,1,22,13).w+44);panel(c,0,0,w,40,"#d3162b","#000");txt(c,sc.c,0,1,22,"#fff","#000",260,1);c.restore()}}
 function toCase(){N.sub=0;{const b=$("#srcb");b.className="srcb local";b.textContent="مشهد محلي"}Snd.pop();G.cont=D.sc[G.sc].k;Case.fresh();$("#plan").value="";gate();$("#insp").textContent=(MD[D.sc[G.sc].mode]||MD.two).hint;show(3);startTimer()}
 function startTimer(){clearInterval(N.tk);N.late=0;N.nonce=Math.random().toString(36).slice(2,6);const sc=D.sc[G.sc];if(sc.mode!=="timed")return;let left=TIMED;const b=$("#mbd");
  const tick=()=>{if(!$("#s3").classList.contains("on")||N.sub){clearInterval(N.tk);return}b.textContent="⏱ باقي "+left+" ثانية";b.classList.toggle("hot",left<=8);if(left<=8&&left>0)Snd.pop();
   if(left--<=0){clearInterval(N.tk);N.late=1;if(!G.sel.length){const a=G.lay[Math.random()*G.lay.length|0];if(a)Case.pick(a.it)}if(!planOk())$("#plan").value="ما لحقت أفكّر!";submitPlan(false)}};N.tk=setInterval(tick,1000);tick()}
 let stageTok=0;
 function stage(){const tok=++stageTok,sc=D.sc[G.sc],S=Stage(N.plan,sc);if(curV3){curV3.dispose();curV3=null}
- const run=v=>{if(tok!==stageTok)return;if(v){curV3=v;Eng.start($("#c2"),dt=>S.update(dt),c=>v.draw(c))}else Eng.start($("#c2"),dt=>S.update(dt),c=>S.draw(c))};
+ const rdy=()=>{if(S.res&&S.res.a>1.1)gateOn("#hnx4")};
+ const run=v=>{if(tok!==stageTok)return;if(v){curV3=v;Eng.start($("#c2"),dt=>{S.update(dt*(v.rate?v.rate():1));rdy()},c=>v.draw(c))}else Eng.start($("#c2"),dt=>{S.update(dt);rdy()},c=>S.draw(c))};
  // real 3D (Three.js voxel scene). If WebGL is unavailable the 2D pixel stage is used so the round is never lost.
  Promise.resolve().then(()=>V3.load()).then(ok=>ok?V3.make(S,N.plan,sc,{spec:curZ()}):null).catch(e=>{console.warn("3D stage failed:",e&&e.message);return null}).then(run)}
 
@@ -131,7 +139,7 @@ function sync0(){if(!N.room)return;const ps=peers(),h=ps.find(p=>p.presence.host
  live(g,ps)}
 function phase(g,ps){
  if(g.ph==="lobby"){$("#pm").textContent=N.tv?"امسحوا الكود بجوالاتكم وادخلوا":N.host?"امسح الكود بجوالك وادخل":"أنت داخل! ننتظر المضيف يبدأ";show(5);hset();if(N.host||N.tv){const u=QB()+N.code;$("#lk").textContent=u;$("#gc").textContent=N.code;qr($("#qr"),u)}else $("#qr").style.display="none"}
- else if(g.ph==="intro"){N.room.presence({s:null,v:null});G.sc=matSc(g);intro();if(N.host){const r=g.r,t0=Date.now(),go=()=>{const q=N.gl;if(!q||q.ph!=="intro"||q.r!==r)return;if(q.zr===r||Date.now()-t0>7500)setG({ph:"plan"});else N.tm=setTimeout(go,300)};N.tm=setTimeout(go,4500)}}
+ else if(g.ph==="intro"){N.room.presence({s:null,v:null});G.sc=matSc(g);N.irdy=-1;intro()}
  else if(g.ph==="plan"){G.sc=matSc(g);const m=me();if(N.tv)show(6);else if(m&&m.presence.s&&m.presence.s.r===g.r)show(6);else{$("#run").disabled=false;toCase()}}
  else if(g.ph==="play")play(g,ps);
  else if(g.ph==="vote"){N.vsig="";show(7)}
@@ -139,8 +147,9 @@ function phase(g,ps){
 function play(g,ps){G.sc=matSc(g);N.local=0;$("#hnx4").style.display="";const p=ps.find(x=>x.peer===g.o[g.k]);
  if(!p||!p.presence.s){if(N.host)advance();return}
  const s=p.presence.s;N.plan=planFor(g,p);
- show(4);$("#cap").textContent=p.presence.n+": "+(s.t||"بدون كلام")+" — "+N.plan.summary;stage();
- if(N.host)N.tm=setTimeout(advance,(N.plan.timeline.reduce((a,x)=>a+x.dur,0)+3)*1000)}
+ show(4);gateOff("#hnx4");$("#cap").textContent=p.presence.n+": "+(s.t||"بدون كلام")+" — "+N.plan.summary;stage();
+ // safety net only for the button (never advances): if the result somehow never shows, «التالي» still unlocks
+ {const r=g.r,k=g.k;N.tm=setTimeout(()=>{const q=N.gl;if(q&&q.ph==="play"&&q.r===r&&(q.k||0)===(k||0))gateOn("#hnx4")},(N.plan.timeline.reduce((a,x)=>a+x.dur,0)+6)*1000)}}
 const AV=["cat","dog","camel","teddy","mask","rocket","granny","cop","cactus","fish","mom","pizza","c_dallah","c_ball","c_flower","c_coffee","c_sandwich","c_balloon"],AVC=["#ffe14d","#1de9ff","#ff2e93","#7cff6b","#ff9a3c","#b38bff"];
 /* ===== CHARACTER LOOK: avatar + frame + background + accessory + name colour ===== */
 const BGS=["#15151f","#3a1d5c","#12385a","#124a2c","#5a1d2b","#5a4210","#2b2b2b","#0a5a5a",
@@ -360,7 +369,10 @@ async function shareInvite(){if(!N.code||N.shr)return;N.shr=1;const url=inviteLi
 $("#gshare").onclick=()=>shareInvite();
 $("#snd").onclick=e=>{Snd.on=!Snd.on;const t=Snd.on?"الصوت: شغّال":"الصوت: مسكّر";$("#snd").textContent=t;$("#snd2").textContent=t};
 $("#snd2").onclick=()=>$("#snd").click();Prof.apply();
-$("#skip").onclick=()=>{clearTimeout(N.tm);setG({ph:"plan"})};
+$("#skip").onclick=()=>{if($("#skip").disabled||!N.host)return;const g=N.gl;if(!g||g.ph!=="intro")return;N.irdy=g.r;clearTimeout(N.tm);Snd.pop();setG({ph:"plan"})};
+$("#rep2").onclick=tap($("#rep2"),700,()=>{const g=N.lastG||N.gl;if(g&&g.ph==="intro"){if(!$("#skip").disabled)N.irdy=g.r;intro()}});
+// desktop: Enter / ← also presses «التالي» for the host when it is unlocked
+document.addEventListener("keydown",e=>{if(!N.host||e.isComposing||!/^(Enter|ArrowLeft)$/.test(e.key)||/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test((e.target&&e.target.tagName)||""))return;const b=document.querySelector("#s2.on #skip:not([disabled]),#s4.on #hnx4:not([disabled])");if(b){e.preventDefault();b.click()}});
 $("#clr").onclick=()=>{G.sel=[];Case.mark();gate();Snd.pop()};
 
 // A plan must have real text (>=3 letters/digits) before it can be sent. The solo-only "بدون خطة" button is the only way to send an empty plan (to the AI's empty_plan path).
@@ -383,4 +395,4 @@ $("#plan").addEventListener("input",()=>gate(false));
 $("#plan").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(e.isComposing)return;submitPlan(false)}});
 $("#hgo").onclick=goPlay;
 $("#start").onclick=()=>startRound();$("#hnx").onclick=()=>startRound();
-$("#hnx4").onclick=tap($("#hnx4"),900,advance);$("#hfin").onclick=tap($("#hfin"),900,finish);$("#rep").onclick=tap($("#rep"),700,stage);
+$("#hnx4").onclick=tap($("#hnx4"),900,()=>{if(!N.host||!N.gl||N.gl.ph!=="play")return;Snd.pop();advance()});$("#hfin").onclick=tap($("#hfin"),900,finish);$("#rep").onclick=tap($("#rep"),700,stage);

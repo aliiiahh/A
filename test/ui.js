@@ -18,6 +18,7 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
 (async () => {
   await new Promise(r => srv.listen(0, r)); const base = "http://127.0.0.1:" + srv.address().port + "/";
   const b = await chromium.launch(); const ctx = await b.newContext({ reducedMotion: "reduce" }); const pg = await ctx.newPage(); const errs = [], api = [];
+  const pass = async () => { await pg.waitForSelector("#s2.on", { timeout: 15000 }); await pg.waitForSelector("#skip:not([disabled])", { timeout: 20000 }); await pg.click("#skip"); await pg.waitForSelector("#s3.on", { timeout: 8000 }); };
   pg.on("pageerror", e => errs.push(e.message));
   await pg.route(/cdn\.jsdelivr|fonts\.g/, r => r.fulfill({ status: 200, contentType: "text/javascript", body: "" }));
   await pg.route(/cdnjs/, r => r.fulfill({ status: 200, contentType: "text/javascript", body: "" }));
@@ -88,7 +89,12 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   ok((await pg.inputValue("#nm")) === "أحمد" && /أحمد/.test(await pg.textContent("#who")), "profile survives reload and shows in header chip + home input");
 
   // ---- empty-send gate (solo) ----
-  await pg.click("#solo"); await pg.waitForSelector("#s3.on");
+  await pg.click("#solo"); await pg.waitForSelector("#s2.on", { timeout: 15000 });
+  { const g0 = await pg.evaluate(() => ({ dis: $("#skip").disabled, vis: getComputedStyle($("#skip")).display !== "none", wait: getComputedStyle(document.querySelector("#s2 .hw")).display, guest: (document.body.classList.remove("host"), getComputedStyle(document.querySelector("#s2 .hw")).display !== "none" && getComputedStyle($("#skip")).display === "none") }));
+    await pg.evaluate(() => document.body.classList.add("host"));
+    await pg.waitForSelector("#skip:not([disabled])", { timeout: 20000 }); await new Promise(r => setTimeout(r, 1800));
+    ok(g0.dis && g0.vis && g0.wait === "none" && g0.guest && await pg.isVisible("#s2.on") && /التالي/.test(await pg.textContent("#skip")), "the disaster waits for the host: «التالي» is locked until it has played, the game never moves on by itself, guests see a waiting note instead of the button " + JSON.stringify(g0)); }
+  await pg.click("#skip"); await pg.waitForSelector("#s3.on");
   ok(await pg.isDisabled("#run"), "send button disabled with empty plan");
   await pg.fill("#plan", "   "); ok(await pg.isDisabled("#run"), "spaces only keep it disabled");
   await pg.fill("#plan", "اب"); ok(await pg.isDisabled("#run"), "under 3 useful chars keeps it disabled");
@@ -206,13 +212,13 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
     await lk("home");
     await chk("home");
     for (const t of ["group", "set"]) { await pg.click("#tabs [data-tab=" + t + "]"); await chk(t); }
-    await pg.click("#tabs [data-tab=play]"); await pg.fill("#nm", "لاعب"); await pg.click("#solo"); await pg.waitForSelector("#s3.on"); await chk("case"); await lk("case");
+    await pg.click("#tabs [data-tab=play]"); await pg.fill("#nm", "لاعب"); await pg.click("#solo"); await pass(); await chk("case"); await lk("case");
   await go(base);
   }
   await pg.waitForSelector("#boot", { state: "detached" });
   ok(await pg.evaluate(() => !document.querySelector("#boot") && /متصل|نعيد|بلا/.test(document.querySelector("#cn").textContent + document.querySelector("#cnt2").textContent) && getComputedStyle(document.querySelector("#msg")).display === "none"), "boot screen removed, connection indicator present, empty lines hidden");
   ok(await pg.evaluate(() => ["#host", "#solo", "#tabs [data-tab=play]", "#gjoin"].every(q => { const e = document.querySelector(q); return !e || e.offsetParent === null || e.getBoundingClientRect().height >= 43.5; })), "touch targets >= 44px");
-  await go(base); await pg.click("#solo"); await pg.waitForSelector("#s3.on");
+  await go(base); await pg.click("#solo"); await pass();
   ok(await pg.evaluate(() => !/الكارثة التالية|ذكاء اصطناعي أو/.test(document.body.innerText) && !/←/.test(document.querySelector("#ctt").textContent) && !document.querySelector("#ctt img")), "no next-round AI notice, no bag-source text/icon, no secondary tag on the disaster title");
   ok(await pg.evaluate(() => getComputedStyle(document.querySelector("#srcb")).display === "none"), "AI/source badge hidden outside ?debug=1");
   ok((await pg.textContent("#srcb")) === "مشهد محلي", "source badge: local scene");

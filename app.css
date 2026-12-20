@@ -101,8 +101,8 @@ html, body{overflow-x:hidden}
 }
 .tab h2{margin:4px 0}
 .tab input[type=text]{max-width:340px;margin:0 auto;width:100%}
-.ho{display:none}
-.host .ho{display:inline-block}
+/* host-only controls: really hidden for guests (the .btn display rule used to win, so guests saw — and could press — the host's buttons) */
+body:not(.host) .ho{display:none !important}
 #qr{width:min(78vw,320px);aspect-ratio:1/1;margin:0 auto;background:#fff;border-radius:14px}
 #pl div{font-weight:800;font-size:18px;padding:4px 0}
 .px{image-rendering:pixelated;width:clamp(30px,9vw,48px);height:auto;display:block;margin:0 auto}
@@ -570,3 +570,20 @@ h2{animation:floaty 5s ease-in-out infinite}
 .cl li{font-size:14px;line-height:1.55;font-weight:700}
 .cl[open] li{animation:cdrop .35s ease-out both}
 .cl[open] li:nth-child(2){animation-delay:.05s}.cl[open] li:nth-child(3){animation-delay:.1s}.cl[open] li:nth-child(4){animation-delay:.15s}.cl[open] li:nth-child(5){animation-delay:.2s}.cl[open] li:nth-child(6){animation-delay:.25s}.cl[open] li:nth-child(n+7){animation-delay:.3s}
+/* «التالي» gate: the host's button unlocks (pops + pulses) once the disaster / the fix has been seen; guests see who they wait for */
+.gate{margin-top:10px}
+.gu{display:inline-flex}.host .gu{display:none}
+.hw{align-items:center;gap:2px;padding:10px 16px;border:2px dashed rgba(29,233,255,.55);color:#bfefff;font-weight:900;border-radius:12px;background:rgba(5,5,10,.62);animation:hwp 1.8s ease-in-out infinite}
+.hw i{display:inline-block;min-width:1.3em;text-align:start;font-style:normal}
+.hw i::after{content:"";animation:dots 1.2s steps(1,end) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+@keyframes hwp{0%,100%{border-color:rgba(29,233,255,.35)}50%{border-color:rgba(29,233,255,.95);box-shadow:0 0 18px -4px rgba(29,233,255,.7)}}
+.nxt:disabled{cursor:wait;position:relative;overflow:hidden}
+.nxt:disabled::after{content:"";position:absolute;inset:auto 0 0 0;height:4px;background:repeating-linear-gradient(90deg,#ffc933 0 8px,transparent 8px 14px);animation:nxw .6s steps(7,end) infinite}
+@keyframes nxw{to{background-position:14px 0}}
+.btn.nxt.rdy:not(:disabled){background-color:var(--ac,#ffc933);color:#0a0a0f;animation:nxin .45s cubic-bezier(.34,1.56,.64,1),nxp 1.3s ease-in-out .45s infinite,sheen 2.6s steps(16,end) infinite}
+@keyframes nxin{0%{transform:scale(.6) rotate(-4deg)}100%{transform:none}}
+@keyframes nxp{0%,100%{box-shadow:inset 0 -3px 0 rgba(0,0,0,.45),0 0 0 2px #000,0 0 0 0 rgba(255,201,51,.6)}50%{box-shadow:inset 0 -3px 0 rgba(0,0,0,.45),0 0 0 2px #000,0 0 0 10px rgba(255,201,51,0)}}
+body.tv #rep2{display:none !important}
+@media (prefers-reduced-motion:reduce){.hw,.hw i::after,.nxt:disabled::after,.btn.nxt.rdy:not(:disabled){animation:none}}
+.scr>.hw{align-self:center;margin:12px auto 0;width:max-content;max-width:100%}
