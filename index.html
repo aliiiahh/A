@@ -8,7 +8,7 @@
 <script>/* WebKit (Safari and every iOS browser) does not join the pixel font's Arabic letters: there Arabic falls back to Tajawal, Latin stays pixel */
 (function(){var u=navigator.userAgent,d=document.documentElement;if(/AppleWebKit/.test(u)&&!/(Chrome|Chromium|Edg|OPR)\//.test(u)||/iP(hone|ad|od)/.test(u)||navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)d.classList.add("wk");try{if(localStorage.getItem("fz_lang")==="en"){d.lang="en";d.dir="ltr";d.classList.add("en")}}catch(e){}})();</script>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;800;900&display=swap" rel="stylesheet">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://0.peerjs.com"><link rel="preconnect" href="https://ai-faz3ah.ihavetobeali.workers.dev" crossorigin>
 <link rel="stylesheet" href="app.css"><script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
 <script defer src="js/i18n-en.js"></script><script defer src="js/00-i18n.js"></script>
 <script defer src="scenarios.js"></script>
@@ -20,7 +20,7 @@
 <script defer src="models3d-kinds.js"></script>
 <script defer src="env3d.js"></script>
 <script defer src="stage3d.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR" crossorigin="anonymous"></script>
+<script defer src="vendor/peerjs.min.js" integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR"></script>
 </head><body>
 
 <div id="boot" role="status" aria-live="polite"><div class="bl"><i></i><i></i><i></i></div><p>لحظة… نجهّز الكارثة</p></div>
@@ -66,7 +66,7 @@
  <canvas id="c2" width="1600" height="900"></canvas>
  <div class="row gate"><button class="btn g" id="rep">↻ عيد المشهد</button><button class="btn big ho nxt" id="hnx4" disabled>استنّى النتيجة…</button><span class="gu hw">ننتظر المضيف يضغط «التالي»<i></i></span></div>
 </section>
-<section class="scr" id="s5"><h2>الحفلة </h2><p class="sub" id="pm">امسح الكود بجوالك وادخل</p><canvas id="qr"></canvas>
+<section class="scr" id="s5"><h2>الحفلة </h2><p class="sub" id="pm">امسح الكود بجوالك وادخل</p><span class="netp" id="netp" hidden></span><canvas id="qr"></canvas>
  <div class="gcode" id="gc" dir="ltr" aria-label="كود الحفلة"></div>
  <div class="row"><button class="btn" id="gshare" type="button">مشاركة</button></div>
  <p class="sub" dir="ltr" id="lk" style="word-break:break-all"></p><div class="vote" id="pl"></div>
@@ -82,7 +82,7 @@
 
 
 
-<section class="scr tab" id="tg"><h2>المجموعة</h2><p class="sub" id="tgs"></p>
+<section class="scr tab" id="tg"><h2>المجموعة</h2><p class="sub" id="tgs"></p><span class="netp" id="netp2" hidden></span>
  <div class="gempty" id="gempty"><div class="gav" id="gav" aria-hidden="true"></div><div class="row"><button class="btn" id="ghost2" type="button">افتح حفلة</button><button class="btn g" id="gjoin3" type="button">ادخل بكود</button></div></div>
  <div class="gcode" id="gc2" dir="ltr"></div><canvas id="qr2"></canvas>
  <div class="row"><button class="btn" id="gshare2" type="button">مشاركة</button></div>
@@ -108,5 +108,5 @@
 <dialog id="dvgate" class="dvgate"><form method="dialog" id="dvform"><h3>🔒</h3><input type="password" id="dvpw" autocomplete="off" dir="ltr" aria-label="password" data-notr><small id="dvmsg"></small><div class="row"><button class="btn" id="dvok" value="ok">دخول</button><button class="btn g" value="cancel" formnovalidate>إلغاء</button></div></form></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="err" style="position:fixed;inset:auto 8px 8px 8px;background:#e8404f;color:#fff;border:3px solid #000;border-radius:10px;padding:8px;display:none;z-index:9;font-weight:800"></div>
-<script defer src="js/01-data.js"></script><script defer src="js/02-ai-schema.js"></script><script defer src="js/03-scene.js"></script><script defer src="js/04-engine.js"></script><script defer src="js/05-case-ai.js"></script><script defer src="js/05b-look.js"></script><script defer src="js/06-ui-party.js"></script>
+<script defer src="js/01-data.js"></script><script defer src="js/02-ai-schema.js"></script><script defer src="js/03-scene.js"></script><script defer src="js/04-engine.js"></script><script defer src="js/05-case-ai.js"></script><script defer src="js/05b-look.js"></script><script defer src="js/05c-net.js"></script><script defer src="js/06-ui-party.js"></script>
 <script defer src="js/07-diag.js"></script><script defer src="js/08-dev.js"></script></body></html>

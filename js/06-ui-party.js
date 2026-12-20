@@ -26,7 +26,7 @@ const subs=(g,ps)=>ps.filter(p=>p.presence.s&&p.presence.s.r===g.r);
 const itemsOf=s=>(s.i||[]).map(i=>getItem(i)).filter(Boolean);
 const PC={};function planFor(g,p){const s=p.presence.s,k=g.r+"|"+p.peer+"|"+(s.t||"")+"|"+(s.i||[]).join()+"|"+(s.p?1:0);if(PC[k])return PC[k];
  let v=s.p&&AI.validate(dec(s.p));if(v&&AI.OUT.includes(s.p.o))v.outcome=s.p.o;return PC[k]=v||AI.validate(AI.gen(D.sc[matSc(g)],itemsOf(s),String(s.t||"")))}
-function setG(x){N.gl=Object.assign({},N.gl||{},x);Promise.resolve(N.room.presence({g:N.gl})).catch(e=>err("presence: "+e)).then(()=>sync())}
+function setG(x){N.gl=Object.assign({},N.gl||{},x);Sess.save();Promise.resolve(N.room.presence({g:N.gl})).catch(e=>err("presence: "+e)).then(()=>sync())}
 function qr(el,text){try{const q=qrcode(0,"M");q.addData(text);q.make();const n=q.getModuleCount(),z=8,c=el.getContext("2d");el.width=el.height=(n+8)*z;c.fillStyle="#fff";c.fillRect(0,0,el.width,el.height);c.fillStyle="#000";for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))c.fillRect((k+4)*z,(r+4)*z,z,z)}catch(e){el.style.display="none"}}
 /* the round's 3D scene (packed by the host into g.z once the AI director answered, or the verified bank scene) */
 function curZ(){const g=N.lastG;return g&&g.zr===g.r&&g.z?SSPEC.unpack(g.z):null}
@@ -56,47 +56,13 @@ function stage(){const tok=++stageTok,sc=D.sc[G.sc],S=Stage(N.plan,sc);if(curV3)
  Promise.resolve().then(()=>V3.load()).then(ok=>ok?V3.make(S,N.plan,sc,{spec:curZ()}):null).catch(e=>{console.warn("3D stage failed:",e&&e.message);return null}).then(run)}
 
 const QB=()=>(/^https?:/.test(location.origin)?location.origin+location.pathname.replace(/index\.html$/,""):location.href.split("#")[0])+"#";
-const mergeP=(m,x)=>{m.presence=Object.assign({},m.presence);for(const k in x){if(x[k]===null)delete m.presence[k];else m.presence[k]=x[k]}};
-const ICE=()=>{let x=[];try{x=JSON.parse(ls("fz_turn")||"[]")}catch(e){}
- return[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302","stun:stun2.l.google.com:19302","stun:global.stun.twilio.com:3478","stun:stun.cloudflare.com:3478"]},{urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}].concat(Array.isArray(x)?x:[])};
-const LINK={t:""};
-function peerRoom(code,host){return new Promise((res,rej)=>{const Pc=window.Peer;if(!Pc)return rej(new Error("مكتبة الاتصال ما تحمّلت، تأكد من الإنترنت"));
- const pid="faz3ah-"+code,opt={debug:0,config:{iceServers:ICE(),iceCandidatePoolSize:4}},hs=[],fire=()=>hs.forEach(h=>{try{h()}catch(e){}});
- const kh=[],lh=[],banned=new Set();let me=host?"host":"",list=host?[{peer:"host",kind:"viewer",presence:{}}]:[],conns={},conn=null,done=0,peer=null,closed=0,myP={},att=null;
- const ok=()=>{if(!done){done=1;res(R)}},bad=e=>{if(!done){done=1;rej(e)}else err("مشكلة اتصال: "+((e&&e.type)||e))};
- const bc=()=>{const m={t:"all",list:list.map(x=>({peer:x.peer,kind:"viewer",presence:x.presence}))};Object.values(conns).forEach(c=>c.open&&c.send(m));fire()};
- const R={kick(id){if(!host||id===me||!list.some(x=>x.peer===id))return false;banned.add(id);const c=conns[id];delete conns[id];list=list.filter(x=>x.peer!==id);
-   if(c){try{if(c.open)c.send({t:"kick"})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},300)}bc();return true},
-  onKick(h){kh.push(h)},onLost(h){lh.push(h)},
-  leave(){closed=1;try{conn&&conn.close()}catch(e){}try{Object.values(conns).forEach(c=>c.close())}catch(e){}try{peer&&peer.destroy()}catch(e){}},
-  peers:()=>list.map(x=>Object.assign({},x,{isMe:x.peer===me})),onPeers(h){hs.push(h);return()=>{}},
-  presence(x){const m=list.find(y=>y.peer===me);if(m)mergeP(m,x);
-   if(host)bc();else{const t={presence:myP};mergeP(t,x);myP=t.presence;fire();if(conn&&conn.open)conn.send({t:"p",patch:x})}return Promise.resolve()}};
- const keep=()=>{let n=0;const rc=()=>{if(closed||!peer||peer.destroyed)return;if(!peer.disconnected){if(LINK.t==="نعيد الاتصال بالخادم…")LINK.t="";fire();return}LINK.t="نعيد الاتصال بالخادم…";fire();try{peer.reconnect()}catch(e){}setTimeout(rc,Math.min(8000,1500*++n))};setTimeout(rc,600)};
- const lock=async()=>{try{if(navigator.wakeLock)await navigator.wakeLock.request("screen")}catch(e){}};
- document.addEventListener("visibilitychange",()=>{if(document.hidden)return;if(peer&&peer.disconnected&&!peer.destroyed)keep();if(host)lock()});
- setTimeout(()=>{if(!done&&!me)bad(new Error("ما قدرنا نوصل لخادم الاتصال، تأكد من النت"))},15000);
- if(host){peer=new Pc(pid,opt);
-  peer.on("open",()=>{lock();ok()});peer.on("disconnected",keep);
-  peer.on("error",e=>{if(!done)return bad(e);if(!["network","server-error","socket-error","socket-closed"].includes(e.type))err("مشكلة اتصال: "+e.type)});
-  peer.on("connection",c=>{if(banned.has(c.peer)){c.on("open",()=>{try{c.send({t:"kick"})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},200)});return}const old=conns[c.peer];conns[c.peer]=c;if(!list.find(x=>x.peer===c.peer))list.push({peer:c.peer,kind:"viewer",presence:{}});if(old&&old!==c)try{old.close()}catch(e){}
-   c.on("data",d=>{if(d&&d.t==="p"){const m=list.find(x=>x.peer===c.peer);if(m){mergeP(m,d.patch);bc()}}});
-   c.on("open",bc);c.on("close",()=>{if(conns[c.peer]!==c)return;delete conns[c.peer];list=list.filter(x=>x.peer!==c.peer);bc()})})}
- else{const MAX=4;
-  const attempt=(n,first)=>{if(closed)return;const M=first?MAX:8;
-   if(n>M){if(first)bad(new Error("ما لقينا الحفلة بعد "+MAX+" محاولات. تأكد أن المضيف فاتح الصفحة والكود صحيح."));else{LINK.t="انقطع الاتصال";fire();err("انقطع الاتصال بالمضيف");lh.forEach(h=>{try{h()}catch(e){}})}return}
-   if(n>1){LINK.t=(first?"محاولة الاتصال ":"إعادة الاتصال ")+n+"/"+M;if(first)$("#msg").textContent=LINK.t+"…";fire()}
-   const c=peer.connect(pid,{reliable:true}),a=att={up:0,done:0};conn=c;
-   const fail=()=>{if(a.done)return;a.done=1;clearTimeout(a.to);try{c.close()}catch(e){}setTimeout(()=>attempt(n+1,first),n<3?1500:3000)};a.fail=fail;a.to=setTimeout(fail,first?12000:8000);
-   c.on("open",()=>{if(a.done)return;a.done=a.up=1;clearTimeout(a.to);LINK.t="";if(first)$("#msg").textContent="";if(Object.keys(myP).length)c.send({t:"p",patch:myP});ok();fire()});
-   c.on("data",d=>{if(d&&d.t==="kick"){closed=1;try{c.close()}catch(e){}try{peer.destroy()}catch(e){}kh.forEach(h=>{try{h()}catch(e){}});return}if(d&&d.t==="all"){const mine=list.find(x=>x.peer===me);list=d.list;if(mine&&!list.find(x=>x.peer===me))list.push(mine);fire()}});
-   c.on("close",()=>{if(closed||conn!==c)return;if(a.up){LINK.t="انقطع الاتصال بالمضيف… نعيد المحاولة";fire();setTimeout(()=>attempt(1,false),1000)}else fail()});
-   c.on("error",()=>{if(!a.up)fail()})};
-  peer=new Pc(undefined,opt);peer.on("disconnected",keep);
-  peer.on("error",e=>{if(e.type==="peer-unavailable"&&att&&!att.done&&!att.up){att.fail();return}if(!done&&["browser-incompatible","invalid-id","ssl-unavailable"].includes(e.type))return bad(e);if(["network","server-error","socket-error","socket-closed"].includes(e.type)){LINK.t="مشكلة في الشبكة…";fire();return}if(done)err("مشكلة اتصال: "+e.type)});
-  peer.on("open",id=>{me=id;list=[{peer:me,kind:"viewer",presence:{}}];attempt(1,true)})}
-})}
-async function openRoom(role,code){return peerRoom(code,role==="host")}
+async function openRoom(role,code,snap){return peerRoom(code,role==="host",snap?{resume:1,key:snap.k}:{})}
+/* the room survives a page reload: the tab remembers it (sessionStorage) and the host also keeps the game state, so a refresh,
+   an iOS tab eviction or a crash comes straight back into the same room, same code, same scores (guests keep their ids, see guestId) */
+const Sess={K:"fz_sess",get(){try{const o=JSON.parse(sessionStorage.getItem(this.K)||"null");return o&&o.c&&Date.now()-(o.at||0)<20*60000?o:null}catch(e){return null}},
+ put(o){try{sessionStorage.setItem(this.K,JSON.stringify(Object.assign({},this.get()||{},o,{at:Date.now()})))}catch(e){}},
+ save(){if(N.host&&N.code&&N.room&&N.room.key&&N.gl)this.put({c:N.code,r:"host",k:N.room.key,g:N.gl,cfg:N.cfg})},
+ drop(){try{sessionStorage.removeItem(this.K)}catch(e){}}};
 // Group code: 6 chars A-Z/2-9 (no 0/O/1/I). Also the PeerJS room suffix and the #hash of the invite link.
 const GC={A:"ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
  gen(){const a=new Uint8Array(6);(window.crypto||{getRandomValues:x=>x.forEach((_,i)=>x[i]=Math.random()*256)}).getRandomValues(a);return Array.from(a,v=>GC.A[v%32]).join("")},
@@ -107,21 +73,22 @@ const GC={A:"ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
 const newCode=()=>GC.gen();
 const API_BASE=new URL(API).origin;
 const inviteLink=c=>API_BASE+"/join/"+c;   // invite preview page (og:image is the barcode); redirects to the game
-async function enter(role,code){
- if(N.ent)return;N.ent=1;$("#retry").style.display="none";$("#msg").textContent="";
+async function enter(role,code,snap){
+ if(N.ent)return;N.ent=1;const role0=role;$("#retry").style.display="none";$("#msg").textContent="";
  const nm=Prof.clean($("#nm").value)||Prof.d.n||"لاعب";N.tv=role==="tv";N.host=role==="host"||role==="solo";document.body.classList.toggle("tv",N.tv);if(N.tv)role="join";
  if(role==="solo")N.room=stub();
- else{let tries=role==="host"?3:1;for(;;){try{N.code=code;N.room=await openRoom(role,code);break}catch(e){if(--tries>0){code=newCode();continue}
+ else{let tries=role==="host"&&!snap?3:1;for(;;){try{N.code=code;N.room=await openRoom(role,code,role==="host"?snap:null);break}catch(e){if(--tries>0){code=newCode();continue}if(snap)Sess.drop();
   const em={"peer-unavailable":"الحفلة غير موجودة أو المضيف أغلق الصفحة","network":"ما قدرنا نوصل لخادم الاتصال","unavailable-id":"الكود مستخدم، جرّب مرة ثانية"};
-  $("#msg").textContent=(e&&(em[e.type]||e.message))||"ما قدرنا نفتح الحفلة";$("#retry").style.display="";$("#retry").onclick=()=>enter(role,code);N.ent=0;return}}}
+  $("#msg").textContent=(e&&(em[e.type]||e.message))||"ما قدرنا نفتح الحفلة";$("#retry").style.display="";$("#retry").onclick=()=>enter(role0,code);N.ent=0;return}}}
  document.body.classList.toggle("host",N.host);N.ent=0;
  N.room.onPeers(sync);if(!N.poll)N.poll=setInterval(sync,700);
  if(N.room.onKick){N.room.onKick(()=>leaveToMenu("طردك المضيف من الروم. "+SARC.kick[Math.floor(Math.random()*SARC.kick.length)]));N.room.onLost(()=>leaveToMenu("انقطع المضيف، الحفلة خلصت"))}
- if(role!=="solo")try{sessionStorage.setItem("fz_sess",JSON.stringify({c:code,r:role}))}catch(e){}
+ if(role!=="solo")Sess.put({c:code,r:role0,k:N.room.key});
  N.room.presence(N.tv?{n:"شاشة الديوانية",tv:1}:Object.assign(Prof.pres(nm),(typeof Dev!=="undefined")?Dev.pres():{},N.host?{host:1}:{}));
  if(role==="solo"){N.gl={r:0,t:{}};startRound()}
- else if(role==="host"){try{location.hash=code}catch(e){}N.cfg={win:24,modes:Object.keys(MD),places:PLACES_ALL.map((_,i)=>i)};setG({ph:"lobby",r:0,t:{},win:24})}
- else{$("#pm").textContent="ننتظر المضيف…";show(5)}
+ else if(role==="host"){try{location.hash=code}catch(e){}N.cfg=snap&&snap.cfg||{win:24,modes:Object.keys(MD),places:PLACES_ALL.map((_,i)=>i)};
+  if(snap&&snap.g&&snap.g.ph){setG(Object.assign({},snap.g));toast("رجعت حفلتك بنفس الكود والنقاط")}else setG({ph:"lobby",r:0,t:{},win:24})}
+ else{$("#pm").textContent="ننتظر المضيف…";show(5);if(normCode(location.hash)!==code)try{history.replaceState(null,"",location.pathname+location.search+"#"+code)}catch(e){}}   // the code in the address: a reload comes back here
 }
 // no double-taps while a transition/replay is running. A private lock, never `disabled`: the gates («التالي») own that flag,
 // and releasing it here used to unlock the next player's gate early (still reading «استنّى النتيجة…» and never turning into «التالي»)
@@ -146,7 +113,12 @@ function finish(){const g=N.gl,ps=peers(),t=Object.assign({},g.t),rp={};
  for(const id in rp)t[id]=(t[id]||0)+rp[id];setG({ph:"score",t,rp})}
 function advance(){clearTimeout(N.tm);const g=N.gl;if(g.k+1<g.o.length)setG({k:g.k+1});else if(g.o.length>1)setG({ph:"vote"});else finish()}
 
-function sync(){try{sync0()}catch(e){err("خطأ: "+e.message)}}
+function sync(){try{sync0()}catch(e){err("خطأ: "+e.message)}try{netPill()}catch(e){}}
+/* connection pill (lobby + group tab): direct or through the relay, and the round-trip time */
+function netPill(){const st=N.room&&N.code&&N.room.stats?N.room.stats():null;let t="",k="";
+ if(st){if(LINK.t){t="⏳ "+LINK.t;k="wait"}else if(st.host){const n=st.links;t=(st.via?"📶 الحفلة شغّالة":"⏳ نجهّز الحفلة…")+(n?" · "+n+(n===1?" جهاز متصل":" أجهزة متصلة"):"")+(st.relayed?" ("+st.relayed+" عبر الخادم)":"");k=st.via?"ok":"wait"}
+  else{t=(st.via==="relay"?"🛰 متصل عبر خادم فزعة":"⚡ متصل مباشر")+(st.rtt?" · "+st.rtt+"ms":"");k=st.rtt>400?"slow":"ok"}}
+ for(const id of["#netp","#netp2"]){const e=$(id);if(!e)continue;e.hidden=!t;if(e.textContent!==t)e.textContent=t;e.dataset.k=k}}
 function sync0(){if(!N.room)return;const ps=peers(),h=ps.find(p=>p.presence.host),g=h&&h.presence.g;N.lastG=g||null;if(T.cur==="group")renderGroup();else if(T.cur==="dbg")renderDbg();
  if(!g){$("#pm").textContent="ننتظر المضيف…";if(!document.querySelector("#s5.on"))show(5);return}
  if(g.win)WIN=g.win;const key=g.ph+"|"+g.r+"|"+(g.k||0);if(key!==N.key){N.key=key;N.adv=0;clearTimeout(N.tm);phase(g,ps)}
@@ -374,10 +346,10 @@ function renderGroup(){const inRoom=!!(N.room&&N.code);$("#tgs").textContent=inR
  $("#gc2").textContent=N.code;const u=QB()+N.code;if(N.qrk!==u){N.qrk=u;qr($("#qr2"),u)}
  const ps=peers(),L=ps.slice().sort((a,b)=>(b.presence.host?1:0)-(a.presence.host?1:0)),sg=L.map(p=>pk(p)+(p.isMe?1:0)+(N.host?1:0)).join(",");
  if(sg!==N.sg2){N.sg2=sg;fill($("#pl2"),L,playerRow)}}
-function renderDbg(){$("#dbgp").textContent=["version v"+VERSION,"api "+API,"last error: "+(Gem.last||"-"),"last plan: "+(Gem.lastPlan||"-"),Z3.line(),"room "+(N.code||"-")+" host="+N.host,"peers "+(N.room?peers().length:0),"scenarios "+(window.SCN?SCN.count:"NOT LOADED")+" used(session) "+(N.usedS||[]).length].join("\n")}
+function renderDbg(){$("#dbgp").textContent=["version v"+VERSION,"api "+API,"last error: "+(Gem.last||"-"),"last plan: "+(Gem.lastPlan||"-"),Z3.line(),"room "+(N.code||"-")+" host="+N.host,"peers "+(N.room?peers().length:0),"net "+(N.room&&N.room.stats?JSON.stringify(N.room.stats()):"-"),"scenarios "+(window.SCN?SCN.count:"NOT LOADED")+" used(session) "+(N.usedS||[]).length].join("\n")}
 function leaveToMenu(msg){clearInterval(N.poll);clearInterval(N.tk);N.poll=0;clearTimeout(N.tm);Eng.stop();try{N.room&&N.room.leave&&N.room.leave()}catch(e){}
  N.room=null;N.gl=null;N.code="";N.host=false;N.psg="";N.sg2="";N.qrk="";N.used=new Set();N.cats=[];N.usedS=[];N.placesS=[];N.pw={};N.tv=0;N.cfg=null;N.ssg="";(N.sbT||[]).forEach(clearTimeout);N.sbT=[];confetti(false);document.body.classList.remove("tv");N.ent=0;N.busy=0;N.sub=0;G.sel=[];LINK.t="";
- document.body.classList.remove("host");try{sessionStorage.removeItem("fz_sess")}catch(e){}
+ document.body.classList.remove("host");Sess.drop();
  try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
  $("#bar").textContent="";$("#join").style.display="none";$("#host").style.display="";$("#solo").style.display="";$("#retry").style.display="none";
  tabTo("play");show(1);$("#msg").textContent=msg||"";Prof.apply()}
@@ -392,10 +364,13 @@ function renderLog(){const box=$("#clog");if(!box||box.childElementCount)return;
   const ul=el("ul");c.i.forEach(x=>ul.appendChild(el("li","",x)));d.appendChild(ul);box.appendChild(d)})}
 $("#gshare2").onclick=()=>shareInvite();
 const normCode=h=>{try{h=decodeURIComponent(h||"")}catch(e){}return h.replace(/^#\/?/,"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"")},hc0=normCode(location.hash);let hc=hc0;
-{let sess=null;try{sess=JSON.parse(sessionStorage.getItem("fz_sess")||"null")}catch(e){}
- if(sess){try{sessionStorage.removeItem("fz_sess")}catch(e){}
-  if(sess.r==="host"){hc="";try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}$("#msg").textContent="حفلتك الأولى طارت لما حدّثت الصفحة، افتح وحدة جديدة."}
-  else if(hc)$("#msg").textContent="ادخل مرة ثانية بالزر، أو ارجع للبداية."}}
+{const sess=Sess.get();
+ /* reload inside a room: go straight back in (host: same code + game state; guest: same id, so same score) */
+ let rl=0;try{rl=performance.getEntriesByType("navigation")[0].type==="reload"}catch(e){}
+ if(sess&&GC.valid(sess.c)&&(hc===sess.c||rl&&!hc)){hc="";$("#msg").textContent=sess.r==="host"?"نرجّع حفلتك…":"نرجّعك للحفلة…";
+  const go=()=>enter(sess.r==="tv"?"tv":sess.r==="host"?"host":"join",sess.c,sess.r==="host"?sess:null);
+  if(document.readyState==="complete")setTimeout(go,60);else addEventListener("load",()=>setTimeout(go,60))}
+ else if(sess)Sess.drop()}
 if(/^[A-Z0-9]{4,8}$/.test(hc)&&/[?&]tv=1/.test(location.search)){$("#host").style.display="none";$("#solo").style.display="none";$("#join").style.display="";$("#join").textContent="افتح شاشة الديوانية";$("#join").onclick=()=>enter("tv",hc)}
 else if(/^[A-Z0-9]{4,8}$/.test(hc)){$("#host").style.display="none";$("#solo").style.display="none";$("#join").style.display="";$("#join").onclick=()=>enter("join",hc)}
 {const gi=$("#gcode"),gb=$("#gjoin"),upd=()=>{gb.disabled=!GC.valid(gi.value)};

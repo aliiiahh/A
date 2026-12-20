@@ -5,22 +5,38 @@ const srv = http.createServer((q, s) => { const f = q.url.split("?")[0] === "/" 
 const FAKE_PEER = `(() => { const hub = {}; let n = 0;
  class Conn { constructor(peer, remote, id) { this.peer = id; this._p = peer; this.open = false; this.h = {}; this.other = null; }
   on(e, cb) { (this.h[e] = this.h[e] || []).push(cb); } emit(e, d) { (this.h[e] || []).forEach(cb => cb(d)); }
-  send(d) { const o = this.other; setTimeout(() => o && o.open && o.emit("data", JSON.parse(JSON.stringify(d))), 5); }
+  send(d) { const o = this.other; if (this.mute) return; setTimeout(() => o && o.open && !o.mute && o.emit("data", JSON.parse(JSON.stringify(d))), 5); }
   close() { if (!this.open) return; this.open = false; this.emit("close"); const o = this.other; if (o && o.open) { o.open = false; setTimeout(() => o.emit("close"), 5); } } }
  class Peer { constructor(id) { this.id = id || "anon" + (++n); this.h = {}; this.destroyed = false; this.disconnected = false; this.conns = []; hub[this.id] = this; setTimeout(() => this.emit("open", this.id), 5); }
   on(e, cb) { (this.h[e] = this.h[e] || []).push(cb); } emit(e, d) { (this.h[e] || []).forEach(cb => cb(d)); }
-  connect(pid) { const t = hub[pid], a = new Conn(this, t, pid); if (!t || t.destroyed) { setTimeout(() => this.emit("error", { type: "peer-unavailable" }), 5); return a; }
+  connect(pid) { const t = hub[pid], a = new Conn(this, t, pid); if (!t || t.destroyed || window.FZ_NOP2P) { setTimeout(() => this.emit("error", { type: "peer-unavailable" }), 5); return a; }
    const b = new Conn(t, this, this.id); a.other = b; b.other = a; this.conns.push(a); t.conns.push(b);
    setTimeout(() => { t.emit("connection", b); a.open = b.open = true; b.emit("open"); a.emit("open"); }, 5); return a; }
   reconnect() {} destroy() { this.destroyed = true; delete hub[this.id]; this.conns.forEach(c => c.close()); } }
- window.Peer = Peer; })();`;
+ window.Peer = Peer; window.__p2p = hub;
+ // in-page stand-in for the worker's room relay (same protocol as the Relay Durable Object)
+ const RH = {};
+ class FWS { constructor(url) { const u = new URL(url); this.code = u.pathname.split("/").pop(); this.r = u.searchParams.get("r"); this.id = u.searchParams.get("id"); this.k = u.searchParams.get("k"); this.readyState = 0; setTimeout(() => this._open(), 5); }
+  _open() { if (window.FZ_NORELAY) { this.readyState = 3; this.onerror && this.onerror({}); this.onclose && this.onclose({ code: 1006 }); return; }
+   this.readyState = 1; this.onopen && this.onopen({}); const R = RH[this.code] = RH[this.code] || { host: null, g: {} };
+   if (this.r === "h") { if (R.key && R.key !== this.k) return this._close(4003, "taken"); R.key = this.k; if (R.host && R.host !== this) R.host._close(4001, "replaced"); R.host = this; this._rx({ g: Object.keys(R.g) }); Object.values(R.g).forEach(g => g._rx({ h: 1 })); }
+   else { if (R.g[this.id]) R.g[this.id]._close(4001, "replaced"); R.g[this.id] = this; this._rx({ h: R.host ? 1 : 0 }); R.host && R.host._rx({ f: this.id, o: 1 }); } }
+  _rx(o) { const d = typeof o === "string" ? o : JSON.stringify(o); setTimeout(() => this.readyState === 1 && this.onmessage && this.onmessage({ data: d }), 3); }
+  send(s) { if (this.readyState !== 1) return; if (s === "ping") return this._rx("pong"); const m = JSON.parse(s), R = RH[this.code]; if (!R) return;
+   if (this.r === "h") { if (R.host !== this) return; (m.to === "*" ? Object.values(R.g) : [R.g[m.to]].filter(Boolean)).forEach(g => m.x ? g._close(4000, "dropped") : g._rx({ d: m.d })); }
+   else if (R.host && R.g[this.id] === this) R.host._rx({ f: this.id, d: m.d }); }
+  close() { this._close(1000, ""); }
+  _close(code, reason) { if (this.readyState === 3) return; this.readyState = 3; const R = RH[this.code];
+   if (R) { if (this.r === "h" && R.host === this) { R.host = null; Object.values(R.g).forEach(g => g._rx({ h: 0 })); } else if (this.r === "g" && R.g[this.id] === this) { delete R.g[this.id]; R.host && R.host._rx({ f: this.id, x: 1 }); } }
+   setTimeout(() => this.onclose && this.onclose({ code, reason }), 3); } }
+ window.FZ_WS = FWS; window.__relay = RH; })();`;
 const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1; } else console.log("ok  :", m); };
 (async () => {
   await new Promise(r => srv.listen(0, r)); const base = "http://127.0.0.1:" + srv.address().port + "/";
   const b = await chromium.launch(); const ctx = await b.newContext({ reducedMotion: "reduce" }); const pg = await ctx.newPage(); const errs = [], api = [];
   const pass = async () => { await pg.waitForSelector("#s2.on", { timeout: 15000 }); await pg.waitForSelector("#skip:not([disabled])", { timeout: 20000 }); await pg.click("#skip"); await pg.waitForSelector("#s3.on", { timeout: 8000 }); };
   pg.on("pageerror", e => errs.push(e.message));
-  await pg.route(/cdn\.jsdelivr|fonts\.g/, r => r.fulfill({ status: 200, contentType: "text/javascript", body: "" }));
+  await pg.route(/cdn\.jsdelivr|fonts\.g|vendor\/peerjs/, r => r.fulfill({ status: 200, contentType: "text/javascript", body: "" }));
   await pg.route(/cdnjs/, r => r.fulfill({ status: 200, contentType: "text/javascript", body: "" }));
   await pg.addInitScript(FAKE_PEER);
   await pg.route("https://ai-faz3ah.ihavetobeali.workers.dev/**", r => { try { api.push(JSON.parse(r.request().postData())); } catch (e) {} r.fulfill({ status: 503, headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: '{"ok":false,"error":"not_configured"}' }); });
@@ -126,6 +142,33 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   ok(kick.before === 2 && kick.btnHost && !kick.btnSelf && !kick.btnGuest, "kick button only for the host and never on the host's own row: " + JSON.stringify(kick));
   ok(kick.armed === "تطرده فعلاً؟" && kick.disabled, "kick needs a confirming second tap and is double-click safe");
   ok(kick.after === 1 && kick.kicked === 1 && kick.again === false, "kicked player removed from the room list and notified once");
+  // ---- online reinforcement: relay fallback, heartbeats, grace, no host spoofing, host ending the party ----
+  const net = await pg.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), o = {};
+    const D0 = Object.assign({}, NET); Object.assign(NET, { RACE: 300, HB: 150, DEAD: 700, GRACE: 900 });
+    // 1) direct WebRTC blocked: the relay carries the room (presence both ways, kick)
+    window.FZ_NOP2P = 1; const h = await peerRoom("RLY234", true), t0 = Date.now(), g = await peerRoom("RLY234", false); o.joinMs = Date.now() - t0;
+    h.presence({ n: "مضيف", host: 1, g: { ph: "lobby" } }); g.presence({ n: "ضيف", host: 1, g: { ph: "hacked" } }); await w(150);
+    const gp = h.peers().find(p => !p.isMe); o.relay = g.stats().via === "relay" && h.stats().relayed === 1 && !!gp && gp.presence.n === "ضيف";
+    o.noSpoof = !!gp && !gp.presence.host && !gp.presence.g && g.peers().filter(p => p.presence.host).length === 1 && g.peers().find(p => p.presence.host).presence.g.ph === "lobby";
+    let kicked = 0; g.onKick(() => kicked++); h.kick(gp.peer); await w(500); o.relayKick = kicked === 1 && h.peers().length === 1; window.FZ_NOP2P = 0;
+    // 2) a link that goes silent (no close event) is detected by the heartbeat and redialled; the player is never dropped
+    const h2 = await peerRoom("HBT234", true), g2 = await peerRoom("HBT234", false); g2.presence({ n: "صامت", s: { r: 1, x: 1 } }); await w(120); h2.presence({ n: "مضيف", host: 1 });
+    const id2 = h2.peers().find(p => !p.isMe).peer; window.__p2p["faz3ah-HBT234"].conns.concat(window.__p2p[id2].conns).forEach(c => c.mute = true);
+    let gone = 0; const iv = setInterval(() => { if (!h2.peers().some(p => p.peer === id2)) gone++; }, 50); await w(2600); clearInterval(iv);
+    const back = h2.peers().find(p => p.peer === id2); o.heal = !!back && back.presence.n === "صامت" && !!back.presence.s && gone === 0 && g2.peers().some(p => p.presence.host);
+    // 3) a guest that really disappears is kept for the grace period, then removed; «bye» removes at once
+    g2.leave(); await w(400); o.bye = !h2.peers().some(p => p.peer === id2);
+    const g3 = await peerRoom("HBT234", false); g3.presence({ n: "يطيح" }); await w(120); const id3 = h2.peers().find(p => !p.isMe).peer;
+    window.FZ_NOP2P = window.FZ_NORELAY = 1; window.__p2p[id3].destroy(); await w(300); o.grace = h2.peers().some(p => p.peer === id3); await w(1300); o.graceEnd = !h2.peers().some(p => p.peer === id3); window.FZ_NOP2P = window.FZ_NORELAY = 0;
+    // 4) the host leaving ends the party for the guests at once (no 75 s wait)
+    const g4 = await peerRoom("HBT234", false); let lost = 0; g4.onLost(() => lost++); await w(120); h2.leave(); await w(500); o.end = lost === 1;
+    Object.assign(NET, D0); return o; });
+  ok(net.relay && net.joinMs < 3000, "direct link blocked: the room relay carries the game (joined in " + net.joinMs + " ms)");
+  ok(net.noSpoof, "a guest can never claim to be the host or rewrite the game state");
+  ok(net.relayKick, "kick works over the relay too");
+  ok(net.heal, "a silent (frozen) link is caught by the heartbeat and redialled without dropping the player or their plan");
+  ok(net.bye && net.grace && net.graceEnd, "leaving removes a player at once; a dropped player is kept for a short grace period, then removed");
+  ok(net.end, "the host leaving ends the party for every guest at once");
 
   // ---- kicked client: leaves, cleans state, notice + safe screen ----
   await go(base + "#ZZZ234"); await pg.evaluate(() => { window.__h = peerRoom("ZZZ234", true); });
@@ -147,12 +190,18 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   ok(await pg.evaluate(() => WIN === 36 && N.gl.win === 36 && !N.cfg.modes.includes("luck") && !N.cfg.places.includes(0) && N.cfg.modes.length === 4), "host settings: win target, round modes and places are applied");
   ok(await pg.evaluate(() => { N.cfg.modes = ["one"]; N.cfg.places = [1]; N.usedS = []; let bad = 0; for (let i = 0; i < 12; i++) { const c = Loc.pick(); if (!c || modeOf(c.t) !== "one") bad++; } return !bad; }), "scenario picker honours the host's mode + place filters");
   await go(base);
-  // ---- refresh: never stuck on a dead join screen ----
-  await go(base + "#ZZZ234"); await pg.evaluate(() => sessionStorage.setItem("fz_sess", JSON.stringify({ c: "ZZZ234", r: "join" }))); await pg.reload(); await pg.click("#ntg");
-  ok(await pg.isVisible("#join") && /ادخل مرة ثانية/.test(await pg.textContent("#msg")) && await pg.isVisible("#jback"), "refresh with a saved joiner session: join button + a back-to-start button next to it");
-  await pg.click("#jback"); ok(await pg.isVisible("#s1.on") && await pg.isVisible("#host") && !(await pg.isVisible("#join")) && !(await pg.isVisible("#jback")) && (await pg.evaluate(() => location.hash)) === "", "back-to-start clears the hash and returns to the start screen");
-  await go(base + "#HOST22"); await pg.evaluate(() => sessionStorage.setItem("fz_sess", JSON.stringify({ c: "HOST22", r: "host" }))); await pg.reload();
-  ok((await pg.evaluate(() => location.hash)) === "" && !(await pg.isVisible("#join")) && /حفلتك الأولى طارت/.test(await pg.textContent("#msg")), "refresh of a dead host room: hash dropped, explanation shown, no stuck screen");
+  // ---- refresh: the room comes back by itself (guest: same id = same score; host: same code + game state) ----
+  await go(base + "#ZZZ234"); ok(await pg.isVisible("#join") && await pg.isVisible("#jback"), "an invite link: join button + a back-to-start button next to it");
+  await pg.click("#ntg").catch(() => {}); await pg.click("#jback"); ok(await pg.isVisible("#s1.on") && await pg.isVisible("#host") && !(await pg.isVisible("#join")) && !(await pg.isVisible("#jback")) && (await pg.evaluate(() => location.hash)) === "", "back-to-start clears the hash and returns to the start screen");
+  await go(base + "#RLD234"); const gid0 = await pg.evaluate(() => { sessionStorage.setItem("fz_sess", JSON.stringify({ c: "RLD234", r: "join", at: Date.now() })); return guestId("RLD234"); });
+  await pg.reload(); await pg.evaluate(() => { window.__h = peerRoom("RLD234", true).then(h => { h.presence({ n: "مضيف", host: 1, g: { ph: "lobby", r: 0, t: {} } }); return h; }); });
+  await pg.waitForSelector("#s5.on", { timeout: 12000 });
+  ok(await pg.evaluate(gid => N.code === "RLD234" && !N.host && guestId("RLD234") === gid && peers().some(p => p.isMe && p.peer === gid), gid0), "refresh inside a room: the guest goes straight back in with the same player id (keeps its score)");
+  await pg.evaluate(() => leaveToMenu());
+  await go(base + "#HZST22"); await pg.evaluate(() => sessionStorage.setItem("fz_sess", JSON.stringify({ c: "HZST22", r: "host", k: "abcdefgh12345678", at: Date.now(), g: { ph: "lobby", r: 3, t: { "fz-HZST22-aaaaaaaa": 7 }, win: 24 }, cfg: { win: 24, modes: Object.keys(MD), places: [0, 1] } })));
+  await pg.reload(); await pg.waitForSelector("#s5.on", { timeout: 12000 });
+  ok(await pg.evaluate(() => N.host && N.code === "HZST22" && N.gl.r === 3 && N.gl.t["fz-HZST22-aaaaaaaa"] === 7 && location.hash === "#HZST22" && N.cfg.places.length === 2 && N.room.key === "abcdefgh12345678"), "refresh of the host: same room code, same round, same scores, same settings");
+  await pg.evaluate(() => leaveToMenu());
   await go(base + "#BAD"); ok(!(await pg.isVisible("#join")) || await pg.isVisible("#jback"), "short/odd hash never traps the user");
   await pg.evaluate(async () => { const h = await peerRoom("LEAVE2", true); N.room = h; N.code = "LEAVE2"; N.host = true; location.hash = "LEAVE2"; $("#host").style.display = "none"; sessionStorage.setItem("fz_sess", "{}"); });
   await tab("set"); await pg.click("#leave3"); ok(await pg.textContent("#leave3") === "متأكد تبي تطلع من الحفلة؟" && await pg.evaluate(() => N.room !== null), "leaving a live room needs a confirming tap"); await pg.click("#leave3");

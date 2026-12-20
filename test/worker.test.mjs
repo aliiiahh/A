@@ -178,3 +178,45 @@ test("live counter: heartbeats are counted by the Durable Object, ids are valida
   const r = await beat({ id: "abc123x" }, "21.0.0.4"); assert.equal(r.headers.get("access-control-allow-origin"), GH);
   const no = await worker.fetch(new Request("https://w.test/live", { method: "POST", headers: { "x-forwarded-for": "21.0.0.5" }, body: "{}" }), {}); assert.equal(no.status, 503);
 });
+
+// ---- online room relay (Durable Object) with an in-memory hibernation state and fake sockets ----
+const fakeRelay = () => {
+  const socks = [], store = new Map();
+  const state = { storage: { get: async k => store.get(k), put: async (k, v) => { store.set(k, v); } },
+    acceptWebSocket(ws, tags) { ws.tags = tags; socks.push(ws); }, getWebSockets(tag) { return socks.filter(w => !w.closed && w.tags.includes(tag)); } };
+  const sock = () => { const w = { got: [], att: null, closed: 0, send(m) { this.got.push(m === "pong" ? m : JSON.parse(m)); }, close(c) { this.closed = c || 1; }, serializeAttachment(a) { this.att = a; }, deserializeAttachment() { return this.att; } }; return w; };
+  return { R: new _test.Relay(state), sock, store };
+};
+test("relay: guests reach the host and back, host reload with the same key, intruder host refused", async () => {
+  const { R, sock } = fakeRelay();
+  const g1 = sock(); assert.equal(await R.accept(g1, "g", "fz-ABCDEF-g1"), ""); assert.deepEqual(g1.got.pop(), { h: 0 });
+  const h = sock(); assert.equal(await R.accept(h, "h", null, "hostkey123"), "");
+  assert.deepEqual(h.got.shift(), { g: ["fz-ABCDEF-g1"] }); assert.deepEqual(g1.got.pop(), { h: 1 });
+  const g2 = sock(); await R.accept(g2, "g", "g2-id"); assert.deepEqual(g2.got.pop(), { h: 1 }); assert.deepEqual(h.got.pop(), { f: "g2-id", o: 1 });
+  await R.webSocketMessage(g1, JSON.stringify({ d: { t: "p", patch: { n: "x" } } })); assert.deepEqual(h.got.pop(), { f: "fz-ABCDEF-g1", d: { t: "p", patch: { n: "x" } } });
+  await R.webSocketMessage(h, JSON.stringify({ to: "*", d: { t: "all" } })); assert.deepEqual(g1.got.pop(), { d: { t: "all" } }); assert.deepEqual(g2.got.pop(), { d: { t: "all" } });
+  await R.webSocketMessage(h, JSON.stringify({ to: "g2-id", d: 7 })); assert.deepEqual(g2.got.pop(), { d: 7 }); assert.equal(g1.got.length, 0);
+  await R.webSocketMessage(g1, "ping"); assert.equal(g1.got.pop(), "pong");
+  await R.webSocketMessage(g1, "x".repeat(70000)); await R.webSocketMessage(g1, "{bad"); assert.equal(h.got.length, 0);   // oversized / broken frames are dropped
+  const bad = sock(); assert.equal(await R.accept(bad, "h", null, "otherkey999"), "taken");                                 // someone else can't take the room
+  const h2 = sock(); assert.equal(await R.accept(h2, "h", null, "hostkey123"), ""); assert.equal(h.closed, 4001);            // the host reloading replaces its old socket
+  assert.deepEqual(h2.got.shift(), { g: ["fz-ABCDEF-g1", "g2-id"] });
+  await R.webSocketMessage(h, JSON.stringify({ to: "*", d: "stale" })); assert.ok(!g1.got.some(m => m.d === "stale"));      // the replaced host socket is muted
+  await R.webSocketMessage(h2, JSON.stringify({ to: "g2-id", x: 1 })); assert.equal(g2.closed, 4000);                         // host drops (kicks) a guest
+  g1.closed = 1; await R.webSocketClose(g1, 1000); assert.deepEqual(h2.got.pop(), { f: "fz-ABCDEF-g1", x: 1 });              // guest leaves: the host hears it
+  const g3 = sock(); await R.accept(g3, "g", "g3x"); h2.closed = 1; await R.webSocketClose(h2, 1006); assert.deepEqual(g3.got.pop(), { h: 0 });   // host gone: guests hear it
+  assert.equal(await R.accept(sock(), "g", "bad id!"), "bad_id"); assert.equal(await R.accept(sock(), "h", null, "short"), "bad_key");
+});
+test("relay: a guest reconnecting with the same id replaces its old socket; the route checks origin, code and upgrade", async () => {
+  const { R, sock } = fakeRelay();
+  const h = sock(); await R.accept(h, "h", null, "hostkey123"); h.got.length = 0;
+  const a = sock(); await R.accept(a, "g", "same"); const b = sock(); await R.accept(b, "g", "same");
+  assert.equal(a.closed, 4001); a.closed = 1; await R.webSocketClose(a, 4001); assert.ok(!h.got.some(m => m.x), "the host is not told the player left when it is the same player coming back");
+  const env = { ALLOWED_ORIGIN: "https://aliiiahh.github.io", RELAY: { idFromName: n => n, get: n => ({ fetch: async () => new Response("to-" + n) }) } };
+  const rq = (u, h) => worker.fetch(new Request(u, { headers: h || {} }), env);
+  assert.equal((await rq("https://w.test/relay/ABCDEF", { upgrade: "websocket", origin: "https://evil.example" })).status, 403);
+  assert.equal((await rq("https://w.test/relay/ABCDEF")).status, 426);
+  assert.equal((await rq("https://w.test/relay/ABCDE0", { upgrade: "websocket" })).status, 404);
+  assert.equal(await (await rq("https://w.test/relay/abcdef?r=g&id=x", { upgrade: "websocket", origin: "https://aliiiahh.github.io" })).text(), "to-ABCDEF");
+  assert.equal((await worker.fetch(new Request("https://w.test/relay/ABCDEF", { headers: { upgrade: "websocket" } }), {})).status, 503);
+});

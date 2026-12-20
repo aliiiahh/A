@@ -808,9 +808,106 @@ export class Live {
   }
 }
 
+
+/* ===== ROOM RELAY: the guaranteed path for online play =====
+   One Durable Object per room code relays JSON messages between the host and its guests over WebSockets (hibernation API,
+   so an idle room costs nothing). The game races it against the direct WebRTC link and uses whichever opens first, so a
+   room still works behind strict NATs, on networks that block WebRTC, or when the PeerJS signalling server is down.
+   Protocol (JSON text frames; "ping" is answered with "pong" without waking the object):
+     host  -> relay  {to:id|"*", d}   send d to one guest / every guest       {to:id, x:1}  drop that guest
+     relay -> host   {g:[ids]}         guests already here (on host connect)   {f:id, o:1} | {f:id, d} | {f:id, x:1}
+     guest -> relay  {d}               relay -> guest  {h:1|0} host here / gone, {d} data from the host
+   The first host of a room code sets its host key; a later host socket (the host reloading its page) must present the same key. */
+const RELAY_MAX_GUESTS = 40, RELAY_MAX_BYTES = 65536, RELAY_KEY_TTL = 12 * 3600 * 1000;
+const RELAY_ID_RE = /^[A-Za-z0-9_-]{3,64}$/;
+export class Relay {
+  constructor(state) {
+    this.state = state;
+    try { if (globalThis.WebSocketRequestResponsePair && state.setWebSocketAutoResponse) state.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); } catch (e) {}
+  }
+  sockets(tag) { try { return this.state.getWebSockets(tag); } catch (e) { return []; } }
+  meta(ws) { try { return ws.deserializeAttachment() || {}; } catch (e) { return {}; } }
+  put(ws, o) { try { ws.send(JSON.stringify(o)); } catch (e) {} }
+  guests() { return this.sockets("g").filter(ws => !this.meta(ws).gone); }
+  host() { return this.sockets("h").find(ws => !this.meta(ws).gone) || null; }
+  // returns an error string, or "" once the socket is accepted
+  async accept(ws, role, id, key) {
+    if (role === "h") {
+      if (!/^[A-Za-z0-9]{8,64}$/.test(key || "")) return "bad_key";
+      const now = Date.now(), cur = await this.state.storage.get("hk");
+      if (cur && cur.k !== key && now - cur.t < RELAY_KEY_TTL) return "taken";
+      await this.state.storage.put("hk", { k: key, t: now });
+      for (const old of this.sockets("h")) { try { old.serializeAttachment({ role: "h", gone: 1 }); old.close(4001, "replaced"); } catch (e) {} }
+      this.state.acceptWebSocket(ws, ["h"]); ws.serializeAttachment({ role: "h" });
+      this.put(ws, { g: this.guests().map(g => this.meta(g).id) });
+      for (const g of this.guests()) this.put(g, { h: 1 });
+      return "";
+    }
+    if (!RELAY_ID_RE.test(id || "")) return "bad_id";
+    for (const old of this.sockets("g:" + id)) { try { old.serializeAttachment({ role: "g", id, gone: 1 }); old.close(4001, "replaced"); } catch (e) {} }
+    if (this.guests().length >= RELAY_MAX_GUESTS) return "full";
+    this.state.acceptWebSocket(ws, ["g", "g:" + id]); ws.serializeAttachment({ role: "g", id });
+    const h = this.host();
+    this.put(ws, { h: h ? 1 : 0 });
+    if (h) this.put(h, { f: id, o: 1 });
+    return "";
+  }
+  async fetch(request) {
+    const u = new URL(request.url), role = u.searchParams.get("r") === "h" ? "h" : "g";
+    const pair = new WebSocketPair(), client = pair[0], server = pair[1];
+    const why = await this.accept(server, role, u.searchParams.get("id"), u.searchParams.get("k"));
+    if (why) { server.accept(); server.close(4003, why); }
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  async webSocketMessage(ws, msg) {
+    if (typeof msg !== "string" || msg.length > RELAY_MAX_BYTES) return;
+    if (msg === "ping") { this.put(ws, "pong"); return; }
+    let m; try { m = JSON.parse(msg); } catch (e) { return; }
+    if (!m || typeof m !== "object") return;
+    const me = this.meta(ws);
+    if (me.gone) return;
+    if (me.role === "h") {
+      const to = typeof m.to === "string" ? m.to : "";
+      const targets = to === "*" ? this.guests() : this.sockets("g:" + to).filter(g => !this.meta(g).gone);
+      for (const g of targets) {
+        if (m.x) { try { g.serializeAttachment(Object.assign(this.meta(g), { gone: 1 })); g.close(4000, "dropped"); } catch (e) {} }
+        else if ("d" in m) this.put(g, { d: m.d });
+      }
+    } else if ("d" in m) {
+      const h = this.host();
+      if (h) this.put(h, { f: me.id, d: m.d });
+    }
+  }
+  async webSocketClose(ws, code) { this.left(ws); try { ws.close(code === 1005 || !code ? 1000 : code, "bye"); } catch (e) {} }
+  async webSocketError(ws) { this.left(ws); }
+  left(ws) {
+    const me = this.meta(ws);
+    if (me.done) return;
+    try { ws.serializeAttachment(Object.assign({}, me, { gone: 1, done: 1 })); } catch (e) {}
+    if (me.role === "h") { if (!this.host()) for (const g of this.guests()) this.put(g, { h: 0 }); }
+    else if (me.id && !this.guests().some(g => this.meta(g).id === me.id)) { const h = this.host(); if (h) this.put(h, { f: me.id, x: 1 }); }
+  }
+}
+
+function relayRoute(request, env, code) {
+  const hdr = { "Cache-Control": "no-store", "X-Faz3ah-Worker": "ai-faz3ah" };
+  const origin = request.headers.get("origin");
+  const allowed = DEFAULT_ORIGINS.concat(String(env.ALLOWED_ORIGIN || "").split(",").map(x => x.trim().replace(/\/$/, "")).filter(Boolean));
+  if (origin && !allowed.includes(origin)) return new Response("origin", { status: 403, headers: hdr });
+  if (!CODE_RE.test(code)) return new Response("code", { status: 404, headers: hdr });
+  if ((request.headers.get("upgrade") || "").toLowerCase() !== "websocket") return new Response("expected a websocket", { status: 426, headers: Object.assign({ Upgrade: "websocket" }, hdr) });
+  if (!env.RELAY) return new Response("relay not configured", { status: 503, headers: hdr });
+  const ip = clean(request.headers.get("cf-connecting-ip") || (request.headers.get("x-forwarded-for") || "").split(",")[0] || "?", 60);
+  if (limited("relay:" + ip, 90, 0)) return new Response("rate", { status: 429, headers: Object.assign({ "Retry-After": "30" }, hdr) });
+  return env.RELAY.get(env.RELAY.idFromName(code)).fetch(request);
+}
+
 const SRC = "worker";
 export default {
   async fetch(request, env) {
+    // online rooms: /relay/CODE is a WebSocket into that room's relay (see Relay above)
+    const rm = String(request.url).split("?")[0].match(/\/relay\/([A-Za-z0-9]{6})\/?$/);
+    if (rm) return relayRoute(request, env || {}, rm[1].toUpperCase());
     let r;
     try { r = await core({ url: request.url, method: request.method, get: n => request.headers.get(n), raw: request.method === "POST" ? await request.text() : "" }, env || {}); }
     catch (e) { r = { status: 500, obj: { ok: false, error: "internal", detail: clean(e && e.message, 120) } }; }
@@ -820,4 +917,4 @@ export default {
     return new Response(r.obj === null ? null : JSON.stringify(r.obj), { status: r.status, headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Faz3ah-Worker": "ai-faz3ah", "X-Faz3ah-Source": SRC }, r.extra || {}) });
   }
 };
-export const _test = { runChain, callGroq, callGemini, deadModels, PROVIDER_MS, DEFAULT_MODEL, ALT_MODEL, qrPng, inviteUrl, inviteMeta, invitePage, CODE_RE, CODE_ALPHABET, limited, cache, pool, validScene, validPlan, textIssues, planRequest, sceneRequest, scene3dRequest, validScene3d, s3covers, S3, SYSTEM_SCENE3D, pickFewShot, bankScene, placeIndex, iconOf, BANK_SC, BANK_PL, PLACES };
+export const _test = { Relay, relayRoute, runChain, callGroq, callGemini, deadModels, PROVIDER_MS, DEFAULT_MODEL, ALT_MODEL, qrPng, inviteUrl, inviteMeta, invitePage, CODE_RE, CODE_ALPHABET, limited, cache, pool, validScene, validPlan, textIssues, planRequest, sceneRequest, scene3dRequest, validScene3d, s3covers, S3, SYSTEM_SCENE3D, pickFewShot, bankScene, placeIndex, iconOf, BANK_SC, BANK_PL, PLACES };

@@ -16,3 +16,13 @@ class_name = "Live"
 [[migrations]]
 tag = "v1-live"
 new_sqlite_classes = ["Live"]
+
+# Online rooms: one SQLite-backed Durable Object per room code relays the game over WebSockets when a direct WebRTC link
+# can't be made (strict NAT, WebRTC blocked, PeerJS server down). Hibernation API: an idle room costs nothing.
+[[durable_objects.bindings]]
+name = "RELAY"
+class_name = "Relay"
+
+[[migrations]]
+tag = "v2-relay"
+new_sqlite_classes = ["Relay"]

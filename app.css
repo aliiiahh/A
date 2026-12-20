@@ -877,3 +877,9 @@ button[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.fxl,.fxl i{animation:none!important}.fxl i{opacity:.7}#cpan .cp.on{animation:none}}
 #cpan .sub.sm{margin-top:12px}
 body.isdev #ctabs{flex-wrap:wrap;overflow:visible}
+/* connection pill: direct / relay + ping */
+.netp{display:inline-flex;align-items:center;gap:6px;margin:6px auto 2px;padding:4px 10px;font:800 12px/1.4 Tajawal,sans-serif;color:#c9ffd8;background:rgba(14,40,24,.75);border:2px solid #000;box-shadow:0 0 0 1px #2bd96b inset;border-radius:999px;transition:color .3s,box-shadow .3s}
+.netp[data-k=wait]{color:#ffe9a8;background:rgba(48,36,8,.75);box-shadow:0 0 0 1px #ffb43b inset;animation:netb 1.2s ease-in-out infinite}
+.netp[data-k=slow]{color:#ffd0b3;box-shadow:0 0 0 1px #ff8a3b inset}
+.netp[hidden]{display:none}
+@keyframes netb{50%{opacity:.6}}
