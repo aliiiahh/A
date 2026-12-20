@@ -623,3 +623,35 @@ body.tv #rep2{display:none !important}
 .gav .g2{animation-delay:-.2s !important}
 @keyframes gbob{0%,100%{translate:0 0}50%{translate:0 -8px}}
 @media (prefers-reduced-motion:reduce){.gav .av{animation:none}}
+/* press/hover that never fight the idle bob (which owns `transform`): the independent `scale` property, eased */
+#case .it{transition:scale .2s cubic-bezier(.34,1.56,.64,1),filter .2s}
+#case .it:active{scale:.9}
+#case .it .px.ic{transition:scale .22s cubic-bezier(.34,1.56,.64,1)}
+@media (hover:hover){#case .it:hover{filter:brightness(1.12)}}
+.gav .av,.pc2 .av{transition:scale .2s cubic-bezier(.34,1.56,.64,1)}
+/* vote cards: who, what they said, how it ended */
+#vl{display:flex;flex-direction:column;gap:10px;width:100%;max-width:620px;margin-inline:auto}
+#vl>div{display:block}
+#vl .vc{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 12px;cursor:pointer;position:relative;
+ background:linear-gradient(90deg,rgba(255,214,64,.10),rgba(34,230,255,.06));border:3px solid #000;box-shadow:0 0 0 2px rgba(255,214,64,.55),0 5px 0 #000;color:#fff;font-family:inherit;
+ animation:vin .42s cubic-bezier(.2,.9,.25,1.2) calc(var(--i,0)*80ms) backwards;transition:scale .2s cubic-bezier(.34,1.56,.64,1),opacity .25s,filter .25s,box-shadow .2s}
+#vl .vc:focus-visible{outline:3px solid #22e6ff;outline-offset:2px}
+@media (hover:hover){#vl .vc:not(:disabled):hover{box-shadow:0 0 0 2px #ffd640,0 0 22px rgba(255,214,64,.45),0 5px 0 #000;scale:1.015}}
+#vl .vc:not(:disabled):active{scale:.97}
+#vl .vc .av{display:inline-flex;border:3px solid var(--fc,#000);box-shadow:0 0 0 2px #000;line-height:0}
+#vl .vc .avx{width:44px}
+#vl .vx{display:flex;flex-direction:column;gap:3px;min-width:0;text-align:right}
+#vl .vx b{font-size:15px}
+#vl .vp{font-size:16px;font-weight:800;line-height:1.35;overflow-wrap:anywhere;color:#ffe9a8}
+#vl .vo{font-size:12px;font-weight:900;padding:3px 7px;border:2px solid #000;color:#000;white-space:nowrap}
+#vl .vo.ok{background:#3ddc84}#vl .vo.lk{background:#ffc933}#vl .vo.bf{background:#ff8a2a}#vl .vo.no{background:#ff4b5c;color:#fff}
+#vl .vc.pick{box-shadow:0 0 0 3px #ffd640,0 0 26px rgba(255,214,64,.6),0 5px 0 #000;animation:vpick .5s cubic-bezier(.34,1.56,.64,1)}
+#vl .vc.dim{opacity:.38;filter:grayscale(.7)}
+#vl .vc:disabled{cursor:default}
+#vl .vk{position:absolute;top:-11px;left:10px;font-style:normal;font-size:11px;font-weight:900;background:#ffd640;color:#000;border:2px solid #000;padding:1px 6px}
+@keyframes vin{from{opacity:0;translate:0 14px}}
+@keyframes vpick{0%{scale:1}40%{scale:1.05}100%{scale:1}}
+@media (prefers-reduced-motion:reduce){#vl .vc{animation:none;transition:none}}
+#vl{padding-top:12px}
+#vl .vc.st{animation:none}
+#vl .vc.st.pick{animation:vpick .5s cubic-bezier(.34,1.56,.64,1)}

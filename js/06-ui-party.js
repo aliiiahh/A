@@ -120,7 +120,9 @@ async function enter(role,code){
  else if(role==="host"){try{location.hash=code}catch(e){}N.cfg={win:24,modes:Object.keys(MD),places:PLACES_ALL.map((_,i)=>i)};setG({ph:"lobby",r:0,t:{},win:24})}
  else{$("#pm").textContent="ننتظر المضيف…";show(5)}
 }
-const tap=(el,ms,fn)=>()=>{if(el.disabled)return;el.disabled=true;setTimeout(()=>{el.disabled=false},ms);fn()};   // no double-taps while a transition/replay is running
+// no double-taps while a transition/replay is running. A private lock, never `disabled`: the gates («التالي») own that flag,
+// and releasing it here used to unlock the next player's gate early (still reading «استنّى النتيجة…» and never turning into «التالي»)
+const tap=(el,ms,fn)=>()=>{if(el.disabled||el._lk)return;el._lk=1;setTimeout(()=>{el._lk=0},ms);fn()};
 async function startRound(){if(N.busy)return;N.busy=1;const bs=[$("#start"),$("#hnx")];bs.forEach(b=>b&&(b.disabled=true));
  try{const g=N.gl,r=(g.r||0)+1;let sk=null,ai=null,pre=null;
   // 1) local scenario bank (5,000 deterministic Saudi scenarios, never repeats inside the session or on this device); the AI only directs the acting
@@ -147,7 +149,7 @@ function sync0(){if(!N.room)return;const ps=peers(),h=ps.find(p=>p.presence.host
  if(g.win)WIN=g.win;const key=g.ph+"|"+g.r+"|"+(g.k||0);if(key!==N.key){N.key=key;N.adv=0;clearTimeout(N.tm);phase(g,ps)}
  live(g,ps)}
 function phase(g,ps){
- if(g.ph==="lobby"){$("#pm").textContent=N.tv?"امسحوا الكود بجوالاتكم وادخلوا":N.host?"امسح الكود بجوالك وادخل":"أنت داخل! ننتظر المضيف يبدأ";show(5);hset();if(N.host||N.tv){const u=QB()+N.code;$("#lk").textContent=u;$("#gc").textContent=N.code;qr($("#qr"),u)}else $("#qr").style.display="none"}
+ if(g.ph==="lobby"){$("#pm").textContent=N.tv?"امسحوا الكود بجوالاتكم وادخلوا":N.host?"امسح الكود بجوالك وادخل":"أنت داخل! ننتظر المضيف يبدأ… وتقدر تعزم غيرك بنفس الكود";show(5);hset();{const u=QB()+N.code;$("#lk").textContent=u;$("#gc").textContent=N.code;const q=$("#qr");q.style.display="";if(q.dataset.u!==u){q.dataset.u=u;qr(q,u)}}}
  else if(g.ph==="intro"){N.room.presence({s:null,v:null});G.sc=matSc(g);N.irdy=-1;intro()}
  else if(g.ph==="plan"){G.sc=matSc(g);const m=me();if(N.tv)show(6);else if(m&&m.presence.s&&m.presence.s.r===g.r)show(6);else{$("#run").disabled=false;toCase()}}
  else if(g.ph==="play")play(g,ps);
@@ -214,17 +216,25 @@ const pn=n=>n===1?"لاعب واحد":n===2?"لاعبان":n<=10?n+" لاعبي�
  else if(g.ph==="plan"){const sb=subs(g,ps),mine=sb.some(p=>p.isMe),n=sb.length+(N.sub&&!mine?1:0);$("#wt").textContent=(N.sub&&!mine?"خطتك وصلت، نجهّز المشهد… ":"")+"وصلت "+n+" من "+ps.length+" خطة";
   if(N.host&&ps.length&&sb.length===ps.length&&!N.adv){N.adv=1;goPlay()}}
  else if(g.ph==="vote"){const m=me(),v=m&&m.presence.v&&m.presence.v.r===g.r,vs=ps.filter(p=>g.o.includes(p.peer));
-  $("#vt").textContent=v?"وصل صوتك! ننتظر الباقين…":"مين أضحك فزعة؟ (مو نفسك)";
-  const sg=vs.map(p=>p.peer+(p.presence.s.t||"")).join("|")+(v?1:0);if(sg!==N.vsig){N.vsig=sg;fill($("#vl"),vs.filter(p=>!p.isMe&&!N.tv),(d,p)=>{const b=document.createElement("button");b.className="btn";b.disabled=!!v;b.textContent=" "+p.presence.n+": "+(p.presence.s.t||"…");b.onclick=()=>{N.room.presence({v:{r:g.r,f:p.peer}});Snd.win()};d.appendChild(b)})}
+  const nv=vs.filter(p=>p.presence.v&&p.presence.v.r===g.r).length;
+  $("#vt").textContent=(v||N.vp&&N.vp.r===g.r?"وصل صوتك! ننتظر الباقين…":N.tv?"مين أضحك فزعة؟":"مين أضحك فزعة؟ (مو نفسك)")+" ["+nv+"/"+vs.length+"]";
+  // one card per plan: avatar, name, the plan, how it ended; after voting, your pick stays lit and the rest dim
+  const pick=v?m.presence.v.f:N.vp&&N.vp.r===g.r?N.vp.f:"",sg=vs.map(p=>pk(p)+(p.presence.s.t||"")).join("|")+"|"+pick;if(sg!==N.vsig){const again=N.vsr===g.r;N.vsig=sg;N.vsr=g.r;fill($("#vl"),vs.filter(p=>!p.isMe&&!N.tv||N.tv),(d,p,i)=>{
+   const b=el("button","vc"+(pick===p.peer?" pick":pick?" dim":"")+(again?" st":""));b.type="button";b.disabled=!!pick||N.tv;b.style.setProperty("--i",i);
+   const o=(()=>{try{return planFor(g,p).outcome}catch(e){return""}})(),OL={saved:["انحلّت","ok"],absurd_win:["بالصدفة","lk"],backfire:["ارتدّت","bf"],chaotic_fail:["خربت","no"]}[o];
+   const av=el("span","av");av.innerHTML=avHtml(p.presence);setFc(av,p.presence.fc);const tx=el("span","vx"),nm=el("b","",p.presence.n);nameCol(nm,p.presence.nc);tx.appendChild(nm);tx.appendChild(el("span","vp",p.presence.s.t||"بدون كلام"));
+   b.appendChild(av);b.appendChild(tx);if(OL)b.appendChild(el("small","vo "+OL[1],OL[0]));if(pick===p.peer)b.appendChild(el("i","vk","صوتك"));
+   b.onclick=()=>{if(b.disabled)return;N.vp={r:g.r,f:p.peer};N.room.presence({v:N.vp});Snd.win();sync()};d.appendChild(b)})}
   if(N.host&&!N.adv&&vs.every(p=>p.presence.v&&p.presence.v.r===g.r)){N.adv=1;finish()}}
  else if(g.ph==="score")scoreboard(g,ps)}
 /* ===== LEADERBOARD: podium + rows. Rows enter in last round's order, each "+N" floats up and counts, the bar grows point by point
    while the total counts, then the rows slide into the new order and the top three drop onto the podium. Re-renders only when the result changes. */
+const ptsAr=n=>n===1?"نقطة وحدة":n===2?"نقطتين":n>=3&&n<=10?n+" نقاط":n+" نقطة";
 function scoreboard(g,ps){
  const t=g.t||{},rp=g.rp||{},gain=p=>rp[p.peer]||0,prevOf=p=>Math.max(0,t[p.peer]-gain(p));
  const L=ps.filter(p=>t[p.peer]!==undefined).sort((a,b)=>t[b.peer]-t[a.peer]||prevOf(b)-prevOf(a)||(a.peer<b.peer?-1:1));
  const O=L.slice().sort((a,b)=>prevOf(b)-prevOf(a)||L.indexOf(a)-L.indexOf(b)),won=!!(L.length&&t[L[0].peer]>=WIN),lead=L[0];
- $("#wn").textContent=won?"الفائز بالحفلة: "+lead.presence.n:L.length?"المتصدّر: "+lead.presence.n+" ":"النتيجة";$("#hnx").textContent=won?"لعبة جديدة":"كارثة جديدة";
+ $("#wn").textContent=won?"الفائز بالحفلة: "+lead.presence.n:L.length?"المتصدّر: "+lead.presence.n+" ":"النتيجة";$("#hnx").textContent=won?"لعبة جديدة":"كارثة جديدة";{const w=document.querySelector("#s8 .gu.hw");if(w&&w.firstChild)w.firstChild.textContent=won?"ننتظر المضيف يبدأ لعبة جديدة":"ننتظر المضيف يبدأ الكارثة الجاية"}
  $("#wsub").textContent=won?"خلصت الحفلة! وصل "+WIN+" نقطة قبل الكل":L.length?"الجولة "+(g.r||1)+" · أول واحد يوصل "+WIN+" نقطة يفوز":"";
  const sig=[g.r,WIN,won].concat(L.map(p=>pk(p)+":"+t[p.peer]+":"+gain(p))).join(",");if(sig===N.ssg)return;N.ssg=sig;
  (N.sbT||[]).forEach(clearTimeout);N.sbT=[];const later=(ms,f)=>N.sbT.push(setTimeout(()=>{if(N.ssg===sig)f()},ms)),rm=RM.matches;
@@ -253,7 +263,7 @@ function scoreboard(g,ps){
  const pod=$("#pod");pod.textContent="";const top3=L.slice(0,3),ord=top3.length>2?[1,0,2]:top3.length>1?[1,0]:top3.length?[0]:[],drop=end+420;
  ord.forEach(j=>{const p=top3[j],c=el("div","pc2 p"+(j+1)),pa=el("div","pa"),av=el("span","av"),bk=el("div","blk");av.innerHTML=avHtml(p.presence);setFc(av,p.presence.fc);pa.appendChild(av);
   if(j===0){const cr=el("span","crn");cr.innerHTML=img("crown");pa.appendChild(cr)}const pn=el("b","pn",p.presence.n);nameCol(pn,p.presence.nc);
-  bk.appendChild(el("span","",String(j+1)));bk.appendChild(el("small","",t[p.peer]+" نقطة"));c.appendChild(pa);c.appendChild(pn);c.appendChild(bk);
+  bk.appendChild(el("span","",String(j+1)));bk.appendChild(el("small","",ptsAr(t[p.peer])));c.appendChild(pa);c.appendChild(pn);c.appendChild(bk);
   c.style.setProperty("--k",j);c.style.setProperty("--dd",(rm?0:drop+(top3.length-1-j)*260)+"ms");pod.appendChild(c)});
  confetti(false);
  if(rm){R.forEach(r=>{r.pt.textContent=String(Math.min(r.pts,99));r.gp.classList.add("on");if(r.fl)r.fl.textContent="+"+r.gn});settle();if(won)confetti(true);return}
