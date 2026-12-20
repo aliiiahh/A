@@ -1,6 +1,6 @@
 {
   "name": "faz3ah",
-  "version": "2.8.0",
+  "version": "2.9.0",
   "private": true,
   "description": "فزعة: Saudi party game (GitHub Pages) + Cloudflare Worker AI proxy",
   "scripts": {

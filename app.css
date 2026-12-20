@@ -344,9 +344,6 @@ body.intab #pdock, body:has(#s5.on) #pdock, #pdock:empty{display:none}
 #ach button.on{outline:3px solid #fff}
 body.nvoff #bar, body.nvoff #pdock{position:relative;top:40px}
 body.nvoff #pdock{margin-bottom:40px}
-#custo summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;background:#15151f;border:2px solid #000;margin-top:6px;list-style:none}
-#custo summary::-webkit-details-marker{display:none}
-#custo[open] summary{background:var(--neon);color:#001014}
 .sub.sm{font-size:12px;margin:6px 0 2px;opacity:.75;text-align:center}
 .avx{position:relative;display:inline-block;line-height:0}
 .avx .px{margin:0 !important;width:100%}
@@ -550,9 +547,6 @@ h2{animation:floaty 5s ease-in-out infinite}
 .opt .chip.on{background:#ffd94a;color:#111;border-color:#ffd94a;animation:popin .3s cubic-bezier(.34,1.56,.64,1)}
 #bgh button.on, #nch button.on, #ach button.on{animation:popin .3s cubic-bezier(.34,1.56,.64,1)}
 @keyframes cdrop{from{transform:translateY(-14px);opacity:0}}
-#custo[open]>*:not(summary){animation:cdrop .4s cubic-bezier(.3,1.5,.55,1) both}
-#custo[open]>:nth-child(4),#custo[open]>:nth-child(5){animation-delay:.06s}#custo[open]>:nth-child(6),#custo[open]>:nth-child(7){animation-delay:.12s}
-#custo[open]>:nth-child(8),#custo[open]>:nth-child(9){animation-delay:.18s}#custo[open]>:nth-child(10),#custo[open]>:nth-child(11){animation-delay:.24s}
 
 /* changelog (Settings) */
 .clh{margin:12px 0 0;text-align:center;font-size:19px;color:var(--neon);text-shadow:0 0 10px rgba(34,230,255,.5)}
@@ -782,3 +776,103 @@ html.en .insp .ib p,html.en .clog,html.en #vl .vx{text-align:left}
 #tdev[hidden],#tdv:not(.on){display:none!important}
 .it.dvhint{box-shadow:0 0 0 2px #3ddc84,0 0 14px rgba(61,220,132,.7)!important;position:relative}
 .it .dvck{position:absolute;top:2px;inset-inline-start:2px;background:#3ddc84;color:#06210f;font:900 12px/1 sans-serif;padding:3px 4px;pointer-events:none;font-style:normal}
+
+/* ===== character studio v2.9: tabs, live tiles, effects, new movements ===== */
+button[hidden]{display:none!important}
+#ctabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;width:100%;padding:2px 2px 6px;margin-top:2px;scroll-snap-type:x proximity}
+#ctabs::-webkit-scrollbar{display:none}
+#ctabs button{flex:0 0 auto;scroll-snap-align:center;min-height:42px;padding:6px 11px;font:800 13px Tajawal,sans-serif;color:#c9cce0;background:#15151f;border:2px solid #000;cursor:pointer;white-space:nowrap;transition:transform .2s cubic-bezier(.34,1.56,.64,1),background .25s,color .25s}
+#ctabs button:hover{transform:translateY(-2px)}
+#ctabs button.on{background:var(--neon,#22e6ff);color:#001014;transform:translateY(-2px);box-shadow:0 4px 0 -1px rgba(0,0,0,.5),0 0 14px -2px var(--neon,#22e6ff)}
+#cpan{width:100%;min-height:150px}
+#cpan .cp{display:none}
+#cpan .cp.on{display:block;animation:cpin .35s cubic-bezier(.3,1.4,.55,1) both}
+@keyframes cpin{from{opacity:0;transform:translateY(10px) scale(.98)}}
+#avh,#ach,#bgh,#nch,#mvh,#efh,#tth{max-height:none}
+#avh{margin-bottom:4px}
+.opt.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
+.opt .tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px 6px;min-height:92px;background:#15151f;border:3px solid #000;border-radius:12px;color:#c9cce0;cursor:pointer;transition:transform .2s cubic-bezier(.34,1.56,.64,1),border-color .2s,box-shadow .2s}
+.opt .tile:hover{transform:translateY(-3px)}
+.opt .tile.on{border-color:var(--neon,#22e6ff);box-shadow:0 0 12px var(--neon,#22e6ff);color:#fff}
+.opt .tile .av{display:inline-flex;border:2px solid var(--fc,#000);background:rgba(0,0,0,.4)}
+.opt .tile .avx{width:38px}
+.opt .tile small{font:800 11px Tajawal,sans-serif}
+/* developer exclusives in the pickers: a gold corner */
+.dvo{position:relative;box-shadow:0 0 0 2px #ffe14d,0 0 10px rgba(255,225,77,.55)!important}
+.dvo::after{content:"DEV";position:absolute;top:-6px;inset-inline-end:-4px;z-index:3;font:900 8px/1 ui-monospace,monospace;padding:2px 3px;background:#ffe14d;color:#120a00;pointer-events:none}
+.nc-dv{background:linear-gradient(90deg,#ffe14d,#ff9a3c,#ff2e93,#b38bff,#1de9ff)}
+/* bigger, richer preview */
+.pv{min-height:150px;position:relative}
+.pv::before{content:"";position:absolute;inset:0 6% 0;background:radial-gradient(60% 55% at 50% 38%,color-mix(in srgb,var(--fc,#22e6ff) 26%,transparent),transparent 72%);pointer-events:none;transition:background .4s}
+.pvs .avx{width:92px}
+.pvs .av{box-shadow:0 0 0 2px #000,0 0 18px -2px var(--fc,#22e6ff)}
+.pvn{font-size:23px}
+/* effect particles (six <i>; positions/delays come inline as --x --y --d) */
+.fxl{position:absolute;inset:-14%;pointer-events:none;z-index:3;overflow:visible}
+.fxl i{position:absolute;left:var(--x);top:var(--y);width:13%;aspect-ratio:1;opacity:0;animation-delay:var(--d);animation-iteration-count:infinite;animation-timing-function:linear}
+.f1 i{background:#fff6a8;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:fxtw 1.7s infinite}
+.f1 i:nth-child(2n){background:#7ff0ff}
+@keyframes fxtw{0%,100%{opacity:0;transform:scale(.2) rotate(0)}50%{opacity:1;transform:scale(1.1) rotate(90deg)}}
+.f2 i{background:#ff2e93;clip-path:polygon(50% 100%,0 42%,0 16%,22% 0,50% 22%,78% 0,100% 16%,100% 42%);animation:fxup 2.6s infinite}
+.f2 i:nth-child(2n){background:#ff8fc8}
+@keyframes fxup{0%{opacity:0;transform:translateY(40%) scale(.5)}20%{opacity:1}100%{opacity:0;transform:translateY(-190%) scale(1.1) rotate(12deg)}}
+.f3 i{width:9%;background:#fff;box-shadow:0 0 4px #bfe8ff;animation:fxsn 3s infinite}
+.f3 i:nth-child(odd){width:7%}
+@keyframes fxsn{0%{opacity:0;transform:translate(0,-60%)}15%{opacity:1}100%{opacity:0;transform:translate(60%,280%)}}
+.f4 i{width:9%;background:#ff8a1e;animation:fxem 1.9s infinite}
+.f4 i:nth-child(2n){background:#ffd23a}.f4 i:nth-child(3n){background:#ff4b1e;width:7%}
+@keyframes fxem{0%{opacity:0;transform:translate(0,60%)}20%{opacity:1}100%{opacity:0;transform:translate(35%,-260%) rotate(180deg)}}
+.f5 i{--c:#7ff0ff;background:radial-gradient(circle at 30% 80%,var(--c) 0 27%,transparent 30%),linear-gradient(var(--c),var(--c)) 52% 6%/15% 72% no-repeat,linear-gradient(var(--c),var(--c)) 52% 6%/48% 17% no-repeat;animation:fxnt 2.8s infinite}
+.f5 i:nth-child(2n){--c:#ff8ad8}.f5 i:nth-child(3n){--c:#ffe14d}
+@keyframes fxnt{0%{opacity:0;transform:translate(0,40%) rotate(-12deg)}20%{opacity:1}50%{transform:translate(30%,-90%) rotate(12deg)}100%{opacity:0;transform:translate(-10%,-220%) rotate(-14deg)}}
+.f6 i{width:15%;border:2px solid rgba(255,255,255,.85);border-radius:50%;background:rgba(150,225,255,.22);animation:fxbb 3.2s infinite}
+.f6 i:nth-child(2n){width:10%}
+@keyframes fxbb{0%{opacity:0;transform:translate(0,50%) scale(.4)}20%{opacity:1}60%{transform:translate(25%,-120%) scale(1)}100%{opacity:0;transform:translate(-15%,-260%) scale(1.15)}}
+.f7{inset:-10%;animation:fxsp 2.8s linear infinite}
+.f7 i{width:14%;opacity:1;background:#ffe14d;animation:none;box-shadow:0 0 6px #ffe14d}
+.f7 i:nth-child(1){left:43%;top:-4%}.f7 i:nth-child(2){left:43%;top:92%;background:#22e6ff;box-shadow:0 0 6px #22e6ff}
+.f7 i:nth-child(3){left:-4%;top:43%;background:#ff2e93;box-shadow:0 0 6px #ff2e93}.f7 i:nth-child(4){left:92%;top:43%;background:#7cff6b;box-shadow:0 0 6px #7cff6b}
+.f7 i:nth-child(n+5){display:none}
+@keyframes fxsp{to{transform:rotate(360deg)}}
+/* developer effects */
+.f8 i{left:calc(var(--x) + 0%);top:-10%;width:7%;aspect-ratio:1/3;background:linear-gradient(transparent,#00e676 70%,#d5ffe3);animation:fxmx 1.2s infinite}
+.f8 i:nth-child(2n){animation-duration:.9s}.f8 i:nth-child(3n){animation-duration:1.5s}
+@keyframes fxmx{0%{opacity:0;transform:translateY(-30%)}15%{opacity:1}100%{opacity:0;transform:translateY(620%)}}
+.f9 i{width:16%;aspect-ratio:1/1.6;background:#fff8b0;clip-path:polygon(60% 0,15% 55%,48% 55%,30% 100%,88% 38%,52% 38%);filter:drop-shadow(0 0 4px #ffe14d);animation:fxbl 2.4s infinite steps(1)}
+.f9 i:nth-child(n+4){display:none}
+@keyframes fxbl{0%,86%{opacity:0}88%,90%{opacity:1}92%{opacity:0}94%{opacity:1}97%,100%{opacity:0}}
+.f10{inset:-16%;animation:fxsp 6s linear infinite reverse}
+.f10 i{width:10%;opacity:1;background:#fff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:fxsc 1.4s infinite ease-in-out}
+.f10 i:nth-child(1){left:45%;top:0}.f10 i:nth-child(2){left:88%;top:25%;background:#ffe14d}.f10 i:nth-child(3){left:88%;top:68%;background:#7ff0ff}
+.f10 i:nth-child(4){left:45%;top:90%;background:#ff8ad8}.f10 i:nth-child(5){left:2%;top:68%;background:#ffe14d}.f10 i:nth-child(6){left:2%;top:25%;background:#7ff0ff}
+@keyframes fxsc{50%{transform:scale(.45)}}
+.f11 i{left:0;top:0;width:100%;border:3px solid #ffe14d;border-radius:50%;box-shadow:0 0 10px #ffe14d,inset 0 0 8px rgba(255,225,77,.6);animation:fxrg 2.4s infinite ease-out}
+.f11 i:nth-child(n+4){display:none}
+@keyframes fxrg{0%{opacity:.9;transform:scale(.55)}100%{opacity:0;transform:scale(1.35)}}
+/* movements 7..15 (the first seven are above) */
+@supports selector(:has(*)){
+.av:has(>.avx.m7){animation:mv7 1.1s ease-in-out infinite}
+.av:has(>.avx.m8){animation:mv8 1.7s ease-in-out infinite;transform-origin:50% 0}
+.av:has(>.avx.m9){animation:mv9 .9s ease-in-out infinite}
+.av:has(>.avx.m10){animation:mv10 3s ease-in-out infinite}
+.av:has(>.avx.m11){animation:mv11 4s ease-in-out infinite}
+.av:has(>.avx.m12){animation:mv12 1.2s ease-in-out infinite;transform-origin:50% 100%}
+.av:has(>.avx.m13){animation:mv13 3.4s linear infinite}
+.av:has(>.avx.m14){animation:mv14 2.8s steps(1,end) infinite}
+.av:has(>.avx.m15){animation:mv15 3.4s ease-in-out infinite}
+.pvs.pop .av.av{animation:popin .38s cubic-bezier(.34,1.56,.64,1)}}
+@supports not selector(:has(*)){
+.avx.m7{animation:mv7 1.1s ease-in-out infinite}.avx.m8{animation:mv8 1.7s ease-in-out infinite;transform-origin:50% 0}.avx.m9{animation:mv9 .9s ease-in-out infinite}
+.avx.m10{animation:mv10 3s ease-in-out infinite}.avx.m11{animation:mv11 4s ease-in-out infinite}.avx.m12{animation:mv12 1.2s ease-in-out infinite;transform-origin:50% 100%}
+.avx.m13{animation:mv13 3.4s linear infinite}.avx.m14{animation:mv14 2.8s steps(1,end) infinite}.avx.m15{animation:mv15 3.4s ease-in-out infinite}}
+@keyframes mv7{0%,100%{transform:scale(1)}14%{transform:scale(1.13)}28%{transform:scale(1)}42%{transform:scale(1.13)}70%{transform:scale(1)}}
+@keyframes mv8{0%,100%{transform:rotate(-17deg)}50%{transform:rotate(17deg)}}
+@keyframes mv9{0%,100%{transform:translate(-5%,0) rotate(-9deg)}25%{transform:translate(0,-15%) rotate(0)}50%{transform:translate(5%,0) rotate(9deg)}75%{transform:translate(0,-15%) rotate(0)}}
+@keyframes mv10{0%,64%{transform:none}82%{transform:rotateX(180deg)}100%{transform:rotateX(360deg)}}
+@keyframes mv11{0%,100%{transform:translate(0,0)}25%{transform:translate(6%,-6%)}50%{transform:translate(0,-11%)}75%{transform:translate(-6%,-6%)}}
+@keyframes mv12{0%,100%{transform:translateY(0) scale(1,1)}10%{transform:scale(1.16,.78)}32%{transform:translateY(-32%) scale(.9,1.14)}52%{transform:translateY(0) scale(1.12,.86)}62%{transform:scale(.97,1.04)}}
+@keyframes mv13{0%{filter:hue-rotate(0);transform:translateY(0)}50%{transform:translateY(-7%)}100%{filter:hue-rotate(360deg);transform:translateY(0)}}
+@keyframes mv14{0%,86%{transform:none;opacity:1}88%{transform:translate(-9%,0) skewX(14deg);opacity:.55}90%{transform:translate(9%,-5%);opacity:1;filter:drop-shadow(3px 0 #ff2e93) drop-shadow(-3px 0 #1de9ff)}92%{transform:none;filter:none;opacity:.25}94%{opacity:1}100%{transform:none;opacity:1}}
+@keyframes mv15{0%,100%{transform:translateY(0);filter:drop-shadow(0 0 0 rgba(255,225,77,0))}50%{transform:translateY(-9%);filter:drop-shadow(0 5px 9px rgba(255,225,77,.85))}}
+@media (prefers-reduced-motion:reduce){.fxl,.fxl i{animation:none!important}.fxl i{opacity:.7}#cpan .cp.on{animation:none}}
+#cpan .sub.sm{margin-top:12px}
