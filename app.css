@@ -1084,3 +1084,7 @@ body.stopen #nav, body.stopen #ntg, body.stopen #bar, body.stopen #pdock{visibil
 /* the name's box clips (ellipsis); give a glowing/shadowed name room inside it so the glow is never cut into a rectangle */
 #pl .nm, #pl2 .nm, #pdock .nm, #sb .nm, .vx{overflow:visible !important}   /* the name and title lines cut themselves ("…"), so the row does not clip (it cut glows into boxes) */
 .ttl .devb{margin-inline-end:6px;margin-inline-start:0;vertical-align:1px}
+/* developer: DEV badge on/off next to the name, in the studio */
+.st-dvb{align-self:center;font:800 12px/1 var(--px);padding:8px 12px;min-height:36px;color:#120a00;background:linear-gradient(90deg,#ffe14d,#ff9a3c);border:2px solid #000;box-shadow:0 3px 0 #000;cursor:pointer}
+.st-dvb.off{color:#9fb3d9;background:#1a1a2c}
+.st-dvb[hidden]{display:none}

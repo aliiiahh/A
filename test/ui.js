@@ -361,6 +361,20 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
     const aura = /avx[^"]* dv dv2/.test(avHtml({ n: "x", av: 0, dv: 2 })) && !/ dv/.test(avHtml({ n: "x", av: 0 }));
     const stays = Dev.on() && !$("#tdev").hidden && !!$("#dvout") && !!$("#dvpk"); localStorage.removeItem("fz_dev"); Dev.render(); await w(50); Prof.save({}); const out = stays && T.cur === "play" && Prof.d.a === -1 && Prof.d.m === 0;
     return (hid0 && blocked && gate && wrong && inTab && devMenu && aura && out) || JSON.stringify({ hid0, blocked, gate, wrong, inTab, sd, dm, onlyDev, nDev, dpick, dAura, dBack, aura, out }); }) === true, "developer mode: hidden tab, 7 taps open the password box, a wrong password is refused, a separate gold developer menu in the studio (exclusives only, aura inside), leaving resets the exclusive looks");
+  /* tapping a picked option again removes it; the developer's DEV badge has an on/off switch; "faz3ah creator" is a developer title */
+  ok(await pg.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), H = "1d81b8fc3d84bd2b3543176ab950fa0d3717c70e3c2bc7f35057c31ce0aa968a";
+    Prof.save({ a: -1, m: 0, h: 0, k: 0, t: 0, e: 0, b: 0, c: 0 }); Studio.open("look"); await w(20);
+    const tap = (k, i) => { const c = { av: "look", mv: "mv", ac: "ac", nc: "nm", tt: "nm", ef: "ef", bg: "bg", fc: "frame" }[k]; document.querySelector('#srail [data-c="' + c + '"]').click(); document.querySelector("#s-" + k + ' .st-t[data-i="' + i + '"]').click(); };
+    tap("av", 5); tap("mv", 3); tap("ac", 8); tap("nc", 4); tap("fc", 6); const set = Prof.d.a === 5 && Prof.d.m === 3 && Prof.d.h === 8 && Prof.d.k === 4 && Prof.d.c === 6;
+    tap("av", 5); tap("mv", 3); tap("ac", 8); tap("nc", 4); tap("fc", 6); const gone = Prof.d.a === -1 && Prof.d.m === 0 && Prof.d.h === 0 && Prof.d.k === 0 && Prof.d.c === 0 && !$("#pv .avx").classList.contains("m3") && document.querySelectorAll("#s-mv .st-t.on")[0].dataset.i === "0";
+    tap("mv", 0); const keep = Prof.d.m === 0; $("#sundo").click(); const undo = Prof.d.c === 6 || Prof.d.m === 0;
+    Studio.close(); await w(20);
+    localStorage.setItem("fz_dev", H); Dev.render(); Prof.save({ t: 0 }); Studio.open("nm"); await w(20);
+    const tt = LK.TT.indexOf("صانع فزعة"), isT = tt > 0 && LK.isDv("tt", tt) && !!document.querySelector('#studio.dv, #s-tt'); const sw = !$("#sdvb").hidden && Dev.pres().dt === 1 && $("#sdvb").getAttribute("aria-checked") === "true";
+    $("#sdvb").click(); const off = Dev.pres().dt === 0 && $("#sdvb").getAttribute("aria-checked") === "false" && !document.querySelector("#pv .devb"); $("#sdvb").click(); const on = Dev.pres().dt === 1;
+    Prof.save({}); const noAuto = $("#pv .pvt").textContent === ""; Prof.save({ t: tt }); const shown = $("#pv .pvt").textContent === "صانع فزعة";
+    Studio.close(); localStorage.removeItem("fz_dev"); Dev.render(); Prof.save({ t: 0 }); Studio.open("nm"); await w(20); const hidden = $("#sdvb").hidden; Studio.close();
+    return (set && gone && keep && undo && isT && sw && off && on && noAuto && shown && hidden) || JSON.stringify({ set, gone, keep, undo, isT, sw, off, on, noAuto, shown, hidden }); }) === true, "second tap removes an option; DEV badge on/off switch; «صانع فزعة» is a developer title, not automatic");
   /* every single option, tapped in the studio like a player would, as a normal player and as the developer (whose badge and aura must never hide a pick):
      the profile, the tile, the stage, the home card, what other players receive and how a player row draws it must all follow, and no two options may look the same */
   for (const dev of [false, true]) {

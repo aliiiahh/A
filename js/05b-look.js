@@ -90,7 +90,7 @@ const LK=(()=>{
   "مؤسس القعدة","عقل الربع","خبير القهوة","قايد الفزعة","ما يعرف يخسر","بروفيسور الكوارث","ضحكته تسمع من الجيران","ساكن في الشنطة",
   "نجم السهرة","ملك الطقطقة","حارس الثلاجة","مدير الفوضى","خبير المشاوي","سفير الكبسة","عمدة الحارة","صاحب الفكرة الخطيرة","ما عنده سالفة","مؤرّخ الكوارث",
   "وزير الضحك","عبقري آخر لحظة","مطفّي الحرايق","كابتن الكشتة","ملك الأعذار","أبو فكرة","حبيب الكل","النوم هوايته","يحب المغامرات","بطل بدون مجهود",
-  "مهندس الكوارث","سيد السيرفر","مبرمج الفزعات","مفتاح المطوّر"];
+  "مهندس الكوارث","سيد السيرفر","مبرمج الفزعات","مفتاح المطوّر","صانع فزعة"];
  /* ---- effects: a few pixel particles around the picture (CSS, see .fxl in app.css) ---- */
  const EF=["بدون","نجوم","قلوب","ثلج","جمر","نغمات","فقاعات","مدار","ماتريكس","برق","هالة نجمية","نبض ملكي",
   "قصاصات","ورد","أوراق","لمعة","دخان","عملات","نوم","يراعات","رموز","مدار ذهبي"];
@@ -141,7 +141,7 @@ const LK=(()=>{
  /* developer exclusives, per kind (indices) */
  const rng=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
  const DEV={av:new Set(rng(28,33).concat(rng(50,53))),bg:new Set([22,23,24,43,44,45]),ac:new Set([25,26,27,44,45,46]),mv:new Set([13,14,15,24,25]),ef:new Set([8,9,10,11,20,21]),
-  nc:new Set([14,25,26]),tt:new Set([42,43,44,45]),hu:new Set([12,13]),sh:new Set(),fs:new Set([8,9]),ns:new Set([7]),fc:new Set()};
+  nc:new Set([14,25,26]),tt:new Set([42,43,44,45,46]),hu:new Set([12,13]),sh:new Set(),fs:new Set([8,9]),ns:new Set([7]),fc:new Set()};
  const N={av:AV.length,bg:BG.length,ac:ACN,mv:MV.length,ef:EF.length,nc:NC.length,tt:TT.length,hu:HU.length,sh:SH.length,fs:FS.length,ns:NS.length,fc:FC.length};
  /* indices a player may pick: everyone gets the public ones, a developer also the exclusives */
  const pub=k=>rng(0,N[k]-1).filter(i=>!DEV[k].has(i)),dev=k=>[...DEV[k]].sort((a,b)=>a-b),isDv=(k,i)=>DEV[k].has(i);

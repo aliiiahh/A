@@ -182,7 +182,7 @@ const pk=p=>{const q=p.presence;return[p.peer,q.n,q.av,q.fc,q.bg,q.ac,q.nc,q.mv,
 const avOf=(pr)=>{let a=0;for(const ch of String(pr.n))a=(a*31+ch.charCodeAt(0))>>>0;return Number.isInteger(pr.av)&&pr.av>=0&&pr.av<AV.length?pr.av:a%AVP};
 function playerRow(d,p){const h=!!p.presence.host,m=!!p.isMe;d.className="pc"+(h?" host":"")+(m?" me":"");
  const av=document.createElement("span");av.className="av";av.innerHTML=avHtml(p.presence);setFc(av,p.presence.fc);
- const nm=el("span","nm"),nb=el("b","nmt",p.presence.n);nameCol(nb,p.presence.nc,p.presence.ns);devTag(nb,p.presence);nm.appendChild(nb);{const tt=p.presence.tt;if(Number.isInteger(tt)&&tt>0&&tt<TTL.length)nm.appendChild(el("small","ttl",TTL[tt]));else if(p.presence.dt)nm.appendChild(el("small","ttl dvttl","صانع فزعة"))}badgeLine(nm,nb);
+ const nm=el("span","nm"),nb=el("b","nmt",p.presence.n);nameCol(nb,p.presence.nc,p.presence.ns);devTag(nb,p.presence);nm.appendChild(nb);{const tt=p.presence.tt;if(Number.isInteger(tt)&&tt>0&&tt<TTL.length)nm.appendChild(el("small","ttl"+(LK.isDv("tt",tt)?" dvttl":""),TTL[tt]));else if(p.presence.dt)nm.appendChild(el("small","ttl",""))}badgeLine(nm,nb);
  const tg=document.createElement("span");tg.className="tgs";
  if(h){const t=document.createElement("span");t.className="tg h";t.innerHTML=img("crown")+"المضيف";tg.appendChild(t)}
  if(m){const t=document.createElement("span");t.className="tg m";t.textContent="أنت";tg.appendChild(t)}
@@ -297,7 +297,7 @@ function pvDraw(d,box){const pv=box||$("#pv");if(!pv)return;const pr=Prof.look(d
  const key=JSON.stringify([pr.av,pr.bg,pr.ac,pr.mv,pr.fc,pr.ef,pr.hu,pr.sh,pr.fs,pr.dv]);
  if(pv.dataset.k!==key){pv.dataset.k=key;pv.innerHTML='<div class="pvs"><span class="av">'+avHtml(pr)+'</span></div><b class="pvn"></b><small class="pvt"></small>';pv.querySelector(".av").style.setProperty("--fc",AVC[d.c]);pv.style.setProperty("--fc",AVC[d.c])}
  const n=pv.querySelector(".pvn");if(n.textContent!==(d.n||"لاعب"))n.textContent=d.n||"لاعب";nameCol(n,d.k,d.w);if(dp.dv&&!(d.k>0))n.querySelector(".nmc").classList.add("dvn");
- const t=pv.querySelector(".pvt"),tt=d.t>0?TTL[d.t]+(dp.dt?" · DEV":""):dp.dt?"DEV · صانع فزعة":"";if(t.textContent!==tt)t.textContent=tt}
+ const t=pv.querySelector(".pvt"),tt=d.t>0?TTL[d.t]:"";if(t.textContent!==tt)t.textContent=tt}
 function pvPop(sel){const s=document.querySelector((sel||"#pv")+" .pvs");if(!s)return;s.classList.remove("pop");void s.offsetWidth;s.classList.add("pop");clearTimeout(s._pt);s._pt=setTimeout(()=>s.classList.remove("pop"),420);   /* the pop must end, or it would stop the idle movement */
  if(RM.matches||!s.animate)return;
  const C=["#ffe14d","#22e6ff","#ff2e93","#7cff6b"];for(let i=0;i<10;i++){const q=el("i","spk"),a=i/10*Math.PI*2,r=44+Math.random()*26;q.style.background=C[i%4];s.appendChild(q);
