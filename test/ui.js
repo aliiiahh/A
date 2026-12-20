@@ -247,6 +247,11 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   await new Promise(r => setTimeout(r, 2600));
   ok(await pg.evaluate(() => { const rows = [...document.querySelectorAll("#sb .sbr")], t = rows.map(r => r.querySelector(".pt").textContent); return t[0] === "24" && t[1] === "12" && rows[0].querySelector(".gn").textContent === "+2" && !rows[1].querySelector(".gn") && rows.every(r => r.querySelector(".rk") && r.querySelector(".av .avx") && r.querySelector(".gp.on")) && rows[0].classList.contains("win") && document.querySelectorAll("#pod .pc2").length === 2 && !!document.querySelector("#pod .p1 .crn") && document.querySelector("#cf").classList.contains("on") && /24/.test(document.querySelector("#wsub").textContent); }), "leaderboard: totals count up to the new points, the round gain floats up as +N, podium with a crown, confetti on a win");
   await pg.emulateMedia({ reducedMotion: "no-preference" });
+  ok(await pg.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), op = q => getComputedStyle(document.querySelector(q)).opacity;
+    tabTo("set"); await w(450); tabTo("play"); await w(750); const a = op(".scr.on:not(.tab)");
+    show(3); await w(400); show(8); await w(400); show(3); await w(750); const b = op("#s3");
+    tabTo("set"); tabTo("play"); tabTo("set"); await w(60); tabTo("play"); await w(750); const c = op(".scr.on:not(.tab)");
+    return a === "1" && b === "1" && c === "1" && !document.querySelector(".scr.out") && [...document.querySelectorAll(".scr")].every(s => !s.getAnimations().some(x => x.playState === "finished")); }), "screens cross-fade and come back fully visible (no exit animation left behind)");
   ok(await pg.evaluate(async () => { const P = (peer, n, x) => ({ peer, isMe: peer === "a", kind: "viewer", presence: Object.assign({ n, av: 1, fc: 0 }, x) }), ps = [P("a", "أنا", { mv: 2, tt: 3, nc: 8 }), P("b", "سعد", {}), P("c", "ريم", {})];
     live({ ph: "score", r: 6, t: { a: 14, b: 12, c: 3 }, rp: { a: 10, b: 0, c: 1 } }, ps); const first = document.querySelector("#sb .sbr"), held = first.style.translate;
     live({ ph: "score", r: 6, t: { a: 14, b: 12, c: 3 }, rp: { a: 10, b: 0, c: 1 } }, ps); const same = document.querySelector("#sb .sbr") === first;

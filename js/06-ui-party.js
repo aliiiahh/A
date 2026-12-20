@@ -1,13 +1,16 @@
 "use strict";
 /* ===== UI + PARTY (room presence; host is authoritative) ===== */
 const N={used:new Set(),cats:[],room:null,host:false,code:"",key:"",tm:0,deck:[],gl:null,adv:0,plan:null};
-function show(n){Eng.stop();if(n!==4&&curV3){curV3.dispose();curV3=null;stageTok++}clearTimeout(N.tm);const was=document.querySelector(".scr.on:not(.tab)"),nx=$("#s"+n);if(was&&was!==nx&&!document.body.classList.contains("intab"))leave(was);
+function show(n){Eng.stop();if(n!==4&&curV3){curV3.dispose();curV3=null;stageTok++}clearTimeout(N.tm);const was=document.querySelector(".scr.on:not(.tab)"),nx=$("#s"+n);unleave(nx);if(was&&was!==nx&&!document.body.classList.contains("intab"))leave(was);
  document.querySelectorAll(".scr:not(.tab)").forEach(s=>s.classList.toggle("on",s.id==="s"+n));window.scrollTo(0,0);stag(nx)}
 /* the screen being left does not vanish: it stays where it was for a moment, fading and sinking away under the new one (a real cross-fade) */
 function leave(sec){if(RM.matches||!sec||!sec.animate||sec.classList.contains("out"))return;const r=sec.getBoundingClientRect();if(!r.width||!r.height)return;
  sec.classList.add("out");Object.assign(sec.style,{top:r.top+"px",left:r.left+"px",width:r.width+"px",height:r.height+"px"});sec.setAttribute("aria-hidden","true");
- const done=()=>{sec.classList.remove("out");["top","left","width","height"].forEach(k=>sec.style.removeProperty(k));sec.removeAttribute("aria-hidden")};
- try{sec.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(-10px) scale(.975)"}],{duration:230,easing:"cubic-bezier(.4,0,.7,.2)",fill:"forwards"}).finished.then(done,done)}catch(e){done()}}
+ // the fade must not outlive its job: a forwards-filled animation left on the element would keep the screen invisible the next time it is shown
+ let ok=0;const done=()=>{if(ok++)return;sec._lv=null;try{a&&a.cancel()}catch(e){}sec.classList.remove("out");["top","left","width","height"].forEach(k=>sec.style.removeProperty(k));sec.removeAttribute("aria-hidden")};let a=null;sec._lv=done;
+ try{a=sec.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(-8px) scale(.98)"}],{duration:170,easing:"cubic-bezier(.4,0,1,1)",fill:"forwards"});a.finished.then(done,done)}catch(e){done()}}
+/* a screen coming back while it is still fading out is restored at once */
+const unleave=sec=>{if(sec&&sec._lv)sec._lv()};
 /* motion helpers: one entrance cascade per screen (Web Animations, so it never fights the CSS idle loops) */
 const RM=matchMedia("(prefers-reduced-motion: reduce)");
 function stag(sec){if(!sec||RM.matches||!sec.animate)return;let k=0;for(const c of sec.children){if(!c.getClientRects().length)continue;try{c.animate([{opacity:0,translate:"0 18px"},{opacity:1,translate:"0 0"}],{duration:380,delay:Math.min(k++,9)*55,easing:"cubic-bezier(.2,.9,.25,1.25)",fill:"backwards"})}catch(e){}}}
@@ -270,6 +273,7 @@ function confetti(on){const c=$("#cf");if(!c)return;if(on&&!c.childElementCount)
  c.classList.toggle("on",!!on)}
 
 $("#host").onclick=()=>enter("host",newCode());
+$("#ghost2").onclick=()=>{tabTo("play");setTimeout(()=>$("#host").click(),60)};$("#gjoin3").onclick=()=>{tabTo("play");setTimeout(()=>{const g=$("#gcode");g.focus();g.scrollIntoView({block:"center",behavior:RM.matches?"auto":"smooth"})},260)};
 $("#solo").onclick=()=>enter("solo");
 /* ===== profile / tabs / leave / refresh ===== */
 const Prof={d:null,clean:n=>String(n||"").replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\u0000-\u001f<>]/g,"").replace(/\s+/g," ").trim().slice(0,14),
@@ -326,12 +330,14 @@ addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)
  tg.onclick=()=>set(!nv.classList.contains("off"));set(true)}
 const T={cur:"play"};N.emp=0;
 const TABS={group:"tg",set:"ts",dbg:"td"};
-function tabTo(n){if(!TABS[n]&&n!=="play")n="play";{const was=document.querySelector(".scr.tab.on")||(!document.body.classList.contains("intab")&&document.querySelector(".scr.on:not(.tab)"));if(was&&was.id!==TABS[n]&&(TABS[n]||was.classList.contains("tab")))leave(was)}document.querySelectorAll("#tabs button").forEach(b=>{const on=b.dataset.tab===n;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});
+function tabTo(n){if(!TABS[n]&&n!=="play")n="play";{const was=document.querySelector(".scr.tab.on")||(!document.body.classList.contains("intab")&&document.querySelector(".scr.on:not(.tab)"));unleave(TABS[n]?$("#"+TABS[n]):document.querySelector(".scr.on:not(.tab)"));if(was&&was.id!==TABS[n]&&(TABS[n]||was.classList.contains("tab")))leave(was)}document.querySelectorAll("#tabs button").forEach(b=>{const on=b.dataset.tab===n;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});
  document.querySelectorAll(".scr.tab").forEach(x=>x.classList.toggle("on",x.id===TABS[n]));document.body.classList.toggle("intab",!!TABS[n]);T.cur=n;
  if(n==="group"){N.sg2="";renderGroup()}if(n==="dbg")renderDbg();if(n==="set")renderLog();window.scrollTo(0,0);if(TABS[n])stag($("#"+TABS[n]))}
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>tabTo(b.dataset.tab));
-function renderGroup(){const inRoom=!!(N.room&&N.code);$("#tgs").textContent=inRoom?(N.host?"أنت المضيف. تقدر تطرد أي لاعب من القائمة":"أنت داخل الحفلة"):"لست في حفلة الآن. اضغط «العب» فوق عشان تفتح حفلة أو تدخل بكود.";
- for(const id of["gc2","qr2","gshare2","pl2","leave2"])$("#"+id).style.display=inRoom?"":"none";if(!inRoom)return;
+function renderGroup(){const inRoom=!!(N.room&&N.code);$("#tgs").textContent=inRoom?(N.host?"أنت المضيف. تقدر تطرد أي لاعب من القائمة":"أنت داخل الحفلة"):"لست في حفلة الآن. افتح وحدة وشارك الكود، أو ادخل بكود صاحبك.";
+ for(const id of["gc2","qr2","gshare2","pl2","leave2"])$("#"+id).style.display=inRoom?"":"none";$("#gempty").style.display=inRoom?"none":"";
+ if(!inRoom){const d=Prof.d,me=d.a<0?avOf({n:d.n||"لاعب"}):d.a,k=me+"|"+d.b+"|"+d.h;if($("#gav").dataset.k!==k){$("#gav").dataset.k=k;
+  const o=[(me+7)%AV.length,me,(me+13)%AV.length];$("#gav").innerHTML=o.map((a,i)=>'<span class="av g'+i+'" style="--fc:'+AVC[i===1?d.c:(d.c+i*3)%AVC.length]+'">'+avHtml(i===1?{av:a,bg:d.b,ac:d.h}:{av:a,bg:(d.b+i*2)%BGS.length})+'</span>').join('')}return}
  $("#gc2").textContent=N.code;const u=QB()+N.code;if(N.qrk!==u){N.qrk=u;qr($("#qr2"),u)}
  const ps=peers(),L=ps.slice().sort((a,b)=>(b.presence.host?1:0)-(a.presence.host?1:0)),sg=L.map(p=>pk(p)+(p.isMe?1:0)+(N.host?1:0)).join(",");
  if(sg!==N.sg2){N.sg2=sg;fill($("#pl2"),L,playerRow)}}

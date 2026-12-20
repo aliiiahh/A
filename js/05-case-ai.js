@@ -15,7 +15,11 @@ const Case={
    b.innerHTML="<b>"+itemImg(it)+"</b><span>"+it.n+"</span>";b.onclick=()=>Case.pick(it);el.appendChild(b)});
   {const q=D.sc[G.sc];$("#ctt").textContent=q.t}},
  pick(it){Snd.pop();const i=G.sel.indexOf(it.id);if(i>=0)G.sel.splice(i,1);else{G.sel.push(it.id);if(G.sel.length>this.lim())G.sel.shift()}
-  $("#insp").innerHTML='<div class="ib"><div class="ii">'+itemImg(it)+'<b>'+it.n+'</b></div><p>'+it.d+'</p></div>';this.mark()},
+  this.insp(it);this.mark()},
+ insp(it){const on=G.sel.includes(it.id),by=id=>(G.lay.find(l=>l.it.id===id)||{}).it,L=this.lim();
+  const chips=L>1&&G.sel.length?'<div class="isel">'+G.sel.map(by).filter(Boolean).map(x=>'<span class="ic2'+(x.id===it.id?' cur':'')+'" title="'+x.n+'">'+itemImg(x)+'</span>').join("")+(G.sel.length<L?'<span class="ic2 nx">+</span>':'')+'</div>':'';
+  const el=$("#insp");el.innerHTML='<div class="ib'+(on?'':' off')+'"><div class="ii">'+itemImg(it)+'<b>'+it.n+'</b>'+(on?'':'<small>شلته</small>')+'</div><p>'+it.d+'</p></div>'+chips;
+  el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop")},
  badge(){const m=MD[D.sc[G.sc].mode]||MD.two,b=$("#mbd");b.textContent=m.tag;b.dataset.m=D.sc[G.sc].mode||"two"},
  mark(){$("#cnt").textContent="اخترت: "+G.sel.length+" / "+this.lim();document.querySelectorAll("#case .it").forEach(b=>b.classList.toggle("sel",G.sel.includes(b.dataset.id)))},
  fresh(){G.lay=this.pack();G.sel=[];this.render()}};
