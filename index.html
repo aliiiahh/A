@@ -35,13 +35,14 @@
  <button class="btn g" id="jback" type="button">ارجع للبداية</button>
  <button class="btn g" id="solo"> العب لحالك</button>
  <div class="gj"><input type="text" id="gcode" maxlength="12" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="اكتب الكود" aria-label="كود الحفلة"><button class="btn" id="gjoin" disabled>ادخل بالكود</button></div><div class="row"><button class="btn g" id="gtv" type="button">📺 افتحها كشاشة ديوانية (تلفزيون)</button></div>
- <div class="pcard" id="pcard"><div class="sub">شخصيتك</div><div class="pv" id="pv" aria-hidden="true"></div><button class="btn g" id="rnd" type="button">🎲 شكل عشوائي</button><input type="text" id="nm" maxlength="14" placeholder="وش اسمك؟" aria-label="اسمك في الحفلة"><div id="ctabs" role="tablist" aria-label="تخصيص الشخصية"><button type="button" role="tab" data-p="look" class="on" aria-selected="true">🎭 المظهر</button><button type="button" role="tab" data-p="mv" aria-selected="false">🕺 الحركة</button><button type="button" role="tab" data-p="ef" aria-selected="false">✨ التأثير</button><button type="button" role="tab" data-p="ac" aria-selected="false">🎩 الإكسسوار</button><button type="button" role="tab" data-p="bg" aria-selected="false">🖼 الخلفية</button><button type="button" role="tab" data-p="nm" aria-selected="false">🏷 الاسم</button></div>
+ <div class="pcard" id="pcard"><div class="sub">شخصيتك</div><div class="pv" id="pv" aria-hidden="true"></div><button class="btn g" id="rnd" type="button">🎲 شكل عشوائي</button><input type="text" id="nm" maxlength="14" placeholder="وش اسمك؟" aria-label="اسمك في الحفلة"><div id="ctabs" role="tablist" aria-label="تخصيص الشخصية"><button type="button" role="tab" data-p="look" class="on" aria-selected="true">🎭 المظهر</button><button type="button" role="tab" data-p="mv" aria-selected="false">🕺 الحركة</button><button type="button" role="tab" data-p="ef" aria-selected="false">✨ التأثير</button><button type="button" role="tab" data-p="ac" aria-selected="false">🎩 الإكسسوار</button><button type="button" role="tab" data-p="bg" aria-selected="false">🖼 الخلفية</button><button type="button" role="tab" data-p="nm" aria-selected="false">🏷 الاسم</button><button type="button" role="tab" data-p="dv" aria-selected="false" hidden class="dvo">👑 حصري</button></div>
  <div id="cpan"><div class="cp on" data-p="look" role="tabpanel"><div class="sub sm">الصورة</div><div id="avh" role="radiogroup" aria-label="الصورة الرمزية"></div><div class="sub sm">لون الإطار</div><div id="fch" role="radiogroup" aria-label="لون الإطار"></div></div>
  <div class="cp" data-p="mv" role="tabpanel"><div id="mvh" class="opt tiles" role="radiogroup" aria-label="حركة الشخصية"></div></div>
  <div class="cp" data-p="ef" role="tabpanel"><div id="efh" class="opt tiles" role="radiogroup" aria-label="تأثير حول الشخصية"></div></div>
  <div class="cp" data-p="ac" role="tabpanel"><div id="ach" class="opt" role="radiogroup" aria-label="الإكسسوار"></div></div>
  <div class="cp" data-p="bg" role="tabpanel"><div id="bgh" class="opt" role="radiogroup" aria-label="لون الخلفية"></div></div>
- <div class="cp" data-p="nm" role="tabpanel"><div class="sub sm">لون الاسم</div><div id="nch" class="opt" role="radiogroup" aria-label="لون الاسم"></div><div class="sub sm">اللقب</div><div id="tth" class="opt chips" role="radiogroup" aria-label="اللقب"></div></div></div></div>
+ <div class="cp" data-p="dv" role="tabpanel"><div class="sub sm">هالة حصرية</div><p class="dvst">ما يقدر أحد غيرك يختارها. يشوفونها عليك في الغرفة.</p><div class="dvau" id="dvau"></div><label class="dvsw"><input type="checkbox" id="dvtg"><i></i><span>شارة DEV ولقب «صانع فزعة» جنب اسمك</span></label></div>
+<div class="cp" data-p="nm" role="tabpanel"><div class="sub sm">لون الاسم</div><div id="nch" class="opt" role="radiogroup" aria-label="لون الاسم"></div><div class="sub sm">اللقب</div><div id="tth" class="opt chips" role="radiogroup" aria-label="اللقب"></div></div></div></div>
  <div class="row"><button class="btn g" id="snd">الصوت: شغّال</button></div>
  <p class="note" id="msg"></p><button class="btn" id="retry" style="display:none">جرّب مرة ثانية</button>
 </section>
@@ -100,11 +101,6 @@
    <label class="dvsw"><input type="checkbox" id="dvtm"><i></i><span>تجميد المؤقّت في جولات الوقت</span></label>
    <label class="dvsw"><input type="checkbox" id="dvdg"><i></i><span>أدوات التشخيص في القائمة</span></label>
    <div class="row"><button type="button" class="btn" id="dvnew">مصيبة جديدة الحين</button></div><small class="dvst" id="dvnewm"></small>
-  </div>
-  <div class="dvc"><h3>شكلك الحصري</h3><p class="dvst">ما يقدر أحد غيرك يختاره. يشوفونه عليك في الغرفة.</p>
-   <div class="dvpv"><span class="av" id="dvav"></span><b id="dvname" class="dvname"></b></div>
-   <div class="dvau" id="dvau"></div>
-   <label class="dvsw"><input type="checkbox" id="dvtg"><i></i><span>شارة DEV ولقب «صانع فزعة» جنب اسمك</span></label>
   </div>
  </div>
  <div class="row"><button type="button" class="btn g" id="dvout">اطلع من وضع المطوّر</button></div>

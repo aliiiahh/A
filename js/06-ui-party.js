@@ -314,9 +314,9 @@ const Prof={d:null,clean:n=>String(n||"").replace(/[\u200e\u200f\u202a-\u202e\u2
   pvDraw(d);
   if(N.room&&N.code)Promise.resolve(N.room.presence(Object.assign(this.pres(),(typeof Dev!=="undefined")?Dev.pres():{}))).catch(()=>{});sync()}};
 /* live preview of the character: re-rendered only when the look changes (typing the name never restarts its animation) */
-function pvDraw(d){const pv=$("#pv");if(!pv)return;const ai=d.a<0?avOf({n:d.n||"لاعب"}):d.a,key=[ai,d.b,d.h,d.m,d.c,d.e].join();
- if(pv.dataset.k!==key){pv.dataset.k=key;pv.innerHTML='<div class="pvs"><span class="av">'+avHtml({av:ai,bg:d.b,ac:d.h,mv:d.m,ef:d.e})+'</span></div><b class="pvn"></b><small class="pvt"></small>';pv.querySelector(".av").style.setProperty("--fc",AVC[d.c]);pv.style.setProperty("--fc",AVC[d.c])}
- const n=pv.querySelector(".pvn");n.textContent=d.n||"لاعب";nameCol(n,d.k);pv.querySelector(".pvt").textContent=d.t>0?TTL[d.t]:""}
+function pvDraw(d){const pv=$("#pv");if(!pv)return;const ai=d.a<0?avOf({n:d.n||"لاعب"}):d.a,dp=(()=>{try{return Dev.on()?Dev.pres():{}}catch(e){return{}}})(),key=[ai,d.b,d.h,d.m,d.c,d.e,dp.dv|0].join();
+ if(pv.dataset.k!==key){pv.dataset.k=key;pv.innerHTML='<div class="pvs"><span class="av">'+avHtml({av:ai,bg:d.b,ac:d.h,mv:d.m,ef:d.e,dv:dp.dv|0})+'</span></div><b class="pvn"></b><small class="pvt"></small>';pv.querySelector(".av").style.setProperty("--fc",AVC[d.c]);pv.style.setProperty("--fc",AVC[d.c])}
+ const n=pv.querySelector(".pvn");n.textContent=d.n||"لاعب";nameCol(n,d.k);{const t=pv.querySelector(".pvt");t.textContent=dp.dt?"DEV · صانع فزعة":d.t>0?TTL[d.t]:"";if(dp.dv)n.classList.add("dvn")}}
 function pvPop(){const s=document.querySelector("#pv .pvs");if(!s)return;s.classList.remove("pop");void s.offsetWidth;s.classList.add("pop");if(RM.matches||!s.animate)return;
  const C=["#ffe14d","#22e6ff","#ff2e93","#7cff6b"];for(let i=0;i<10;i++){const q=el("i","spk"),a=i/10*Math.PI*2,r=44+Math.random()*26;q.style.background=C[i%4];s.appendChild(q);
   q.animate([{transform:"translate(0,0)",opacity:1},{transform:"translate("+(Math.cos(a)*r|0)+"px,"+(Math.sin(a)*r|0)+"px)",opacity:0}],{duration:560,easing:"steps(7,end)"}).onfinish=()=>q.remove()}}

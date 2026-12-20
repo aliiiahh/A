@@ -876,3 +876,4 @@ button[hidden]{display:none!important}
 @keyframes mv15{0%,100%{transform:translateY(0);filter:drop-shadow(0 0 0 rgba(255,225,77,0))}50%{transform:translateY(-9%);filter:drop-shadow(0 5px 9px rgba(255,225,77,.85))}}
 @media (prefers-reduced-motion:reduce){.fxl,.fxl i{animation:none!important}.fxl i{opacity:.7}#cpan .cp.on{animation:none}}
 #cpan .sub.sm{margin-top:12px}
+body.isdev #ctabs{flex-wrap:wrap;overflow:visible}

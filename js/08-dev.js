@@ -29,16 +29,15 @@ const Dev=(()=>{const H=LK.H,K="fz_dev",KA="fz_devab";
  function paint(){if(shownN!==last.n)count($("#dvn"),last.n);$("#dvr").textContent=last.rooms==null?"—":last.rooms;$("#dvp").textContent=last.play==null?"—":last.play;
   $("#dvm").textContent=N.room&&N.code?peers().length:0;
   $("#dvst").textContent=last.err||(last.at?"آخر تحديث: قبل "+Math.max(0,Math.round((Date.now()-last.at)/1000))+" ث":"يحمّل…")}
- function look(){const d=Prof.d,pr={n:d.n||"لاعب",av:d.a,bg:d.b,ac:d.h,mv:d.m,ef:d.e,dv:ab.au|0};const a=$("#dvav");a.innerHTML=avHtml(pr);a.style.setProperty("--fc",AVC[d.c]);
-  const nm=$("#dvname");nm.textContent=pr.n;nm.classList.toggle("dvn",!!ab.au);if(ab.tg){const s=el("small","devb","DEV");nm.appendChild(s);nm.appendChild(el("small","ttl dvttl","صانع فزعة"))}
-  const box=$("#dvau");if(!box.dataset.k){box.dataset.k=1;box.innerHTML=AU.map(([n,v])=>'<button type="button" class="dvopt" data-v="'+v+'"><span class="av mini"></span><b>'+n+'</b></button>').join("");
+ function look(){const d=Prof.d,box=$("#dvau");if(!box.dataset.k){box.dataset.k=1;box.innerHTML=AU.map(([n,v])=>'<button type="button" class="dvopt" data-v="'+v+'"><span class="av mini"></span><b>'+n+'</b></button>').join("");
    box.querySelectorAll(".dvopt").forEach(b=>b.onclick=()=>{ab.au=+b.dataset.v;saveAb();Snd.pop();look();push()})}
-  box.querySelectorAll(".dvopt").forEach(b=>{const v=+b.dataset.v,m=b.querySelector(".av");if(m.dataset.k!==v+"|"+d.a+"|"+d.b){m.dataset.k=v+"|"+d.a+"|"+d.b;m.innerHTML=avHtml({n:pr.n,av:d.a,bg:d.b,dv:v});m.style.setProperty("--fc",AVC[d.c])}b.classList.toggle("on",v===(ab.au|0))})}
+  box.querySelectorAll(".dvopt").forEach(b=>{const v=+b.dataset.v,m=b.querySelector(".av");if(m.dataset.k!==v+"|"+d.a+"|"+d.b){m.dataset.k=v+"|"+d.a+"|"+d.b;m.innerHTML=avHtml({n:d.n||"لاعب",av:d.a,bg:d.b,dv:v});m.style.setProperty("--fc",AVC[d.c])}b.classList.toggle("on",v===(ab.au|0))});
+  if(typeof Prof.apply==="function")Prof.apply()}
  function render(){if(!on()){tabTo("play");return}
   document.querySelectorAll("#dvfo button").forEach(b=>b.classList.toggle("on",b.dataset.v===(ab.fo||"")));
   $("#dvit").checked=!!ab.it;$("#dvpk").checked=!!ab.pk;$("#dvtm").checked=!!ab.tm;$("#dvdg").checked=!!ab.dg;$("#dvtg").checked=!!ab.tg;
   look();paint();beat();clearInterval(poll);poll=setInterval(()=>{if(T.cur!=="dev"){clearInterval(poll);poll=0;return}beat()},15000)}
- function apply(){const o=on();if(typeof Prof!=="undefined"&&Prof.d)Prof.save({});   /* shows / hides + resets the developer-only looks */$("#tdev").hidden=!o;document.body.classList.toggle("isdev",o);
+ function apply(){const o=on();if(typeof Prof!=="undefined"&&Prof.d)Prof.save({});   /* shows / hides + resets the developer-only looks */$("#tdev").hidden=!o;{const t=document.querySelector('#ctabs [data-p="dv"]');if(t){t.hidden=!o;if(!o&&t.classList.contains("on"))document.querySelector('#ctabs [data-p="look"]').click()}}if(o&&$("#dvau"))look();document.body.classList.toggle("isdev",o);
   if(o&&ab.dg)$("#tdbg").style.display="";else if(!DEBUG)$("#tdbg").style.display="none"}
  /* ---- the hidden way in: 7 quick taps on the version badge ---- */
  let taps=0,tapT=0;const knock=()=>{const now=Date.now();taps=now-tapT<900?taps+1:1;tapT=now;
