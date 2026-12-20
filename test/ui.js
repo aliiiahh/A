@@ -361,6 +361,38 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
     const aura = /avx[^"]* dv dv2/.test(avHtml({ n: "x", av: 0, dv: 2 })) && !/ dv/.test(avHtml({ n: "x", av: 0 }));
     const stays = Dev.on() && !$("#tdev").hidden && !!$("#dvout") && !!$("#dvpk"); localStorage.removeItem("fz_dev"); Dev.render(); await w(50); Prof.save({}); const out = stays && T.cur === "play" && Prof.d.a === -1 && Prof.d.m === 0;
     return (hid0 && blocked && gate && wrong && inTab && devMenu && aura && out) || JSON.stringify({ hid0, blocked, gate, wrong, inTab, sd, dm, onlyDev, nDev, dpick, dAura, dBack, aura, out }); }) === true, "developer mode: hidden tab, 7 taps open the password box, a wrong password is refused, a separate gold developer menu in the studio (exclusives only, aura inside), leaving resets the exclusive looks");
+  /* every single option, tapped in the studio like a player would, as a normal player and as the developer (whose badge and aura must never hide a pick):
+     the profile, the tile, the stage, the home card, what other players receive and how a player row draws it must all follow, and no two options may look the same */
+  for (const dev of [false, true]) {
+    const r = await pg.evaluate(async dev => { const w = ms => new Promise(r => setTimeout(r, ms)), H = "1d81b8fc3d84bd2b3543176ab950fa0d3717c70e3c2bc7f35057c31ce0aa968a";
+      if (dev) localStorage.setItem("fz_dev", H); else localStorage.removeItem("fz_dev"); Dev.render(); Prof.save({ n: "سارة", a: 3, c: 0, b: 0, h: 0, k: 0, m: 0, t: 0, e: 0, u: 0, p: 0, y: 0, w: 0 });
+      const F = { av: "a", hu: "u", fc: "c", sh: "p", fs: "y", bg: "b", ac: "h", mv: "m", ef: "e", nc: "k", ns: "w", tt: "t" }, bad = [], seen = {};
+      const look = box => { const v = box.querySelector(".av"), n = box.querySelector(".pvn"); return { av: v.innerHTML, fc: v.style.getPropertyValue("--fc"), n: n.className + "|" + n.style.color, t: box.querySelector(".pvt").textContent }; };
+      const exp = () => { const d = Prof.d, pr = Prof.look(d), dp = Dev.pres(); pr.av = d.a < 0 ? avOf({ n: d.n }) : d.a; if (dev) pr.dv = dp.dv | 0; return pr; };
+      const check = (k, i, where) => { const f = F[k], d = Prof.d, pr = exp(), want = avHtml(pr), P = Prof.pres(), row = document.createElement("div");
+        if (d[f] !== i) return bad.push(where + " " + k + i + " not saved (" + d[f] + ")");
+        if (P[k === "av" ? "av" : k] !== i) bad.push(where + " " + k + i + " not sent to the room");
+        for (const box of [$("#spv"), $("#pv")]) { const L = look(box);
+          if (L.av !== want) bad.push(where + " " + k + i + " picture wrong on " + box.id);
+          if (k === "fc" && L.fc !== AVC[i]) bad.push(where + " fc" + i + " frame colour on " + box.id);
+          if (k === "nc" && i > 0) { const a = nameAttr(i, d.w); if ((a.cls && !box.querySelector(".pvn").classList.contains(a.cls.split(" ")[0])) || (a.col && !box.querySelector(".pvn").style.color) || (box.querySelector(".pvn").classList.contains("dvn") && a.cls.split(" ")[0] !== "dvn")) bad.push(where + " nc" + i + " name colour hidden on " + box.id); }
+          if (k === "ns" && i > 0 && !box.querySelector(".pvn").classList.contains("ns" + i)) bad.push(where + " ns" + i + " on " + box.id);
+          if (k === "tt" && i > 0 && !L.t.startsWith(TTL[i])) bad.push(where + " tt" + i + " title hidden on " + box.id + " (" + L.t + ")"); }
+        /* how everybody else draws me in the lobby */
+        playerRow(row, { peer: "me", isMe: true, presence: Object.assign(Prof.pres(), Dev.pres()) });
+        if (k === "tt" && i > 0 && !(row.querySelector(".ttl") && row.querySelector(".ttl").textContent === TTL[i])) bad.push(where + " tt" + i + " title hidden in the lobby");
+        if (k === "nc" && i > 0 && row.querySelector(".nmt").classList.contains("dvn") && NCOL[i] !== "dv") bad.push(where + " nc" + i + " name colour hidden in the lobby");
+        const sig = k === "fc" ? AVC[i] : k === "nc" || k === "ns" ? look($("#pv")).n : k === "tt" ? TTL[i] : look($("#pv")).av; (seen[k] = seen[k] || {}); if (seen[k][sig] !== undefined) bad.push(where + " " + k + i + " looks the same as " + k + seen[k][sig]); else seen[k][sig] = i; };
+      const tapAll = async mode => { Studio.open(); await w(20); if (mode === "dev") $("#sdev").click(); await w(20);
+        for (const rb of [...document.querySelectorAll("#srail button")]) { rb.click(); await w(5);
+          for (const t of [...document.querySelectorAll("#sbody .st-sec:not([hidden]) .st-t")]) { const k = t.dataset.k, i = +t.dataset.i; if (Prof.d[F[k]] === i && i !== 0 && i !== -1) Prof.save({ [F[k]]: k === "av" ? -1 : 0 });
+            t.click(); await w(0); if (!t.classList.contains("on") || t.closest(".st-grid").querySelectorAll(".st-t.on").length !== 1) bad.push(mode + " " + k + i + " tile not marked");
+            if (i >= 0) check(k, i, mode); } }
+        Studio.close(); await w(20); };
+      await tapAll("pub"); if (dev) await tapAll("dev");
+      const n = Object.values(seen).reduce((s, o) => s + Object.keys(o).length, 0); localStorage.removeItem("fz_dev"); Dev.render(); Prof.save({ a: -1, c: 0, b: 0, h: 0, k: 0, m: 0, t: 0, e: 0, u: 0, p: 0, y: 0, w: 0 });
+      return { bad: bad.slice(0, 12), nbad: bad.length, n }; }, dev);
+    ok(r.nbad === 0 && r.n > (dev ? 320 : 270), (dev ? "developer" : "normal player") + ": all " + r.n + " options tapped one by one in the studio, each one saved, marked, drawn on the stage + home card + lobby row, sent to the room, and different from every other option " + JSON.stringify(r)); }
   ok(!(await pg.evaluate(() => /أبعد مشهد/.test(document.documentElement.innerHTML) || !!document.querySelector("#hall,#far,#back4"))), "no 'farthest scene' control anywhere");
   ok(errs.filter(e => !/Peer|qrcode|SRI|integrity/.test(e)).length === 0, "no page errors " + JSON.stringify(errs));
   await b.close(); srv.close();

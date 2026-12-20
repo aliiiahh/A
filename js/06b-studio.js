@@ -8,8 +8,12 @@ const Studio=(()=>{
  const LBL={av:"الشخصية",hu:"درجة اللون",fc:"لون الإطار",sh:"شكل الإطار",fs:"نمط الإطار",bg:"الخلفية",ac:"الإكسسوار",mv:"الحركة",ef:"التأثير",nc:"لون الاسم",ns:"ستايل الاسم",tt:"اللقب"};
  const NAMES={hu:LK.HU,sh:LK.SH,fs:LK.FS,mv:LK.MV,ef:LK.EF,ns:LK.NS,tt:LK.TT};
  /* short words that mean something else inside game sentences («باب» door, «قطع» cut, «أوراق» papers…) are translated here only, not in the shared dictionary */
+ const GH={"حيوانات":"Animals","ناس":"People","خيال ورعب":"Spooky","أشياء وأكل":"Things & food","قبعات":"Hats","فوق الراس":"On top","عيون ونظارات":"Eyes",
+  "الوجه":"Face","سادة":"Plain","تدرّجات":"Gradients","مشاهد":"Scenes","نقوش":"Patterns","هادئة":"Chill","مرحة":"Fun","مجنونة":"Wild","لطيفة":"Cute","طبيعة":"Nature",
+  "احتفال":"Party","دافئة":"Warm","باردة":"Cool","خاصة":"Special","ألوان":"Colours","فاتح وغامق":"Light & dark","متحرّكة":"Animated","المزيد":"More"};
  const LOC={"باب":"Arch","قطع":"Gear","أوراق":"Leaves","ورقة":"Leaf","انتقال":"Teleport","الإطار":"Frame","ظل":"Shadow","نوم":"Zzz","ورد":"Petals","قلب":"Flip","رموز":"Code"};
- const T=s=>I18N.en()&&LOC[s]||s;
+ const T=s=>I18N.en()&&(LOC[s]||GH[s])||s;
+ const acName=i=>LK.ACNM[i]?LK.ACNM[i][I18N.en()?1:0]:"";
  const CATS=[{id:"look",ic:"🎭",n:"الوجه",g:["av","hu"]},{id:"frame",ic:"🔲",n:"الإطار",g:["fc","sh","fs"]},{id:"bg",ic:"🌄",n:"الخلفية",g:["bg"]},
   {id:"ac",ic:"🎩",n:"الإكسسوار",g:["ac"]},{id:"mv",ic:"🕺",n:"الحركة",g:["mv"]},{id:"ef",ic:"✨",n:"التأثير",g:["ef"]},{id:"nm",ic:"🏷",n:"الاسم",g:["nc","ns","tt"]},
   {id:"fit",ic:"💾",n:"أطقمي",fit:1}];
@@ -18,7 +22,9 @@ const Studio=(()=>{
  const st={open:false,mode:"pub",cur:{pub:"look",dev:"d-look"},undo:[]};
  const isDevOn=()=>{try{return Dev.on()}catch(e){return false}};
  const ai=d=>d.a<0?avOf({n:d.n||"لاعب"}):d.a;
- const list=(k,dev)=>dev?LK.dev(k):(k==="av"?[-1].concat(LK.pub(k)):LK.pub(k));
+ /* groups shown for a kind: [heading, indices]; the developer menu lists its exclusives as one group */
+ const groups=(k,dev)=>dev?[["",LK.dev(k)]]:(k==="av"?[["",[-1]]]:[]).concat(LK.ord(k));
+ const list=(k,dev)=>groups(k,dev).flatMap(g=>g[1]);
  const fv=(d,k)=>d[F[k]];
  const AVS=(pr,fc)=>'<span class="av" style="--fc:'+AVC[fc]+'">'+avHtml(pr)+'</span>';
  /* what a tile's picture depends on (so it only re-renders when that changes), and the picture itself */
@@ -40,15 +46,16 @@ const Studio=(()=>{
    case "ns":{const x=nameAttr(d.k,i);return '<b class="st-nm '+x.cls+'"'+(x.col?' style="color:'+x.col+'"':'')+'>'+esc(NMS(d))+'</b>'}
    case "tt":return '<span class="st-tt">'+esc(TTL[i])+'</span>'}}
  const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
- const ariaOf=(k,i)=>NAMES[k]?T(NAMES[k][i]):(k==="av"&&i<0?"حسب اسمك":LBL[k]+" "+(i+1));
+ const ariaOf=(k,i)=>NAMES[k]?T(NAMES[k][i]):k==="ac"?acName(i):(k==="av"&&i<0?"حسب اسمك":LBL[k]+" "+(i+1));
  /* ---- building a category: one radiogroup per kind ---- */
  function build(c,dev){const sec=document.createElement("section");sec.className="st-sec"+(dev?" dvz":"");sec.dataset.c=c.id;sec.hidden=true;
   if(c.fit){sec.innerHTML='<h3>أطقمي</h3><p class="st-hint">احفظ شكلك الحالي في خانة، وارجع له بضغطة.</p><div class="st-fits" id="sfits"></div><button type="button" class="btn g st-reset" id="sreset">↺ رجّع الشكل الأساسي</button>';
    body.appendChild(sec);fits();$("#sreset").onclick=()=>{mark();Prof.save({a:-1,c:0,b:0,h:0,k:0,m:0,t:0,e:0,u:0,p:0,y:0,w:0});pop();Snd.pop()};return sec}
   for(const k of c.g){const ix=list(k,dev);if(!ix.length)continue;const g=el("div","st-g"),h=el("h3","",LBL[k]);h.appendChild(el("small","",String(ix.length)));g.appendChild(h);
    const grid=el("div","st-grid k-"+k);grid.id=(dev?"d-":"s-")+k;grid.setAttribute("role","radiogroup");grid.setAttribute("aria-label",LBL[k]);
-   for(const i of ix){const b=document.createElement("button");b.type="button";b.className="st-t"+(LK.isDv(k,i)?" dvo":"");b.dataset.k=k;b.dataset.i=i;b.setAttribute("role","radio");b.setAttribute("aria-checked","false");
-    b.setAttribute("aria-label",ariaOf(k,i));b.innerHTML='<span class="st-p"></span>'+(NAMES[k]&&k!=="tt"?'<small>'+esc(T(NAMES[k][i]))+'</small>':'');grid.appendChild(b)}
+   for(const [hd,gi] of groups(k,dev)){if(hd){const t=el("p","st-sub",T(hd));t.setAttribute("aria-hidden","true");grid.appendChild(t)}
+   for(const i of gi){const b=document.createElement("button");b.type="button";b.className="st-t"+(LK.isDv(k,i)?" dvo":"");b.dataset.k=k;b.dataset.i=i;b.setAttribute("role","radio");b.setAttribute("aria-checked","false");
+    b.setAttribute("aria-label",ariaOf(k,i));b.innerHTML='<span class="st-p"></span>'+(NAMES[k]&&k!=="tt"?'<small>'+esc(T(NAMES[k][i]))+'</small>':k==="ac"&&i?'<small>'+esc(acName(i))+'</small>':'');grid.appendChild(b)}}
    g.appendChild(grid);sec.appendChild(g)}
   body.appendChild(sec);return sec}
  body.addEventListener("click",e=>{const b=e.target.closest(".st-t");if(!b)return;const k=b.dataset.k,i=+b.dataset.i;if(fv(Prof.d,k)===i){pop();return}mark();Prof.save({[F[k]]:i});pop();Snd.pop()});

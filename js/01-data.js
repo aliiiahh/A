@@ -1,8 +1,9 @@
 "use strict";
-const VERSION="3.0.0";   // single source: package.json (test/ui.test.mjs keeps them equal; scripts/set-version.mjs bumps both)
+const VERSION="3.0.1";   // single source: package.json (test/ui.test.mjs keeps them equal; scripts/set-version.mjs bumps both)
 const $=s=>document.querySelector(s),W=800,H=450;
 /* What's new, newest first; shown in Settings. Every version bump adds an entry here (test/ui.js checks CHANGELOG[0].v === VERSION). */
 const CHANGELOG=[
+ {v:"3.0.1",d:"2026-12-20",t:"كل خيارات التخصيص تشتغل",i:["لون الاسم واللقب وإطار الصورة صارت تظهر دايماً، حتى مع الشارات والهالات الخاصة","الخيارات مرتّبة في مجموعات: حيوانات، ناس، قبعات، نظارات، ألوان مرتّبة بالدرجة…","كل إكسسوار صار له اسم، وخمس قطع مكرّرة صارت قطع جديدة: قرون غزال، قناع بطل، مصاصة، طاقية، خوذة بناء، قبعة قش","جرّبنا كل خيار واحد واحد (أكثر من ٣٢٠ خيار) في الاستوديو والردهة وشاشة النتائج"]},
  {v:"3.0.0",d:"2026-12-20",t:"استوديو الشخصية ٣ + أونلاين أقوى",i:[
   "استوديو شخصية جديد كلياً: شاشة كاملة فيها مسرح بإضاءة وأرضية متحركة، وأقسام على الجنب، وكل خيار يظهر عليك أنت قبل لا تختاره",
   "تخصيص أكثر بكثير: ١٦ شخصية جديدة، ألوان للصورة، ٨ أشكال للإطار، ٨ أنماط للإطار (مضيء، قوس قزح، نابض…)، ٧ ستايلات للاسم، ١٨ خلفية، ١٦ إكسسوار، ٨ حركات، ٨ تأثيرات و٢٠ لقب جديد",

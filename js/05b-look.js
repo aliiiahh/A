@@ -101,12 +101,12 @@ const LK=(()=>{
  const NS=["عادي","محدّد","ثلاثي الأبعاد","مضيء","بكسل","مائل","مموّج","قليتش"];
  /* ---- accessories drawn on a 24x24 canvas over the picture (the first 14 are in 06-ui-party.js) ---- */
  const ACC={
-  14:R=>{R(7,0,10,1,"#ffe98d");R(5,1,3,1,"#ffe98d");R(16,1,3,1,"#ffe98d");R(7,2,10,1,"#e2a117");R(5,1,1,1,"#e2a117");R(18,1,1,1,"#e2a117")},   /* halo */
+  14:R=>{const c="#8a5a2b",l="#b07a3e";R(4,0,1,6,c);R(2,2,2,1,c);R(2,1,1,1,l);R(5,1,2,1,l);R(5,5,3,1,c);R(19,0,1,6,c);R(20,2,2,1,c);R(21,1,1,1,l);R(17,1,2,1,l);R(16,5,3,1,c)},   /* antlers (was a second halo, the same as 7) */
   15:R=>{R(4,0,2,2,"#d3162b");R(5,2,2,2,"#d3162b");R(3,0,1,1,"#ff6a6a");R(18,0,2,2,"#d3162b");R(17,2,2,2,"#d3162b");R(20,0,1,1,"#ff6a6a")},   /* devil horns */
   16:R=>{R(11,0,2,1,"#ffe14d");R(10,1,4,2,"#ff2e93");R(9,3,6,2,"#ffe14d");R(8,5,8,2,"#ff2e93");R(7,7,10,1,"#ffe14d");R(11,0,2,1,"#fff")},   /* party hat */
   17:R=>{R(6,0,3,7,"#f4f4f8");R(15,0,3,7,"#f4f4f8");R(7,1,1,5,"#ffb3d1");R(16,1,1,5,"#ffb3d1");R(6,0,3,1,"#d9d9e3");R(15,0,3,1,"#d9d9e3")},   /* bunny ears */
   18:R=>{R(11,2,2,5,"#59607a");R(10,0,4,3,"#ff2e93");R(10,0,1,1,"#ffb3d1")},   /* antenna */
-  19:R=>{R(4,8,16,1,"#151515");R(5,9,6,5,"#151515");R(6,10,2,1,"#3a3a3a")},   /* eye patch */
+  19:R=>{const k="#151515";R(3,9,3,4,k);R(9,9,6,4,k);R(18,9,3,4,k);R(6,9,3,1,k);R(6,12,3,1,k);R(15,9,3,1,k);R(15,12,3,1,k);R(1,10,2,1,k);R(21,10,2,1,k)},   /* masked-hero eye mask (was a second eye patch, the same as 13) */
   20:R=>{[[5,9],[14,9]].forEach(([x,y])=>{R(x,y,2,1,"#ff2e93");R(x+3,y,2,1,"#ff2e93");R(x,y+1,5,1,"#ff2e93");R(x+1,y+2,3,1,"#ff2e93");R(x+2,y+3,1,1,"#ff2e93");R(x+1,y,1,1,"#ff9bd2")})},   /* heart eyes */
   21:R=>{R(1,5,22,2,"#7a4a1e");R(6,0,12,6,"#9a6636");R(6,4,12,1,"#3d2210");R(10,1,2,1,"#c28a4a")},   /* cowboy hat */
   22:R=>{R(3,9,8,6,"#e8404f");R(13,9,8,6,"#26c6ff");R(3,8,18,1,"#151515");R(11,10,2,1,"#151515");R(4,10,2,1,"#ffb3b3");R(14,10,2,1,"#bff0ff")},   /* 3D glasses */
@@ -118,11 +118,11 @@ const LK=(()=>{
   27:R=>{R(2,9,20,3,"#151515");R(4,10,16,1,"#ff2e2e");R(3,10,1,1,"#ff8080");R(20,10,1,1,"#ff8080");R(1,9,1,3,"#3a3a3a");R(22,9,1,3,"#3a3a3a")},   /* laser visor */
   /* ---- v3 ---- */
   28:R=>{R(4,9,7,3,"#151515");R(13,9,7,3,"#151515");R(11,9,2,1,"#151515");R(5,9,2,1,"#6a7fa8");R(14,9,2,1,"#6a7fa8");R(3,9,1,1,"#151515");R(20,9,1,1,"#151515")},   /* cool shades */
-  29:R=>{const c="#3d2210";R(8,16,8,2,c);R(6,17,3,1,c);R(15,17,3,1,c);R(5,16,1,1,c);R(18,16,1,1,c)},   /* moustache */
+  29:R=>{R(13,17,6,1,"#f4f4f8");R(19,14,4,4,"#ff4fa3");R(20,13,2,6,"#ff4fa3");R(18,15,6,2,"#ff4fa3");R(20,15,2,1,"#fff");R(21,16,1,1,"#ffd6ea")},   /* lollipop (was a second moustache) */
   30:R=>{R(7,20,4,3,"#e8404f");R(13,20,4,3,"#e8404f");R(11,21,2,1,"#a8182a");R(8,21,1,1,"#ff8a95");R(14,21,1,1,"#ff8a95")},   /* bow tie */
-  31:R=>{R(3,4,18,1,"#3d8f4a");[[3,"#ff7eb6"],[8,"#ffe14d"],[13,"#ffffff"],[18,"#ff7eb6"]].forEach(([x,c])=>{R(x,2,3,3,c);R(x+1,3,1,1,"#ff9a3c")});R(6,4,2,1,"#5cc46a");R(16,4,2,1,"#5cc46a")},   /* flower crown */
-  32:R=>{R(5,2,14,5,"#2458c9");R(2,6,11,2,"#1b3d8f");R(11,1,2,1,"#74b8ff");R(14,3,3,2,"#fff");R(6,3,2,1,"#4a7fe8")},   /* cap */
-  33:R=>{R(3,3,18,2,"#151515");R(7,5,10,3,"#151515");R(11,1,2,2,"#151515");R(19,4,1,5,"#ffe14d");R(18,9,3,2,"#ffe14d");R(4,3,16,1,"#2b2b36")},   /* graduation cap */
+  31:R=>{const w="#f4f4f8",g="#d9d9e3";R(6,1,12,4,w);R(5,3,14,2,w);R(5,5,14,1,g);[7,10,13,16].forEach(x=>R(x,2,1,1,g));[8,11,14].forEach(x=>R(x,4,1,1,g))},   /* taqiyah cap (was a second flower crown) */
+  32:R=>{R(5,1,14,5,"#ffd23a");R(3,5,18,2,"#ffd23a");R(11,0,2,6,"#e2a117");R(6,2,2,1,"#fff6a8");R(3,6,18,1,"#e2a117")},   /* hard hat (was a second cap) */
+  33:R=>{const c="#e8c66a",d="#c9a24a";R(7,0,10,5,c);R(1,5,22,2,c);R(7,4,10,1,"#d3162b");R(1,6,22,1,d);R(9,1,1,1,d);R(13,2,1,1,d);R(15,1,1,1,d)},   /* straw hat (was a second graduation cap) */
   34:R=>{const c="#6a2fbf";R(11,0,2,1,c);R(10,1,4,2,c);R(9,3,6,2,c);R(8,5,8,2,c);R(4,7,16,2,c);R(11,3,1,1,"#ffe14d");R(13,5,1,1,"#ffe14d");R(9,6,1,1,"#ffe14d")},   /* wizard hat */
   35:R=>{R(3,4,18,4,"#151515");R(1,6,22,2,"#151515");R(7,1,10,3,"#151515");R(11,3,2,2,"#fff");R(10,5,4,1,"#fff");R(3,7,18,1,"#e2a117")},   /* pirate hat */
   36:R=>{const g="#e2a117";R(14,8,5,1,g);R(14,13,5,1,g);R(14,8,1,6,g);R(18,8,1,6,g);R(15,9,3,4,"rgba(200,240,255,.45)");R(18,14,1,5,g)},   /* monocle */
@@ -145,7 +145,32 @@ const LK=(()=>{
  const N={av:AV.length,bg:BG.length,ac:ACN,mv:MV.length,ef:EF.length,nc:NC.length,tt:TT.length,hu:HU.length,sh:SH.length,fs:FS.length,ns:NS.length,fc:FC.length};
  /* indices a player may pick: everyone gets the public ones, a developer also the exclusives */
  const pub=k=>rng(0,N[k]-1).filter(i=>!DEV[k].has(i)),dev=k=>[...DEV[k]].sort((a,b)=>a-b),isDv=(k,i)=>DEV[k].has(i);
- return{H,isDev,AV,AVP:AVP.length,FC,BG,MV,NC,TT,EF,HU,SH,FS,NS,ACC,ACN,DEV,N,pub,dev,isDv,
+ /* ---- accessory names (Arabic, English): the studio labels its tiles with them ---- */
+ const ACNM=[["بدون","None"],["تاج","Crown"],["كاب","Cap"],["قبعة سيرك","Circus hat"],["عصابة راس","Headband"],["نظارة شمسية","Sunglasses"],["شنب","Moustache"],
+  ["هالة","Halo"],["شماغ","Shemagh"],["سماعات","Headphones"],["قبعة شيف","Chef hat"],["قبعة تخرّج","Grad cap"],["إكليل ورد","Flower crown"],["رقعة عين","Eye patch"],
+  ["قرون غزال","Antlers"],["قرون شيطان","Devil horns"],["قبعة حفلة","Party hat"],["أذان أرنب","Bunny ears"],["هوائي","Antenna"],["قناع بطل","Hero mask"],
+  ["عيون قلوب","Heart eyes"],["قبعة كاوبوي","Cowboy hat"],["نظارة ثلاثية","3D glasses"],["قبعة بابا نويل","Santa hat"],["نجمة","Star"],
+  ["هالة ذهبية","Gold halo"],["شارة كود","Code badge"],["فايزر ليزر","Laser visor"],
+  ["نظارة كول","Cool shades"],["مصاصة","Lollipop"],["ببيونة","Bow tie"],["طاقية","Taqiyah"],["خوذة بناء","Hard hat"],["قبعة قش","Straw hat"],["قبعة ساحر","Wizard hat"],
+  ["قبعة قرصان","Pirate hat"],["مونوكل","Monocle"],["كمامة","Face mask"],["باندانا","Bandana"],["إكليل غار","Laurel"],["لحية","Beard"],["نظارة دائرية","Round glasses"],
+  ["خوذة فايكنج","Viking helmet"],["وردة","Flower pin"],["تاج نيون","Neon crown"],["هالة ثنائية","Binary halo"],["أجنحة ذهبية","Golden wings"]];
+ /* ---- how the studio lists each kind: groups with a heading, in a sensible order (indices never change, only the order shown) ---- */
+ const hsl=c=>{const m=/^#([0-9a-f]{6})$/i.exec(c);if(!m)return null;const n=parseInt(m[1],16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn,l=(mx+mn)/2;
+  let h=0;if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h=(h*60+360)%360}return{h,s:d?d/(1-Math.abs(2*l-1)):0,l}};
+ /* colours: by hue (red → orange → yellow → green → blue → purple → pink), greys and white last, animated ones in their own group */
+ const byHue=(list,k)=>{const col=[],gr=[],an=[];pub(k).forEach(i=>{const x=hsl(list[i]);if(!x)an.push(i);else if(x.s<.18)gr.push(i);else col.push([((x.h+20)%360),i])});
+  col.sort((a,b)=>a[0]-b[0]);return[["ألوان",col.map(x=>x[1])]].concat(gr.length?[["فاتح وغامق",gr]]:[],an.length?[["متحرّكة",an]]:[])};
+ const GRP={
+  av:[["حيوانات",[0,1,2,3,9,18,19,20,24,25,26,41,42,43,44,45,49]],["ناس",[6,7,10,23,27,34,35,36,39,40,46]],["خيال ورعب",[4,21,22,37,38]],["أشياء وأكل",[5,8,11,12,13,14,15,16,17,47,48]]],
+  ac:[["",[0]],["قبعات",[2,3,4,8,10,11,16,21,23,31,32,33,34,35,38,42]],["فوق الراس",[1,7,9,12,14,15,17,18,24,39,43]],["عيون ونظارات",[5,13,19,20,22,28,36,41]],["الوجه",[6,29,30,37,40]]],
+  bg:[["سادة",[0,1,2,3,4,5,6,7]],["تدرّجات",[12,17,18,20,25,26,27,31,36,37,39,40,42]],["مشاهد",[10,11,14,15,16,28,32,33,34]],["نقوش",[8,9,13,19,21,29,30,35,38,41]]],
+  mv:[["",[0]],["هادئة",[6,7,8,11,16,23]],["مرحة",[1,2,5,9,12,21,22]],["مجنونة",[3,4,10,17,18,19,20]]],
+  ef:[["",[0]],["لطيفة",[1,2,5,13,15,18,19]],["طبيعة",[3,4,6,14,16]],["احتفال",[7,12,17]]],
+  hu:[["",[0]],["دافئة",[1,7,9,5]],["باردة",[2,3,11,4]],["خاصة",[6,10,8]]]};
+ /* every public index exactly once: anything a group forgot lands in a last group, so nothing can disappear from the studio */
+ const ord=k=>{const P=new Set(pub(k));let g=k==="fc"?byHue(FC,k):k==="nc"?byHue(NC,k):GRP[k]?GRP[k].map(([h,a])=>[h,a.filter(i=>P.has(i))]):[["",pub(k)]];
+  const seen=new Set(g.flatMap(x=>x[1])),rest=pub(k).filter(i=>!seen.has(i));if(rest.length)g.push(["المزيد",rest]);return g.filter(x=>x[1].length)};
+ return{H,isDev,AV,AVP:AVP.length,FC,BG,MV,NC,TT,EF,HU,SH,FS,NS,ACC,ACN,DEV,N,pub,dev,isDv,ACNM,ord,
   /* kept for older code paths: the v2.9 boundaries */
   BGDEV:22,ACDEV:25,NCDEV:14,MVDEV:13,EFDEV:8};
 })();
