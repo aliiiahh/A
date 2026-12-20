@@ -256,6 +256,10 @@ canvas.win{animation:cvwin .6s ease-in-out 2}
 }
 @font-face{font-family:PX;font-style:normal;font-weight:100 900;font-display:swap;size-adjust:128%;src:url(https://fonts.gstatic.com/s/handjet/v23/oY1n8eXHq7n1OnbQrOY_2FrEwYEMLlcdP1mCtZaLaTutCwcIhGZ0lGU0akFcO3XFHd6dUkU.ttf) format("truetype")}
 :root{--px:PX,Handjet,Tajawal,"Segoe UI",Tahoma,sans-serif}
+/* WebKit: the pixel face only for Latin, digits and punctuation; Arabic shapes with Tajawal (joined letters) */
+@font-face{font-family:PXL;font-style:normal;font-weight:100 900;font-display:swap;size-adjust:128%;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2190-21FF,U+25A0-25FF;src:url(https://fonts.gstatic.com/s/handjet/v23/oY1n8eXHq7n1OnbQrOY_2FrEwYEMLlcdP1mCtZaLaTutCwcIhGZ0lGU0akFcO3XFHd6dUkU.ttf) format("truetype")}
+html.wk{--px:PXL,Tajawal,"Geeza Pro","Segoe UI",sans-serif}
+html.wk body,html.wk *{letter-spacing:0 !important;font-feature-settings:normal !important}
 body, button, input, textarea, select, h1, h2, h3, .btn, .sub, .note, #toast, dialog, pre{font-family:var(--px) !important;font-synthesis:none;-webkit-font-smoothing:none;font-smooth:never;letter-spacing:0}
 body{font-weight:700}
 h1{font-weight:900}
@@ -294,7 +298,7 @@ body:not(.dbg) #srcb, body:not(.dbg) #aist{display:none !important}
 #nav #tabs button{min-height:44px}
 #nav #ntg{order:-1;min-height:44px;min-width:44px;padding:6px 0;font-size:14px;background:#15151f}
 #nav.off{background:transparent;border-bottom:0;position:fixed;top:0;inset-inline-start:0;width:auto;padding:4px !important;z-index:9}
-#nav.off>*:not(#ntg){display:none !important}
+#nav.off>*:not(#ntg):not(#nhome){display:none !important}
 #nav.off #ntg{opacity:.75;background:#000a}
 body.nvoff .scr{padding-top:44px}
 h1{line-height:1.55 !important;padding:6px 10px 14px;overflow:visible !important;margin-top:0}
@@ -663,3 +667,12 @@ body.tv #rep2{display:none !important}
 @media (min-width:1800px) and (min-height:900px){
  body.tv #s5.on,body.tv #s6.on,body.tv #s7.on,body.tv #s8.on{zoom:1.45}
 }
+
+/* back to the main menu from any game or party; the «العب» tab hides on the main menu itself */
+#nhome{display:none !important;align-items:center;gap:6px}
+body.ingame #nhome{display:inline-flex !important}
+#nhome i{font-style:normal;font-size:17px;line-height:1}
+#nhome.arm{background:#ff4b5c !important;color:#fff !important;border-color:#ff4b5c !important;animation:popin .3s cubic-bezier(.34,1.56,.64,1)}
+#nav.off #nhome{opacity:.85;background:#000a;min-height:44px}
+body.tv #nhome{display:none !important}
+body.home #tabs [data-tab=play]{display:none}

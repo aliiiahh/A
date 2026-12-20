@@ -155,10 +155,10 @@ function build3d(T,R,GL,S,plan,sc,opt){
       sideOut(P,O,P.fam==="person"?.12:.1);mv=1})});
     // nobody stands right in front of the problem (between it and the camera): they shuffle aside so the disaster is SEEN
     {const Fo=objs[fI];if(Fo&&Fo.ex)movers.forEach(P=>{if(P===Fo||P.seat||P.core||P.fam!=="person")return;const dx=P.base.x-Fo.base.x,dz=P.base.z-Fo.base.z;
-      if(dz<=Fo.ex.hd*.3||dz>5||Math.abs(dx)>=Fo.ex.hw+.45)return;sideOut(P,{base:Fo.base,ex:{hw:Fo.ex.hw+.05,hd:Fo.ex.hd}},.05);mv=1})}
-    const ps=movers.filter(I=>!I.seat);
-    for(let a=0;a<ps.length;a++)for(let b=a+1;b<ps.length;b++){const A=ps[a],B=ps[b],dx=B.base.x-A.base.x,dz=B.base.z-A.base.z,need=(A.fam==="person"?.62:A.ex.hw+.15)+(B.fam==="person"?.62:B.ex.hw+.15);
-     if(Math.abs(dx)>=need||Math.abs(dz)>=1.3)continue;const sg=dx>=0?1:-1,push=(need-Math.abs(dx))/2;A.base.x-=sg*push;B.base.x+=sg*push;mv=1}
+      if(dz<=Fo.ex.hd*.3||dz>5||Math.abs(dx)>=Fo.ex.hw+.85)return;sideOut(P,{base:Fo.base,ex:{hw:Fo.ex.hw+.45,hd:Fo.ex.hd}},.05);mv=1})}
+    const ps=movers.filter(I=>!I.seat),pw=I=>I.fam==="person"?(/^(sleep|faint)$/.test(I.o.st||"")?1.1:.82):I.ex.hw+.15;   // the camera looks from the front: two people one behind the other still read as one body
+    for(let a=0;a<ps.length;a++)for(let b=a+1;b<ps.length;b++){const A=ps[a],B=ps[b],dx=B.base.x-A.base.x,dz=B.base.z-A.base.z,need=pw(A)+pw(B)+(A.fam==="person"&&B.fam==="person"?Math.abs(dz)*.45:0);
+     if(Math.abs(dx)>=need||Math.abs(dz)>=2.5)continue;const sg=dx>=0?1:-1,push=(need-Math.abs(dx))/2;A.base.x-=sg*push;B.base.x+=sg*push;mv=1}
     movers.forEach(I=>{if(!I.seat)I.base.x=Math.max(-5.2,Math.min(5.2,I.base.x))});if(!mv)break}
    fr.forEach(I=>{if(!I.onS)I.base.z=Math.max(-3,Math.min(3.2,I.base.z))});
    fr.forEach(I=>{if(I.onS){const S=I.onS;I.base.set(S.base.x+I.off.x,S.ex.top,S.base.z+I.off.z)}else if(I.seat){const O=I.seat;I.base.set(O.base.x+cl(I.base.x-O.base.x,O.ex.hw-.45),SEAT[O.k]*(O.o.s||1),O.base.z+O.ex.hd*.15)}I.g.position.copy(I.base)})}
@@ -267,7 +267,13 @@ function build3d(T,R,GL,S,plan,sc,opt){
  function makeRoom(pt,r,F,hop){objs.forEach(I=>{if(I===F||I.fam!=="person"||I.up||I.core||I.seat)return;I.g.getWorldPosition(TV6);const dx=TV6.x-pt.x,dz=TV6.z-pt.z;if(Math.abs(dx)>=r||dz<-1.2||dz>2.6)return;
   const fx0=fctr(F,TV5).x,away=Math.abs(TV6.x-fx0)>.3?Math.sign(TV6.x-fx0):(dx>=0?1:-1);let sg=away,need=sg*((sg===(dx>=0?1:-1)?r-Math.abs(dx):r+Math.abs(dx))+.3);
   let wx=DX+I.base.x+(I.asT||0)+need;if(wx>8.4||wx<-5.6){sg=-sg;need=sg*((sg===(dx>=0?1:-1)?r-Math.abs(dx):r+Math.abs(dx))+.3)}
-  const lx=clearX(I,I.base.x+(I.asT||0)+need,sg);wx=DX+lx;if(wx<=8.6&&wx>=-5.8)need=lx-I.base.x-(I.asT||0);I.asT=(I.asT||0)+need;if(hop)I.hop=hop})}
+  const lx=clearX(I,I.base.x+(I.asT||0)+need,sg);wx=DX+lx;if(wx<=8.6&&wx>=-5.8)need=lx-I.base.x-(I.asT||0);I.asT=(I.asT||0)+need;if(hop)I.hop=hop});spreadPeople()}
+ // after anyone steps aside: two people never end up on the same spot (they used to merge into one body); the pinned ones stay, the others share the step
+ function spreadPeople(){const P=objs.filter(I=>I.fam==="person"&&!I.up&&!I.seat),X=I=>I.base.x+(I.asT||0);
+  for(let it=0;it<16;it++){let mv=0;for(let a=0;a<P.length;a++)for(let b=a+1;b<P.length;b++){const A=P[a],B=P[b];if(Math.abs(A.base.z-B.base.z)>=2.5)continue;const lie=I=>/^(sleep|faint)$/.test(I.st||"")?1.05:.8,d=X(B)-X(A),need=lie(A)+lie(B)+Math.abs(A.base.z-B.base.z)*.45-Math.abs(d);if(need<=.01)continue;
+    const sg=d>=0?1:-1;let ma=A.core?0:1,mb=B.core?0:1;if(!ma&&!mb)ma=mb=1;
+    const wa=DX+X(A)-sg*need,wb=DX+X(B)+sg*need;if(wa<-5.8||wa>8.1)ma=0;if(wb<-5.8||wb>8.1)mb=0;if(!ma&&!mb){if(wa>=-5.8&&wa<=8.1)ma=1;else mb=1}
+    const st=need/(ma+mb);if(ma)A.asT=(A.asT||0)-sg*st;if(mb)B.asT=(B.asT||0)+sg*st;mv=1}if(!mv)break}}
  const flyTo=(o,from,toF,t0,dur,arc,then,to,land)=>{o.st="fly";o.from=from;o.toF=toF||null;o.to=to||null;o.t0=t0;o.dur=Math.max(.05,dur);o.arc=arc||0;o.then=then;o.land=land||null;o.fromF=null;o.spin=o.spin||0};
  // the hero walks AROUND a table/sofa in the way (through a point in front of it), never through it
  const inBox=(x,z,O,m)=>{O.g.getWorldPosition(TV6);return Math.abs(x-TV6.x)<O.ex.hw+m&&Math.abs(z-TV6.z)<O.ex.hd+m};
@@ -448,7 +454,7 @@ function build3d(T,R,GL,S,plan,sc,opt){
   // intro: calm establishing push -> whip close-up on the problem the instant it happens -> back out to the stage framing
   // stage: wide, drifting toward the action, punch-in on every impact, push-in on the result
   const ft=FT.set(fp.x,0,fp.z);
-  if(opt.intro){const sz=Math.max(dm.h-dm.by,dm.hw*1.3,dm.hd),cl=Math.min(11,Math.max(6.2,sz*1.6+3.4)),CPa=TV3.set(CAM0.x-1.6,CAM0.y+2.4,CAM0.z+3.2),kb=Math.min(1,Math.max(0,(t-born)/Math.max(.3,incT-born)));
+  if(opt.intro){const sz=Math.max(dm.h-dm.by,dm.hw*1.3,dm.hd),cl=Math.min(11.5,Math.max(7.2,sz*1.6+3.9)),CPa=TV3.set(CAM0.x-1.6,CAM0.y+2.4,CAM0.z+3.2),kb=Math.min(1,Math.max(0,(t-born)/Math.max(.3,incT-born)));
    if(t<incT){cp.copy(CAM0).lerp(CPa,1-sm(kb)*.75);lp.copy(LOOK0)}
    else{const u=t-incT;if(D3.csx==null)D3.csx=camSide(F,ft,cl,dm);const fcy=fp.y+dm.cy,C1=TV4.set(ft.x+cl*D3.csx.sx,Math.max(1.6,fcy*.9)+cl*D3.csx.hy,ft.z+cl),L1=TV6.set(ft.x,Math.min(fcy,dm.by>1.2?4.9:3.6),ft.z);
     if(u<1.9){const e=eo(Math.min(1,u/.42));cp.copy(CAM0).lerp(CPa,.25).lerp(C1,e);lp.copy(LOOK0).lerp(L1,e);cp.x+=Math.sin(u*.8)*.25}
@@ -458,7 +464,15 @@ function build3d(T,R,GL,S,plan,sc,opt){
   if(res){const e=sm(Math.min(1,(t-resT)/2.2)),ang=Math.min(.5,(t-resT)*.07)*e*(ok?1:-1),ox=cp.x-lp.x,oz=cp.z-lp.z;cp.x=lp.x+ox*Math.cos(ang)-oz*Math.sin(ang);cp.z=lp.z+ox*Math.sin(ang)+oz*Math.cos(ang)}
   const fov=34-D3.punch*2.6;if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
   if(!D3.cs||mos>8||t<D3.cs.t){D3.cs={p:cp.clone(),l:lp.clone(),t}}else{const k=1-Math.exp(-dt*(opt.intro&&t>=incT&&t<incT+.6?13:8));D3.cs.p.lerp(cp,k);D3.cs.l.lerp(lp,k);D3.cs.t=t}
-  const sh=S.shake*.025+D3.shake*.3,wx=Math.sin(t*37)*.62+Math.sin(t*23.3+1.7)*.38,wy=Math.sin(t*31+.6)*.6+Math.sin(t*19.7+2.4)*.4;cam.position.set(D3.cs.p.x+wx*sh*.5,D3.cs.p.y+wy*sh*.5,D3.cs.p.z);cam.lookAt(D3.cs.l);if(opt.cam){cam.position.fromArray(opt.cam.p);cam.lookAt(TV.fromArray(opt.cam.l))}   // opt.cam: a fixed debug viewpoint (close-up checks){const rk=t-D3.rollT;if(rk>=0&&rk<1.5)cam.rotateZ(.085*Math.sin(Math.min(1,rk/.12)*Math.PI/2)*(1-sm(Math.max(0,Math.min(1,(rk-.6)/.9)))))}
+  const sh=S.shake*.025+D3.shake*.3,wx=Math.sin(t*37)*.62+Math.sin(t*23.3+1.7)*.38,wy=Math.sin(t*31+.6)*.6+Math.sin(t*19.7+2.4)*.4;cam.position.set(D3.cs.p.x+wx*sh*.5,D3.cs.p.y+wy*sh*.5,D3.cs.p.z);cam.lookAt(D3.cs.l);if(opt.cam){cam.position.fromArray(opt.cam.p);cam.lookAt(TV.fromArray(opt.cam.l))}   /* opt.cam: a fixed debug viewpoint (close-up checks) */{const rk=t-D3.rollT;if(rk>=0&&rk<1.5)cam.rotateZ(.085*Math.sin(Math.min(1,rk/.12)*Math.PI/2)*(1-sm(Math.max(0,Math.min(1,(rk-.6)/.9)))))}
+  // what the camera SEES: two people one behind the other read as one merged body, so the nearer one takes a small side-step (smoothed by I.as)
+  if(t-(D3.ssT||-9)>.3){D3.ssT=t;cam.updateMatrixWorld();const L=objs.filter(I=>I.fam==="person"&&!I.up&&I.g.visible).concat([{g:hero.g,fix:1}]).map(I=>{I.g.getWorldPosition(TV6);const c0=TV6.clone().setY(1).project(cam),r=TV6.clone().set(TV6.x+.62,1,TV6.z).project(cam);return{I,fix:!!(I.fix||I.seat),sx:c0.x,hw:Math.abs(r.x-c0.x),d:TV6.distanceTo(cam.position),wx:TV6.x,on:Math.abs(c0.x)<1.1}});
+   // ... and nobody's body hides the problem itself
+   if(F&&F.g.visible){F.g.getWorldPosition(TV6);const fc=TV6.clone().setY(Math.min(1.2,(F.h||1)*.5)).project(cam),fd=TV6.distanceTo(cam.position),fw=Math.abs(TV6.clone().set(TV6.x+Math.max(.3,(F.wx||1)*.4),fc.y,TV6.z).project(cam).x-fc.x);
+    L.forEach(P=>{if(P.fix||P.I.core||P.d>=fd-.3)return;const gap=Math.abs(P.sx-fc.x),lim=P.hw*1.2+Math.max(fw,.05);if(gap>=lim)return;let dir=P.sx>=fc.x?1:-1;const st=Math.min(.7,(lim-gap)/Math.max(.05,P.hw)*.5+.2);if(P.wx+dir*st>8.1||P.wx+dir*st<-5.8)dir=-dir;const tot=(P.I.asT||0)+dir*st;if(Math.abs(tot)<=3)P.I.asT=tot})}
+   for(let a=0;a<L.length;a++)for(let b=a+1;b<L.length;b++){const A=L[a],B=L[b];if(!A.on||!B.on)continue;const gap=Math.abs(A.sx-B.sx),lim=(A.hw+B.hw)*1.6;if(gap>=lim)continue;
+    if(A.fix&&B.fix)continue;let N=A.d<B.d?A:B,Fr=N===A?B:A;if(N.fix||N.I.core&&!Fr.I.core&&!Fr.fix){const q=N;N=Fr;Fr=q}let dir=N.sx>=Fr.sx?1:-1;const st=Math.min(.6,(lim-gap)/Math.max(.05,N.hw)*.5+.15);
+    if(N.wx+dir*st>8.1||N.wx+dir*st<-5.8)dir=-dir;const tot=(N.I.asT||0)+dir*st;if(Math.abs(tot)>(N.I.core?1.5:3))continue;N.I.asT=tot}}
   // pixel-art frame (the result glow and the flash are graded inside the palette pass, so they stay pixel art too)
   if(res)TINT.set(ok?.24:1,ok?.86:.3,ok?.52:.36,ok?.06:.06+Math.sin(t*8)*.02);else if(D3.heat>1.05&&!opt.intro)TINT.set(1,.3,.2,Math.min(.12,(D3.heat-1)*.18)*(.7+.3*Math.sin(t*6)));else TINT.set(0,0,0,0);
   V3.frame(scene,cam,c,{mos,tint:TINT,flash:Math.min(.6,(res&&S.flash>0?S.flash*.12:0)+D3.flash*.42)});

@@ -2,7 +2,10 @@
 /* ===== UI + PARTY (room presence; host is authoritative) ===== */
 const N={used:new Set(),cats:[],room:null,host:false,code:"",key:"",tm:0,deck:[],gl:null,adv:0,plan:null};
 function show(n){Eng.stop();if(n!==4&&curV3){curV3.dispose();curV3=null;stageTok++}clearTimeout(N.tm);const was=document.querySelector(".scr.on:not(.tab)"),nx=$("#s"+n);unleave(nx);if(was&&was!==nx&&!document.body.classList.contains("intab"))leave(was);
- document.querySelectorAll(".scr:not(.tab)").forEach(s=>s.classList.toggle("on",s.id==="s"+n));window.scrollTo(0,0);stag(nx)}
+ document.querySelectorAll(".scr:not(.tab)").forEach(s=>s.classList.toggle("on",s.id==="s"+n));window.scrollTo(0,0);stag(nx);navSync()}
+/* «القائمة الرئيسية» shows inside a game or party; the «العب» tab hides while the main menu itself is on screen */
+function navSync(){const sc=document.querySelector(".scr.on:not(.tab)"),home=!sc||sc.id==="s1",cur=typeof T==="undefined"?"play":T.cur,b=document.body;
+ b.classList.toggle("ingame",!home||!!(typeof N!=="undefined"&&N.room&&N.code));b.classList.toggle("home",home&&cur==="play")}
 /* the screen being left does not vanish: it stays where it was for a moment, fading and sinking away under the new one (a real cross-fade) */
 function leave(sec){if(RM.matches||!sec||!sec.animate||sec.classList.contains("out"))return;const r=sec.getBoundingClientRect();if(!r.width||!r.height)return;
  sec.classList.add("out");Object.assign(sec.style,{top:r.top+"px",left:r.left+"px",width:r.width+"px",height:r.height+"px"});sec.setAttribute("aria-hidden","true");
@@ -342,7 +345,7 @@ const T={cur:"play"};N.emp=0;
 const TABS={group:"tg",set:"ts",dbg:"td"};
 function tabTo(n){if(!TABS[n]&&n!=="play")n="play";{const was=document.querySelector(".scr.tab.on")||(!document.body.classList.contains("intab")&&document.querySelector(".scr.on:not(.tab)"));unleave(TABS[n]?$("#"+TABS[n]):document.querySelector(".scr.on:not(.tab)"));if(was&&was.id!==TABS[n]&&(TABS[n]||was.classList.contains("tab")))leave(was)}document.querySelectorAll("#tabs button").forEach(b=>{const on=b.dataset.tab===n;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});
  document.querySelectorAll(".scr.tab").forEach(x=>x.classList.toggle("on",x.id===TABS[n]));document.body.classList.toggle("intab",!!TABS[n]);T.cur=n;
- if(n==="group"){N.sg2="";renderGroup()}if(n==="dbg")renderDbg();if(n==="set")renderLog();window.scrollTo(0,0);if(TABS[n])stag($("#"+TABS[n]))}
+ if(n==="group"){N.sg2="";renderGroup()}if(n==="dbg")renderDbg();if(n==="set")renderLog();window.scrollTo(0,0);if(TABS[n])stag($("#"+TABS[n]));navSync()}
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>tabTo(b.dataset.tab));
 function renderGroup(){const inRoom=!!(N.room&&N.code);$("#tgs").textContent=inRoom?(N.host?"أنت المضيف. تقدر تطرد أي لاعب من القائمة":"أنت داخل الحفلة"):"لست في حفلة الآن. افتح وحدة وشارك الكود، أو ادخل بكود صاحبك.";
  for(const id of["gc2","qr2","gshare2","pl2","leave2"])$("#"+id).style.display=inRoom?"":"none";$("#gempty").style.display=inRoom?"none":"";
@@ -352,14 +355,14 @@ function renderGroup(){const inRoom=!!(N.room&&N.code);$("#tgs").textContent=inR
  const ps=peers(),L=ps.slice().sort((a,b)=>(b.presence.host?1:0)-(a.presence.host?1:0)),sg=L.map(p=>pk(p)+(p.isMe?1:0)+(N.host?1:0)).join(",");
  if(sg!==N.sg2){N.sg2=sg;fill($("#pl2"),L,playerRow)}}
 function renderDbg(){$("#dbgp").textContent=["version v"+VERSION,"api "+API,"last error: "+(Gem.last||"-"),"last plan: "+(Gem.lastPlan||"-"),Z3.line(),"room "+(N.code||"-")+" host="+N.host,"peers "+(N.room?peers().length:0),"scenarios "+(window.SCN?SCN.count:"NOT LOADED")+" used(session) "+(N.usedS||[]).length].join("\n")}
-function leaveToMenu(msg){clearInterval(N.poll);N.poll=0;clearTimeout(N.tm);Eng.stop();try{N.room&&N.room.leave&&N.room.leave()}catch(e){}
+function leaveToMenu(msg){clearInterval(N.poll);clearInterval(N.tk);N.poll=0;clearTimeout(N.tm);Eng.stop();try{N.room&&N.room.leave&&N.room.leave()}catch(e){}
  N.room=null;N.gl=null;N.code="";N.host=false;N.psg="";N.sg2="";N.qrk="";N.used=new Set();N.cats=[];N.usedS=[];N.placesS=[];N.pw={};N.tv=0;N.cfg=null;N.ssg="";(N.sbT||[]).forEach(clearTimeout);N.sbT=[];confetti(false);document.body.classList.remove("tv");N.ent=0;N.busy=0;N.sub=0;G.sel=[];LINK.t="";
  document.body.classList.remove("host");try{sessionStorage.removeItem("fz_sess")}catch(e){}
  try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
  $("#bar").textContent="";$("#join").style.display="none";$("#host").style.display="";$("#solo").style.display="";$("#retry").style.display="none";
  tabTo("play");show(1);$("#msg").textContent=msg||"";Prof.apply()}
 /* leaving a live room needs a second tap within 3 s; outside a room the same buttons just go back to the start screen */
-for(const id of["leave5","leave2","leave3"]){const b=$("#"+id),t0=b.textContent;let at=0;const reset=()=>{clearTimeout(at);at=0;b.classList.remove("arm");b.textContent=t0};
+for(const id of["leave5","leave2","leave3","nhome"]){const b=$("#"+id),t0=b.innerHTML;let at=0;const reset=()=>{clearTimeout(at);at=0;b.classList.remove("arm");b.innerHTML=t0};
  b.onclick=()=>{if(N.room&&N.code&&!at){at=setTimeout(reset,3000);b.classList.add("arm");b.textContent="متأكد تبي تطلع من الحفلة؟";Snd.snap();return}reset();leaveToMenu()}}
 $("#jback").onclick=()=>leaveToMenu();
 /* Settings: what's new in each version */
@@ -418,3 +421,4 @@ $("#plan").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault()
 $("#hgo").onclick=goPlay;
 $("#start").onclick=()=>startRound();$("#hnx").onclick=()=>startRound();
 $("#hnx4").onclick=tap($("#hnx4"),900,()=>{if(!N.host||!N.gl||N.gl.ph!=="play")return;Snd.pop();advance()});$("#hfin").onclick=tap($("#hfin"),900,finish);$("#rep").onclick=tap($("#rep"),700,stage);
+navSync();

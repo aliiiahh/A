@@ -207,12 +207,14 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
     await pg.setViewportSize({ width: w, height: h }); await go(base);
     const chk = async name => ok(await pg.evaluate(w => { const de = document.documentElement; const r = id => document.querySelector(id).getBoundingClientRect();
       const inView = id => { const q = r(id); return q.width > 0 && q.left >= -1 && q.right <= w + 1; };
-      return de.scrollWidth <= w + 1 && inView("#tabs [data-tab=play]") && inView("#ntg") && (w < 600 || inView("#ver")); }, w), w + "px " + name + ": no horizontal overflow, play tab + collapse toggle in view");
+      const home = document.body.classList.contains("home"), pt = r("#tabs [data-tab=play]");
+      return de.scrollWidth <= w + 1 && (home ? pt.width === 0 && !document.body.classList.contains("ingame") : inView("#tabs [data-tab=play]")) && inView("#ntg") && (w < 600 || inView("#ver")); }, w), w + "px " + name + ": no horizontal overflow, collapse toggle in view, play tab hidden on the main menu only");
     const lk = async name => { const r = await pg.evaluate(() => { const sc = document.querySelector(".scr.on"), de = document.documentElement; return { doc: de.scrollHeight - innerHeight, scr: sc.scrollHeight - sc.clientHeight, ob: getComputedStyle(document.body).overscrollBehaviorY }; }); ok(r.doc <= 1 && r.ob === "none", w + "x" + h + " " + name + ": page locked (content scrolls inside the screen instead of shrinking) " + JSON.stringify(r)); };
     await lk("home");
     await chk("home");
     for (const t of ["group", "set"]) { await pg.click("#tabs [data-tab=" + t + "]"); await chk(t); }
     await pg.click("#tabs [data-tab=play]"); await pg.fill("#nm", "لاعب"); await pg.click("#solo"); await pass(); await chk("case"); await lk("case");
+    ok(await pg.evaluate(() => { const b = document.querySelector("#nhome"); return document.body.classList.contains("ingame") && b.getBoundingClientRect().width > 0; }), w + "px in a game: the main-menu button shows");
   await go(base);
   }
   await pg.waitForSelector("#boot", { state: "detached" });

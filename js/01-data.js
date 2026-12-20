@@ -1,8 +1,13 @@
 "use strict";
-const VERSION="2.6.0";   // single source: package.json (test/ui.test.mjs keeps them equal; scripts/set-version.mjs bumps both)
+const VERSION="2.6.1";   // single source: package.json (test/ui.test.mjs keeps them equal; scripts/set-version.mjs bumps both)
 const $=s=>document.querySelector(s),W=800,H=450;
 /* What's new, newest first; shown in Settings. Every version bump adds an entry here (test/ui.js checks CHANGELOG[0].v === VERSION). */
 const CHANGELOG=[
+ {v:"2.6.1",d:"2026-12-20",t:"آيفون، وزر الرجعة",i:[
+  "الحروف العربية في سفاري الآيفون صارت متصلة زي ما لازم (الخط البكسلي صار للأرقام والإنجليزي بس)",
+  "زر «القائمة الرئيسية» يطلع لك أول ما تدخل لعبة أو حفلة، ويرجعك للبداية (في الحفلة يتأكد منك أول)",
+  "زر «العب» ينخفي وأنت في القائمة الرئيسية",
+  "الشخصيات في المشهد ما عاد تتراكب فوق بعض أو تغطي المصيبة: كل واحد ياخذ له خطوة على جنب لين يبان"]},
  {v:"2.6.0",d:"2026-12-20",t:"بدون قلتشات، وكل شي ينساب",i:[
   "مسحنا مشاهد الكارثة والحل كلها لقطة لقطة بفاحص آلي، وصلّحنا اللي لقاه: ما عاد شي يغوص في الأرض أو يطير فوقها، ولا أحد يدخل في الكنب والطاولات",
   "القعدة صارت صح: الرجول قدّام على الكرسي، والقاعد على الأرض متربّع، والمغمى عليه والنايم ينسدحون على جنب بدل ما يغوصون",
@@ -85,7 +90,7 @@ const CHANGELOG=[
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||"";localStorage.setItem(k,v)}catch(e){return ""}};
 const FONT='"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",Tajawal,sans-serif';
 /* text font stack WITHOUT emoji fonts: emoji fonts own a 32px-wide space glyph that blew up Arabic word spacing */
-const TF='PX,Handjet,Tajawal,"Segoe UI",Tahoma,"Noto Sans Arabic","Noto Naskh Arabic",sans-serif';
+const TF=(document.documentElement.classList.contains("wk")?'PXL,Tajawal,"Geeza Pro",':'PX,Handjet,Tajawal,')+'"Segoe UI",Tahoma,"Noto Sans Arabic","Noto Naskh Arabic",sans-serif';
 
 /* ===== DATA ===== */
 const D={
