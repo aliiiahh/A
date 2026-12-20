@@ -1,11 +1,12 @@
 "use strict";
 /* ===== ENGINE ===== */
 const Eng={raf:0,stop(){cancelAnimationFrame(this.raf);this.raf=0},
- // fixed 60Hz simulation step + one draw per frame; a hidden tab / slow frame can never explode the sim (max 6 steps, dt capped)
+ // one draw per screen refresh; the simulation advances by the real frame time (capped at .1 s, so a hidden tab / slow frame can never explode it)
  start(cv,upd,draw){this.stop();const c=cv.getContext("2d"),STEP=1/60;let last=performance.now(),acc=0,cw=0;
   const f=n=>{acc+=Math.min(.1,(n-last)/1000);last=n;const d=Math.min(3,window.devicePixelRatio||1),w=Math.max(320,Math.round(cv.clientWidth*d));
    if(cv.clientWidth&&w!==cw){cw=w;cv.width=w;cv.height=Math.round(w*9/16)}
-   let k=0;while(acc>=STEP&&k++<6){upd(STEP);acc-=STEP}if(k>=6)acc=0;
+   // the clock follows the screen's real refresh (60/90/120 Hz all move evenly): this frame's time in equal sub-steps of at most 1/60 s
+   if(acc>0){const n=Math.ceil(acc/STEP-1e-6),h=acc/n;for(let i=0;i<n;i++)upd(h);acc=0}
    c.setTransform(cv.width/W,0,0,cv.width/W,0,0);c.imageSmoothingEnabled=false;draw(c);this.raf=requestAnimationFrame(f)};
   this.raf=requestAnimationFrame(f)}};
 const ease=k=>1-Math.pow(1-k,3);

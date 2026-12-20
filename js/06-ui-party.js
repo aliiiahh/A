@@ -1,7 +1,13 @@
 "use strict";
 /* ===== UI + PARTY (room presence; host is authoritative) ===== */
 const N={used:new Set(),cats:[],room:null,host:false,code:"",key:"",tm:0,deck:[],gl:null,adv:0,plan:null};
-function show(n){Eng.stop();if(n!==4&&curV3){curV3.dispose();curV3=null;stageTok++}clearTimeout(N.tm);document.querySelectorAll(".scr:not(.tab)").forEach(s=>s.classList.toggle("on",s.id==="s"+n));window.scrollTo(0,0);stag($("#s"+n))}
+function show(n){Eng.stop();if(n!==4&&curV3){curV3.dispose();curV3=null;stageTok++}clearTimeout(N.tm);const was=document.querySelector(".scr.on:not(.tab)"),nx=$("#s"+n);if(was&&was!==nx&&!document.body.classList.contains("intab"))leave(was);
+ document.querySelectorAll(".scr:not(.tab)").forEach(s=>s.classList.toggle("on",s.id==="s"+n));window.scrollTo(0,0);stag(nx)}
+/* the screen being left does not vanish: it stays where it was for a moment, fading and sinking away under the new one (a real cross-fade) */
+function leave(sec){if(RM.matches||!sec||!sec.animate||sec.classList.contains("out"))return;const r=sec.getBoundingClientRect();if(!r.width||!r.height)return;
+ sec.classList.add("out");Object.assign(sec.style,{top:r.top+"px",left:r.left+"px",width:r.width+"px",height:r.height+"px"});sec.setAttribute("aria-hidden","true");
+ const done=()=>{sec.classList.remove("out");["top","left","width","height"].forEach(k=>sec.style.removeProperty(k));sec.removeAttribute("aria-hidden")};
+ try{sec.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(-10px) scale(.975)"}],{duration:230,easing:"cubic-bezier(.4,0,.7,.2)",fill:"forwards"}).finished.then(done,done)}catch(e){done()}}
 /* motion helpers: one entrance cascade per screen (Web Animations, so it never fights the CSS idle loops) */
 const RM=matchMedia("(prefers-reduced-motion: reduce)");
 function stag(sec){if(!sec||RM.matches||!sec.animate)return;let k=0;for(const c of sec.children){if(!c.getClientRects().length)continue;try{c.animate([{opacity:0,translate:"0 18px"},{opacity:1,translate:"0 0"}],{duration:380,delay:Math.min(k++,9)*55,easing:"cubic-bezier(.2,.9,.25,1.25)",fill:"backwards"})}catch(e){}}}
@@ -320,7 +326,7 @@ addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)
  tg.onclick=()=>set(!nv.classList.contains("off"));set(true)}
 const T={cur:"play"};N.emp=0;
 const TABS={group:"tg",set:"ts",dbg:"td"};
-function tabTo(n){if(!TABS[n]&&n!=="play")n="play";document.querySelectorAll("#tabs button").forEach(b=>{const on=b.dataset.tab===n;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});
+function tabTo(n){if(!TABS[n]&&n!=="play")n="play";{const was=document.querySelector(".scr.tab.on")||(!document.body.classList.contains("intab")&&document.querySelector(".scr.on:not(.tab)"));if(was&&was.id!==TABS[n]&&(TABS[n]||was.classList.contains("tab")))leave(was)}document.querySelectorAll("#tabs button").forEach(b=>{const on=b.dataset.tab===n;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});
  document.querySelectorAll(".scr.tab").forEach(x=>x.classList.toggle("on",x.id===TABS[n]));document.body.classList.toggle("intab",!!TABS[n]);T.cur=n;
  if(n==="group"){N.sg2="";renderGroup()}if(n==="dbg")renderDbg();if(n==="set")renderLog();window.scrollTo(0,0);if(TABS[n])stag($("#"+TABS[n]))}
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>tabTo(b.dataset.tab));
