@@ -1,8 +1,12 @@
 "use strict";
-const VERSION="2.6.1";   // single source: package.json (test/ui.test.mjs keeps them equal; scripts/set-version.mjs bumps both)
+const VERSION="2.7.0";   // single source: package.json (test/ui.test.mjs keeps them equal; scripts/set-version.mjs bumps both)
 const $=s=>document.querySelector(s),W=800,H=450;
 /* What's new, newest first; shown in Settings. Every version bump adds an entry here (test/ui.js checks CHANGELOG[0].v === VERSION). */
 const CHANGELOG=[
+ {v:"2.7.0",d:"2026-12-20",t:"فزعة بالإنجليزي",i:[
+  "من الإعدادات اختر اللغة: العربية أو English، واللعبة كلها تنقلب إنجليزي بسوالف أمريكية ظريفة",
+  "كل الكوارث والأغراض وتعليقات الحكم والمشهد والكلمات الكوميدية مترجمة",
+  "تقدر تلعب إنجليزي مع ربعك اللي يلعبون عربي في نفس الحفلة"]},
  {v:"2.6.1",d:"2026-12-20",t:"آيفون، وزر الرجعة",i:[
   "الحروف العربية في سفاري الآيفون صارت متصلة زي ما لازم (الخط البكسلي صار للأرقام والإنجليزي بس)",
   "زر «القائمة الرئيسية» يطلع لك أول ما تدخل لعبة أو حفلة، ويرجعك للبداية (في الحفلة يتأكد منك أول)",

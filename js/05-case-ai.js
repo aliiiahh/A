@@ -62,7 +62,7 @@ const Gem={why:"",last:"",off:0,dg:null,sent:null,
   const bad=vd==="illogical"||vd==="empty_plan",win=/saved|absurd_win/.test(loc.outcome),late=typeof N!=="undefined"&&N.late;
   const force=bad&&win?"chaotic_fail":vd==="logical"&&loc.outcome==="chaotic_fail"&&!late?"absurd_win":null;   // illogical never wins; a logical plan is not marked wrong
   const v=force?AI.validate(AI.gen(sc,items,text,force)):loc;if(!v){this.why="رد غير صالح";return null}
-  this.und=un;v.summary=cm;v.verdict=vd;v.understanding=un;return v},
+  this.und=un;v.summary=I18N.en()?v.summary:cm;   /* English players get the local judge line (translated); the AI verdict still decides */v.verdict=vd;v.understanding=un;return v},
  async scene(){const d=await this.call({mode:"scene",recent:D.sc.slice(-8).map(x=>x.t),ids:AIDS(),place:PLC[Math.floor(Math.random()*PLC.length)]});if(!d)return null;const o=cleanAi(d);if(!o)this.why="رد غير صالح";return o}};
 /* ===== 3D DIRECTOR: the AI writes the disaster as a SceneSpec (real 3D model kinds + states + positions).
    Accepted only after SSPEC.repair() and only if it contains the verified scene's core (the stuck car is stuck, the dallah is spilled…);

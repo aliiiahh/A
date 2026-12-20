@@ -676,3 +676,12 @@ body.ingame #nhome{display:inline-flex !important}
 #nav.off #nhome{opacity:.85;background:#000a;min-height:44px}
 body.tv #nhome{display:none !important}
 body.home #tabs [data-tab=play]{display:none}
+/* language switch (Settings) + English mode */
+.row.lang{align-items:center;flex-wrap:wrap;gap:8px}
+.row.lang .lgl{font-family:var(--px);font-size:15px;opacity:.8;width:100%}
+.row.lang .btn.on{background:var(--y,#ffe14d);color:#000;border-color:#000}
+html.en:not(.trok) body{visibility:hidden}
+html.en body{letter-spacing:.02em}
+h1 .len{display:none}html.en h1 .len{display:inline}html.en h1 .lar{display:none}
+html.en #pl,html.en #pl2,html.en #pdock,html.en .insp .ib p,html.en .insp .ii,html.en .insp .isel{direction:ltr}
+html.en .insp .ib p,html.en .clog,html.en #vl .vx{text-align:left}

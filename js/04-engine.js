@@ -13,7 +13,7 @@ const ease=k=>1-Math.pow(1-k,3);
 /* ===== Arabic text on canvas: RTL direction, measured word-wrap, auto-shrink, never leaves its box ===== */
 const FR={ok:false};if(document.fonts&&document.fonts.load)document.fonts.load('900 24px Tajawal','فزعة').then(()=>{FR.ok=true;TLC.clear()},()=>{});
 const TLC=new Map();
-function wrapL(c,s,maxW){const out=[];let cur="";String(s).split(/\s+/).filter(Boolean).forEach(w=>{const t=cur?cur+" "+w:w;if(cur&&c.measureText(t).width>maxW){out.push(cur);cur=w}else cur=t});if(cur)out.push(cur);return out}
+function wrapL(c,s,maxW){const out=[];let cur="";String(I18N.tr(String(s))).split(/\s+/).filter(Boolean).forEach(w=>{const t=cur?cur+" "+w:w;if(cur&&c.measureText(t).width>maxW){out.push(cur);cur=w}else cur=t});if(cur)out.push(cur);return out}
 function lay(c,s,maxW,maxL,sz,minSz){const key=s+"|"+maxW+"|"+maxL+"|"+sz+"|"+FR.ok,hit=TLC.get(key);if(hit)return hit;
  let z=sz,Ls;for(;;){c.font="900 "+z+"px "+TF;Ls=wrapL(c,s,maxW);if((Ls.length<=maxL&&Ls.every(l=>c.measureText(l).width<=maxW+.5))||z<=minSz)break;z-=2}
  if(Ls.length>maxL){Ls=Ls.slice(0,maxL);Ls[maxL-1]=Ls[maxL-1].replace(/\s*\S*$/,"")+"…"}

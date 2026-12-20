@@ -388,12 +388,13 @@ const SARC={empty:["الخطة السرية فاضية؟","حتى الكارثة
 let toastT=0;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),2400)}
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){}
  try{const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;opacity:0;top:0";document.body.appendChild(a);a.select();const ok=document.execCommand("copy");a.remove();return ok}catch(e){return false}}
-async function shareInvite(){if(!N.code||N.shr)return;N.shr=1;const url=inviteLink(N.code),data={title:"فزعة",text:"تعال فزّع معي في فزعة! الكود: "+N.code,url};
+async function shareInvite(){if(!N.code||N.shr)return;N.shr=1;const url=inviteLink(N.code),data={title:I18N.en()?"faz3ah":"فزعة",text:I18N.tr("تعال فزّع معي في فزعة! الكود:")+" "+N.code,url};
  try{if(typeof navigator.share==="function"){try{await navigator.share(data);return}catch(e){if(e&&e.name==="AbortError")return}}
   toast(await copyText(url)?"نسخنا لك الرابط":"انسخ الرابط يدوياً: "+url)}finally{N.shr=0}}
 $("#gshare").onclick=()=>shareInvite();
 $("#snd").onclick=e=>{Snd.on=!Snd.on;const t=Snd.on?"الصوت: شغّال":"الصوت: مسكّر";$("#snd").textContent=t;$("#snd2").textContent=t};
-$("#snd2").onclick=()=>$("#snd").click();Prof.apply();
+$("#snd2").onclick=()=>$("#snd").click();
+document.querySelectorAll("[data-lang]").forEach(b=>{b.classList.toggle("on",b.dataset.lang===I18N.lang);b.onclick=()=>{if(b.dataset.lang!==I18N.lang)I18N.set(b.dataset.lang)}});Prof.apply();
 $("#skip").onclick=()=>{if($("#skip").disabled||!N.host)return;const g=N.gl;if(!g||g.ph!=="intro")return;N.irdy=g.r;clearTimeout(N.tm);Snd.pop();setG({ph:"plan"})};
 $("#rep2").onclick=tap($("#rep2"),700,()=>{const g=N.lastG||N.gl;if(g&&g.ph==="intro"){if(!$("#skip").disabled)N.irdy=g.r;intro()}});
 // desktop: Enter / ← also presses «التالي» for the host when it is unlocked
