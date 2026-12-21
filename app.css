@@ -248,6 +248,10 @@ canvas.win{animation:cvwin .6s ease-in-out 2}
 /* player names: the pixel face with big square dots under ي (everywhere else the dots stay modest) */
 @font-face{font-family:PXN;font-style:normal;font-weight:100 900;font-display:swap;size-adjust:128%;src:url(fonts/fz-pixel-name.woff2?v=4) format("woff2")}
 #nm,#snm,.pvn,.nm,.nmc,.nmt,.nmx,.rnm,.st-nm,.dvname{font-family:PXN,var(--px) !important}
+/* the dots of a final ي hang below the line box: give names room so overflow:hidden / the input's inner box does not clip them */
+.pvn,.nm,.nmc,.nmt,.nmx,.rnm,.st-nm{padding-bottom:.9em;margin-bottom:-.9em}
+.pvn,.nm,.nmc,.nmt,.nmx,.rnm,.st-nm{overflow-x:clip;overflow-y:visible}
+#nm,#snm{line-height:2.1}
 html.wk #nm,html.wk #snm,html.wk .pvn,html.wk .nm,html.wk .nmc,html.wk .nmt,html.wk .nmx,html.wk .rnm,html.wk .st-nm{font-family:var(--px) !important}
 html.wk{--px:PXL,Tajawal,"Geeza Pro","Segoe UI",sans-serif}
 html.wk body,html.wk *{letter-spacing:0 !important;font-feature-settings:normal !important}
@@ -1432,3 +1436,5 @@ html[dir=rtl] .vd-it.g,html[dir=rtl] .vd-it.b{background-position:right}
 .vd-tip{margin:8px 0 0;font-size:13px;padding:6px 8px;background:rgba(255,216,74,.08);box-shadow:inset 3px 0 0 var(--ac);animation:vdIn .4s steps(5,end) both;animation-delay:1.45s}
 html[dir=rtl] .vd-tip{box-shadow:inset -3px 0 0 var(--ac)}
 @media (prefers-reduced-motion:reduce){.vdc.in,.vd-it,.vd-st,.vd-pl,.vd-ans,.vd-tip,.vd-pc.pop,.vd-bar em,.vd-c.ans{animation:none}}
+.pvn{margin-bottom:0;padding-bottom:.75em}   /* the card name sits right above the name box: real room for the hanging dots */
+.pvn,.nm,.nmc,.nmt,.nmx,.rnm,.st-nm{overflow-x:clip;overflow-y:visible}   /* last: later rules set overflow:hidden, which cut the dots of a final ي */
