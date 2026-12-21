@@ -7,7 +7,7 @@ const SCENES3D={
 "الدلة انكبت على السجادة":"majlis day clear | carpet 0,.3; dallah@spill 0,.4; finjan@fallen 1.4,.9; tray .9,-.5; guest@shocked -2.8,.2 | dallah@spill",
 "المكيف يقطر على رأس العم":"majlis day clear | ac@leaking -.6,-1.6; elder@sit -.6,-.8 fx=sweat; bucket@empty 1.6,.9; guest@laugh 2.9,-.4 | ac@leaking elder",
 "الكنب انفتق قدام الضيوف":"majlis day clear | sofa@torn 0,-1 fx=foam; cushion@torn 2.4,.8; guest@shocked -2.8,.6 | sofa@torn",
-"الضيف جلس على دلة القهوة":"majlis day clear | cushion 0,-.9; guest@sit 0,-.5; dallah@spill 1.1,.5 fx=smell; finjan@fallen 1.9,1 | guest@sit dallah",
+"الضيف جلس على دلة القهوة":"majlis day clear | dallah@spill .2,.2 fx=smell+splash; guest@sit .2,.2 on=0; finjan@fallen 1.5,.9; cushion -2.2,-1.1; man@shocked 3,.2 | guest@sit dallah",
 "الكهرب فصل والمجلس مليان":"majlis night clear | chandelier@off 0,-1; lamp@off -3.4,-1.6; man@phone .4,.9; guest@phone 2.6,.3; elder@shiver -2.4,.6 | chandelier/lamp@off",
 "الأطفال حطوا لعبة في صحن الرز":"majlis day clear | rice_tray 0,0; toy@idle 0,0 on=0 s=.7; boy@laugh 2.6,.7; girl@laugh -2.4,.9; elder@shocked 0,-2.2 | rice_tray toy",
 "العم يحكي قصة طويلة جداً":"majlis sunset clear | elder@point -1.4,-.6; clock -1.4,-2.4; guest@sleep 1.8,.6; man@hide 3.4,-.3 | elder",

@@ -441,9 +441,14 @@ function flipOver(I){const m=I.model,par=m.parent;if(par)par.remove(m);m.rotatio
 /* a tall flat thing (curtain, door, wardrobe, shelf) falls FORWARD onto its face, toward whoever is in front of it, and comes to rest leaning on them (about 75 deg) */
 function faceDown(I){const m=I.model;m.rotation.set(1.3,0,0);m.position.set(0,0,0);ground(I)}
 function lyingRot(I,a){// rotate the model onto its side and lift it so its lowest point stays on the floor (measured detached, in model space)
- const m=I.model,par=m.parent;if(par)par.remove(m);m.rotation.set(0,0,a==null?-Math.PI/2*.97:a);m.position.set(0,0,0);m.updateMatrixWorld(true);const b=new T.Box3().setFromObject(m);m.position.set(-(b.min.x+b.max.x)/2,-b.min.y,0);if(par)par.add(m)}
+ // it settles the way a real one would: of four turns about its own axis it takes the one that lies LOWEST (a dallah rests on its belly, not on the tip of its spout)
+ const m=I.model,par=m.parent;if(par)par.remove(m);const z=a==null?-Math.PI/2*.97:a,b=new T.Box3();let best=0,bh=1e9;
+ [0,Math.PI/2,-Math.PI/2,Math.PI].forEach((y,i)=>{m.rotation.set(0,y,z,"ZYX");m.position.set(0,0,0);m.updateMatrixWorld(true);b.setFromObject(m);const hh=b.isEmpty()?0:(b.max.y-b.min.y)*(i?1.12:1);if(hh<bh-1e-6){bh=hh;best=y}});
+ m.rotation.set(0,0,0);m.position.set(0,0,0);m.updateMatrixWorld(true);b.setFromObject(m);const h0=b.isEmpty()?0:b.max.y-b.min.y;
+ const flat=h0>0&&bh>h0*1.05;   // a plate, a tray, a sheet of papers is already lying down: it spills where it is, only tilted, never stood on its rim
+ m.rotation.set(0,flat?0:best,flat?Math.sign(z)*.09:z,"ZYX");m.position.set(0,0,0);m.updateMatrixWorld(true);b.setFromObject(m);if(!b.isEmpty()&&isFinite(b.min.y))m.position.set(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);if(par)par.add(m)}
 const isP=I=>I.fam==="person",isA=I=>I.fam==="animal",isV=I=>I.fam==="vehicle";
-function setState(I,st){clearLayer(I);const R=I.R,m=I.model,h=I.h,w=I.w;I.st=st;m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.set(1,1,1);
+function setState(I,st){clearLayer(I);const R=I.R,m=I.model,h=I.h,w=I.w;I.st=st;m.position.set(0,0,0);m.rotation.set(0,0,0,"XYZ");m.scale.set(1,1,1);
  if(I.R.root)I.R.root.position.set(0,0,0);
  if(R.open)R.open(0);if(R.power)R.power(I.k==="lamp_post"||I.k==="traffic_light"||I.k==="screen"||I.k==="tv"||I.k==="monitor"||I.k==="laptop"||I.k==="phone"||I.k==="atm"?1:0);
  if(R.wheels)R.wheels.forEach(wv=>wv.scale.set(1,1,1));
@@ -454,7 +459,7 @@ function setState(I,st){clearLayer(I);const R=I.R,m=I.model,h=I.h,w=I.w;I.st=st;
  const anim={};I.anim=anim;
  switch(st){
   case"stuck":if(!isV(I)&&!I.ctx.soft){anim.shake=.35;qmark(I,0xff4b5c);m.rotation.z=.03;break}{const sink=isV(I)?.3:.28;m.position.y=-h*sink;m.rotation.z=isV(I)?.07:.05;m.rotation.x=isV(I)?-.03:0;mound(I,I.ctx.sand||0xd2b07a,Math.max(I.wx,1.2)*.6,h*.2);if(isV(I))[-1,1].forEach(s=>mound(I,I.ctx.sand||0xd2b07a,1.1,.5).position.set(s*I.wx*.31,0,I.wz*.5));if(isV(I))em(I,"dust",[-I.wx*.3,0,.4],{col:I.ctx.sand});anim.spin=isV(I)?14:0;anim.rock=.02;break}
-  case"flat":if(R.wheels&&R.wheels.length){const wv=R.wheels[0];wv.scale.set(1,.55,1);m.rotation.z=.07;m.position.y=-.08}else{m.scale.set(1.15,.55,1.15)}break;
+  case"flat":if(R.wheels&&R.wheels.length&&isV(I)){const wv=R.wheels[0];wv.scale.set(1,.55,1);m.rotation.z=.07;m.position.y=-.08}else{m.scale.set(1.15,.55,1.15)}break;
   case"fallen":if(!isV(I)&&I.h>1.2&&I.wz<Math.min(I.wx,I.h)*.45)faceDown(I);else if(isV(I)||I.wx>I.h*1.25)flipOver(I);else lyingRot(I);em(I,"dust",[0,0,0],{col:0xcfc4b0,s:.6});if(isV(I)&&R.wheels)anim.spin=9;break;
   case"spill":{lyingRot(I,-1.62);const p=puddle(I,I.liq,.4,w*.55,.2);anim.grow={m:p,to:Math.max(1.1,w*.9)};em(I,"drip",[w*.45,h*.35,0],{col:I.liq,h:.3,spread:.15});break}
   case"broken":m.rotation.z=.18;m.rotation.x=.08;for(let i=0;i<7;i++)add(I.layer,GEO.box(.16+rnd(i)*.2,.08+rnd(i+1)*.12,.14+rnd(i+2)*.2),R.c||0x8a8f98,R.cv||"",[(rnd(i*3)-.5)*w*1.4,.06,(rnd(i*5)-.5)*1.4+.4],[rnd(i)*3,rnd(i*2)*3,rnd(i*4)*3]);if(I.elec){em(I,"sparks",[0,h*.6,.3],{s:.8});em(I,"smoke",[0,h*.8,0],{s:.35})}break;
