@@ -313,6 +313,12 @@ function FXSys(scene){const N={g:1400,p:700,w:900,s:420},geo={g:new T.BoxGeometr
   // (a plume about as tall as a person, that spreads into a soft cloud as it rises and leans with the wind: it never hides the scene)
   smoke:(o,t,x,y,z,s,i)=>{s=Math.min(s,1.2);for(let k=0;k<22;k++){const u=(t*.28+k/22+rnd(k+i)*.04)%1,r1=rnd(k+i*3)-.5,r2=rnd(k*5+i)-.5,sw=Math.sin(t*1.3+k*1.7)*.14*s*u,sp=.35+u*1.25,g=(.14+u*.42)*s*(u<.12?u/.12:u>.7?Math.max(0,(1-u)/.3):1);
    put("s",x+r1*sp*s+u*1.0*s*(o.wind||1)+sw,y+u*2.5*s+r2*.2*s,z+r2*sp*.7*s,g,u<.2?0x6a6a73:u<.5?0x8f8f98:u<.78?0xb2b2ba:0xcfcfd6,k,u*2,1+r1*.3,.86,1-r1*.2)}},
+  /* a little personal rain cloud over someone's head (the hero after a failed fix): grey puffs, rain, a lightning blink */
+  gloom:(o,t,x,y,z,s,i)=>{const k0=o.t0!=null?Math.min(1,Math.max(0,(t-o.t0)/.5)):1;if(k0<=0)return;const sc=s*(k0<1?k0*(2-k0):1),bob=Math.sin(t*1.7)*.06;
+   for(let k=0;k<11;k++){const a=k/11*6.28+t*.25,r=(.38+rnd(k+i)*.3)*sc;put("s",x+Math.cos(a)*r*1.25,y+bob+Math.sin(a*3)*.06*sc+rnd(k*3)*.12*sc,z+Math.sin(a)*r*.5,(.24+rnd(k*7+i)*.12)*sc,k%3?0x8d90a8:0x6d7088,k,a,1.25,.62,1)}
+   put("s",x,y+bob+.16*sc,z,.36*sc,0xa2a5bc,0,0,1.5,.7,1);
+   for(let k=0;k<14;k++){const u=(t*1.4+k/14)%1;put("w",x+(rnd(k*5+i)-.5)*.95*sc,y+bob-.2-u*1.35,z+(rnd(k*11)-.5)*.4*sc,.055*sc,0x7fd0ff,0,0,.8,2.6,.8)}
+   if(Math.sin(t*2.3+i)>.97)for(let k=0;k<5;k++)put("g",x+(k%2?.09:-.09)+.1,y-.22-k*.17,z+.1,.09*sc,0xfff35a,0,k*.5)},
   steam:(o,t,x,y,z,s,i)=>{for(let k=0;k<10;k++){const u=(t*.45+k/10)%1;put("p",x+(rnd(k+i)-.5)*.5*s+Math.sin(t*2+k)*.15*s,y+u*2*s,z+(rnd(k*3+i)-.5)*.4*s,s*(.12+u*.4)*(1-u),0xf2f4f8,k,u)}},
   cough:(o,t,x,y,z,s,i)=>{for(let k=0;k<6;k++){const u=(t*.8+k/6)%1;put("p",x+u*.3,y+u*.6,z+u*.9,s*(.08+u*.2)*(1-u),0xa4a4aa,k,u)}},
   breath:(o,t,x,y,z,s,i)=>{for(let k=0;k<5;k++){const u=(t*.6+k/5)%1;put("p",x,y+u*.3,z+u*.7,s*(.06+u*.14)*(1-u),0xe8f4ff,k,u)}},

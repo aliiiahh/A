@@ -483,6 +483,9 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   await pg.evaluate(() => { if (!G.sel.length) Case.pick(G.lay[0].it); $("#plan").value = "ارمي الشريط"; gate(); });
   await pg.click("#run", { force: true }); await pg.waitForSelector("#s4.on", { timeout: 15000 }); await pg.waitForSelector("#hnx4:not([disabled])", { timeout: 40000 });
   ok(await pg.evaluate(() => !!document.querySelector("#rhd .rout b") && /فزعتك/.test($("#rhd").textContent)), "the result header names the plan and shows its outcome");
+  ok(await pg.evaluate(async () => { await new Promise(r => setTimeout(r, 2200)); const c = $("#vdc"), rows = c.querySelectorAll(".vd-it"), n = (N.vdp.presence.s.i || []).length, o = N.plan.outcome, win = /saved|absurd_win/.test(o);
+    const pc = c.querySelector(".vd-pc").textContent, ans = !!c.querySelector(".vd-ans"), sts = [...rows].every(r => /^(g|n|b)$/.test(r.classList[1]) && r.querySelector(".vd-tx small").textContent.length > 3);
+    return (!c.hidden && rows.length === n && sts && pc === ({ saved: "0%", absurd_win: "22%", chaotic_fail: "140%", backfire: "175%" })[o] && ans === !win && /فهمنا من خطتك|خطتك/.test(c.textContent)) || JSON.stringify({ hid: c.hidden, rows: rows.length, n, o, pc, ans, sts }); }) === true, "the «why» card under the fix: every picked item with ✓/✗/💥 and a reason, the mess meter lands where the fix left it, what we understood, and the answer only after a failure");
   await pg.click("#hnx4", { force: true }); await pg.waitForSelector("#s8.on", { timeout: 15000 }); await new Promise(r => setTimeout(r, 400));
   ok(await pg.evaluate(() => { const g = N.gl, B = g.rb && g.rb.me, chips = document.querySelectorAll("#sb .bkc").length, hp = g.hp, rec = !$("#rec").hidden && document.querySelectorAll("#rec .hts i").length === 3;
     return (B && B.length >= 1 && chips >= 1 && (hp === 3 || hp === 2) && rec && !document.querySelector("#pod").childElementCount && Meta.stats().r === 1 && /محاولة|لحالك|نقاطك/.test($("#wn").textContent)) || JSON.stringify({ B, chips, hp, rec, st: Meta.stats(), wn: $("#wn").textContent }); }) === true, "solo scoreboard: the round's breakdown as chips, three hearts (one lost on a failure), no podium, the round counted once for achievements");
@@ -525,6 +528,11 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
     await pg.waitForFunction(() => N.room && N.room.up, null, { timeout: 8000 }); const late = await pg.evaluate(() => !!N.room.up && document.querySelector("#s5.on") !== null);
     ok(dt < 900 && !early.up && /^[A-HJ-NP-Z2-9]{6}$/.test(early.code) && late, "a new party opens its lobby at once (" + dt + " ms) while the connection finishes in the background " + JSON.stringify(early));
     await pg.evaluate(() => { leaveToMenu(""); window.Peer = window.__P0; delete window.FZ_NORELAY; }); }
+  ok(await pg.evaluate(() => { const acts = t => AI.VB.filter(([re]) => re.test(AI.norm(t))).map(x => x[1]).join(",");
+    const a = acts("أرمي الشريط عليها وأسحبها بالحبل"), b = acts("أطفيها بالطفاية"), c = acts("ألزق الشريط وأشغّل المروحة"), d = acts("أصرخ على الجيران");
+    const sc = { good: ["tape"], bad: ["fan"], kw: ["لزق"], mode: "two", why: { tape: { n: "لزق", d: "يسكّر الشق", b: "يلصق في يدك" } } }, J = id => Verdict.judge(sc, getItem(id), 3);
+    const g = J("tape"), bd = J("fan"), nn = J("sock"), R = Verdict.read(sc, "ألزق اللزق بقوّة", [getItem("tape")]);
+    return (a === "launch,pull" && b === "spray" && c === "attach,spin" && d === "" && g.k === "g" && g.why === "يسكّر الشق" && bd.k === "b" && /^بس /.test(bd.why) && nn.k === "n" && R.acts.join() === "attach" && R.named.length === 1) || JSON.stringify({ a, b, c, d, g, bd, nn, R }); }) === true, "plans are read with or without hamza (أرمي = ارمي), each item is judged on its own with the scenario's own reason");
   ok(!(await pg.evaluate(() => /أبعد مشهد/.test(document.documentElement.innerHTML) || !!document.querySelector("#hall,#far,#back4"))), "no 'farthest scene' control anywhere");
   ok(errs.filter(e => !/Peer|qrcode|SRI|integrity/.test(e)).length === 0, "no page errors " + JSON.stringify(errs));
   await b.close(); srv.close();

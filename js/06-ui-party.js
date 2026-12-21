@@ -162,7 +162,7 @@ function phase(g,ps){
 function play(g,ps){G.sc=matSc(g);N.local=0;$("#hnx4").style.display="";const p=ps.find(x=>x.peer===g.o[g.k]);
  if(!p||!p.presence.s){if(N.host)advance();return}
  const s=p.presence.s;N.plan=planFor(g,p);
- show(4);gateOff("#hnx4");rhd(g,p);rxBar(g);stage();
+ show(4);gateOff("#hnx4");rhd(g,p);N.vdp=p;try{Verdict.hide()}catch(e){}rxBar(g);stage();
  // safety net only for the button (never advances): if the result somehow never shows, «التالي» still unlocks
  {const r=g.r,k=g.k;N.tm=setTimeout(()=>{const q=N.gl;if(q&&q.ph==="play"&&q.r===r&&(q.k||0)===(k||0))gateOn("#hnx4")},(N.plan.timeline.reduce((a,x)=>a+x.dur,0)+6)*1000)}}
 /* ===== the result screen: whose plan this is (avatar, name, the plan, the items), then how it ended ===== */
@@ -175,7 +175,8 @@ function rhd(g,p){const h=$("#rhd");if(!h)return;const s=p.presence.s,mine=!!p.i
  h.classList.remove("in");void h.offsetWidth;h.classList.add("in")}
 function rhdReveal(){const h=$("#rhd"),pl=N.plan,g=N.gl||N.lastG;if(!h||!pl||!g||h.dataset.o)return;const o=pl.outcome,L=OCL[o]||OCL.chaotic_fail,tw=g.tw||"",base=(tw==="chaos"?{backfire:2,chaotic_fail:1,absurd_win:1}:{saved:2,absurd_win:1})[o]||0;
  h.dataset.o=o;const r=h.querySelector(".rout");r.className="rout "+L[2];r.innerHTML='<i aria-hidden="true">'+L[0]+'</i><b>'+L[1]+'</b>'+(base?'<em dir="ltr">+'+base+'</em>':'');
- const win=tw==="chaos"?base>0:(o==="saved"||o==="absurd_win");if(g.solo&&!g.daily&&!win){const hb=el("span","hbrk","💔");hb.title="راح قلب";r.appendChild(hb)}}
+ const win=tw==="chaos"?base>0:(o==="saved"||o==="absurd_win");if(g.solo&&!g.daily&&!win){const hb=el("span","hbrk","💔");hb.title="راح قلب";r.appendChild(hb)}
+ try{Verdict.show(g,N.vdp,pl)}catch(e){console.warn("verdict:",e&&e.message)}}
 /* live reactions while a plan plays: everybody's taps float up on every screen (presence x:{r,k,e,c}) */
 const RX=["😂","🔥","😱","👏","🤦"];
 function rxBar(g){const b=$("#rxb");if(!b)return;const on=!!(N.code&&!N.tv);b.hidden=!on;if(!on||b.childElementCount)return;

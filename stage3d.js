@@ -249,7 +249,14 @@ function build3d(T,R,GL,S,plan,sc,opt){
  const TL=plan.timeline||[],OUT=plan.outcome||"",GOOD=OUT==="saved"||OUT==="absurd_win",ACTS={launch:1,jump:1,attach:1,pull:1,spray:1,spin:1};
  const isBF=s=>!!s&&s.type==="launch"&&s.x<330;   // backfire: the item comes back at the hero
  const NA=Math.max(1,TL.filter(s=>ACTS[s.type]&&!isBF(s)).length);
- const D3={i:-1,hand:null,acts:0,heat:1,heatT:1,mv:null,dir:0,pose:null,poseU:0,idle:null,flash:0,shake:0,punch:0,mkT:opt.intro?1e9:0,mkOut:1e9,cap:null,capT:0,rope:null,jet:null,wind:null,cont:null,drag:0,dg:null,boomT:-9,boomAt:V(),resT:-9,rollT:-9,arc:null};
+ /* every item is judged on its own as it lands: the right one shrinks the problem (✓), a useless one does nothing (✗), a wrong one
+    makes it worse (💥) — so the scene shows WHICH of your items worked, not only how the round ended */
+ const FIT=id=>{if(!id||!sc||/^k\d/.test(id))return"k";try{return fits(sc,id)?"g":(sc.bad||[]).includes(id)?"b":"n"}catch(e){return"k"}};
+ const NG=Math.max(1,TL.filter(s=>ACTS[s.type]&&!isBF(s)&&FIT(s.prop)==="g").length);
+ const dHeat=id=>{const f=FIT(id);return GOOD?(f==="g"?-.62/NG:f==="b"?.12:-.1):(f==="g"?-.2:f==="b"?.38:.5/NA)};
+ const stick=id=>{const f=FIT(id);return f==="g"||(f==="k"&&GOOD)};
+ const nextHeat=id=>Math.max(.12,Math.min(2.2,D3.hv+dHeat(id)));
+ const D3={i:-1,hand:null,acts:0,hv:1,heat:1,heatT:1,mv:null,dir:0,pose:null,poseU:0,idle:null,flash:0,shake:0,punch:0,mkT:opt.intro?1e9:0,mkOut:1e9,cap:null,capT:0,rope:null,jet:null,wind:null,cont:null,drag:0,dg:null,boomT:-9,boomAt:V(),resT:-9,rollT:-9,arc:null};
  const IT={};let slotN=0;
  const slotPos=(i,t,out)=>out.set(H0.x-1.7+i*1.2,4.15+(i%2)*.32+Math.sin(t*2.2+i)*.12,H0.z-.9);
  const handPos=out=>{hero.g.updateWorldMatrix(true,true);hero.R.hand.getWorldPosition(out);return out.set(out.x+.06,out.y+.3,out.z+.22)};
@@ -290,16 +297,19 @@ function build3d(T,R,GL,S,plan,sc,opt){
  const AR=n=>String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]),VERB={launch:"يرمي ",jump:"ينطّط ",attach:"يلزّق ",pull:"يسحب بـ",spray:"يرش بـ",spin:"يدوّر "};
  const nextAct=j=>{for(let k=j+1;k<TL.length;k++){const s=TL[k];if(ACTS[s.type])return s.type;if(s.type!=="aim"&&s.type!=="move_to")break}return null};
  const lab=id=>{const p=S.props[id];return p?String(p.label||"").trim():""};
- // after every step the problem gets visibly smaller (a plan that will work) or bigger (one that will not)
- const heatAfter=n=>GOOD?1-.55*n/NA:1+.5*n/NA;
- // tiny sound cues on the 3D moments (the engine already plays its own on each step's start)
+  // tiny sound cues on the 3D moments (the engine already plays its own on each step's start)
  const sfx=k=>{if(opt.intro||typeof Snd==="undefined"||!Snd.on)return;try{if(k==="whoosh")Snd.beep(720,.2,"triangle",.035,-480);
   else if(k==="good"){Snd.beep(660,.07,"square",.05,200);setTimeout(()=>Snd.beep(990,.12,"triangle",.05),70)}else if(k==="bad")Snd.beep(150,.22,"sawtooth",.05,-40)}catch(e){}};
- function actDone(t,at){D3.acts++;D3.heatT=heatAfter(D3.acts);D3.mkOut=Math.min(D3.mkOut,t);sfx(GOOD?"good":"bad");
-  if(at){if(GOOD)fx.emit("sparkle",null,[at.x,at.y-.4,at.z],{t0:t+.08,s:.95});else fx.emit("burst",null,[at.x,at.y-.3,at.z],{t0:t+.05,col:0x6e6e76,s:1})}
-  D3.idle=GOOD?"cheer":"oops";D3.pose=D3.idle;D3.poseU=t+.8}
+ function actDone(t,at,id){D3.acts++;if(D3.acts>=NA&&!opt.intro)D3.slowT=t;D3.hv=nextHeat(id);D3.heatT=D3.hv;D3.mkOut=Math.min(D3.mkOut,t);const f=FIT(id),ok=f==="g"||(f==="k"&&GOOD);sfx(ok?"good":"bad");
+  if(at){if(ok)fx.emit("sparkle",null,[at.x,at.y-.4,at.z],{t0:t+.08,s:f==="g"?1.15:.8,cols:f==="g"?[0x3ddc84,0xffffff,0x9dffc6]:undefined});
+   else if(f==="b"){fx.emit("burst",null,[at.x,at.y-.3,at.z],{t0:t+.05,col:0xff7a1a,s:1.3});fx.emit("spark1",null,[at.x,at.y,at.z],{t0:t+.05,col:0xff4b1e,s:1.1});D3.shake=Math.max(D3.shake,.9);D3.rollT=t;D3.heat=Math.max(D3.heat,D3.hv+.25)}
+   else fx.emit("burst",null,[at.x,at.y-.3,at.z],{t0:t+.05,col:0x6e6e76,s:1})}
+  // the item's own little verdict, over the problem: ✓ / ✗ / 💥
+  const F=focusObj();if(f!=="k"&&F){const L=f==="g"?(GOOD?["✓ زين!","✓ صح!","✓ ضبطت!"]:["✓ نص الحل!","✓ صح… بس"]):f==="b"?["زادها!","يا ساتر!","خرّبها!"]:["ما سوّى شي!","ولا فرق!","✗ ما نفع"],w=L[(D3.acts+(id||"").length)%L.length];
+   pow(w,above(F,1.25),t+.32,{bg:f==="g"?"#3ddc84":f==="b"?"#ff4b5c":"#8a86a0",col:f==="g"?"#06210f":"#fff"})}
+  D3.idle=ok?"cheer":"oops";D3.pose=D3.idle;D3.poseU=t+.8}
  function hit(F,t,id){const o=id&&IT[id],at=o&&o.to?o.to.clone():aimPt(F);if(F)F.sq=t;D3.punch=1;D3.shake=Math.max(D3.shake,.7);
-  fx.emit("spark1",null,[at.x,at.y,at.z],{t0:t,col:GOOD?0xffe14d:0xff6a3a,s:1});fx.emit("shock",null,[at.x,Math.max(0,at.y-.2),at.z],{t0:t,col:0xffffff,s:.5});pow(GOOD?"طااخ!":"بوينغ!",TV.copy(at).setY(Math.min(4.2,at.y+.8)),t);actDone(t,at)}
+  fx.emit("spark1",null,[at.x,at.y,at.z],{t0:t,col:GOOD?0xffe14d:0xff6a3a,s:1});fx.emit("shock",null,[at.x,Math.max(0,at.y-.2),at.z],{t0:t,col:0xffffff,s:.5});pow({g:"طااخ!",b:"بوووف!",n:"بوينغ!"}[FIT(id)]||(GOOD?"طااخ!":"بوينغ!"),TV.copy(at).setY(Math.min(4.2,at.y+.8)),t);actDone(t,at,id)}
  const sprayCol=id=>{const p=S.props[id]||{},s=(p.icon||"")+" "+(p.label||"");return /طفاي|exting|foam|رغو|ثلج|snow/i.test(s)?0xf4f4f4:/عطر|بخاخ|perfume|معطر/i.test(s)?0xd8b0ff:/زيت|oil|صلصة|sauce|عصير|juice/i.test(s)?0xffb02a:0x6fc3ff};
  function beginStep(st,j,t,F){const ty=st.type,d=st.dur||.5,id=st.prop,g=id&&props[id],dm=fdim(F);st._t0=t;st._j=j;
   if(g&&!IT[id]&&ty!=="enter")IT[id]={slot:slotN++,st:"slot",spin:0,pop:t};   // a plan without an "enter" for this item: it pops into the bag row
@@ -311,28 +321,28 @@ function build3d(T,R,GL,S,plan,sc,opt){
    case"enter":{if(!g)break;const sl=slotN++,toHand=!D3.hand;const from=sl%2?V().set(-9.5,3.8,H0.z-.9):slotPos(sl,t,V()).setY(9.5);
     const o=IT[id]={slot:sl,spin:1};flyTo(o,from,toHand?()=>handPos(TV2):null,t,Math.max(.3,d*.9),sl%2?1.2:0,toHand?"hand":"slot",toHand?null:slotPos(sl,t,V()),tt=>{o.pop=tt;fx.emit("burst",null,[g.position.x,g.position.y-.6,g.position.z],{t0:tt,col:0xffffff,s:.35})});
     if(toHand)D3.hand=id;break}
-   case"aim":{take(id,t,d*.4);if(D3.arc){D3.arc.on=false;D3.arc.done=1}const ht=hitPt(F,D3.acts,"front");D3.arc=fx.emit("arc",null,[0,0,0],{to:ht,h:1.3+hp.distanceTo(ht)*.12,col:GOOD?0xffe14d:0xff8a6a,s:1});makeRoom(hitPt(F,D3.acts,"front"),1.4,F);const fw=fctr(F,V()),sx=fw.x-dm.hw-3.4;if(hp.x>sx-.2)moveHero(V().set(Math.max(-6,sx),0,Math.min(3.4,fw.z+dm.hd+1.2)),t,d*.8);D3.pose="windup";D3.poseU=t+d+.05;break}
+   case"aim":{take(id,t,d*.4);if(D3.arc){D3.arc.on=false;D3.arc.done=1}const ht=hitPt(F,D3.acts,"front");D3.arc=fx.emit("arc",null,[0,0,0],{to:ht,h:1.3+hp.distanceTo(ht)*.12,col:stick(id)?0xffe14d:0xff8a6a,s:1});makeRoom(hitPt(F,D3.acts,"front"),1.4,F);const fw=fctr(F,V()),sx=fw.x-dm.hw-3.4;if(hp.x>sx-.2)moveHero(V().set(Math.max(-6,sx),0,Math.min(3.4,fw.z+dm.hd+1.2)),t,d*.8);D3.pose="windup";D3.poseU=t+d+.05;break}
    case"launch":{if(D3.arc){D3.arc.on=false;D3.arc.done=1;D3.arc=null}const o=IT[id];if(!o||!g)break;sfx("whoosh");const from=g.position.clone(),bf=isBF(st);let to;
     if(bf){to=V();hero.g.updateMatrixWorld(true);hero.R.head.getWorldPosition(to)}else to=hitPt(F,D3.acts,"front");
-    flyTo(o,from,null,t,d,1.3+from.distanceTo(to)*.12,bf?"ground":GOOD?"stuck":"bounce",to,bf?tt=>{pow("آآآخ!",TV.copy(to).setY(to.y+.7),tt,{bg:"#ff8a2a",col:"#fff",big:1});D3.rollT=tt;D3.shake=Math.max(D3.shake,.9)}:null);o.spin=1;o.lin=1;o.F=F;if(D3.hand===id)D3.hand=null;
+    flyTo(o,from,null,t,d,1.3+from.distanceTo(to)*.12,bf?"ground":stick(id)?"stuck":"bounce",to,bf?tt=>{pow("آآآخ!",TV.copy(to).setY(to.y+.7),tt,{bg:"#ff8a2a",col:"#fff",big:1});D3.rollT=tt;D3.shake=Math.max(D3.shake,.9)}:null);o.spin=1;o.lin=1;o.F=F;if(D3.hand===id)D3.hand=null;
     if(!bf){D3.pose="throw";D3.poseU=t+Math.min(.45,d*.7)}else{D3.pose="oops";D3.poseU=t+d}break}
    case"collide":{const pv=TL[j-1];if(pv&&(pv.type==="launch"||pv.type==="jump")&&!isBF(pv))hit(F,t,pv.prop);
     else if(GOOD&&j>=TL.length-4){const at=aimPt(F);if(F)F.sq=t;D3.punch=1;fx.emit("sparkle",null,[at.x,at.y-.5,at.z],{t0:t,s:1.5,cols:[0x3ddc84,0xffffff,0xffe14d]});fx.emit("shock",null,[at.x,0,at.z],{t0:t,col:0x3ddc84,s:1.2})}break}
-   case"jump":{const o=IT[id];if(!o||!g)break;makeRoom(hitPt(F,D3.acts,"top"),1.2,F);flyTo(o,g.position.clone(),null,t,d,2.6,GOOD?"stuck":"bounce",hitPt(F,D3.acts,"top"));o.spin=2;o.lin=1;o.F=F;if(D3.hand===id)D3.hand=null;D3.pose="point";D3.poseU=t+d;break}
+   case"jump":{const o=IT[id];if(!o||!g)break;makeRoom(hitPt(F,D3.acts,"top"),1.2,F);flyTo(o,g.position.clone(),null,t,d,2.6,stick(id)?"stuck":"bounce",hitPt(F,D3.acts,"top"));o.spin=2;o.lin=1;o.F=F;if(D3.hand===id)D3.hand=null;D3.pose="point";D3.poseU=t+d;break}
    case"move_to":{take(id,t,Math.min(.35,d*.4));const sp=spotFor(nextAct(j)||"attach",F);makeRoom(sp,1.3,F);makeRoom(hitPt(F,D3.acts,"front"),1.1,F);moveHero(sp,t,d*.95);break}
-   case"attach":{const o=IT[id];if(!o||!g)break;const to=hitPt(F,D3.acts,"front");flyTo(o,g.position.clone(),null,t+d*.15,d*.45,.15,"stuck",to,tt=>{actDone(tt,to);pow(GOOD?"لزّق!":"ما لزّق!",TV.copy(to).setY(Math.min(4.2,to.y+.8)),tt)});o.fromF=()=>handPos(TV4);o.spin=0;o.lin=0;o.F=F;if(D3.hand===id)D3.hand=null;D3.pose="reach";D3.poseU=t+d;break}
+   case"attach":{const o=IT[id];if(!o||!g)break;const to=hitPt(F,D3.acts,"front");flyTo(o,g.position.clone(),null,t+d*.15,d*.45,.15,"stuck",to,tt=>{actDone(tt,to,id);pow(FIT(id)==="g"||(FIT(id)==="k"&&GOOD)?"لزّق!":"ما لزّق!",TV.copy(to).setY(Math.min(4.2,to.y+.8)),tt)});o.fromF=()=>handPos(TV4);o.spin=0;o.lin=0;o.F=F;if(D3.hand===id)D3.hand=null;D3.pose="reach";D3.poseU=t+d;break}
    case"pull":{const o=IT[id];if(!o||!g)break;const to=hitPt(F,D3.acts,"side");flyTo(o,g.position.clone(),null,t,d*.2,.3,"stuck",to);o.fromF=()=>handPos(TV4);o.spin=0;o.F=F;if(D3.hand===id)D3.hand=null;
     D3.rope={id,t0:t+d*.2,t1:t+d};pow("هيييلا!",TV.copy(hp).setY(3.9),t+d*.25,{bg:"#7ff0ff"});D3.pose="pull";D3.poseU=t+d;moveHero(V().set(Math.max(-6.2,hp.x-2.1),0,hp.z),t+d*.2,d*.8);
-    D3.dg={from:D3.drag,to:GOOD?Math.max(F&&F.up?-.6:-3.4,D3.drag-1.6):D3.drag-.35,t0:t+d*.2,dur:d*.8,bad:!GOOD};if(F&&F.st==="stuck"&&F.model)F.sink0=F.model.position.y;D3.cont={ty,t0:t,dur:d,h0:D3.heat,F};break}
+    D3.dg={from:D3.drag,to:GOOD?Math.max(F&&F.up?-.6:-3.4,D3.drag-1.6):D3.drag-.35,t0:t+d*.2,dur:d*.8,bad:!GOOD};if(F&&F.st==="stuck"&&F.model)F.sink0=F.model.position.y;D3.cont={ty,t0:t,dur:d,h0:D3.heat,F,id};break}
    case"spray":{const o=IT[id];if(!o||!g)break;take(id,t,.15);D3.pose="spray";D3.poseU=t+d;D3.jet=fx.emit("stream",null,[0,0,0],{to:V(),col:sprayCol(id),s:1});pow("فششششش!",above(F,.5),t+.25,{bg:"#bfe8ff",col:"#0a3a6a"});D3.cont={ty,t0:t,dur:d,h0:D3.heat,id};break}
    case"spin":{const o=IT[id];if(!o||!g)break;take(id,t,.15);o.orbit=t+.16;D3.pose="spin";D3.poseU=t+d;D3.wind=fx.emit("whirl",null,[0,0,0],{to:V(),s:1});pow("ووووووش!",above(F,.5),t+.3,{bg:"#e8f8ff",col:"#123a6a"});D3.cont={ty,t0:t,dur:d,h0:D3.heat,id};break}
    case"explode":{const atH=st.x<330,fw=fctr(F,V()),at=atH?V().set(hp.x,1.8,hp.z):V().set(fw.x,Math.min(dm.cy,2.6),fw.z);
     fx.emit("burst",null,[at.x,at.y-.3,at.z],{t0:t,col:0xff7a1a,s:1.8});fx.emit("spark1",null,[at.x,at.y,at.z],{t0:t,col:0xff4b1e,s:1.4});fx.emit("debris",null,[at.x,at.y,at.z],{t0:t,col:0x3e3e44,s:1});fx.emit("shock",null,[at.x,0,at.z],{t0:t,col:0xff8a2a,s:1.4});
     D3.boomT=t;D3.boomS=1;D3.boomAt.copy(at);D3.flash=1;D3.shake=1.3;D3.punch=1;D3.heatT=1.6;D3.rollT=t;pow("بوووووم!",TV.copy(at).setY(at.y+1),t,{big:1,bg:"#ff8a2a",col:"#fff"});if(atH){D3.pose="faint";D3.poseU=t+99}else if(F)F.sq=t;break}}}
  function endStep(st,t,F){if(!st)return;const o=st.prop&&IT[st.prop],g=st.prop&&props[st.prop];if(st.type==="aim"&&D3.arc&&(!TL[st._j+1]||TL[st._j+1].type!=="launch")){D3.arc.on=false;D3.arc.done=1;D3.arc=null}
-  if(st.type==="spray"&&D3.jet){D3.jet.on=false;D3.jet.done=1;D3.jet=null;actDone(t,aimPt(F))}
-  else if(st.type==="spin"&&D3.wind){D3.wind.on=false;D3.wind.done=1;D3.wind=null;if(o&&g){o.orbit=0;flyTo(o,g.position.clone(),null,t,.45,.9,GOOD?"stuck":"bounce",hitPt(F,D3.acts,"front"));o.spin=1;o.lin=1;o.F=F}actDone(t,null)}
-  else if(st.type==="pull"&&D3.cont&&D3.cont.ty==="pull"){D3.rope=null;if(!GOOD){D3.dg={from:D3.drag,to:0,t0:t,dur:.25};if(o&&g){flyTo(o,g.position.clone(),null,t,.5,.8,"ground",V().set(hp.x+1.2,.3,hp.z+.4));o.spin=1.4}}actDone(t,aimPt(F))}
+  if(st.type==="spray"&&D3.jet){D3.jet.on=false;D3.jet.done=1;D3.jet=null;actDone(t,aimPt(F),st.prop)}
+  else if(st.type==="spin"&&D3.wind){D3.wind.on=false;D3.wind.done=1;D3.wind=null;if(o&&g){o.orbit=0;flyTo(o,g.position.clone(),null,t,.45,.9,stick(st.prop)?"stuck":"bounce",hitPt(F,D3.acts,"front"));o.spin=1;o.lin=1;o.F=F}actDone(t,null,st.prop)}
+  else if(st.type==="pull"&&D3.cont&&D3.cont.ty==="pull"){D3.rope=null;if(!GOOD){D3.dg={from:D3.drag,to:0,t0:t,dur:.25};if(o&&g){flyTo(o,g.position.clone(),null,t,.5,.8,"ground",V().set(hp.x+1.2,.3,hp.z+.4));o.spin=1.4}}actDone(t,aimPt(F),st.prop)}
   if(D3.cont&&D3.cont.ty===st.type)D3.cont=null}
  function syncSteps(t,F){if(S.i===D3.i)return;const to=Math.min(S.i,TL.length);for(let j=Math.max(0,D3.i);j<=to;j++){if(j>D3.i){if(j>0)endStep(TL[j-1],t,F);if(TL[j])beginStep(TL[j],j,t,F)}}D3.i=S.i}
  function itemsUpd(t,F){Object.keys(IT).forEach(id=>{const o=IT[id],g=props[id];if(!g)return;g.visible=true;let s=.62;
@@ -369,11 +379,11 @@ function build3d(T,R,GL,S,plan,sc,opt){
   const F=focusObj(),dm=fdim(F);
   if(opt.intro&&!incDone&&!tell&&t>=incT-BUW){tell=1;try{if(typeof Snd!=="undefined"&&Snd.on)Snd.beep(240,BUW,"triangle",.035,560)}catch(e){}}   // rising 'uh-oh' while it teeters
   if(opt.intro&&!incDone&&t>=incT)incident(t);
-  for(let j=LATER.length-1;j>=0;j--)if(t>=LATER[j].t){const L=LATER[j];LATER.splice(j,1);try{L.f(t)}catch(e){}}
+  for(let j=LATER.length-1;j>=0;j--)if(t>=LATER[j].t){const L=LATER[j];LATER.splice(j,1);try{L.f(t)}catch(e){if(window.FZ_D3)console.warn("3D later:",e.message)}}
   if(!opt.intro&&TL.length&&!D3.room&&t>.25){D3.room=1;if(F){const d=fdim(F);makeRoom(aimPt(F),d.hw+.55,F)}}
   syncSteps(t,F);
   // continuous steps: the problem shrinks/grows WHILE it is being sprayed, whirled or pulled
-  if(D3.cont){const C=D3.cont,k=Math.max(0,Math.min(1,(t-C.t0)/C.dur));D3.heatT=C.h0+(heatAfter(D3.acts+1)-C.h0)*k}
+  if(D3.cont){const C=D3.cont,k=Math.max(0,Math.min(1,(t-C.t0)/C.dur));D3.heatT=C.h0+(nextHeat(C.id)-C.h0)*k}
   D3.heat+=(D3.heatT-D3.heat)*Math.min(1,dt*3);
   D3.flash=Math.max(0,D3.flash-dt*3);D3.shake=Math.max(0,D3.shake-dt*2.5);D3.punch=Math.max(0,D3.punch-dt*3);
   // ---- hero: walks/runs to his spot, faces the problem, takes the pose of the step ----
@@ -441,7 +451,9 @@ function build3d(T,R,GL,S,plan,sc,opt){
   // result
   const res=S.res,ok=res&&GOOD;
   if(res&&resDone==null){resDone=ok?1:0;resT=t;D3.resT=t;D3.heatT=ok?0:1.7;D3.cont=null;const st0=F?F.st:"";resolve(ok);if(!ok)D3.rollT=t;
-   if(F)pow(ok?(OKW[st0]||"تمّت!"):(PW[F.st]&&F.st!==st0?PW[F.st]:"يا خراااب!"),above(F,1),t+.15,{F,big:1,bg:ok?"#3ddc84":"#ff4b5c",col:ok?"#06210f":"#fff"});if(ok)fx.emit("confetti",null,[DX,0,0],{s:1});else if(F&&!F.emit.some(e=>e&&e.kind==="smoke"&&e.on!==false)){const q=fdim(F);fx.emit("smoke",F.g,[0,Math.min(3,q.h*.8),0],{s:Math.max(.55,Math.min(.95,q.hw*.6))})}
+   if(F)pow(ok?(OKW[st0]||"تمّت!"):(PW[F.st]&&F.st!==st0?PW[F.st]:"يا خراااب!"),above(F,1),t+.15,{F,big:1,bg:ok?"#3ddc84":"#ff4b5c",col:ok?"#06210f":"#fff"});if(ok){fx.emit("confetti",null,[DX,0,0],{s:1});const fq=F?fctr(F,V()):V().set(DX,0,0),fw=fx.emit("fireworks",null,[fq.x+.4,-1.1,fq.z-.8],{s:1.7});at(t+4.2,()=>{fw.on=false;fw.done=1})}
+   else{if(OUT==="backfire")fx.emit("stars",hero.g,[0,2.25,0],{s:1});else at(t+.5,tt=>{hero.g.updateWorldMatrix(true,true);const hh=hero.R.head.getWorldPosition(V());fx.emit("gloom",null,[hh.x,hh.y+1.55,hh.z+.2],{t0:tt,s:1.15});pow(["يا نحسي!","ليش كذا؟","خلاص… استسلمت","وش ذا الحظ!"][(D3.acts+NA)%4],TV.copy(hh).setY(hh.y+1.7),tt+.35,{bg:"#55566a",col:"#fff"})});
+    if(F&&!F.emit.some(e=>e&&e.kind==="smoke"&&e.on!==false)){const q=fdim(F);fx.emit("smoke",F.g,[0,Math.min(3,q.h*.8),0],{s:Math.max(.55,Math.min(.95,q.hw*.6))})}}
    const a=aimPt(F);if(ok)fx.emit("sparkle",null,[a.x,a.y-.4,a.z],{t0:t,s:1.8,cols:[0x3ddc84,0xffffff,0xffe14d,0x7ff0ff]});fx.emit("shock",null,[a.x,0,a.z],{t0:t,col:ok?0x3ddc84:0xff4b5c,s:1.6})}
   const fp=fctr(F,tv);
   {const bt=res&&!ok&&t-resT<1.1?resT:t-D3.boomT<.9?D3.boomT:null;boom.visible=bt!=null&&(t-bt)/(bt===resT?1.1:.9)<.8;if(boom.visible){const k=(t-bt)/(bt===resT?1.1:.9),at=bt===resT?TV3.set(fp.x,Math.min(fp.y+dm.cy,2.8),fp.z+.8):D3.boomAt;boom.position.copy(at);boom.scale.setScalar((1+eo(k)*2.9)*(bt===resT?1:D3.boomS||1));boomM.opacity=.82*Math.pow(1-k,1.6);boom.rotation.set(t,t*1.3,0)}}
@@ -464,7 +476,7 @@ function build3d(T,R,GL,S,plan,sc,opt){
     if(u<1.9){const e=eo(Math.min(1,u/.42));cp.copy(CAM0).lerp(CPa,.25).lerp(C1,e);lp.copy(LOOK0).lerp(L1,e);cp.x+=Math.sin(u*.8)*.25}
     else{const e=sm(Math.min(1,(u-1.9)/1.5));cp.copy(C1).lerp(CAM0,e);lp.copy(L1).lerp(LOOK0,e);cp.x+=Math.sin(t*.35)*.4*e}}}
   else{cp.copy(CAM0);lp.copy(LOOK0);const mid=(hp.x+ft.x)/2-.6;cp.x+=mid*.16;lp.x+=mid*.3}
-  if(res){const k=Math.min(1,(t-resT)/1.8),e=k*k*(3-2*k),bf=OUT==="backfire",mx=bf?(hp.x+ft.x)/2:ft.x;cp.lerp(tv.set(mx-1.2,bf?5.8:5.2,ft.z+(bf?14.5:12.5)),e*.75);lp.lerp(tv.set(mx,bf?1.6:2.0,ft.z),e*.8)}   // a backfire keeps the knocked-out hero in the shot
+  if(res){const k=Math.min(1,(t-resT)/1.8),e=k*k*(3-2*k),bf=!ok,mx=bf?(hp.x+ft.x)/2:ft.x;cp.lerp(tv.set(mx-1.2,bf?5.8:5.2,ft.z+(bf?14.5:12.5)),e*.75);lp.lerp(tv.set(mx,bf?1.6:2.0,ft.z),e*.8)}   // a backfire keeps the knocked-out hero in the shot
   if(res){const e=sm(Math.min(1,(t-resT)/2.2)),ang=Math.min(.5,(t-resT)*.07)*e*(ok?1:-1),ox=cp.x-lp.x,oz=cp.z-lp.z;cp.x=lp.x+ox*Math.cos(ang)-oz*Math.sin(ang);cp.z=lp.z+ox*Math.sin(ang)+oz*Math.cos(ang)}
   const fov=34-D3.punch*2.6;if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
   if(!D3.cs||mos>8||t<D3.cs.t){D3.cs={p:cp.clone(),l:lp.clone(),t}}else{const k=1-Math.exp(-dt*(opt.intro&&t>=incT&&t<incT+.6?13:8));D3.cs.p.lerp(cp,k);D3.cs.l.lerp(lp,k);D3.cs.t=t}
@@ -506,7 +518,8 @@ function build3d(T,R,GL,S,plan,sc,opt){
  const dispose=()=>{try{if(env)env.dispose();fx.dispose();const seen=new Set();scene.traverse(o=>{if(o.isMesh||o.isInstancedMesh){const g=o.geometry;if(g&&!(g.userData&&g.userData.keep)&&!seen.has(g)){seen.add(g);g.dispose()}const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m&&!(m.userData&&m.userData.keep)&&!seen.has(m)){seen.add(m);m.dispose()}})}});own.forEach(d=>{if(!seen.has(d)&&d.dispose)d.dispose()})}catch(e){}};
  return{draw,dispose,setSpec:sp=>{if(!sp)return;pend=sp;mosT=S.t},get spec(){return spec},get kind(){return spec.src||"bank"},objs:()=>objs,focusK:()=>{const F=focusObj();return F?F.k+"@"+(F.o.st||""):""},scene,cam,dir:D3,
   // slow motion right when the disaster hits / the verdict lands (the caller scales its clock with it)
-  rate:()=>{const t=S.t;if(opt.intro)return incDone&&incT<1e8&&t>=incT&&t<incT+.5?.32:1;return D3.resT>-9&&t>=D3.resT&&t<D3.resT+.6?.35:1},
+  dbg:()=>({em:fx.em.filter(e=>e.on).map(e=>e.kind+(e.anchor?"@":"")+":"+e.off.map(v=>(+v).toFixed(1)).join(",")),hp:hp.toArray().map(v=>+v.toFixed(2)),cam:[cam.position.y.toFixed(2),cam.fov]}),
+  rate:()=>{const t=S.t;if(opt.intro)return incDone&&incT<1e8&&t>=incT&&t<incT+.5?.32:1;return D3.resT>-9&&t>=D3.resT&&t<D3.resT+.6?.35:D3.slowT!=null&&t>=D3.slowT&&t<D3.slowT+.42?.42:1},
   hit:()=>incDone&&incT<1e8?incT:null,
   acted:()=>{if(!acted&&incDone&&incT<1e8&&S.t-incT>2.6)acted=1;return!!acted},
   words:()=>POW.map(p=>p.w)}}

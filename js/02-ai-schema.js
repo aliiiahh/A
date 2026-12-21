@@ -3,6 +3,9 @@
 const AI={
  TYPES:["enter","move_to","aim","launch","collide","explode","shake","comic_callout","result","stamp","jump","pull","spray","attach","spin"],
  OUT:["saved","chaotic_fail","backfire","absurd_win"],
+ /* the action words a plan can use: each becomes a different 3D move (also read back to the player on the verdict card) */
+ norm:x=>String(x||"").toLowerCase().replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/[\u064B-\u0652\u0640]/g,""),   // أرمي = ارمي, no tashkeel
+ VB:[[/ارم|رمي|اضرب|ضرب|اطلق|قذف|throw|hit/,"launch"],[/اربط|ربط|لصق|لصّق|لزق|لزّق|شطرطن|ثبّت|ثبت|علّق|سدّ|سد |غط|سكر|سكّر|قفل|صلح|صلّح|ركب|ركّب|حط|امسك|مسك/,"attach"],[/اسحب|سحب|شد|جر|ادفع|دفع|pull|push/,"pull"],[/اقفز|نط|قفز|اهرب|اركض|ركض|jump/,"jump"],[/رش|بخ|صب|اسقي|اطف|طفي|طفّ|نشف|نشّف|امسح|مسح|نظف|نظّف|spray|wipe/,"spray"],[/لف|دور|دوّر|هوّي|هوي|شغل|شغّل|حرك|حرّك|spin/,"spin"]],
  validate(j){try{if(!j||typeof j!=="object")return null;
   const cl=(v,a,b,d)=>Number.isFinite(+v)?Math.min(b,Math.max(a,+v)):d,st=(s,d)=>typeof s==="string"&&s.trim()?s.trim().slice(0,70):d;
   const props=(Array.isArray(j.props)?j.props:[]).slice(0,8).map((p,i)=>({id:st(p&&p.id,"p"+i),label:st(p&&p.label,"شيء"),icon:st(p&&p.icon,"bulb").slice(0,14)}));
@@ -13,14 +16,14 @@ const AI={
   return{summary:st(j.summary_ar,"فزعة غريبة!"),outcome:this.OUT.includes(j.outcome)?j.outcome:"chaotic_fail",props,timeline:tl,verdict:["logical","patch","illogical","empty_plan"].includes(j.verdict)?j.verdict:undefined,understanding:typeof j.understanding==="string"?j.understanding.slice(0,120):undefined}}catch(e){return null}},
  hash(s){let x=7;for(const c of s)x=(x*31+c.charCodeAt(0))>>>0;return x},
  gen(sc,items,text,force){
-  const low=text.toLowerCase();
+  const nz=this.norm,low=nz(text);
   if(BAD.some(w=>low.includes(w)))return{summary_ar:"ممنوع! الرقيب ما فهم النكتة ",outcome:"chaotic_fail",props:[{id:"x",label:"الرقيب",icon:"cop"}],
    timeline:[{type:"enter",prop:"x",x:300,y:300,dur:.5},{type:"stamp",dur:1.3},{type:"comic_callout",text:"ممنوع!",x:400,y:110,dur:1.2},{type:"result",dur:1}]};
-  const props=items.map(i=>({id:i.id,label:i.n,icon:i.sp||i.id,at:low.indexOf(i.n.toLowerCase())}));
-  for(const k in KW){if(props.length>=5)break;const at=low.indexOf(k);if(at>=0&&!props.some(p=>p.icon===KW[k]))props.push({id:"k"+props.length,label:k,icon:KW[k],at})}
+  const props=items.map(i=>({id:i.id,label:i.n,icon:i.sp||i.id,at:low.indexOf(nz(i.n))}));
+  for(const k in KW){if(props.length>=5)break;const at=low.indexOf(nz(k));if(at>=0&&!props.some(p=>p.icon===KW[k]))props.push({id:"k"+props.length,label:k,icon:KW[k],at})}
   if(!props.length)props.push({id:"k0",label:"خطتك",icon:"bulb",at:-1});
   const h=this.hash(text||items.map(i=>i.id).join()),P=x=>x[h%x.length],si=D.sc.indexOf(sc),fxa=sc.fx||FX[si];
-  const md=sc.mode||"two",gd=sc.good||[],pkd=items.map(i=>i.id),gN=pkd.filter(x=>fits(sc,x)).length,oth=pkd.length-gN,bdN=pkd.filter(x=>(sc.bad||[]).includes(x)).length,kwN=Math.min(2,(sc.kw||[]).filter(k=>low.includes(k)).length),wk=WACKY.some(k=>low.includes(k))||items.some(i=>i.z);
+  const md=sc.mode||"two",gd=sc.good||[],pkd=items.map(i=>i.id),gN=pkd.filter(x=>fits(sc,x)).length,oth=pkd.length-gN,bdN=pkd.filter(x=>(sc.bad||[]).includes(x)).length,kwN=Math.min(2,(sc.kw||[]).filter(k=>low.includes(nz(k))).length),wk=WACKY.some(k=>low.includes(nz(k)))||items.some(i=>i.z);
   const late=typeof N!=="undefined"&&N.late,R=(this.hash(text+"|"+pkd.join()+"|"+(typeof N!=="undefined"&&N.nonce||""))%1000)/1000,fl=bdN?"backfire":"chaotic_fail";let oc;
   if(late)oc=gN>=2&&R<.35?"absurd_win":fl;
   else if(md==="one")oc=gN>=1&&pkd.length===1?"saved":gN>=1?"absurd_win":(kwN||wk)&&R<.35?"absurd_win":fl;
@@ -30,7 +33,7 @@ const AI={
   if(force)oc=force;   // the AI judge overrides the local verdict (illogical/empty -> failure, logical -> lucky win)
   const T={saved:sc.ok,absurd_win:P(["والله ما أدري كيف… بس نجحت!","نجحت بالصدفة والكل يقول: قصدي!","نص خطة ونص حظ… وطلعت لك!","ترقيع من النوع اللي يمشي ويستحي","ضربة حظ يا ولد! لا تعيدها"]),chaotic_fail:P(["الوضع زاد سوء… وطلع دخان!","الخطة حلوة على الورق بس بالواقع لا!","الكل يصوّر والمصيبة تكبر!","ترقيعك فتق أكثر من اللي كان!"]),backfire:P(["الخطة ارتدّت عليك مثل البومرانغ!","غرضك صار ضدّك! حتى الأغراض تخونك","فزعة بالمقلوب… الله يعينك!","رجع لك الغرض في وجهك!"])};
   const co=P({saved:["تمّت!","عبقري!","يا سلام!","شغل نظيف!"],absurd_win:["صدفة!","ياااي!","معقول؟!","يا شين الحظ الزين!"],chaotic_fail:["يا ساتر!","كارثة!","لااا!","وش سويت!"],backfire:["ارتدّت!","طاخ!","مو كذا!","آخ يا راسي!"]}[oc]);
-  const VB=[[/ارم|رمي|اضرب|ضرب|اطلق|قذف|throw|hit/,"launch"],[/اربط|ربط|لصق|لصّق|لزق|لزّق|شطرطن|ثبّت|ثبت|علّق|سدّ/,"attach"],[/اسحب|سحب|شد|جر|ادفع|دفع|pull|push/,"pull"],[/اقفز|نط|قفز|اهرب|اركض|ركض|jump/,"jump"],[/رش|بخ|صب|اسقي|spray/,"spray"],[/لف|دور|دوّر|هوّي|spin/,"spin"]];
+  const VB=this.VB;
   const hits=[];VB.forEach(([re,a])=>{const m=re.exec(low);if(m)hits.push({at:m.index,a})});hits.sort((x,y)=>x.at-y.at);
   const top=/فوق|سقف|سما|اعلى|أعلى/.test(low),bot=/تحت|ارض|أرض/.test(low),rt=/يمين/.test(low),lf=/يسار/.test(low);
   const pk=(p,i)=>{const v=hits.filter(x=>x.at<=p.at).pop();if(p.at>=0&&v)return v.a;if(hits.length)return hits[i%hits.length].a;const it=items.find(x=>x.id===p.id);return it&&sc.good.includes(it.id)?fxa:(it&&it.z)?"spin":"launch"};
@@ -59,7 +62,11 @@ const AI={
   EM={saved:["دخلت بدون خطة وفزعت بـ{n}… ونجحت بالحظ!","بدون خطة؟ بس مع {n} جا العيد!"],absurd_win:["بدون خطة وبـ{n} بس… وانحلّت بالصدفة!","ما في خطة، في {n} وحظ فقط!"],chaotic_fail:["دخلت بدون خطة، و{n} ما تكفي!","بدون خطة وحتى {n} ما أنقذ… كارثة!"],backfire:["بدون خطة، وارتدّ عليك الموقف مع {n}!","رجع لك الموضوع مع {n} لأنك بدون خطة!"]},
   SM={saved:["بفضل {n} انحلّ الموقف بوقته!","استخدمت {n} صح، والربع يصفقون!","{n} سوّت الشغل، وأنت طلعت البطل!"],absurd_win:["انحلّت الخطة بالصدفة مع {n}… وقلت قصدي!","ما أحد فاهم كيف انحلّت بـ{n}، بس انحلّت!"],chaotic_fail:["زاد الطين بلّة مع {n} والكل يصوّر!","فكرة {n} حلوة بس المصيبة كبرت!","{n} ما نفعت، والموضوع صار أسوأ!"],backfire:["ارتدّت عليك الخطة بـ{n} وطلعت أنت المصيبة!","رجع لك الموضوع بسبب {n} مثل البومرنغ!"]};
   const pool=late?SX.late:(SX[md]&&SX[md][oc])||(emp?EM[oc]:SM[oc]);
-  const smy=nm?P(pool).replace("{n}",nm):T[oc];
+  let smy=nm?P(pool).replace("{n}",nm):T[oc];
+  /* the scenario's own words about the item make the line specific (and funnier): what the wrong item actually did, why the right one worked */
+  if(!late&&sc.why&&(h>>>5)%3){const W=x=>sc.why[x.id],win=oc==="saved"||oc==="absurd_win",bi=!win&&items.find(x=>!fits(sc,x.id)&&W(x)&&W(x).b),gi=win&&items.find(x=>fits(sc,x.id)&&W(x)&&W(x).d);
+   if(bi)smy=("«"+bi.n+"» "+W(bi).b+"! "+P(["والمصيبة كبرت","والكل يصوّر","والوضع زاد سوء","وش كنت متوقّع؟"])).slice(0,78);
+   else if(gi)smy=("«"+gi.n+"» "+W(gi).d+"… "+P(["شغل نظيف!","والربع يصفقون!","وانحلّت!","يا سلام عليك!"])).slice(0,78)}
   return{summary_ar:smy,outcome:oc,props,timeline:tl}}
 };
 
