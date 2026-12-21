@@ -1472,3 +1472,15 @@ h1 .len{white-space:nowrap;font-size:min(1em,19vw)}
 .pr-c.i{background:#1f9c48;color:#fff}.pr-c.i::before{content:"✓ "}
 .pr-c.m{background:#3a3f55;color:#ffe14d;border-style:dashed;border-color:#ffe14d80}
 .pr-m{color:#aab;font-size:12px}
+/* v4.5.1: the top menu has no shadow at all (panel or buttons) and the home button scrolls with the tabs */
+#nav:not(.off) #npanel, #npanel, #ninner, #tabs{box-shadow:none !important;filter:none !important}
+#nav button, #nav button.on{box-shadow:inset 0 -3px 0 rgba(0,0,0,.3),0 0 0 1px rgba(255,255,255,.1) !important}
+#nav button.on{box-shadow:inset 0 -3px 0 rgba(0,0,0,.3),0 0 16px rgba(34,230,255,.55) !important}
+#tabs #nhome{flex:0 0 auto}
+/* a glowing badge is never cut at the edge of its row: only the title text clips */
+.nm:has(.ttl.hb), .nm .ttl.hb, .nm .ttl.hb .devb{overflow:visible}
+.ttl.hb{padding-inline-end:2px}
+/* badge glow: a smaller halo, and clipping boxes around a badge get room for it */
+.devb{box-shadow:0 0 0 2px #000,0 0 6px rgba(255,225,77,.55) !important}
+.pn.hasdv{padding:4px 8px;margin:-4px -8px}
+#pdl{padding:8px}
