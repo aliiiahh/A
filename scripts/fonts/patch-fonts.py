@@ -43,7 +43,7 @@ LATIN = list(range(0x20, 0x100)) + list(range(0x2000, 0x2070)) + [0x20AC] + list
 # ---- Tajawal: scale the two dots under every yeh form, spread them so they never merge, drop the bowl's dots a little lower ----
 def taj(fn, weight, outname):
     f = TTFont(os.path.join(src, fn)); gl = f["glyf"]
-    for gname, k, dy in (("uni064A", 1.42, -26), ("uniFEF2", 1.42, -26), ("uniFEF3", 1.25, -8), ("uniFEF4", 1.25, -8)):
+    for gname, k, dy in (("uni064A", 1.9, -40), ("uniFEF2", 1.9, -40), ("uniFEF3", 1.65, -14), ("uniFEF4", 1.65, -14)):
         g = gl[gname]; coords, cs = contours(g, gl)
         dots = []
         for idx in cs:
@@ -51,7 +51,7 @@ def taj(fn, weight, outname):
             w, h = max(xs) - min(xs), max(ys) - min(ys)
             if w < 300 and h < 300 and max(ys) < 0: dots.append((idx, (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, w))
         assert len(dots) == 2, (fn, gname, len(dots))
-        dots.sort(key=lambda d: d[1]); gap = dots[1][1] - dots[0][1]; need = dots[0][3] * k + 42; spread = max(0, (need - gap) / 2)
+        dots.sort(key=lambda d: d[1]); gap = dots[1][1] - dots[0][1]; need = dots[0][3] * k + 60; spread = max(0, (need - gap) / 2)
         for j, (idx, cx, cy, w) in enumerate(dots):
             ncx = cx + (-spread if j == 0 else spread)
             for i in idx:
@@ -65,10 +65,10 @@ def handjet():
     f = TTFont(os.path.join(src, "handjet.ttf")); gl = f["glyf"]
     from fontTools.ttLib.tables._g_l_y_f import GlyphComponent
     part = gl["_part.arTwodotshorizontalbelow"]; assert part.isComposite() and len(part.components) == 2
-    s = 1.5
-    for c, tx in zip(sorted(part.components, key=lambda c: c.x), (-660, 660)):
+    s = 1.99
+    for c, tx in zip(sorted(part.components, key=lambda c: c.x), (-780, 780)):
         # pixel spans -144..624 (centre 240): offset so the scaled square is centred on (tx, -860)
-        c.transform = [[s, 0], [0, s]]; c.x = round(tx - s * 240); c.y = round(-860 - s * 240)
+        c.transform = [[s, 0], [0, s]]; c.x = round(tx - s * 240); c.y = round(-900 - s * 240)
         c.flags = (c.flags | 0x8) & ~0x40 & ~0x80   # WE_HAVE_A_SCALE, not x/y scale or 2x2
     rename(f, "FZ Pixel", "Bold")
     save(f, "fz-pixel.woff2", ARABIC + LATIN)
