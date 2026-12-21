@@ -237,14 +237,18 @@ canvas.win{animation:cvwin .6s ease-in-out 2}
  #nav .cn b{display:none}
  .cn{padding:2px 6px}
 }
-@font-face{font-family:PX;font-style:normal;font-weight:100 900;font-display:swap;size-adjust:128%;src:url(fonts/fz-pixel.woff2) format("woff2")}
+@font-face{font-family:PX;font-style:normal;font-weight:100 900;font-display:swap;size-adjust:128%;src:url(fonts/fz-pixel.woff2?v=4) format("woff2")}
 /* Tajawal, self-hosted: the two dots under ي are enlarged in these builds (scripts/fonts/patch-fonts.py) */
-@font-face{font-family:Tajawal;font-style:normal;font-weight:400 600;font-display:swap;src:url(fonts/fz-tajawal-500.woff2) format("woff2")}
-@font-face{font-family:Tajawal;font-style:normal;font-weight:700 850;font-display:swap;src:url(fonts/fz-tajawal-800.woff2) format("woff2")}
-@font-face{font-family:Tajawal;font-style:normal;font-weight:851 1000;font-display:swap;src:url(fonts/fz-tajawal-900.woff2) format("woff2")}
+@font-face{font-family:Tajawal;font-style:normal;font-weight:400 600;font-display:swap;src:url(fonts/fz-tajawal-500.woff2?v=4) format("woff2")}
+@font-face{font-family:Tajawal;font-style:normal;font-weight:700 850;font-display:swap;src:url(fonts/fz-tajawal-800.woff2?v=4) format("woff2")}
+@font-face{font-family:Tajawal;font-style:normal;font-weight:851 1000;font-display:swap;src:url(fonts/fz-tajawal-900.woff2?v=4) format("woff2")}
 :root{--px:PX,Handjet,Tajawal,"Segoe UI",Tahoma,sans-serif}
 /* WebKit: the pixel face only for Latin, digits and punctuation; Arabic shapes with Tajawal (joined letters) */
-@font-face{font-family:PXL;font-style:normal;font-weight:100 900;font-display:swap;size-adjust:128%;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2190-21FF,U+25A0-25FF;src:url(fonts/fz-pixel.woff2) format("woff2")}
+@font-face{font-family:PXL;font-style:normal;font-weight:100 900;font-display:swap;size-adjust:128%;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2190-21FF,U+25A0-25FF;src:url(fonts/fz-pixel.woff2?v=4) format("woff2")}
+/* player names: the pixel face with big square dots under ي (everywhere else the dots stay modest) */
+@font-face{font-family:PXN;font-style:normal;font-weight:100 900;font-display:swap;size-adjust:128%;src:url(fonts/fz-pixel-name.woff2?v=4) format("woff2")}
+#nm,#snm,.pvn,.nm,.nmc,.nmt,.nmx,.rnm,.st-nm,.dvname{font-family:PXN,var(--px) !important}
+html.wk #nm,html.wk #snm,html.wk .pvn,html.wk .nm,html.wk .nmc,html.wk .nmt,html.wk .nmx,html.wk .rnm,html.wk .st-nm{font-family:var(--px) !important}
 html.wk{--px:PXL,Tajawal,"Geeza Pro","Segoe UI",sans-serif}
 html.wk body,html.wk *{letter-spacing:0 !important;font-feature-settings:normal !important}
 body, button, input, textarea, select, h1, h2, h3, .btn, .sub, .note, #toast, dialog, pre{font-family:var(--px) !important;font-synthesis:none;-webkit-font-smoothing:none;font-smooth:never;letter-spacing:0}

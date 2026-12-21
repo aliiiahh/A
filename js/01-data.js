@@ -1,8 +1,9 @@
 "use strict";
-const VERSION="4.2.2";   // single source: package.json (test/ui.test.mjs keeps them equal; scripts/set-version.mjs bumps both)
+const VERSION="4.2.3";   // single source: package.json (test/ui.test.mjs keeps them equal; scripts/set-version.mjs bumps both)
 const $=s=>document.querySelector(s),W=800,H=450;
 /* What's new, newest first; shown in Settings. Every version bump adds an entry here (test/ui.js checks CHANGELOG[0].v === VERSION). */
 const CHANGELOG=[
+ {v:"4.2.3",d:"2026-12-21",t:"نقاط الياء ٢",i:["نقاط الياء صغّرناها بكل مكان، وخليناها مربعات كبيرة بس في أسماء اللاعبين. وأي تحديث جديد يجبر المتصفح يحمّل الخطوط الجديدة"]},
  {v:"4.2.2",d:"2026-12-21",t:"نقاط الياء",i:["كبّرنا النقطتين تحت حرف الياء أكثر في كل الخطوط عشان تبين حتى على الجوال"]},
  {v:"4.2.1",d:"2026-12-21",t:"أهدى وأنظف",i:["شلنا كلمات الكوميكس اللي تطلع فوق المشهد (طااخ، بوووف، كراااش…) عشان تشوف الحركة بدون تغطية"]},
  {v:"4.2.0",d:"2026-12-21",t:"فزعة ٤.٢: اللعبة تفهمك وترد عليك",i:[

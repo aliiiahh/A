@@ -1,7 +1,7 @@
 // Run: node test/ui.js  (Playwright Chromium, CDN + worker stubbed, in-memory fake PeerJS)
 const { chromium } = require("playwright"); const http = require("http"), fs = require("fs"), path = require("path");
 const root = path.join(__dirname, "..");
-const srv = http.createServer((q, s) => { const f = q.url.split("?")[0] === "/" ? "index.html" : q.url.slice(1); try { s.end(fs.readFileSync(path.join(root, f))); } catch (e) { s.statusCode = 404; s.end(); } });
+const srv = http.createServer((q, s) => { const f = q.url.split("?")[0] === "/" ? "index.html" : q.url.slice(1).split("?")[0]; try { s.end(fs.readFileSync(path.join(root, f))); } catch (e) { s.statusCode = 404; s.end(); } });
 const FAKE_PEER = `(() => { const hub = {}; let n = 0;
  class Conn { constructor(peer, remote, id) { this.peer = id; this._p = peer; this.open = false; this.h = {}; this.other = null; }
   on(e, cb) { (this.h[e] = this.h[e] || []).push(cb); } emit(e, d) { (this.h[e] || []).forEach(cb => cb(d)); }
@@ -521,7 +521,7 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
     const gate = await pg.evaluate(() => $("#dvgate").open); await pg.evaluate(() => { $("#dvgate").close(); localStorage.removeItem("fz_dev"); Meta.reset(); });
     ok(r.got && r.one && gate, "a returning developer gets «سوّي اللعبة» on load, and there is no second password: sending without a key opens the normal developer lock " + JSON.stringify({ r, gate })); }
   ok(await pg.evaluate(() => { const pv = document.querySelector(".pv"), pen = pv ? getComputedStyle(pv, "::after").content : "none";
-    return (!/✎/.test(pen) && !document.querySelector('link[href*="fonts.googleapis"]') && !!document.querySelector('link[rel=preload][href="fonts/fz-pixel.woff2"]') && [...document.styleSheets].some(s => { try { return [...s.cssRules].some(r => /fz-tajawal-800\.woff2/.test(r.cssText)); } catch (e) { return false; } })) || JSON.stringify({ pen }); }) === true, "no pencil badge on the avatar, fonts are self-hosted (with bigger dots under ي), not loaded from Google");
+    return (!/✎/.test(pen) && !document.querySelector('link[href*="fonts.googleapis"]') && !!document.querySelector('link[rel=preload][href^="fonts/fz-pixel.woff2"]') && [...document.styleSheets].some(s => { try { return [...s.cssRules].some(r => /fz-tajawal-800\.woff2/.test(r.cssText)); } catch (e) { return false; } })) || JSON.stringify({ pen }); }) === true, "no pencil badge on the avatar, fonts are self-hosted (with bigger dots under ي), not loaded from Google");
   { await go(base); await pg.evaluate(() => { window.FZ_NORELAY = 1; const P0 = window.Peer; window.__P0 = P0; window.Peer = class extends P0 { emit(e, d) { if (e === "open" && !this._d) { this._d = 1; setTimeout(() => P0.prototype.emit.call(this, e, d), 1500); return; } return super.emit(e, d); } }; });
     await pg.fill("#nm", "مستعجل"); const t0 = Date.now(); await pg.click("#host"); await pg.waitForSelector("#s5.on", { timeout: 3000 }); const dt = Date.now() - t0;
     const early = await pg.evaluate(() => ({ up: N.room.up, code: N.code, pill: $("#npill") ? $("#npill").textContent : "" }));
