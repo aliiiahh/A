@@ -3,6 +3,7 @@ const VERSION="4.1.1";   // single source: package.json (test/ui.test.mjs keeps 
 const $=s=>document.querySelector(s),W=800,H=450;
 /* What's new, newest first; shown in Settings. Every version bump adds an entry here (test/ui.js checks CHANGELOG[0].v === VERSION). */
 const CHANGELOG=[
+ {v:"4.1.1",d:"2026-12-21",t:"تنظيف صغير",i:["شلنا خيار الشارة اللي كان جنب الاسم في الاستوديو"]},
  {v:"4.1.0",d:"2026-12-20",t:"فزعة ٤.١: أسرع وأنظف",i:[
   "الحفلة تنفتح فوراً: لمسة وحدة وأنت باللوبي، والاتصال يكمّل وراك. خلاص ما يحتاج تضغط الزر عشرين مرة",
   "لو النت خذلك، يطلع لك زر «جرّب مرة ثانية» بدل ما تعلّق",
