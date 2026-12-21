@@ -103,7 +103,7 @@ const Studio=(()=>{
  function pop(){pvPop("#spv");pvPop()}
  /* ---- open / close (the back button closes it too) ---- */
  function open(c){if(st.open)return;st.open=true;S.hidden=false;document.body.classList.add("stopen");st.undo=[];$("#sundo").disabled=true;
-  $("#sdev").hidden=!isDevOn();dvb();setMode(c&&c.startsWith("d-")&&isDevOn()?"dev":"pub");if(c&&!c.startsWith("d-"))go(c);
+  $("#sdev").hidden=!isDevOn();setMode(c&&c.startsWith("d-")&&isDevOn()?"dev":"pub");if(c&&!c.startsWith("d-"))go(c);
   snm.value=Prof.d.n;pvDraw(Prof.d,spv);try{history.pushState({fzst:1},"")}catch(e){}
   S.classList.remove("in");void S.offsetWidth;S.classList.add("in");setTimeout(()=>$("#sclose").focus(),30);Snd.pop()}
  function close(fromPop){if(!st.open)return;st.open=false;clearTimeout(N.rndT);N.rndT=0;S.hidden=true;document.body.classList.remove("stopen");
@@ -119,13 +119,11 @@ const Studio=(()=>{
    if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
  snm.addEventListener("input",()=>Prof.save({n:snm.value}));
  /* the DEV badge next to my name: on/off (developer only) */
- function dvb(){const b=$("#sdvb"),d=isDevOn();b.hidden=!d;if(!d)return;const on=Dev.badge();b.setAttribute("aria-checked",String(on));b.classList.toggle("off",!on);b.textContent=on?"شارة DEV: شغّالة":"شارة DEV: مطفية"}
- $("#sdvb").onclick=()=>{Dev.badge(!Dev.badge());dvb();Prof.save({});Snd.pop()};
  $("#sopen").onclick=()=>open();
  {const pv=$("#pv");pv.onclick=()=>open();pv.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}})}
  return{open,close,
   refresh(){if(!st.open)return;if(document.activeElement!==snm&&snm.value!==Prof.d.n)snm.value=Prof.d.n;pvDraw(Prof.d,spv);paint()},
   preview(v){if(st.open)pvDraw(v,spv)},
   /* developer mode switched on/off (08-dev.js) */
-  dev(o){$("#sdev").hidden=!o;dvb();if(!o&&st.mode==="dev"&&st.open)setMode("pub");body.querySelectorAll(".st-sec.dvz:not([data-c=d-aura])").forEach(s=>{if(!o){s.remove()}})},
+  dev(o){$("#sdev").hidden=!o;if(!o&&st.mode==="dev"&&st.open)setMode("pub");body.querySelectorAll(".st-sec.dvz:not([data-c=d-aura])").forEach(s=>{if(!o){s.remove()}})},
   get isOpen(){return st.open},get mode(){return st.mode}}})();

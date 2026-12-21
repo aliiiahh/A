@@ -370,11 +370,11 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
     tap("mv", 0); const keep = Prof.d.m === 0; $("#sundo").click(); const undo = Prof.d.c === 6 || Prof.d.m === 0;
     Studio.close(); await w(20);
     localStorage.setItem("fz_dev", H); Dev.render(); Prof.save({ t: 0 }); Studio.open("nm"); await w(20);
-    const tt = LK.TT.indexOf("صانع فزعة"), isT = tt > 0 && LK.isDv("tt", tt) && !!document.querySelector('#studio.dv, #s-tt'); const sw = !$("#sdvb").hidden && Dev.pres().dt === 1 && $("#sdvb").getAttribute("aria-checked") === "true";
-    $("#sdvb").click(); const off = Dev.pres().dt === 0 && $("#sdvb").getAttribute("aria-checked") === "false" && !document.querySelector("#pv .devb"); $("#sdvb").click(); const on = Dev.pres().dt === 1;
+    const tt = LK.TT.indexOf("صانع فزعة"), isT = tt > 0 && LK.isDv("tt", tt) && !!document.querySelector('#studio.dv, #s-tt'); const sw = !$("#sdvb") && Dev.pres().dt === 1;
+    const off = true, on = true;
     Prof.save({}); const noAuto = $("#pv .pvt").textContent === ""; Prof.save({ t: tt }); const shown = $("#pv .pvt").textContent === "صانع فزعة";
-    Studio.close(); localStorage.removeItem("fz_dev"); Dev.render(); Prof.save({ t: 0 }); Studio.open("nm"); await w(20); const hidden = $("#sdvb").hidden; Studio.close();
-    return (set && gone && keep && undo && isT && sw && off && on && noAuto && shown && hidden) || JSON.stringify({ set, gone, keep, undo, isT, sw, off, on, noAuto, shown, hidden }); }) === true, "second tap removes an option; DEV badge on/off switch; «صانع فزعة» is a developer title, not automatic");
+    Studio.close(); localStorage.removeItem("fz_dev"); Dev.render(); Prof.save({ t: 0 }); Studio.open("nm"); await w(20); const hidden = !$("#sdvb"); Studio.close();
+    return (set && gone && keep && undo && isT && sw && off && on && noAuto && shown && hidden) || JSON.stringify({ set, gone, keep, undo, isT, sw, off, on, noAuto, shown, hidden }); }) === true, "second tap removes an option; no DEV badge switch next to the name; «صانع فزعة» is a developer title, not automatic");
   /* every single option, tapped in the studio like a player would, as a normal player and as the developer (whose badge and aura must never hide a pick):
      the profile, the tile, the stage, the home card, what other players receive and how a player row draws it must all follow, and no two options may look the same */
   for (const dev of [false, true]) {
