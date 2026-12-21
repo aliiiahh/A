@@ -9,6 +9,7 @@ const Eng={raf:0,stop(){cancelAnimationFrame(this.raf);this.raf=0},
    if(acc>0){const n=Math.ceil(acc/STEP-1e-6),h=acc/n;for(let i=0;i<n;i++)upd(h);acc=0}
    c.setTransform(cv.width/W,0,0,cv.width/W,0,0);c.imageSmoothingEnabled=false;draw(c);this.raf=requestAnimationFrame(f)};
   this.raf=requestAnimationFrame(f)}};
+const COMIC_WORDS=false;   // the scenario's comic word («كراااش!») drawn as a starburst/tag: off
 const ease=k=>1-Math.pow(1-k,3);
 /* ===== Arabic text on canvas: RTL direction, measured word-wrap, auto-shrink, never leaves its box ===== */
 const FR={ok:false};if(document.fonts&&document.fonts.load)document.fonts.load('900 24px Tajawal','فزعة').then(()=>{FR.ok=true;TLC.clear()},()=>{});
@@ -79,7 +80,7 @@ function Stage(plan,sc){
    case"explode":S.frz=.12;S.shake=20;S.wob=1.4;S.smoke=1;bu(cur.x,cur.y,50);Snd.boom();if(cur.x<330)mood("dizzy",0);else mood("panic",1);break;
    case"shake":S.shake=14;mood("panic",.6);break;
    case"attach":Snd.snap();break;case"pull":Snd.beep(200,.4,"square",.05,-80);break;case"jump":Snd.pop();break;case"spray":Snd.beep(300,.4,"sawtooth",.04,-150);break;case"spin":Snd.beep(160,.5,"triangle",.05,240);break;
-   case"comic_callout":S.cos.push({t:cur.text,x:cur.x,y:cur.y,a:0,l:cur.dur+.3});Snd.pop();break;
+   case"comic_callout":if(COMIC_WORDS)S.cos.push({t:cur.text,x:cur.x,y:cur.y,a:0,l:cur.dur+.3});Snd.pop();break;
    case"stamp":S.stamp={a:0,hit:0};Snd.snap();break;
    case"result":S.res={t:plan.summary,o:plan.outcome,a:0};{const g=plan.outcome==="saved"||plan.outcome==="absurd_win";if(g){Snd.win();bu(600,250,46);S.ten=0}else{Snd.fail();S.shake=Math.max(S.shake,14);bu(600,260,24);S.ten=1}try{navigator.vibrate&&navigator.vibrate(g?[30,40,30]:[120,50,120])}catch(e){}const cv=document.getElementById("c2");if(cv){cv.classList.remove("hit","win");void cv.offsetWidth;cv.classList.add(g?"win":"hit")}toast((g?SARC.win:SARC.bad)[Math.floor(Math.random()*5)%(g?SARC.win:SARC.bad).length])}mood(plan.outcome==="saved"||plan.outcome==="absurd_win"?"joy":plan.outcome==="backfire"?"dizzy":"sad",0);if(plan.outcome==="chaotic_fail"||plan.outcome==="backfire")S.smoke=1;S.flash=1;break}}
  begin();S.curStep=()=>cur;
@@ -132,7 +133,7 @@ function introDraw(c,t,sc,sk){
  const gl=c.createRadialGradient(570,250,10,570,250,280);gl.addColorStop(0,"rgba(255,225,77,.3)");gl.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=gl;c.fillRect(0,0,W,H);
  const z=.55+Math.min(1,t/1)*.45,j=t>1.1?Math.sin(t*50)*3:0;c.fillStyle="rgba(0,0,0,.35)";c.beginPath();c.ellipse(570,350,90*z,14,0,0,6.3);c.fill();sp(c,sc.q,570+j,265+j,Math.round(190*z),0);
  person(c,HERO.x+20,HERO.y,{m:t>1.1?"panic":"idle",t});
- if(t>1.1){if(!sk.f){sk.f=1;Snd.snap()}const s=Math.min(1,(t-1.1)*6);c.save();c.translate(655,178);c.scale(s,s);c.fillStyle="#fff";c.strokeStyle="#000";c.lineWidth=6;burst(c,0,0,90,t*.4,9);c.fill();c.stroke();txt(c,sc.c,0,0,32,"#d3162b","#fff",126,2);c.restore()}
+ if(COMIC_WORDS&&t>1.1){if(!sk.f){sk.f=1;Snd.snap()}const s=Math.min(1,(t-1.1)*6);c.save();c.translate(655,178);c.scale(s,s);c.fillStyle="#fff";c.strokeStyle="#000";c.lineWidth=6;burst(c,0,0,90,t*.4,9);c.fill();c.stroke();txt(c,sc.c,0,0,32,"#d3162b","#fff",126,2);c.restore()}
  const m=lay(c,sc.t,700,2,32,18);const ph=Math.max(56,m.Ls.length*m.z*1.3+24);
  panel(c,400,16+ph/2,732,ph,"rgba(5,5,10,.78)","#1de9ff","#1de9ff");txt(c,sc.t,400,16+ph/2,32,"#fff",null,700,2)}
 

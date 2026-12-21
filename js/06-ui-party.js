@@ -42,7 +42,7 @@ function introOverlay(c,t,sc,sk,v){
  const h=v&&v.hit?v.hit():1.1,m=lay(c,sc.t,700,2,32,18),ph=Math.max(56,m.Ls.length*m.z*1.3+24);
  // the title drops in, then (the instant it happens) the disaster's category stamps under it
  const dk=Math.min(1,t*3.2),dy=(1-dk)*(1-dk)*-90;c.save();c.translate(0,dy);panel(c,400,16+ph/2,732,ph,"rgba(5,5,10,.78)","#1de9ff","#1de9ff");txt(c,sc.t,400,16+ph/2,32,"#fff",null,700,2);c.restore();
- if(h!=null&&t>h&&sc.c){if(!sk.f){sk.f=1;Snd.snap()}const u=t-h,s=u<.18?(u/.18)*1.35:1.35-.35*Math.min(1,(u-.18)/.2);c.save();c.translate(400,16+ph+26);c.rotate(-.05);c.scale(s,s);
+ if(COMIC_WORDS&&h!=null&&t>h&&sc.c){if(!sk.f){sk.f=1;Snd.snap()}const u=t-h,s=u<.18?(u/.18)*1.35:1.35-.35*Math.min(1,(u-.18)/.2);c.save();c.translate(400,16+ph+26);c.rotate(-.05);c.scale(s,s);
   const w=Math.min(300,lay(c,sc.c,260,1,22,13).w+44);panel(c,0,0,w,40,"#d3162b","#000");txt(c,sc.c,0,1,22,"#fff","#000",260,1);c.restore()}}
 function toCase(){N.sub=0;N.jx=0;{const b=$("#srcb");b.className="srcb local";b.textContent="مشهد محلي"}Snd.pop();G.cont=D.sc[G.sc].k;G.rev=[];Case.fresh();$("#plan").value="";
  const tw=Rules.tw();$("#plan").placeholder=tw==="short"?"خطتك بثلاث كلمات بس…":"خطتك بسطر واحد… حتى لو مو في الحقيبة";twCard($("#twb"));jokers();gate();

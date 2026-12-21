@@ -214,7 +214,8 @@ function build3d(T,R,GL,S,plan,sc,opt){
   cry:"وااااع!",panic:"الحقووا!",angry:"معصّب!",faint:"طاح!",shocked:"يا ساتر!",sweat:"حرّ!",shiver:"برررد!",cough:"كحّ كحّ!",hide:"خايف!"};
  const OKW={burning:"انطفت!",hot:"بردت!",smoking:"صفت!",fallen:"وقفت!",spill:"انشالت!",stuck:"طلعت!",flat:"انفخت!",leaking:"انسدّت!",flooded:"نشفت!",off:"نوّرت!",broken:"تصلّحت!",jammed:"مشت!",frozen:"ذابت!",flying:"نزلت!",floating:"نزلت!",ringing:"سكتت!",dirty:"تنظّفت!",torn:"تخيّطت!",empty:"تعبّت!",moving:"وقفت!",run:"وقف!",spinning:"وقفت!",shaking:"هدت!",melted:"رجعت!",
   cry:"ضحك!",panic:"ارتاح!",angry:"رضي!",faint:"صحى!",shocked:"ارتاح!",sweat:"ارتاح!",shiver:"دفى!",cough:"ارتاح!",hide:"طلع!"};
- const pow=(w,p,t,o)=>{o=o||{};POW.push({w,at:p.clone(),t,r:(MD3.rnd(POW.length*7.3+t)-.5)*.34,big:o.big?1.28:1,bg:o.bg||"#ffe14d",col:o.col||"#d3162b",F:o.F||null});if(POW.length>14)POW.shift()};
+ const COMIC=false;   // comic words over the action (طااخ، بوووف…): off
+ const pow=(w,p,t,o)=>{if(!COMIC)return;o=o||{};POW.push({w,at:p.clone(),t,r:(MD3.rnd(POW.length*7.3+t)-.5)*.34,big:o.big?1.28:1,bg:o.bg||"#ffe14d",col:o.col||"#d3162b",F:o.F||null});if(POW.length>14)POW.shift()};
  const above=(F,y)=>{const a=aimPt(F),d=fdim(F);a.y=Math.min(4.3,Math.max(a.y,fpos(F,TV).y+d.h)+(y||.7));return a};
  /* ---- the disaster happens (intro): impact, flash, debris; the problem object squashes; everyone turns and reacts ---- */
  function incident(t){incDone=1;const F=focusObj();if(incN>1&&typeof Snd!=="undefined")try{Snd.snap()}catch(e){}
