@@ -47,7 +47,7 @@ const AI={
    else if(a==="pull")tl.push({type:"move_to",prop:p.id,x:X+70,y:Y+20,dur:.9},{type:"pull",prop:p.id,x:430,y:300,dur:1.4});
    else if(a==="spray")tl.push({type:"move_to",prop:p.id,x:X-140,y:Y-20,dur:.9},{type:"spray",prop:p.id,x:X-140,y:Y-20,dur:1.4});
    else tl.push({type:"move_to",prop:p.id,x:470,y:250,dur:.8},{type:"spin",prop:p.id,x:470,y:250,dur:1.1});
-   if(vk)for(let q=n0;q<tl.length;q++)tl[q].v=vk;   // the stage acts the action out (its pose, effect and pop word)
+   if(vk){const m=LEX.byK[vk].m;for(let q=n0;q<tl.length;q++){tl[q].v=vk;if(tl[q].type===a&&!/^(proj|stream|orbit)$/.test(m))tl[q].dur=Math.max(tl[q].dur,a==="pull"?1.4:1.25)}}   // the hero needs time to act it out   // the stage acts the action out (its pose, effect and pop word)
    const vw=vk&&LEX.byK[vk].w;tl.push({type:"comic_callout",text:vw?vw[(h>>>i)%vw.length]:CL[a][(h>>>i)%CL[a].length],x:300+i*70,y:100+(i%2)*40,dur:.7})});
   if(oc==="backfire")tl.push({type:"launch",prop:props[0].id,x:150,y:300,dur:.7},{type:"explode",x:150,y:290,dur:.7});
   else if(oc==="chaotic_fail")tl.push({type:"explode",x:X,y:270,dur:.7});else tl.push({type:"collide",x:X,y:260,dur:.45});

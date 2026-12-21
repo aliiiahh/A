@@ -419,12 +419,54 @@ function build3d(T,R,GL,S,plan,sc,opt){
  function hit(F,t,id){const o=id&&IT[id],at=o&&o.to?o.to.clone():aimPt(F);if(F)F.sq=t;D3.punch=1;D3.shake=Math.max(D3.shake,.7);
   fx.emit("spark1",null,[at.x,at.y,at.z],{t0:t,col:GOOD?0xffe14d:0xff6a3a,s:1});fx.emit("shock",null,[at.x,Math.max(0,at.y-.2),at.z],{t0:t,col:0xffffff,s:.5});pow({g:vword(vb(id),0)||"طااخ!",b:"بوووف!",n:"بوينغ!"}[FIT(id)]||(GOOD?vword(vb(id),0)||"طااخ!":"بوينغ!"),TV.copy(at).setY(Math.min(4.2,at.y+.8)),t);actDone(t,at,id)}
  const sprayCol=id=>{const p=S.props[id]||{},s=(p.icon||"")+" "+(p.label||"");return /طفاي|exting|foam|رغو|ثلج|snow/i.test(s)?0xf4f4f4:/عطر|بخاخ|perfume|معطر/i.test(s)?0xd8b0ff:/زيت|oil|صلصة|sauce|عصير|juice/i.test(s)?0xffb02a:0x6fc3ff};
+ /* ---- the hero ACTS the plan's verb (LEX: m = how, pose = his pose) instead of every item flying at the problem ----
+    melee: he walks up and works on it with the item in his hand (hit, hammer, cut, wipe, press…), place: he presses the item on,
+    drag: he pushes / lifts / yanks it, body: his own body does it (dance, hop, climb, pray, shout, phone, run…), kick: he kicks the item */
+ const OWN=new Set(["melee","place","drag","body","kick"]),FREE=new Set(["run","hide","scare","shout","pray"]);   // FREE: done with empty hands
+ const footPt=out=>{const fw=fpos(focusObj(),TV6),a=Math.atan2(fw.x-hp.x,fw.z-hp.z);return out.set(hp.x+Math.sin(a)*.6,.28,hp.z+Math.cos(a)*.6)};
+ const spotOf=(av,F)=>av.m==="body"?(av.k==="hide"||av.k==="climb"?spotFor("attach",F):spotFor("spray",F)):av.m==="kick"?spotFor("pull",F):av.k==="pull"?spotFor("pull",F):spotFor("attach",F);
+ function approach(av,id,t,d,F){if(D3.arc){D3.arc.on=false;D3.arc.done=1;D3.arc=null}
+  if(av.m!=="kick"&&!FREE.has(av.k))take(id,t,Math.min(.35,d*.4));
+  const sp=spotOf(av,F);makeRoom(sp,1.3,F);makeRoom(hitPt(F,D3.acts,"front"),1.1,F);if(hp.distanceTo(sp)>.25)moveHero(sp,t,Math.max(.3,d*.95))}
+ function perform(av,st,t,d,F){const id=st.prop,o=IT[id],g=props[id];if(!o||!g)return;const k=av.k,m=av.m,base=st.type,landsLater=base==="launch"||base==="jump";
+  const sp=spotOf(av,F);if(hp.distanceTo(sp)>1.1){makeRoom(sp,1.3,F);moveHero(sp,t,Math.min(.45,d*.35))}
+  const held=!(m==="kick"||FREE.has(k));if(held)take(id,t,.15);
+  else if(FREE.has(k)&&o.st==="hand"){flyTo(o,g.position.clone(),null,t,.3,.4,"slot",slotPos(o.slot,t,V()));o.spin=0;if(D3.hand===id)D3.hand=null}   // empty hands to pray, shout, run, hide
+  D3.pose=av.pose||"reach";D3.poseU=t+d;st._perf=landsLater?1:"hold";const w=vword(av,0),hitAt=()=>aimPt(F);
+  const bump=(tt,s0)=>{if(F)F.sq=tt;D3.punch=Math.max(D3.punch,s0);D3.shake=Math.max(D3.shake,s0*.8)};
+  if(m==="melee"){   // the strokes land on the problem while he works
+   const n={hit:2,smash:2,hammer:4,repair:3,cut:4,dig:3,sweep:3,dry:3,wash:3,shake:3,mix:3,squeeze:2,switch:1,unplug:1,heat:2}[k]||2;
+   for(let q=0;q<n;q++){const tt=t+d*(n>1?.26+.6*q/(n-1):.5),c=q===n-1;LATER.push({t:tt,f:T0=>{const a=hitAt();
+    if(/^(hit|smash|hammer|repair|cut)$/.test(k)){fx.emit("spark1",null,[a.x,a.y,a.z],{t0:T0,col:k==="cut"?0xffffff:0xfff3a0,s:.55+(c?.3:0)});fx.emit("shock",null,[a.x,Math.max(0,a.y-.2),a.z],{t0:T0,col:0xffffff,s:.35});bump(T0,k==="smash"||k==="hit"?.9:.5);if(k==="smash"&&c)fx.emit("debris",null,[a.x,a.y,a.z],{t0:T0,col:0x8a8a96,s:.9})}
+    else if(k==="dig"||k==="sweep"){const f=footPt(V());fx.emit("puff1",null,[f.x+.3,.2,f.z],{t0:T0,col:env?env.sand:0xd2b07a,s:.7})}
+    else if(k==="dry"||k==="wash"){fx.emit(k==="wash"?"splash1":"fling",null,[a.x,a.y,a.z],{t0:T0,col:0xbfe8ff,s:.5})}
+    else if(k==="switch"||k==="unplug"){fx.emit(k==="switch"?"sparkle":"zap1",null,[a.x,a.y,a.z],{t0:T0,s:.9,col:0x7ff0ff,cols:[0xfff3a0,0xffffff]});if(k==="switch")D3.flash=Math.max(D3.flash,.5)}
+    else{fx.emit("wave1",null,[a.x,a.y,a.z],{t0:T0,col:0xffffff,s:.4});bump(T0,.3)}
+    if(q===0&&w&&!landsLater)pow(w,TV.copy(a).setY(Math.min(4.2,a.y+.8)),T0)}})}
+  }else if(m==="place"){   // he holds it, then presses it onto the problem
+   LATER.push({t:t+d*.55,f:T0=>{const to=hitPt(F,D3.acts,"front");flyTo(o,g.position.clone(),null,T0,d*.22,.12,"stuck",to,tt=>{bump(tt,.5);fx.emit("wave1",null,[to.x,to.y,to.z],{t0:tt,col:0xffffff,s:.45});if(w)pow(w,TV.copy(to).setY(Math.min(4.2,to.y+.8)),tt)});o.fromF=()=>handPos(TV4);o.spin=0;o.lin=0;o.F=F;if(D3.hand===id)D3.hand=null}});
+  }else if(m==="drag"){   // push: it slides away; lift / open / yank: it jolts up and settles
+   if(k==="push"){D3.dg={from:D3.drag,to:GOOD?D3.drag+1.3:D3.drag+.3,t0:t+d*.2,dur:d*.75,bad:!GOOD};moveHero(V().set(Math.min(7,hp.x+(GOOD?1.1:.3)),0,hp.z),t+d*.2,d*.75)}
+   for(let q=0;q<2;q++)LATER.push({t:t+d*(.35+q*.35),f:T0=>{bump(T0,.45);const a=hitAt();fx.emit("puff1",null,[a.x,.25,a.z],{t0:T0,col:0xe8f2f8,s:.6,bits:0})}});
+   if(w)pow(w,TV.copy(hp).setY(3.9),t+d*.25,{bg:"#7ff0ff"});
+  }else if(m==="kick"){   // the item drops at his feet, then he boots it
+   const f=footPt(V());flyTo(o,g.position.clone(),null,t,d*.3,.5,"ground",f.clone());o.spin=0;if(D3.hand===id)D3.hand=null;
+   LATER.push({t:t+d*.5,f:T0=>{const to=hitPt(F,D3.acts,"front");sfx("whoosh");flyTo(o,footPt(V()),null,T0,d*.45,.9+hp.distanceTo(to)*.08,stick(id)?"stuck":"bounce",to);o.spin=2;o.lin=1;o.F=F;fx.emit("puff1",null,[f.x,.2,f.z],{t0:T0,col:env?env.sand:0xd2b07a,s:.6})}});
+  }else{   // body
+   if(k==="run"){D3.pose=null;const fw=fctr(F,V()),dm=fdim(F),a=V().set(Math.min(7.2,fw.x+dm.hw+1.4),0,Math.min(3.6,fw.z+dm.hd+1.4)),b=hp.clone();moveHero(a,t,d*.48);LATER.push({t:t+d*.5,f:T0=>moveHero(b,T0,d*.48)});
+    LATER.push({t:t+d*.3,f:T0=>fx.emit("puff1",null,[hp.x,.2,hp.z],{t0:T0,col:env?env.sand:0xd2b07a,s:.6})})}
+   else if(k==="scare"||k==="shout"||k==="call"||k==="sing"||k==="pray"){for(let q=0;q<3;q++)LATER.push({t:t+d*(.25+q*.22),f:T0=>{const h=handPos(V());fx.emit("wave1",null,[h.x,h.y,h.z],{t0:T0,col:k==="pray"?0xffe14d:k==="sing"?0xff8ad8:0x7ff0ff,s:.45+q*.2})}});if(k==="scare")LATER.push({t:t+d*.55,f:T0=>{bump(T0,.7);objs.forEach(I=>{if(I.fam==="person"&&I!==F)I.hop=T0})}})}
+   else if(k==="dance")D3.tmp=(D3.tmp||[]).concat([[fx.emit("confetti",null,[hp.x,0,hp.z],{t0:t,s:.5}),t+d]]);
+   else if(k==="hop"||k==="jump"||k==="climb")LATER.push({t:t+d*.4,f:T0=>{fx.emit("puff1",null,[hp.x,.15,hp.z],{t0:T0,col:env?env.sand:0xd2b07a,s:.6});bump(T0,.35)}});
+   if(w&&!landsLater)pow(w,TV.copy(hp).setY(3.9),t+d*.3,{bg:"#ffe14d"})}}
  function beginStep(st,j,t,F){const ty=st.type,d=st.dur||.5,id=st.prop,g=id&&props[id],dm=fdim(F);st._t0=t;st._j=j;if(id&&st.v)VK[id]=st.v;const av=id&&vb(id);
   if(g&&!IT[id]&&ty!=="enter")IT[id]={slot:slotN++,st:"slot",spin:0,pop:t};   // a plan without an "enter" for this item: it pops into the bag row
-  if(/^(attach|pull|spray|spin)$/.test(ty)&&g){const sp=spotFor(ty,F);if(hp.distanceTo(sp)>1.3){makeRoom(sp,1.3,F);moveHero(sp,t,Math.min(.6,d*.5))}}
+  const own=!!(g&&av&&OWN.has(av.m)&&!isBF(st)&&(ACTS[ty]||ty==="aim"||ty==="move_to"));   // the hero acts this verb out with his own body
+  if(!own&&/^(attach|pull|spray|spin)$/.test(ty)&&g){const sp=spotFor(ty,F);if(hp.distanceTo(sp)>1.3){makeRoom(sp,1.3,F);moveHero(sp,t,Math.min(.6,d*.5))}}
   if(ACTS[ty]||ty==="aim"||ty==="move_to"){const a=ty==="aim"?"launch":ty==="move_to"?nextAct(j):ty,l=lab(id);
-   if(isBF(st))D3.cap={s:"ارتدّت عليه!",t};else if(a&&l&&(ty!=="launch"||!TL[j-1]||TL[j-1].type!=="aim")&&!(ACTS[ty]&&TL[j-1]&&TL[j-1].type==="move_to"))D3.cap={s:AR(Math.min(NA,D3.acts+1))+"/"+AR(NA)+"  "+(av&&ACTS[av.t]&&av.t===a?vcap(av):VERB[a])+"«"+l+"»",t}}
+   if(isBF(st))D3.cap={s:"ارتدّت عليه!",t};else if(a&&l&&(ty!=="launch"||!TL[j-1]||TL[j-1].type!=="aim")&&!(ACTS[ty]&&TL[j-1]&&TL[j-1].type==="move_to"))D3.cap={s:AR(Math.min(NA,D3.acts+1))+"/"+AR(NA)+"  "+(av&&FREE.has(av.k)?av.l.replace(/^ت/,"ي")+"!":(av&&(ACTS[av.t]&&av.t===a||OWN.has(av.m))?vcap(av):VERB[a])+"«"+l+"»"),t}}
   else if(ty==="enter"&&lab(id))D3.cap={s:"من الشنطة: «"+lab(id)+"»",t};
+  if(own){if(ty==="aim"||ty==="move_to")approach(av,id,t,d,F);else perform(av,st,t,d,F);return}
   switch(ty){
    case"enter":{if(!g)break;const sl=slotN++,toHand=!D3.hand;const from=sl%2?V().set(-9.5,3.8,H0.z-.9):slotPos(sl,t,V()).setY(9.5);
     const o=IT[id]={slot:sl,spin:1};flyTo(o,from,toHand?()=>handPos(TV2):null,t,Math.max(.3,d*.9),sl%2?1.2:0,toHand?"hand":"slot",toHand?null:slotPos(sl,t,V()),tt=>{o.pop=tt;fx.emit("burst",null,[g.position.x,g.position.y-.6,g.position.z],{t0:tt,col:0xffffff,s:.35})});
@@ -442,12 +484,13 @@ function build3d(T,R,GL,S,plan,sc,opt){
    case"pull":{const o=IT[id];if(!o||!g)break;const to=hitPt(F,D3.acts,"side");flyTo(o,g.position.clone(),null,t,d*.2,.3,"stuck",to);o.fromF=()=>handPos(TV4);o.spin=0;o.F=F;if(D3.hand===id)D3.hand=null;
     D3.rope={id,t0:t+d*.2,t1:t+d};pow(vword(av,0)||"هيييلا!",TV.copy(hp).setY(3.9),t+d*.25,{bg:"#7ff0ff"});D3.pose="pull";D3.poseU=t+d;moveHero(V().set(Math.max(-6.2,hp.x-2.1),0,hp.z),t+d*.2,d*.8);
     D3.dg={from:D3.drag,to:GOOD?Math.max(F&&F.up?-.6:-3.4,D3.drag-1.6):D3.drag-.35,t0:t+d*.2,dur:d*.8,bad:!GOOD};if(F&&F.st==="stuck"&&F.model)F.sink0=F.model.position.y;D3.cont={ty,t0:t,dur:d,h0:D3.heat,F,id};break}
-   case"spray":{const o=IT[id];if(!o||!g)break;take(id,t,.15);D3.pose="spray";D3.poseU=t+d;D3.jet=fx.emit("stream",null,[0,0,0],{to:V(),col:sprayCol(id),s:1});pow(vword(av,0)||"فششششش!",above(F,.5),t+.25,{bg:"#bfe8ff",col:"#0a3a6a"});D3.cont={ty,t0:t,dur:d,h0:D3.heat,id};break}
+   case"spray":{const o=IT[id];if(!o||!g)break;take(id,t,.15);D3.pose=av&&av.pose||"spray";D3.poseU=t+d;D3.jet=fx.emit("stream",null,[0,0,0],{to:V(),col:sprayCol(id),s:1});pow(vword(av,0)||"فششششش!",above(F,.5),t+.25,{bg:"#bfe8ff",col:"#0a3a6a"});D3.cont={ty,t0:t,dur:d,h0:D3.heat,id};break}
    case"spin":{const o=IT[id];if(!o||!g)break;take(id,t,.15);o.orbit=t+.16;D3.pose=av&&/^(dance|sing|pray)$/.test(av.k)?"cheer":av&&/^(shout|call|scare)$/.test(av.k)?"point":"spin";D3.poseU=t+d;D3.wind=fx.emit("whirl",null,[0,0,0],{to:V(),s:1});pow(vword(av,0)||"ووووووش!",above(F,.5),t+.3,{bg:"#e8f8ff",col:"#123a6a"});D3.cont={ty,t0:t,dur:d,h0:D3.heat,id};break}
    case"explode":{const atH=st.x<330,fw=fctr(F,V()),at=atH?V().set(hp.x,1.8,hp.z):V().set(fw.x,Math.min(dm.cy,2.6),fw.z);
     fx.emit("burst",null,[at.x,at.y-.3,at.z],{t0:t,col:0xff7a1a,s:1.8});fx.emit("spark1",null,[at.x,at.y,at.z],{t0:t,col:0xff4b1e,s:1.4});fx.emit("debris",null,[at.x,at.y,at.z],{t0:t,col:0x3e3e44,s:1});fx.emit("shock",null,[at.x,0,at.z],{t0:t,col:0xff8a2a,s:1.4});
     D3.boomT=t;D3.boomS=1;D3.boomAt.copy(at);D3.flash=1;D3.shake=1.3;D3.punch=1;D3.heatT=1.6;D3.rollT=t;pow("بوووووم!",TV.copy(at).setY(at.y+1),t,{big:1,bg:"#ff8a2a",col:"#fff"});if(atH){D3.pose="faint";D3.poseU=t+99}else if(F)F.sq=t;break}}}
- function endStep(st,t,F){if(!st)return;const o=st.prop&&IT[st.prop],g=st.prop&&props[st.prop];if(st.type==="aim"&&D3.arc&&(!TL[st._j+1]||TL[st._j+1].type!=="launch")){D3.arc.on=false;D3.arc.done=1;D3.arc=null}
+ function endStep(st,t,F){if(!st)return;const o=st.prop&&IT[st.prop],g=st.prop&&props[st.prop];
+  if(st._perf){D3.perf=null;if(st._perf==="hold"){st._perf=1;actDone(t,aimPt(F),st.prop)}if(st._run)D3.run=null;return}   // launch/jump verbs land on the collide step that follows (hit)if(st.type==="aim"&&D3.arc&&(!TL[st._j+1]||TL[st._j+1].type!=="launch")){D3.arc.on=false;D3.arc.done=1;D3.arc=null}
   if(st.type==="spray"&&D3.jet){D3.jet.on=false;D3.jet.done=1;D3.jet=null;actDone(t,aimPt(F),st.prop)}
   else if(st.type==="spin"&&D3.wind){D3.wind.on=false;D3.wind.done=1;D3.wind=null;if(o&&g){o.orbit=0;flyTo(o,g.position.clone(),null,t,.45,.9,stick(st.prop)?"stuck":"bounce",hitPt(F,D3.acts,"front"));o.spin=1;o.lin=1;o.F=F}actDone(t,null,st.prop)}
   else if(st.type==="pull"&&D3.cont&&D3.cont.ty==="pull"){D3.rope=null;if(!GOOD){D3.dg={from:D3.drag,to:0,t0:t,dur:.25};if(o&&g){flyTo(o,g.position.clone(),null,t,.5,.8,"ground",V().set(hp.x+1.2,.3,hp.z+.4));o.spin=1.4}}actDone(t,aimPt(F),st.prop)}
@@ -675,7 +718,7 @@ function build3d(T,R,GL,S,plan,sc,opt){
  const dispose=()=>{try{if(env)env.dispose();fx.dispose();const seen=new Set();scene.traverse(o=>{if(o.isMesh||o.isInstancedMesh){const g=o.geometry;if(g&&!(g.userData&&g.userData.keep)&&!seen.has(g)){seen.add(g);g.dispose()}const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m&&!(m.userData&&m.userData.keep)&&!seen.has(m)){seen.add(m);m.dispose()}})}});own.forEach(d=>{if(!seen.has(d)&&d.dispose)d.dispose()})}catch(e){}};
  return{draw,dispose,setSpec:sp=>{if(!sp)return;pend=sp;mosT=S.t},get spec(){return spec},get kind(){return spec.src||"bank"},objs:()=>objs,focusK:()=>{const F=focusObj();return F?F.k+"@"+(F.o.st||""):""},scene,cam,dir:D3,
   // slow motion right when the disaster hits / the verdict lands (the caller scales its clock with it)
-  dbg:()=>({em:fx.em.filter(e=>e.on).map(e=>e.kind+(e.anchor?"@":"")+":"+e.off.map(v=>(+v).toFixed(1)).join(",")),hp:hp.toArray().map(v=>+v.toFixed(2)),cam:[cam.position.y.toFixed(2),cam.fov],ppl:objs.filter(I=>I.fam==="person").map(I=>{const q=I.g.getWorldPosition(V());return[I.k,I.st,+q.x.toFixed(2),+q.z.toFixed(2),+(I.asT||0).toFixed(2),I.core?1:0]}),cp:cam.position.toArray().map(v=>+v.toFixed(2)),rc:D3.rc?{p:D3.rc.p.toArray().map(v=>+v.toFixed(2)),l:D3.rc.l.toArray().map(v=>+v.toFixed(2)),a:D3.rc.a}:null}),
+  dbg:()=>({mood:hero.mood,hand:D3.hand,it:Object.fromEntries(Object.entries(IT).map(([k,o])=>[k,o.st])),em:fx.em.filter(e=>e.on).map(e=>e.kind+(e.anchor?"@":"")+":"+e.off.map(v=>(+v).toFixed(1)).join(",")),hp:hp.toArray().map(v=>+v.toFixed(2)),cam:[cam.position.y.toFixed(2),cam.fov],ppl:objs.filter(I=>I.fam==="person").map(I=>{const q=I.g.getWorldPosition(V());return[I.k,I.st,+q.x.toFixed(2),+q.z.toFixed(2),+(I.asT||0).toFixed(2),I.core?1:0]}),cp:cam.position.toArray().map(v=>+v.toFixed(2)),rc:D3.rc?{p:D3.rc.p.toArray().map(v=>+v.toFixed(2)),l:D3.rc.l.toArray().map(v=>+v.toFixed(2)),a:D3.rc.a}:null}),
   rate:()=>{const t=S.t;if(opt.intro)return incDone&&incT<1e8&&t>=incT&&t<incT+.5?.32:1;return D3.resT>-9&&t>=D3.resT&&t<D3.resT+.6?.35:D3.slowT!=null&&t>=D3.slowT&&t<D3.slowT+.42?.42:1},
   hit:()=>incDone&&incT<1e8?incT:null,
   acted:()=>{if(!acted&&incDone&&incT<1e8&&S.t-incT>2.6)acted=1;return!!acted},

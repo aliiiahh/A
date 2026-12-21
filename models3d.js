@@ -213,6 +213,30 @@ function pose(R,st,t,ph){t+=ph||0;const P={sp:[0,0,0],hd:[0,0,0],L:[.08,0,0],Rr:
   case"pull":P.L=[.02,1.25,0];P.Rr=[.02,1.35,0];P.eL=P.eR=.4;P.sp[0]=-.42+s(t*9)*.05;P.lL=.55+s(t*7)*.25;P.lR=-.45-s(t*7)*.25;P.y=-.15;ex=["c","frown","angry"];fx="sweat";break;
   case"spray":P.Rr=[.05,1.45,0];P.eR=.2;P.L=[.18,1.15,0];P.eL=.75;P.sp[0]=.1;P.lL=.3;P.lR=-.25;P.jit=.014;ex=["o","grin","angry"];break;
   case"spin":P.Rr=[.15,3.05,0];P.eR=.25+s(t*16)*.2;P.L=[.5,.35,0];P.sp[1]=s(t*16)*.22;P.sp[2]=-.1;P.y=a(s(t*16))*.05;ex=["h","grin","up"];break;
+  // the plan's verbs, acted out with the body (the item, when there is one, rides in the right hand)
+  case"hit":{const k=(t*1.9)%1,up=k<.62,u=up?k/.62:(k-.62)/.38;P.Rr=[.18,up?1.6+u*1.75:Math.max(.85,3.35-u*9),0];P.eR=up?.5+u*.6:.15;P.L=[.35,.75,0];P.eL=1.1;P.sp=[up?-.18*u:.38,up?-.25*u:.12,0];P.hd[0]=up?-.1:.15;P.lL=.4;P.lR=-.25;ex=["o","grin","angry"];break}
+  case"hammer":{const k=(t*3.6)%1,up=k<.6,u=up?k/.6:(k-.6)/.4;P.Rr=[.12,up?1.15+u*1.25:Math.max(1.05,2.4-u*5),0];P.eR=1.05;P.L=[.12,1.15,0];P.eL=.85;P.sp[0]=.34;P.hd[0]=.3;P.lL=.25;P.lR=-.2;ex=["o","n","angry"];break}
+  case"kick":{const k=(t*1.4)%1;P.lR=k<.38?-.75*(k/.38):k<.55?-.75+(k-.38)/.17*2.4:Math.max(0,1.65-(k-.55)*3.6);P.lL=-.08;P.L=[1.05,.35,0];P.Rr=[1.05,.35,0];P.eL=P.eR=.3;P.sp[0]=k<.38?.15:-.22;P.hd[0]=.15;ex=["w","grin","angry"];break}
+  case"push":P.Rr=[.12,1.5,0];P.L=[.12,1.5,0];P.eL=P.eR=.25+s(t*7)*.12;P.sp[0]=.5;P.lL=.55;P.lR=-.65;P.jit=.012;P.hd[0]=-.2;ex=["c","frown","angry"];fx="sweat";break;
+  case"lift":P.L=[.22,2.75+s(t*3)*.12,0];P.Rr=[.22,2.75-s(t*3)*.12,0];P.eL=P.eR=.45;P.sp[0]=-.12;P.y=-.06+a(s(t*3))*.06;P.lL=.15;P.lR=-.15;P.hd[0]=-.3;ex=["c","grin","up"];fx="sweat";break;
+  case"sweep":P.Rr=[.25+s(t*6)*.55,.75,0];P.L=[.25-s(t*6)*.55,.85,0];P.eL=P.eR=.35;P.sp=[.4,s(t*6)*.32,0];P.hd[0]=.25;P.lL=.3;P.lR=-.2;ex=["o","n","n"];break;
+  case"dig":{const k=(t*2.2)%1,dn=k<.45?k/.45:1-(k-.45)/.55;P.Rr=[.12,.55+dn*1.1,0];P.L=[.12,.7+dn*1.1,0];P.eL=P.eR=.5;P.sp[0]=.25+dn*.55;P.lL=.45;P.lR=-.35;P.y=-dn*.08;ex=["c","frown","n"];fx=dn>.8?"sweat":null;break}
+  case"wipe":P.Rr=[.25+s(t*8)*.38,1.35+Math.cos(t*8)*.32,0];P.eR=.55;P.L=[.35,.45,0];P.eL=.6;P.sp[0]=.28;P.hd[0]=.2;P.lL=.25;P.lR=-.2;ex=["o","smile","n"];break;
+  case"pour":P.Rr=[.18,2.35,0];P.eR=.95+s(t*3)*.05;P.L=[.35,.95,0];P.eL=.5;P.sp[0]=.08;P.hd=[.12,.1,0];P.lL=.2;P.lR=-.15;ex=["o","grin","n"];break;
+  case"squeeze":P.L=[.02,1.35,0];P.Rr=[.02,1.35,0];P.eL=P.eR=1.25+s(t*15)*.16;P.sp[0]=.15;P.jit=.022;P.hd[0]=-.1;ex=["c","grin","angry"];fx="sweat";break;
+  case"shake":P.L=[.18,2.25+s(t*19)*.28,0];P.Rr=[.18,2.25-s(t*19)*.28,0];P.eL=P.eR=.55;P.y=a(s(t*19))*.06;P.jit=.02;ex=["h","grin","up"];break;
+  case"cut":P.Rr=[.1,1.3+s(t*15)*.28,0];P.eR=.6;P.L=[.22,1.05,0];P.eL=.95;P.sp[0]=.32;P.hd[0]=.28;ex=["o","n","angry"];break;
+  case"stir":P.Rr=[.22+Math.cos(t*7)*.28,1.2+s(t*7)*.25,0];P.eR=1.1;P.L=[.15,1.0,0];P.eL=1.05;P.sp[0]=.26;P.hd[0]=.25;ex=["o","smile","n"];break;
+  case"press":P.Rr=[.05,1.55,0];P.eR=.05+a(s(t*5))*.25;P.L=[.22,.25,0];P.eL=.5;P.sp[0]=.3+a(s(t*5))*.08;P.hd[0]=.1;ex=["o","n","up"];break;
+  case"shout":P.L=[.28,1.95,0];P.Rr=[.28,1.95,0];P.eL=P.eR=2.25;P.sp[0]=.32+s(t*11)*.06;P.hd[0]=-.28;P.lL=.4;P.lR=-.3;ex=["w","o","angry"];break;
+  case"sing":P.Rr=[.3,1.85,0];P.eR=2.15;P.L=[1.35+s(t*3)*.35,.45,0];P.eL=.3;P.sp[2]=s(t*3)*.14;P.hd=[-.2,0,s(t*3)*.12];P.y=a(s(t*6))*.07;P.lL=s(t*3)*.15;P.lR=-P.lL;ex=["h","talk","up"];fx="notes";break;
+  case"pray":P.L=[.5,2.55+s(t*2)*.05,0];P.Rr=[.5,2.55-s(t*2)*.05,0];P.eL=P.eR=.5;P.hd[0]=-.38;P.sp[0]=-.12;P.y=s(t*2)*.03;ex=["c","smile","up"];break;
+  case"scare":P.L=[.65,2.6,0];P.Rr=[.65,2.6,0];P.eL=P.eR=1.45+s(t*12)*.12;P.sp[0]=.42+s(t*6)*.05;P.lL=.45;P.lR=-.35;P.hd[0]=-.15;ex=["w","grin","angry"];break;
+  case"hop":{const h=Math.max(0,s(t*7));P.y=h*.95;P.L=[.65,2.3,0];P.Rr=[.65,2.3,0];P.eL=P.eR=.3;P.lL=P.lR=h>.15?.65:-.1;P.sp[0]=h>.15?.15:.3;ex=["h","grin","up"];break}
+  case"climb":{const k=t*5;P.L=[.15,2.85+s(k)*.32,0];P.Rr=[.15,2.85-s(k)*.32,0];P.eL=P.eR=.5;P.lL=.85+s(k)*.55;P.lR=.85-s(k)*.55;P.y=.25+a(s(k))*.12;P.sp[0]=.2;P.hd[0]=-.35;ex=["c","frown","up"];fx="sweat";break}
+  case"tie":P.L=[.3+Math.cos(t*9)*.3,1.3+s(t*9)*.3,0];P.Rr=[.3-Math.cos(t*9)*.3,1.3-s(t*9)*.3,0];P.eL=P.eR=.8;P.sp[0]=.32;P.hd[0]=.25;P.lL=.25;P.lR=-.2;ex=["o","n","angry"];break;
+  case"give":P.L=[.08,1.25,0];P.Rr=[.08,1.25,0];P.eL=P.eR=.3;P.sp[0]=.2;P.hd[0]=.08;ex=["h","smile","up"];break;
+  case"put":P.Rr=[.1,1.05,0];P.L=[.1,.95,0];P.eL=P.eR=.2;P.sp[0]=.85;P.lL=.35;P.lR=.35;P.y=-.18;P.hd[0]=-.2;ex=["o","n","n"];break;
   case"cheer":P.L=[.55,2.75,0];P.Rr=[.55,2.75,0];P.eL=P.eR=.15;P.y=a(s(t*9))*.24;P.lL=a(s(t*9))*.3;P.lR=P.lL;ex=["h","grin","up"];break;
   case"oops":P.L=[.5,2.6,0];P.Rr=[.5,2.6,0];P.eL=P.eR=2.25;P.sp[0]=.2;P.hd[0]=.25;P.y=-a(s(t*10))*.05;ex=["w","o","sad"];fx="sweat";break;
   default:P.L=[.08+s(t*1.7)*.02,0,0];P.Rr=[.08,0,0];P.hd[1]=s(t*.8)*.15;P.sp[0]=s(t*1.7)*.015;ex=["o","n","n"]}

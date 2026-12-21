@@ -561,6 +561,14 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
     const wrong = Object.entries(V).filter(([k, w]) => LEX.uniq("بعدين " + w)[0] !== k).map(([k, w]) => w + "→" + LEX.uniq(w).join("/"));
     const en = LEX.uniq("kick it, then smash it and pour water, switch on the light").join();
     return (bad.length === 0 && wrong.length === 0 && Object.keys(V).length >= 30 && LEX.ACTS.length >= 50 && en === "kick,smash,pour,switch" && LEX.ACTS.every(a => PXI.of(a.e))) || JSON.stringify({ bad, wrong, en, noIcon: LEX.ACTS.filter(a => !PXI.of(a.e)).map(a => a.k) }); }) === true, "plans are understood in any spelling: «بالمناديل» names «علبة مناديل», «بالملعقه» names «ملعقة», and 49 new actions (اضرب، دخّل، اكسر، رقص…) are read in every form, each with a pixel icon");
+  ok(await pg.evaluate(async () => { await V3.load(); const sc = D.sc[3], it = getItem((sc.good || [])[0]) || D.it[0], out = {};
+    // the hero acts the verb out with his own body: hit/hammer with the item in his hand, tie/push/dance/pray in their own pose; only a throw makes the item fly
+    for (const [k, word] of [["hit", "اضربها"], ["hammer", "دقها"], ["tie", "اربطها"], ["push", "ادفعها"], ["dance", "ارقص"], ["pray", "ادعي"], ["throw", "ارميها"]]) {
+      const plan = AI.validate(AI.gen(sc, [it], word + " " + it.n, "saved")), S = Stage(plan, sc), v = V3.make(S, plan, sc), cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d");
+      const a = LEX.byK[k], mi = plan.timeline.findIndex(s => s.type === a.t && s.prop); let t0 = 0; for (let q = 0; q < mi; q++) t0 += plan.timeline[q].dur; const mid = t0 + plan.timeline[mi].dur * (k === "throw" ? .3 : .45);
+      for (let tt = 0; tt < mid; tt += 1 / 20) { S.update(1 / 20); v.draw(c); } const d = v.dbg(); out[k] = d.mood + "/" + (d.it[it.id] || "-"); v.dispose && v.dispose(); }
+    const want = { hit: "hit/hand", hammer: "hammer/hand", tie: "tie/hand", push: "push/hand", dance: "dance/hand", pray: "pray/", throw: "/fly" };
+    return Object.keys(want).every(k => out[k].startsWith(want[k].split("/")[0]) && out[k].endsWith(want[k].split("/")[1] || "")) && !/^(hit|hammer|tie|push|dance)\/fly/.test(Object.values(out).join(" ")) || JSON.stringify(out); }) === true, "3D: the hero acts each verb out himself (hits and hammers with the item in hand, ties, pushes, dances, prays); only a throw sends the item flying");
   ok(!(await pg.evaluate(() => /أبعد مشهد/.test(document.documentElement.innerHTML) || !!document.querySelector("#hall,#far,#back4"))), "no 'farthest scene' control anywhere");
   ok(errs.filter(e => !/Peer|qrcode|SRI|integrity/.test(e)).length === 0, "no page errors " + JSON.stringify(errs));
   await b.close(); srv.close();
