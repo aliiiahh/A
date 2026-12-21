@@ -52,20 +52,20 @@ const Ann=(()=>{const KEEP=60000,MAX=140,seen=new Set(),q=[];let busy=0,hT=0,tT=
  function paint(){const el=$("#dvsay");if(!el)return;
   el.querySelectorAll("#dvsto button").forEach(b=>b.classList.toggle("on",b.dataset.v===to));
   el.querySelectorAll("#dvsfx button").forEach(b=>b.classList.toggle("on",+b.dataset.v===fxk));
-  const need=to==="all"&&!tok();$("#dvsk").hidden=!need;$("#dvsgo").disabled=need;
+  
   const m=$("#dvsm");$("#dvsc").textContent=[...m.value].length+"/"+MAX}
  function wire(){if(wired||!$("#dvsay"))return;wired=1;const m=$("#dvsm");
   $("#dvsq").innerHTML="";PRE.forEach(t=>{const b=document.createElement("button");b.type="button";b.className="chip";b.dir="auto";b.textContent=t;b.onclick=()=>{m.value=t;paint();m.focus();Snd.pop()};$("#dvsq").appendChild(b)});
   m.addEventListener("input",paint);m.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();send()}});
   $("#dvsto").querySelectorAll("button").forEach(b=>b.onclick=()=>{to=b.dataset.v;Snd.pop();paint()});
   $("#dvsfx").querySelectorAll("button").forEach(b=>b.onclick=()=>{fxk=+b.dataset.v;Snd.pop();paint()});
-  $("#dvsgo").onclick=send;
-  $("#dvsk").addEventListener("submit",async e=>{e.preventDefault();const pw=$("#dvskp").value.trim().toLowerCase();if(!pw)return;
-   let h="";try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(pw));h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(x){}
-   if(h!==LK.H){st("كلمة السر غلط","bad");Snd.snap();return}await remember(pw);$("#dvskp").value="";st("تمام، الإعلانات شغّالة ✓","ok");Snd.win();paint()})}
+  $("#dvsgo").onclick=send;}
+ /* the one password: if this device has no sending key yet, the normal developer lock opens and remembers it */
+ function gate(){const g=$("#dvgate");$("#dvpw").value="";$("#dvmsg").textContent="";try{g.showModal()}catch(e){g.setAttribute("open","")}setTimeout(()=>$("#dvpw").focus(),60)}
  let sending=0,clr=0;
  async function send(){const m=$("#dvsm"),txt=m.value.replace(/\s+/g," ").trim().slice(0,MAX);if(!txt||sending){if(!txt){m.focus();Snd.snap()}return}
   if(!(typeof Dev!=="undefined"&&Dev.on()))return;
+  if(to==="all"&&!tok()){gate();return}
   const s={id:rid(),m:txt,n:(Prof.d&&Prof.d.n)||"Dev",fx:fxk,t:Date.now()};
   show(s);   // the developer sees it at once
   const inRoom=!!(N.room&&N.code&&!N.tv);
@@ -74,7 +74,7 @@ const Ann=(()=>{const KEEP=60000,MAX=140,seen=new Set(),q=[];let busy=0,hT=0,tT=
   sending=1;$("#dvsgo").disabled=true;st("يرسل…","");const t0=performance.now();
   try{const r=await fetch(SAYU,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({k:tok(),m:txt,n:s.n,fx:fxk,id:s.id})}),j=await r.json().catch(()=>null);
    if(r.ok&&j&&j.ok){st("وصل لـ "+j.sent+" جهاز ✓ · "+Math.round(performance.now()-t0)+"ms","ok");m.value=""}
-   else if(r.status===401){try{localStorage.removeItem(KT)}catch(e){}st("المفتاح ما مشى، اكتب كلمة السر مرة ثانية","bad")}
+   else if(r.status===401){try{localStorage.removeItem(KT)}catch(e){}st("المفتاح ما مشى، ادخل بكلمة السر مرة وحدة","bad");gate()}
    else if(r.status===429)st("على هونك! استنّ ثواني وأرسل","bad");
    else if(r.status===503)st("يحتاج نشر الووركر الجديد (deploy-worker)","bad");
    else st("ما وصل ("+r.status+")","bad")}

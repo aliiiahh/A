@@ -57,6 +57,6 @@ const Dev=(()=>{const H=LK.H,K="fz_dev",KA="fz_devab";
  $("#dvout").onclick=()=>{try{localStorage.removeItem(K)}catch(e){}apply();push();tabTo("play");toast("رجعت لاعب عادي")};
  $("#dvnew").onclick=()=>{const m=$("#dvnewm");if(!(N.host&&N.gl)){m.textContent="لازم تكون المضيف (أو لعب فردي) وداخل جولة";Snd.snap();return}m.textContent="";tabTo("play");startRound()};
  
- apply();if(on()){setTimeout(push,1500);try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}   /* once unlocked it stays on this device for good (asks the browser not to evict it) */
+ apply();setTimeout(()=>{try{Meta.dev()}catch(e){}},1000);if(on()){setTimeout(push,1500);try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}   /* once unlocked it stays on this device for good (asks the browser not to evict it) */
  const badge=v=>{if(v!==undefined){ab.tg=v?1:0;saveAb();$("#dvtg").checked=!!ab.tg;look();push()}return !!ab.tg};
  return{on,ab,pres,render,look,badge,fo:()=>on()&&ab.fo||"",items:()=>on()&&!!ab.it,peek:()=>on()&&!!ab.pk,freeze:()=>on()&&!!ab.tm,live:last}})();
