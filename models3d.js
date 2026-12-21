@@ -351,6 +351,23 @@ function FXSys(scene){const N={g:1400,p:700,w:900,s:420},geo={g:new T.BoxGeometr
   sparkle:(o,t,x,y,z,s,i)=>{const u=(t-o.t0)/1.2;if(u>=1){o.done=1;return}if(u<0)return;const CC=o.cols||[0xffffff,0x3ddc84,0xffe14d,0x7ff0ff];for(let k=0;k<20;k++){const a=rnd(k+i)*6.28+u*2.5,r=(.4+rnd(k*3+i)*1.1)*s*(.5+u*.8),tw=.5+.5*Math.sin(t*22+k);put("g",x+Math.cos(a)*r,y+rnd(k*5+i)*1.4*s+u*1.3*s,z+Math.sin(a)*r*.6,(.13*tw+.03)*s*(1-u),CC[k%CC.length],0,.785)}},
   shock:(o,t,x,y,z,s,i)=>{const u=(t-o.t0)/.6;if(u>=1){o.done=1;return}if(u<0)return;const r=(.3+u*2.6)*s;for(let j=0;j<30;j++){const a=j/30*6.28;put("g",x+Math.cos(a)*r,y+.06,z+Math.sin(a)*r*.75,.13*s*(1-u),o.col||0xffffff)}},
   debris:(o,t,x,y,z,s,i)=>{const u=t-o.t0;if(u>=1.5){o.done=1;return}if(u<0)return;for(let k=0;k<16;k++){const a=rnd(k+i)*6.28,v=(1.4+rnd(k*3+i)*2.4)*s,vy=(2.2+rnd(k*5+i)*3)*s,q=Math.min(u,.95),yy=y+vy*q-4.9*q*q;put("p",x+Math.cos(a)*v*q,Math.max(.06,yy),z+Math.sin(a)*v*q*.6,(.1+rnd(k*9)*.12)*s*(u>1.1?(1.5-u)/.4:1),o.col||0x8a8f98,u*9+k,u*7)}},
+  // one-shots that say WHAT happened (the disaster's own nature): a liquid splash with a crown and a ripple, an electric zap,
+  // a flame flare, a cloud of sand/dust/steam, sound waves, and drops of liquid flung off a wet thing
+  splash1:(o,t,x,y,z,s,i)=>{const u=(t-o.t0)/1.3;if(u>=1){o.done=1;return}if(u<0)return;const c=o.col||0x6fc3ff,q=Math.min(u*1.25,1);
+   for(let k=0;k<26;k++){const a=k/26*6.28+rnd(k+i)*.4,v=(.7+rnd(k*3+i)*1.3)*s,vy=(2.4+rnd(k*5+i)*2.4)*s,yy=y+vy*q-4.9*q*q;if(yy<y&&q>.2)continue;put("w",x+Math.cos(a)*v*q,yy,z+Math.sin(a)*v*q*.75,(.06+rnd(k*7)*.06)*s*(1-u*.4),c,0,0,1,1.35,1)}
+   const cr=Math.sin(Math.min(1,u*2.4)*Math.PI);if(u<.45)for(let j=0;j<18;j++){const a=j/18*6.28,r=(.22+u*1.1)*s;put("w",x+Math.cos(a)*r,y+cr*(.32+.14*Math.sin(j*2.3))*s,z+Math.sin(a)*r*.75,.07*s,c,0,0,.8,1.9,.8)}
+   for(let j=0;j<26;j++){const a=j/26*6.28,r=(.3+u*1.9)*s;put("w",x+Math.cos(a)*r,y+.03,z+Math.sin(a)*r*.75,.06*s*(1-u),c,0,0,1.6,.3,1.6)}},
+  zap1:(o,t,x,y,z,s,i)=>{const u=(t-o.t0)/1;if(u>=1){o.done=1;return}if(u<0)return;const fr=Math.floor(t*24);if(fr%4===3)return;
+   for(let b=0;b<6;b++){let px=x,py=y,pz=z;const a=rnd(b*7+i+fr*.37)*6.28,el=(rnd(b*3+fr)-.35)*1.6;for(let k=0;k<7;k++){px+=Math.cos(a)*.2*s*(1+u)+(rnd(k+b*5+fr)-.5)*.2*s;py+=Math.sin(el)*.19*s+(rnd(k*3+b+fr)-.5)*.16*s;pz+=Math.sin(a)*.13*s;put("g",px,py,pz,.075*s*(1-u*.5),k<2?0xffffff:k%2?0xbfe8ff:0x4aa8ff)}}
+   for(let k=0;k<8;k++)put("g",x+(rnd(k+fr)-.5)*.3*s,y+(rnd(k*3+fr)-.5)*.3*s,z,.12*s*(1-u),0xe8f8ff)},
+  flare:(o,t,x,y,z,s,i)=>{const u=(t-o.t0)/1.15;if(u>=1){o.done=1;return}if(u<0)return;
+   for(let k=0;k<34;k++){const r0=rnd(k+i),uu=Math.min(1,u*1.5+r0*.3),a=rnd(k*3+i)*6.28,rr=(.12+rnd(k*5+i)*.45)*s*(1+uu*.6);put("g",x+Math.cos(a)*rr,y+uu*2.4*s*(.55+r0*.6),z+Math.sin(a)*rr*.7,s*.34*(1-uu)*(1-u*.35),lerpC(FIRE,uu),k+t*4,k)}
+   for(let k=0;k<16;k++){const a=rnd(k*11+i)*6.28,v=(1.2+rnd(k*13)*1.8)*s,q=Math.min(u,.95)*1.1,yy=y+(2.4+rnd(k*17)*2)*s*q-4.9*q*q;put("g",x+Math.cos(a)*v*q,Math.max(.05,yy),z+Math.sin(a)*v*q*.7,.06*s*(1-u),u<.35?0xfff3a0:0xff6a1e)}},
+  puff1:(o,t,x,y,z,s,i)=>{const d=o.d||1.6,u=(t-o.t0)/d;if(u>=1){o.done=1;return}if(u<0)return;const c=o.col||0xd2b07a,e=1-Math.pow(1-Math.min(1,u*1.5),3),fo=u>.5?Math.max(0,(1-u)/.5):1;
+   for(let k=0;k<14;k++){const a=rnd(k+i)*6.28,v=(.55+rnd(k*3+i)*1.25)*s;put("s",x+Math.cos(a)*v*e,y+.12+e*(.2+rnd(k*5)*.75)*s,z+Math.sin(a)*v*e*.6,(.1+e*.26)*s*fo*(.7+rnd(k*9)*.5),c,k,a,1,.85,1)}
+   if(o.bits!==0)for(let k=0;k<12;k++){const a=rnd(k*7+i)*6.28,v=(1.6+rnd(k*9)*2.2)*s,vy=(1.8+rnd(k*11)*2.4)*s,q=Math.min(u*d,1.05),yy=y+vy*q-4.9*q*q;if(yy<0)continue;put("p",x+Math.cos(a)*v*q,yy,z+Math.sin(a)*v*q*.7,.07*s*(1-u),c,u*9+k,u*6)}},
+  wave1:(o,t,x,y,z,s,i)=>{const u=(t-o.t0)/1.3;if(u>=1){o.done=1;return}if(u<0)return;for(let w=0;w<3;w++){const uu=u*1.6-w*.25;if(uu<=0||uu>=1)continue;const r=(.35+uu*1.7)*s;for(let j=0;j<22;j++){const a=j/22*6.28;put("g",x+Math.cos(a)*r,y+Math.sin(a)*r*.85,z+.35,.075*s*(1-uu),o.col||0xffe14d)}}},
+  fling:(o,t,x,y,z,s,i)=>{const u=(t-o.t0)/.9;if(u>=1){o.done=1;return}if(u<0)return;const c=o.col||0x6fc3ff;for(let k=0;k<16;k++){const a=rnd(k+i)*6.28,v=(1.2+rnd(k*3+i)*1.6)*s,vy=(1.4+rnd(k*5+i)*1.8)*s,q=u*.9,yy=y+vy*q-4.9*q*q;if(yy<0)continue;put("w",x+Math.cos(a)*v*q,yy,z+Math.sin(a)*v*q*.7,.06*s*(1-u*.5),c)}},
   // directed: a spray stream from x,y,z to o.to (a Vector3 the stage moves), a wind spiral (spin) toward o.to
   stream:(o,t,x,y,z,s,i)=>{const to=o.to;if(!to)return;const dx=to.x-x,dy=to.y-y,dz=to.z-z,L=Math.hypot(dx,dy,dz)||1;for(let k=0;k<36;k++){const u=(t*2.3+k/36)%1,sp=(rnd(k+i)-.5)*.4*u;put("w",x+dx*u+sp,y+dy*u+Math.sin(u*Math.PI)*L*.08+(rnd(k*3+i)-.5)*.18*u,z+dz*u+sp*.6,(.07+u*.08)*s,o.col||0x6fc3ff)}
    for(let k=0;k<10;k++){const u=(t*1.5+k/10)%1,a=rnd(k*7+i)*6.28;put("w",to.x+Math.cos(a)*u*.9,to.y+u*.6-u*u*.9,to.z+Math.sin(a)*u*.6,.09*s*(1-u),o.col||0x6fc3ff)}},
@@ -384,7 +401,7 @@ function inst(o,ctx){ctx=ctx||{};const k=o.k,fam=typeof SSPEC!=="undefined"?SSPE
  // measure
  const bb=new T.Box3().setFromObject(model),sz=new T.Vector3();bb.getSize(sz);
  I.h=R.h||sz.y;I.top=R.top!=null?R.top:sz.y;I.w=R.w||Math.max(sz.x,sz.z);I.wx=sz.x;I.wz=sz.z;I.bb=bb;
- I.layer=grp(wrap);I.liq=hex(o.c&&(k==="paint_can")?o.c:LIQ[k]||0x6fc3ff);I.elec=ELEC.has(k);
+ I.layer=grp(wrap);I.liq=hex(o.c&&(k==="paint_can")?o.c:ctx&&ctx.liq&&!/^(paint_can|gas_cylinder|trash|manhole|barrel)$/.test(k)&&/^(spill|leaking|flooded)$/.test(o.st||"")?ctx.liq:LIQ[k]||0x6fc3ff);I.elec=ELEC.has(k);
  if(!isP(I)&&!isA(I)){I.cor=[];model.updateMatrixWorld(true);const hb=new T.Box3();model.traverse(o=>{if(!o.isMesh||!o.geometry||I.cor.length>720)return;const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();hb.copy(g.boundingBox);
   for(let i=0;i<8;i++)I.cor.push(new T.Vector3(i&1?hb.max.x:hb.min.x,i&2?hb.max.y:hb.min.y,i&4?hb.max.z:hb.min.z).applyMatrix4(o.matrixWorld))})}
  I.ctx=ctx;I.set=st=>setState(I,st);setState(I,o.st);return I}
@@ -420,7 +437,7 @@ function setState(I,st){clearLayer(I);const R=I.R,m=I.model,h=I.h,w=I.w;I.st=st;
   case"burning":{const L=new T.PointLight(0xff8a2a,2.2,9,1.6);L.position.set(0,h*.8+.6,.5);I.layer.add(L);anim.flick=L;em(I,"fire",[0,h*.75,0],{s:Math.max(.9,Math.min(2.2,w*.45))});em(I,"smoke",[0,h+1.2,0],{s:Math.max(.8,Math.min(1.8,w*.35))});break}
   case"smoking":em(I,"smoke",[0,h*.9,0],{s:Math.max(.7,Math.min(1.6,w*.35))});anim.rock=.015;break;
   case"leaking":{const p=puddle(I,I.liq,.3,0,.5);anim.grow={m:p,to:Math.max(.9,w*.6)};em(I,"drip",[0,h*.75,.5],{col:I.liq,h:h*.75,spread:Math.min(.8,w*.4)});break}
-  case"flooded":{const wv=add(I.layer,GEO.box(Math.max(3,w*1.6),1,Math.max(2.4,I.wz*1.6+1)),0x3a8fd8,"w",[0,0,0]);wv.castShadow=false;anim.flood={m:wv,to:Math.max(.6,h*.45)};em(I,"bubbles",[0,.2,0],{s:1.2});break}
+  case"flooded":{const wv=add(I.layer,GEO.box(Math.max(3,w*1.6),1,Math.max(2.4,I.wz*1.6+1)),I.liq&&I.liq!==0x6fc3ff&&I.liq!==0x9fd8ff?I.liq:0x3a8fd8,"w",[0,0,0]);wv.castShadow=false;anim.flood={m:wv,to:Math.max(.6,h*.45)};em(I,"bubbles",[0,.2,0],{s:1.2});break}
   case"frozen":{const ice=add(I.layer,GEO.rbox(I.wx*1.15+.3,h*1.1+.2,I.wz*1.15+.3,.12),0xbfe8ff,"i",[0,(h*1.1+.2)/2,0]);ice.castShadow=false;em(I,"breath",[0,h+.2,0],{s:2});break}
   case"floating":anim.float=1;break;
   case"flying":anim.fly=1;break;

@@ -80,6 +80,9 @@ function build3d(T,R,GL,S,plan,sc,opt){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(34,16/9,.1,220),fx=MD3.FXSys(scene),own=[];
  let spec=opt.spec||(typeof SSPEC!=="undefined"?SSPEC.forScenario(sc):null)||{place:"desert",time:"day",weather:"clear",objects:[],focus:0,src:"none"};
  let env=null,envKey="",objs=[],resDone=null,born=0,incT=1e9,incN=0,incDone=1,tell=0,BUW=.9,acted=0;
+ // the liquid the scenario talks about (water spilled on the keyboard is WATER, not the cup's tea) and a seed every player shares
+ const SCT=String(sc&&sc.t||"")+" "+String(sc&&sc.s||""),LQ=/الماء|ماء|مويه|موية|المطر|ماطر|غرق|المغسلة|الأنبوب|يقطر/.test(SCT)?0x6fc3ff:/الحليب|حليب/.test(SCT)?0xf4f4ee:/الشاي|شاي|كرك/.test(SCT)?0x9a3c12:/القهوة|قهوة|الدلة/.test(SCT)?0x6b3e1a:/عصير/.test(SCT)?0xff9a2a:/الزيت|زيت/.test(SCT)?0xe8b830:null;
+ const SEED=(()=>{let x=7;for(const c of String(sc&&sc.t||""))x=(x*31+c.charCodeAt(0))>>>0;return x})();
  const POW=[],LATER=[],at=(tt,f)=>LATER.push({t:tt,f});   // comic sound-words over the 3D action · small timed follow-ups
  const dis=new T.Group();dis.position.set(DX,0,0);scene.add(dis);
  const V=()=>new T.Vector3(),TV=V(),TV2=V(),TV3=V(),TV4=V(),TV5=V(),TV6=V(),UP=new T.Vector3(0,1,0);
@@ -119,7 +122,7 @@ function build3d(T,R,GL,S,plan,sc,opt){
   objs.forEach(I=>{dis.remove(I.g);I.emit.forEach(e=>e.on=false);(I._fe||[]).forEach(e=>e&&(e.on=false));(I._bu||[]).forEach(e=>e&&(e.on=false));if(I.mo)I.mo.oe.forEach(e=>e&&(e.on=false))});objs=[];LATER.length=0;
   if(key!==envKey){if(env)env.dispose();fx.clear();hero._fx=null;hero._fe=[];env=MD3.env(scene,sp.place,sp.time,sp.weather,fx,sp.objects.some(o=>/^(chandelier|lamp|bulb|fuse_box|lamp_post)$/.test(o.k)&&(o.st==="off"||o.st==="broken")));envKey=key}
   else fx.em.forEach(e=>{if(e.anchor&&e.anchor!==null&&!hero.g.getObjectById(e.anchor.id)&&e.anchor!==hero.g)e.on=false});
-  const ctx={fx,sand:env.sand,soft:/^(desert|beach|farm|park)$/.test(sp.place)};
+  const ctx={fx,sand:env.sand,soft:/^(desert|beach|farm|park)$/.test(sp.place),liq:LQ};
   sp.objects.forEach((o,i)=>{let I;try{I=MD3.inst(o,ctx)}catch(e){return}I.i=i;I.by=!!o.by;I.base=new T.Vector3(o.x*SX,0,o.z*SZ);
    const fam=I.fam;let ry=(o.rot||0)*Math.PI/180;if(fam==="person"&&!o.rot)ry=I.by?(o.x>0?-.5:.5):Math.max(-.6,Math.min(.6,-o.x*.12));I.ry=ry;
    I.g.scale.setScalar(o.s||1);I.g.position.copy(I.base);I.g.rotation.y=ry;dis.add(I.g);objs[i]=I});
@@ -223,14 +226,61 @@ function build3d(T,R,GL,S,plan,sc,opt){
   // everyone ACTS it: the nearest flinch first, calm people get startled then point at it, people right next to it jump back
   objs.forEach(I=>{if(I.fam==="person"){const d=F?Math.hypot(I.base.x-F.base.x,I.base.z-F.base.z):2;I.react=t+(I===F?0:.1+Math.min(.5,d*.07));I.calm=I.calm||(I!==F?2:0)}
    else if(I.calm){I.calm=0;if(I===F)morph(I,I.spSt,t,0,F.lean,F.leanX);else at(t+.1+(I.i%5)*.08,tt=>{morph(I,I.spSt,tt,.45);fx.emit("burst",I.g,[0,.2,0],{t0:tt,col:0xe6dcc8,s:.6})})}});
-  if(F&&opt.intro){const d=fdim(F);makeRoom(aimPt(F),d.hw+1.25,F,t+.12)}
+  if(F&&opt.intro){const d=fdim(F);makeRoom(aimPt(F),Math.max(2.3,d.hw+1.25),F,t+.12);clearFront(F,t+.12)}   // whoever stands right next to it jumps back (a small thing never hides between two bodies)
   if(F){const fl=F.mo&&F.mo.fall;F.sq=t+(fl?F.mo.dur*.75:0);pow(PW[F.spSt||F.st]||"يا ساتر!",above(F),t+(fl?.3:.04),{big:1,F});if((F.spSt||F.st)==="exploded"){const q=fdim(F);D3.boomT=t;D3.boomAt.copy(aimPt(F));D3.boomS=Math.min(1,.3+Math.max(q.hw,q.h*.5)*.35)}
-   const fp=fctr(F,V()),d=fdim(F),col=stCol(F);
-   fx.emit("shock",null,[fp.x,F.up?fp.y:0,fp.z],{t0:t,col:0xffffff,s:Math.max(.8,Math.min(2.2,d.hw*.8))});fx.emit("spark1",null,[fp.x,fp.y+d.cy,fp.z+d.hd*.5],{t0:t,col,s:1.1});
-   fx.emit("burst",null,[fp.x,fp.y+Math.max(0,d.cy-.6),fp.z],{t0:t,col:col===0xffd23a?0xe6dcc8:col,s:Math.min(2,Math.max(.9,d.hw*.7))});
-   if(/^(broken|exploded|fallen|torn|spill|burning|melted|flat)$/.test(F.st))fx.emit("debris",null,[fp.x,fp.y+d.cy,fp.z],{t0:t,col:F.R.c||0x8a8f98,s:.9});
-   objs.forEach(I=>{if(I.fam==="person"&&I!==F&&!I.tgt&&!I.flee)I.lookA=Math.atan2(F.base.x-I.base.x,F.base.z-I.base.z)})}
-  D3.flash=1;D3.shake=1;D3.mkT=t+.12;D3.csx=null;D3.heat=Math.max(D3.heat,1.9);D3.heatT=1;D3.rollT=t}   // flames/smoke/water flare up, then settle
+   const kick=natFx(F,t);aliveFx(F);
+   objs.forEach(I=>{if(I.fam==="person"&&I!==F&&!I.tgt&&!I.flee)I.lookA=Math.atan2(F.base.x-I.base.x,F.base.z-I.base.z)});D3.flash=kick[0];D3.shake=kick[1]}
+  else{D3.flash=1;D3.shake=1}
+  D3.mkT=t+.12;D3.cl=null;D3.st0=null;D3.heat=Math.max(D3.heat,1.9);D3.heatT=1;D3.rollT=t}
+ /* ---- what KIND of disaster it is: the burst, the flash and what keeps going afterwards all follow it ---- */
+ const ELK=/^(chandelier|lamp|bulb|fuse_box|lamp_post|tv|ac|screen|monitor|laptop|phone|camera|mic|dj_booth|cashier|escalator|elevator|drill|clock|keyboard|printer|atm|speaker|fan|traffic_light|cable|toaster|oven|fridge|water_cooler)$/;
+ function natOf(F){if(!F)return"pop";const st=F.spSt||F.st,k=F.k,fs=(F.o.fx||[]).join(" ");
+  if(k==="fireworks")return"fireworks";if(/^(burning|exploded)$/.test(st))return"fire";
+  if(/electric/.test(fs)||/كهرب|التيار|الشاحن|بطاري/.test(SCT)&&ELK.test(k))return"power";
+  if(/^(leaking|flooded|spill)$/.test(st)||LQ&&/انسكب|انكب|يقطر|غرق|فار |فار$|ماطر|المطر|انسدت|يطرطش|طرطش/.test(SCT))return"liquid";
+  if(st==="off"&&ELK.test(k))return"power";if(/^(smoking|hot)$/.test(st))return"heat";
+  if(st==="stuck"&&(F.fam==="vehicle"||F.ctx&&F.ctx.soft))return"sand";if(st==="flat")return"pop";
+  if(/^(broken|fallen|torn)$/.test(st))return"break";if(/^(flying|floating)$/.test(st))return"wind";
+  if(st==="ringing"||/notes/.test(fs))return"noise";if(st==="frozen")return"cold";if(st==="melted")return"melt";
+  if(/smell/.test(fs)||st==="dirty")return"smell";if(/^(jammed|stuck)$/.test(st))return"jam";
+  if(/^(moving|run|spinning|shaking)$/.test(st))return"motion";if(st==="empty")return"empty";if(F.fam==="person")return"person";return"pop"}
+ const lite=c=>{const C=new T.Color(c),h={};C.getHSL(h);if(h.l<.45)C.setHSL(h.h,h.s,.45+h.l*.25);return C.getHex()};   // flying bits never read as black blobs
+ // the moment it happens: a splash for a spill, a zap for a short circuit, a flare for a fire, a sand cloud for a stuck car...
+ // returns [flash, shake]: a splash is not an explosion
+ function natFx(F,t){const N=natOf(F),fp=fctr(F,V()),d=fdim(F),y0=F.up?fp.y:0,top=fp.y+Math.max(d.by+.25,d.h*.85),mid=Math.min(fp.y+d.cy,3.6),fz=fp.z+d.hd*.45,sz=Math.max(.8,Math.min(2,d.hw*.8)),
+   E=(k,x,y,z,o)=>fx.emit(k,null,[x,y,z],Object.assign({t0:t},o));
+  const wet=objs.find(I=>I!==F&&I.fam!=="person"&&/^(spill|leaking|flooded)$/.test(I.spSt||I.st)&&Math.hypot(I.base.x-F.base.x,I.base.z-F.base.z)<2.6);
+  switch(N){
+   case"liquid":{const lc=/^(spill|leaking|flooded)$/.test(F.spSt||F.st)?F.liq:(wet&&wet.liq)||LQ||F.liq||0x6fc3ff,hot=/^(hot|burning)$/.test(F.spSt||F.st);
+    E("splash1",fp.x,F.up?top-.15:.05,fz,{col:lc,s:Math.min(1.5,Math.max(.8,d.hw*.7))});E("shock",fp.x,y0+.02,fp.z,{col:lc,s:sz*.9});
+    if(wet){const w=fctr(wet,V());E("splash1",w.x,wet.up?w.y+.1:.05,w.z+.2,{col:wet.liq,s:.8,t0:t+.08})}
+    if(F.elec)E("zap1",fp.x,mid,fz,{s:1.1,t0:t+.18});
+    if(hot)E("puff1",fp.x,top,fp.z,{col:0xf2f4f8,s:.8,bits:0,d:2});return[.45,.55]}
+   case"fire":E("flare",fp.x,top-.35,fz,{s:sz*.85});E("spark1",fp.x,mid,fz,{col:0xff8a2a,s:1.3});E("shock",fp.x,y0,fp.z,{col:0xff8a2a,s:sz});E("puff1",fp.x,top+.3,fp.z,{col:0x55555c,s:.9,bits:0,d:2.2,t0:t+.15});return[1,1]
+   case"fireworks":{E("flare",fp.x,top-.2,fz,{s:1});E("spark1",fp.x,top,fz,{col:0xff4b5c,s:1.5});E("spark1",fp.x,top,fz,{col:0x7ff0ff,s:1.2,t0:t+.12});E("shock",fp.x,y0,fp.z,{col:0xffd23a,s:1.4});
+    const fw=fx.emit("fireworks",null,[fp.x,top-1.6,fp.z-.6],{s:.75});at(t+4.5,()=>{fw.on=false;fw.done=1});return[1,.9]}
+   case"power":E("zap1",fp.x,mid,fz,{s:1.25});E("spark1",fp.x,mid,fz,{col:0xbfe8ff,s:1});E("shock",fp.x,y0,fp.z,{col:0x7fd0ff,s:sz*.8});if(F.up||d.by>1)E("zap1",fp.x,top,fp.z,{s:.8,t0:t+.35});return[.9,.6]
+   case"heat":E("puff1",fp.x,top,fp.z,{col:(F.spSt||F.st)==="smoking"?0x8a8a92:0xf2f4f8,s:.95,bits:0,d:2});E("spark1",fp.x,top,fz,{col:0xff8a2a,s:.75});E("shock",fp.x,y0,fp.z,{col:0xff8a2a,s:sz*.7});return[.55,.5]
+   case"sand":{const sd=env?env.sand:0xd2b07a,s0=F.o.s||1;E("puff1",fp.x-F.wx*s0*.32,.05,fp.z+.5,{col:sd,s:1.05,d:1.7});E("puff1",fp.x+F.wx*s0*.3,.05,fp.z+.5,{col:sd,s:.8,d:1.7,t0:t+.12});E("shock",fp.x,0,fp.z,{col:sd,s:sz*1.2});return[.3,1]}
+   case"break":E("shock",fp.x,y0,fp.z,{col:0xffffff,s:sz});E("debris",fp.x,mid,fp.z,{col:lite(F.R.c||0x9a9fa8),s:.9});E("puff1",fp.x,y0+.1,fp.z,{col:0xd8cdb8,s:1,bits:0});E("spark1",fp.x,mid,fz,{col:0xffffff,s:.8});return[.8,1]
+   case"pop":E("wave1",fp.x,mid,fz,{col:0xffffff,s:1.1});E("puff1",fp.x,y0+.2,fp.z+.3,{col:0x9a9aa2,s:.9,bits:0});E("debris",fp.x,mid,fp.z,{col:lite(F.R.c||0x9a9fa8),s:.6});E("shock",fp.x,y0,fp.z,{col:0xffffff,s:sz});return[.8,.9]
+   case"wind":E("puff1",fp.x,y0+.2,fp.z,{col:0xe8e4d8,s:1.3,bits:0,d:1.4});E("shock",fp.x,y0,fp.z,{col:0xffffff,s:sz});E("sparkle",fp.x,mid,fz,{s:1,cols:[0xffffff,0xe8f8ff]});return[.4,.5]
+   case"noise":E("wave1",fp.x,mid,fz,{col:0xffe14d,s:1.2});E("wave1",fp.x,mid,fz,{col:0xffffff,s:.8,t0:t+.3});E("spark1",fp.x,mid,fz,{col:0xffe14d,s:.7});return[.35,.7]
+   case"cold":E("sparkle",fp.x,mid-.4,fz,{s:1.4,cols:[0xffffff,0xbfe8ff,0x7fd0ff]});E("puff1",fp.x,y0+.2,fp.z,{col:0xeaf6ff,s:1,bits:0});return[.5,.4]
+   case"melt":E("puff1",fp.x,y0+.2,fp.z,{col:0xf2f4f8,s:1,bits:0});E("splash1",fp.x,.05,fz,{col:lite(F.R.c||0x8a8f98),s:.7});return[.4,.5]
+   case"smell":E("puff1",fp.x,top-.3,fp.z,{col:0x9fd060,s:1.1,bits:0,d:2.2});E("wave1",fp.x,mid,fz,{col:0x8fc93a,s:.9});return[.3,.4]
+   case"jam":E("spark1",fp.x,mid,fz,{col:0xffe14d,s:1});E("puff1",fp.x,top,fp.z,{col:0x77777f,s:.7,bits:0});E("shock",fp.x,y0,fp.z,{col:0xffffff,s:sz*.8});if(F.elec)E("zap1",fp.x,mid,fz,{s:.8});return[.6,.8]
+   case"motion":E("puff1",fp.x,.05,fp.z+.3,{col:0xd8cdb8,s:1.1});E("shock",fp.x,0,fp.z,{col:0xffffff,s:sz});return[.4,.8]
+   case"empty":E("puff1",fp.x,top,fp.z,{col:0xe6dcc8,s:.6,bits:0});E("wave1",fp.x,mid,fz,{col:0xb0b0c0,s:.8});return[.3,.4]
+   case"person":E("wave1",fp.x,Math.min(2.2,mid+.6),fz,{col:0xff8a2a,s:1});E("spark1",fp.x,mid+.4,fz,{col:0xffffff,s:.7});return[.4,.5]}
+  E("shock",fp.x,y0,fp.z,{col:0xffffff,s:sz});E("spark1",fp.x,mid,fz,{col:stCol(F),s:1.1});E("burst",fp.x,Math.max(0,mid-.6),fp.z,{col:0xe6dcc8,s:Math.min(2,Math.max(.9,d.hw*.7))});return[1,1]}
+ // ... and what keeps going until somebody fixes it (it grows and shrinks with the plan like the state's own effects)
+ function aliveFx(F){if(!F||F.fam==="person"||F.fam==="animal"||F.emit.some(e=>e&&e.alive))return;const N=natOf(F),s0=F.o.s||1,h=F.h*s0,A=(k,o,op)=>{const e=fx.emit(k,F.g,o,op);e.alive=1;F.emit.push(e)};
+  if(N==="liquid"){if(F.elec&&!/^(broken)$/.test(F.st))A("electric",[0,h*.6,.2],{s:.55});
+   if(F.up&&!/^(spill|leaking|flooded)$/.test(F.st)&&F.base.y>.4){const d=fdim(F),w=objs.find(I=>I!==F&&/^(spill|leaking|flooded)$/.test(I.st)&&Math.hypot(I.base.x-F.base.x,I.base.z-F.base.z)<2.6);A("drip",[Math.min(d.hw,.6),0,Math.min(d.hd+.15,.7)],{col:(w&&w.liq)||LQ||0x6fc3ff,h:F.base.y,spread:.2,s:.8})}}
+  else if(N==="fireworks")A("sparks",[0,h*.9,0],{s:1.1});
+  else if(N==="power"&&/^(off|broken)$/.test(F.st)&&!/^(chandelier|lamp|lamp_post|bulb)$/.test(F.k))A("electric",[0,h*.55,.2],{s:.5});
+  else if(N==="sand")A("dust",[-F.wx*s0*.36,.05,.55],{col:env?env.sand:0xd2b07a,s:1.35});}   // flames/smoke/water flare up, then settle
  /* ---- result: every object changes state physically ---- */
  function resolve(ok){const F=focusObj();objs.forEach((I,n)=>{const st=I.st,map=ok?RESOLVE.ok:RESOLVE.bad;let nx;
    if(I.fam==="person"){nx=I.by?(ok?(n%2?"clap":"laugh"):(n%2?"film":"laugh")):(map[st]||(ok?"laugh":"panic"))}
@@ -279,6 +329,12 @@ function build3d(T,R,GL,S,plan,sc,opt){
   const fx0=fctr(F,TV5).x,away=Math.abs(TV6.x-fx0)>.3?Math.sign(TV6.x-fx0):(dx>=0?1:-1);let sg=away,need=sg*((sg===(dx>=0?1:-1)?r-Math.abs(dx):r+Math.abs(dx))+.3);
   let wx=DX+I.base.x+(I.asT||0)+need;if(wx>8.4||wx<-5.6){sg=-sg;need=sg*((sg===(dx>=0?1:-1)?r-Math.abs(dx):r+Math.abs(dx))+.3)}
   const lx=clearX(I,I.base.x+(I.asT||0)+need,sg);wx=DX+lx;if(wx<=8.6&&wx>=-5.8)need=lx-I.base.x-(I.asT||0);I.asT=(I.asT||0)+need;if(hop)I.hop=hop});spreadPeople()}
+ // a story person (coughing, phoning, shouting) may stay next to a small thing on the floor, but never right in front of it: one sidestep to its edge
+ function clearFront(F,hop){const d=fdim(F),q=fctr(F,V());if(q.y+d.by>.9)return;let mv=0;
+  objs.forEach(I=>{if(I===F||I.fam!=="person"||!I.core||I.up||I.seat||I.by||/^(sit|sleep|faint)$/.test(I.st||""))return;I.g.getWorldPosition(TV6);TV6.x+=(I.asT||0)-(I.as||0);
+   const dx=TV6.x-q.x,dz=TV6.z-q.z;if(dz<d.hd+.45||dz>3.4||Math.abs(dx)>=d.hw+.62)return;
+   let sg=dx>=0?1:-1,need=sg*(d.hw+.85)-dx;if(DX+I.base.x+(I.asT||0)+need>8.1){sg=-1;need=-(d.hw+.85)-dx}
+   const lx=clearX(I,I.base.x+(I.asT||0)+need,sg);I.asT=lx-I.base.x;if(hop)I.hop=hop;mv=1});if(mv)spreadPeople()}
  // after anyone steps aside: two people never end up on the same spot (they used to merge into one body); the pinned ones stay, the others share the step
  function spreadPeople(){const P=objs.filter(I=>I.fam==="person"&&!I.up&&!I.seat),X=I=>I.base.x+(I.asT||0);
   for(let it=0;it<16;it++){let mv=0;for(let a=0;a<P.length;a++)for(let b=a+1;b<P.length;b++){const A=P[a],B=P[b];if(Math.abs(A.base.z-B.base.z)>=2.5)continue;const lie=I=>/^(sleep|faint)$/.test(I.st||"")?1.05:.8,d=X(B)-X(A),need=lie(A)+lie(B)+Math.abs(A.base.z-B.base.z)*.45-Math.abs(d);if(need<=.01)continue;
@@ -301,7 +357,18 @@ function build3d(T,R,GL,S,plan,sc,opt){
   // tiny sound cues on the 3D moments (the engine already plays its own on each step's start)
  const sfx=k=>{if(opt.intro||typeof Snd==="undefined"||!Snd.on)return;try{if(k==="whoosh")Snd.beep(720,.2,"triangle",.035,-480);
   else if(k==="good"){Snd.beep(660,.07,"square",.05,200);setTimeout(()=>Snd.beep(990,.12,"triangle",.05),70)}else if(k==="bad")Snd.beep(150,.22,"sawtooth",.05,-40)}catch(e){}};
- function actDone(t,at,id){D3.acts++;if(D3.acts>=NA&&!opt.intro)D3.slowT=t;D3.hv=nextHeat(id);D3.heatT=D3.hv;D3.mkOut=Math.min(D3.mkOut,t);const f=FIT(id),ok=f==="g"||(f==="k"&&GOOD);sfx(ok?"good":"bad");
+ /* what the item itself does when it lands (on top of the ✓ / ✗ / 💥 judgement): water splashes, a towel soaks the drops up,
+    an extinguisher or a blanket smothers, a plank throws wood chips, a tool clangs, a fan blows the smoke away */
+ const ITK=[[/طفاي|exting|رغو|foam/i,"foam"],[/ماء|موي|قارور|دلو|خرطوم|رشاش|water|bottle|bucket|hose/i,"water"],[/منشف|منديل|مناديل|قماش|اسفنج|إسفنج|خرق|ممسح|towel|tissue|sponge|cloth|mop/i,"soak"],
+  [/بطاني|غطا|لحاف|سجاد|blanket|lid|cover/i,"smother"],[/رمل|تراب|sand/i,"sand"],[/مروح|منفاخ|مهفّ|مهف|fan|blow/i,"wind"],[/لزق|شريط|غرا|صمغ|tape|glue/i,"stick"],[/حبل|سلسل|سلك|rope|chain|cable/i,"rope"],
+  [/لوح|خشب|plank|board|wood/i,"wood"],[/مطرق|مفتاح|مفك|عدة|عدّة|hammer|wrench|tool|screw/i,"metal"],[/ثلج|ice|cold/i,"cold"],[/جوال|كشاف|ولاع|phone|torch|light/i,"light"]];
+ const itemKind=id=>{const p=S.props[id]||{},s=(p.label||"")+" "+(p.icon||"");for(const [re,k] of ITK)if(re.test(s))return k;return""};
+ function itemFx(id,at,t){if(!at||!id)return;const k=itemKind(id),E=(n,o)=>fx.emit(n,null,[at.x,at.y,at.z],Object.assign({t0:t},o));
+  if(k==="water")E("splash1",{col:0x6fc3ff,s:1});else if(k==="foam")E("puff1",{col:0xf4f4f4,s:1.2,bits:0,d:1.8});else if(k==="soak"){E("fling",{col:LQ||0x6fc3ff,s:.8});E("sparkle",{s:.8,cols:[0xffffff,0xbfe8ff]})}
+  else if(k==="smother")E("puff1",{col:0xd8d2c4,s:1,bits:0});else if(k==="sand")E("puff1",{col:env?env.sand:0xd2b07a,s:1.1});else if(k==="wind")E("puff1",{col:0xe8f2f8,s:1,bits:0,d:1.2});
+  else if(k==="stick")E("wave1",{col:0xd8d8e0,s:.6});else if(k==="rope")E("puff1",{col:0xd8cdb8,s:.7,bits:0,d:1.1});else if(k==="wood")E("debris",{col:0xc8965a,s:.7});
+  else if(k==="metal"){E("spark1",{col:0xfff3a0,s:.9});E("wave1",{col:0xffffff,s:.6})}else if(k==="cold")E("sparkle",{s:1.1,cols:[0xffffff,0xbfe8ff,0x7fd0ff]});else if(k==="light")E("sparkle",{s:1,cols:[0xfff3a0,0xffffff]})}
+ function actDone(t,at,id){D3.acts++;itemFx(id,at,t);if(D3.acts>=NA&&!opt.intro)D3.slowT=t;D3.hv=nextHeat(id);D3.heatT=D3.hv;D3.mkOut=Math.min(D3.mkOut,t);const f=FIT(id),ok=f==="g"||(f==="k"&&GOOD);sfx(ok?"good":"bad");
   if(at){if(ok)fx.emit("sparkle",null,[at.x,at.y-.4,at.z],{t0:t+.08,s:f==="g"?1.15:.8,cols:f==="g"?[0x3ddc84,0xffffff,0x9dffc6]:undefined});
    else if(f==="b"){fx.emit("burst",null,[at.x,at.y-.3,at.z],{t0:t+.05,col:0xff7a1a,s:1.3});fx.emit("spark1",null,[at.x,at.y,at.z],{t0:t+.05,col:0xff4b1e,s:1.1});D3.shake=Math.max(D3.shake,.9);D3.rollT=t;D3.heat=Math.max(D3.heat,D3.hv+.25)}
    else fx.emit("burst",null,[at.x,at.y-.3,at.z],{t0:t+.05,col:0x6e6e76,s:1})}
@@ -362,12 +429,48 @@ function build3d(T,R,GL,S,plan,sc,opt){
    else if(o.st==="stuck"){fpos(o.F,g.position).add(o.off);g.rotation.set(o.rx||0,o.ry||0,o.rz||0);s=.66}
    else if(o.st==="ground"&&o.at){g.position.copy(o.at);g.rotation.set(0,o.slot,1.25);s=.6}
    const pk=o.pop?Math.max(0,1-(t-o.pop)/.35):0;g.scale.set(s*(1+pk*.45),s*(1-pk*.35),s*(1+pk*.45))})}
- // close-up side with nobody standing between the lens and the problem
- function camSide(F,ft,cl,dm){let best={sx:.32,hy:.3},bs=1e9;const fy=F?fpos(F,new T.Vector3()).y:0,Ly=Math.min(fy+dm.cy,3.6);
-  for(const hy of[.3,.55,.85])for(const sx of[.32,-.32,0,.62,-.62]){const cx=ft.x+cl*sx,cz=ft.z+cl,cy=Math.max(1.6,(fy+dm.cy)*.9)+cl*hy,vx=ft.x-cx,vz=ft.z-cz,L2=vx*vx+vz*vz;let sc=Math.abs(sx-.32)*.5+(hy-.3)*.9;
-   objs.forEach(I=>{if(I===F||I.up)return;const tall=I.fam==="person"?(I.o.st==="sit"||I.o.st==="sleep"||I.o.st==="faint"?1.9:3.5):I.h*(I.o.s||1);if(tall<1.2)return;I.g.getWorldPosition(TV6);TV6.x+=(I.asT||0)-(I.as||0);const u=((TV6.x-cx)*vx+(TV6.z-cz)*vz)/L2;if(u<.02||u>.97)return;
-    const ry=cy+(Ly-cy)*u;if(tall<ry-.3)return;const px=cx+vx*u-TV6.x,pz=cz+vz*u-TV6.z,r=(I.fam==="person"?.6:I.w*(I.o.s||1)*.45)+dm.hw*.35;if(Math.hypot(px,pz)<r)sc+=(1.4+u)*Math.min(1,(tall-ry+.3)/1.2+.3)});
-   if(sc<bs){bs=sc;best={sx,hy}}}return best}
+ /* ---- framing: a scratch camera tries spots and asks two questions: does everything that matters fit in the FREE part of the
+    frame (the title banner sits on top, the caption and the meter at the bottom), and is anybody's back between the lens and the problem ---- */
+ const FC=new T.PerspectiveCamera(34,16/9,.1,220),FV=V(),FW=V(),FL=V();
+ function aim(p,l){FC.aspect=cam.aspect||16/9;FC.fov=34;FC.updateProjectionMatrix();FC.position.copy(p);FC.lookAt(l);FC.updateMatrixWorld()}
+ function sbox(c,hw,y0,y1,hd){let x0=9,x1=-9,v0=9,v1=-9;for(let i=0;i<8;i++){FV.set(c.x+(i&1?hw:-hw),i&2?y1:y0,c.z+(i&4?hd:-hd)).project(FC);x0=Math.min(x0,FV.x);x1=Math.max(x1,FV.x);v0=Math.min(v0,FV.y);v1=Math.max(v1,FV.y)}return[x0,x1,v0,v1]}
+ const ovl=(a,b)=>Math.max(0,Math.min(a[1],b[1])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[2],b[2]));
+ // how much the people/things NEARER than the problem cover it (and how much they clutter the middle of the frame)
+ function occl(p,l,F){aim(p,l);const fq=fctr(F,V()),d=fdim(F),fd=p.distanceTo(FW.set(fq.x,fq.y+d.cy,fq.z)),fb=sbox(fq,d.hw,fq.y+d.by,fq.y+d.h,d.hd),fa=Math.max(.02,(fb[1]-fb[0])*(fb[3]-fb[2]));let sc=0;
+  objs.forEach(I=>{if(I===F||!I.g.visible)return;const ip=I.g.getWorldPosition(FL);if(I.fam==="person")ip.x+=(I.asT||0)-(I.as||0);if(p.distanceTo(ip)>=fd-.45)return;
+   const pe=I.fam==="person",lie=pe&&/^(sit|sleep|faint)$/.test(I.st),tall=pe?(lie?1.25:2.15):I.h*(I.o.s||1);if(tall<.3)return;
+   const b=sbox(ip,pe?(lie?.7:.36):Math.max(.2,I.wx*(I.o.s||1)/2),ip.y,ip.y+tall,pe?.3:Math.max(.2,I.wz*(I.o.s||1)/2));const fr=ovl(b,[-1,1,-1,1]);sc+=ovl(b,[fb[0]-.12,fb[1]+.12,fb[2]-.1,fb[3]+.1])/fa*3+fr*.45+(fr>.5?fr-.5:0)+Math.max(0,b[3]-b[2]-1.1)*.8+(pe&&fr>.02&&b[2]<-1.04&&b[3]>-.7?.3:0)});   // a near body cut off at the waist by the frame's bottom
+  return sc}
+ // the distance along `dir` from `look` at which every point sits inside the free band: x in ±mx, y in [y0,y1]; the look point is lowered/raised so the band's centre is the frame's centre
+ function fitShot(P,look,dir,mx,y0,y1,dmin,dmax){const ty=Math.tan(17*Math.PI/180),yc=(y0+y1)/2,L=V();let lo=dmin,hi=dmax;
+  const ok=dd=>{L.copy(look);L.y-=yc*ty*dd;aim(FW.copy(L).addScaledVector(dir,dd),L);for(const q of P){FV.copy(q).project(FC);if(FV.z>1||Math.abs(FV.x)>mx||FV.y<y0||FV.y>y1)return false}return true};
+  if(!ok(hi))lo=hi;else for(let it=0;it<13;it++){const m=(lo+hi)/2;if(ok(m))hi=m;else lo=m}
+  const dd=Math.max(dmin,Math.min(dmax,hi));L.copy(look);L.y-=yc*ty*dd;return{p:L.clone().addScaledVector(dir,dd),l:L.clone()}}
+ const boxPts=(F,P)=>{const fq=fctr(F,V()),d=fdim(F);for(let i=0;i<8;i++)P.push(V().set(fq.x+(i&1?d.hw:-d.hw),fq.y+(i&2?d.h:d.by),fq.z+(i&4?d.hd:-d.hd)));return P};
+ const ctrOf=P=>{const B=new T.Box3().setFromPoints(P),c=B.getCenter(V());c.y=Math.min(Math.max(1.2,c.y),3.4);return c};
+ // intro close-up: the side and height with the clearest view of the problem; ties go to a side picked by the scenario (every player sees the same shot)
+ function closeShot(F,ft,dm){const fy=fpos(F,V()).y,fcy=fy+dm.cy,sz=Math.max(dm.h-dm.by,dm.hw*1.3,dm.hd),cl=Math.min(11.5,Math.max(6.6,sz*1.55+3.7)),L=V().set(ft.x,Math.min(fcy,dm.by>1.2?4.9:3.6),ft.z),C=[];
+  for(const hy of[.3,.52,.8])for(const sx of[.32,-.32,0,.6,-.6,.9,-.9])for(const ds of[1,1.22,1.45]){const r=cl*ds,p=V().set(ft.x+r*sx,Math.max(1.6,fcy*.9)+r*hy,ft.z+r);C.push({sx,hy,r,s:occl(p,L,F)+Math.abs(Math.abs(sx)-.32)*.1+(hy-.3)*.3+(ds-1)*.45})}
+  C.sort((a,b)=>a.s-b.s);const ok=C.filter(c=>c.s<=C[0].s+.1);return ok[SEED%ok.length]}
+ const DIR0=new T.Vector3(-.3,3.2,16.2).normalize(),DIRF=new T.Vector3(-.3,4.2,16.2).normalize(),DIRR=new T.Vector3(-.3,5.6,16.2).normalize(),DIRH=new T.Vector3(-.3,7.4,16.2).normalize();   // intro / fix / result: a little higher each time, so the people in front never cover the problem
+ // the story shot: the problem and the people right around it (intro), the hero, the problem and whatever is in the air (the fix)
+ function storyShot(F,live,band,az){const P=boxPts(F,[]),fq=fctr(F,V());
+  if(live){P.push(V().set(hp.x-.45,0,hp.z),V().set(hp.x+.45,2.35,hp.z));Object.keys(IT).forEach(id=>{const o=IT[id],g=props[id];if(g&&g.visible&&(o.st==="fly"||o.st==="hand"||o.st==="orbit"))P.push(g.position.clone())})}
+  if(!live||band){const d=fdim(F);if(!live)P.push(V().set(fq.x,Math.min(fq.y+d.h+1.5,6.2),fq.z));   // the red arrow over it stays in the shot
+   // the people right around it come in whole (the intro's group, the result's tableau), never cut off at the waist by the frame
+   objs.forEach(I=>{if(I===F||I.fam!=="person"||I.by||!I.g.visible)return;const q=I.g.getWorldPosition(V());q.x+=(I.asT||0)-(I.as||0);if(Math.hypot(q.x-fq.x,q.z-fq.z)<Math.max(d.hw,d.hd)+(live?2:2.6))P.push(q.clone().set(q.x-.42,0,q.z),q.clone().set(q.x+.42,2.2,q.z))})}
+  const b=band||(live?[-.52,.8]:[-.8,.58]),c=ctrOf(P);if(!live){c.x=fq.x;c.z=(c.z+fq.z)/2}   // the intro keeps the problem in the middle
+  if(live||band)return fitShot(P,c,az?(band?DIRR:DIRF).clone().applyAxisAngle(UP,az):band?DIRR:DIRF,live?.8:.64,b[0],b[1],band?11:9.5,22);
+  // the intro's settle shot: straight on unless somebody's back is in the way, then a quarter turn or a higher look over the heads
+  let best=null,d0=10.5;for(const[a,e]of[[0,0],[.22,0],[-.22,0],[.42,0],[-.42,0],[0,1],[.3,1],[-.3,1]]){const S=fitShot(P,c,(e?DIRH:DIR0).clone().applyAxisAngle(UP,a),.64,b[0],b[1],d0,22);
+   if(!a&&!e)d0=Math.max(10.5,S.p.distanceTo(S.l)*.96);   // a turned shot never comes in closer than the straight one
+   S.s=occl(S.p,S.l,F)+Math.abs(a)*.32+e*.28+Math.max(0,S.p.distanceTo(S.l)-16)*.03;if(!best||S.s<best.s-.001)best=S}
+  return best}
+ // the fix: straight on, or a slow quarter turn when bodies stand between the lens and the problem; it only turns for a clearly better view, so the shot never hunts
+ function fixAz(F,cur){const sc=a=>{const S=storyShot(F,true,null,a);return occl(S.p,S.l,F)+Math.abs(a)*.3};let best=cur,bs=sc(cur)-.3;for(const a of[0,.24,-.24,.42,-.42]){if(a===cur)continue;const v=sc(a);if(v<bs){bs=v;best=a}}return best}
+ // the result: hero + problem, a little closer, and a slow orbit to whichever side nobody blocks
+ function resultShot(F,ok){const S0=storyShot(F,true,[-.6,.52]),rot=(p,l,a)=>{const ox=p.x-l.x,oz=p.z-l.z;return V().set(l.x+ox*Math.cos(a)-oz*Math.sin(a),p.y,l.z+ox*Math.sin(a)+oz*Math.cos(a))};
+  let best=0,bs=1e9;for(const a of ok?[.42,-.42,.25,-.25,0]:[-.42,.42,-.25,.25,0]){const v=occl(rot(S0.p,S0.l,a),S0.l,F)+(.42-Math.abs(a))*.25+(a*(ok?1:-1)<0?.15:0);if(v<bs){bs=v;best=a}}return{p:S0.p,l:S0.l,a:best}}
  /* ---- camera ---- */
  const CAM0=new T.Vector3(.5,5.2,15.6),LOOK0=new T.Vector3(.8,2.0,-.6),cp=new T.Vector3(),lp=new T.Vector3(),tv=new T.Vector3();
  const pr=new T.Vector3(),TINT=new T.Vector4(),FT=new T.Vector3(),lblT={};let resT=null,lastT=0,pend=null,mosT=-9;
@@ -381,7 +484,8 @@ function build3d(T,R,GL,S,plan,sc,opt){
   if(opt.intro&&!incDone&&!tell&&t>=incT-BUW){tell=1;try{if(typeof Snd!=="undefined"&&Snd.on)Snd.beep(240,BUW,"triangle",.035,560)}catch(e){}}   // rising 'uh-oh' while it teeters
   if(opt.intro&&!incDone&&t>=incT)incident(t);
   for(let j=LATER.length-1;j>=0;j--)if(t>=LATER[j].t){const L=LATER[j];LATER.splice(j,1);try{L.f(t)}catch(e){if(window.FZ_D3)console.warn("3D later:",e.message)}}
-  if(!opt.intro&&TL.length&&!D3.room&&t>.25){D3.room=1;if(F){const d=fdim(F);makeRoom(aimPt(F),d.hw+.55,F)}}
+  if(!opt.intro&&!D3.alive&&F){D3.alive=1;aliveFx(F)}   // the fix film starts mid-disaster: the keyboard still sparks, the water still drips
+  if(!opt.intro&&TL.length&&!D3.room&&t>.25){D3.room=1;if(F){const d=fdim(F);makeRoom(aimPt(F),d.hw+.55,F);clearFront(F)}}
   syncSteps(t,F);
   // continuous steps: the problem shrinks/grows WHILE it is being sprayed, whirled or pulled
   if(D3.cont){const C=D3.cont,k=Math.max(0,Math.min(1,(t-C.t0)/C.dur));D3.heatT=C.h0+(nextHeat(C.id)-C.h0)*k}
@@ -391,7 +495,8 @@ function build3d(T,R,GL,S,plan,sc,opt){
   let moving=0;if(D3.mv){const M=D3.mv,k=Math.max(0,Math.min(1,(t-M.t0)/M.dur)),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,px=hp.x,pz=hp.z;if(M.via){const a=M.from.distanceTo(M.via),b=M.via.distanceTo(M.to),d=e*(a+b);if(d<a)hp.lerpVectors(M.from,M.via,a?d/a:1);else hp.lerpVectors(M.via,M.to,b?(d-a)/b:1)}else hp.lerpVectors(M.from,M.to,e);const sp=Math.hypot(hp.x-px,hp.z-pz)/Math.max(dt,1e-3);if(dt>0&&sp>.4){moving=sp;D3.dir=Math.atan2(hp.x-px,hp.z-pz)}if(k>=1)D3.mv=null}
   const act=D3.pose&&t<D3.poseU;let hm;
   if(S.res)hm=HM[m]||"stand";else if(act)hm=D3.pose;else if(moving)hm=moving>3.2?"run":"walk";
-  else if(opt.intro)hm=t<incT?"stand":t<incT+.7?"shocked":HM[m]||"panic";else hm=HM[m]==="faint"?"faint":"stand";
+  else if(opt.intro){const u=t-incT,hv=HM[m];hm=u<0?"stand":u<.8?"shocked":hv&&!/^(panic|stand)$/.test(hv)?hv:u<2.4?"panic":["point","shocked","point","panic"][Math.floor((u-2.4)/1.6)%4]}   // startled, frantic, then he points it out to everyone
+  else hm=HM[m]==="faint"?"faint":"stand";
   hero.mood=hm;MD3.upd(hero,t);
   const fw=fpos(F,TV5);turn(hero,moving&&!act?D3.dir*.85:Math.atan2(fw.x-hp.x,fw.z-hp.z+(opt.intro?3:1.2))*.85,dt);
   const holding=D3.hand&&IT[D3.hand]&&IT[D3.hand].st==="hand";
@@ -471,24 +576,31 @@ function build3d(T,R,GL,S,plan,sc,opt){
   // intro: calm establishing push -> whip close-up on the problem the instant it happens -> back out to the stage framing
   // stage: wide, drifting toward the action, punch-in on every impact, push-in on the result
   const ft=FT.set(fp.x,0,fp.z);
-  if(opt.intro){const sz=Math.max(dm.h-dm.by,dm.hw*1.3,dm.hd),cl=Math.min(11.5,Math.max(7.2,sz*1.6+3.9)),CPa=TV3.set(CAM0.x-1.6,CAM0.y+2.4,CAM0.z+3.2),kb=Math.min(1,Math.max(0,(t-born)/Math.max(.3,incT-born)));
-   if(t<incT){cp.copy(CAM0).lerp(CPa,1-sm(kb)*.75);lp.copy(LOOK0)}
-   else{const u=t-incT;if(D3.csx==null)D3.csx=camSide(F,ft,cl,dm);const fcy=fp.y+dm.cy,C1=TV4.set(ft.x+cl*D3.csx.sx,Math.max(1.6,fcy*.9)+cl*D3.csx.hy,ft.z+cl),L1=TV6.set(ft.x,Math.min(fcy,dm.by>1.2?4.9:3.6),ft.z);
-    if(u<1.9){const e=eo(Math.min(1,u/.42));cp.copy(CAM0).lerp(CPa,.25).lerp(C1,e);lp.copy(LOOK0).lerp(L1,e);cp.x+=Math.sin(u*.8)*.25}
-    else{const e=sm(Math.min(1,(u-1.9)/1.5));cp.copy(C1).lerp(CAM0,e);lp.copy(L1).lerp(LOOK0,e);cp.x+=Math.sin(t*.35)*.4*e}}}
-  else{cp.copy(CAM0);lp.copy(LOOK0);const mid=(hp.x+ft.x)/2-.6;cp.x+=mid*.16;lp.x+=mid*.3}
-  if(res){const k=Math.min(1,(t-resT)/1.8),e=k*k*(3-2*k),bf=!ok,mx=bf?(hp.x+ft.x)/2:ft.x;cp.lerp(tv.set(mx-1.2,bf?5.8:5.2,ft.z+(bf?14.5:12.5)),e*.75);lp.lerp(tv.set(mx,bf?1.6:2.0,ft.z),e*.8)}   // a backfire keeps the knocked-out hero in the shot
-  if(res){const e=sm(Math.min(1,(t-resT)/2.2)),ang=Math.min(.5,(t-resT)*.07)*e*(ok?1:-1),ox=cp.x-lp.x,oz=cp.z-lp.z;cp.x=lp.x+ox*Math.cos(ang)-oz*Math.sin(ang);cp.z=lp.z+ox*Math.sin(ang)+oz*Math.cos(ang)}
+  // intro: calm establishing push -> a held close-up on the problem from the clearest side -> the story shot (the problem and the people around it, big)
+  if(opt.intro){const CPa=TV3.set(CAM0.x-1.6,CAM0.y+2.4,CAM0.z+3.2),kb=Math.min(1,Math.max(0,(t-born)/Math.max(.3,incT-born))),HOLD=2.7;
+   // the calm before: one of three establishing moves (a push-in from high left, a slow truck across, a crane down), picked by the scenario
+   if(t<incT){const e=sm(kb),M=SEED%3;if(M===0)cp.copy(CAM0).lerp(CPa,1-e*.75);else if(M===1)cp.copy(CAM0).add(tv.set(3.4*(1-e)-.7,1.1*(1-e)+.5,1.2*(1-e)+.6));else cp.copy(CAM0).add(tv.set(-.6,4.2*(1-e)+.4,2.4*(1-e)-.2));lp.copy(LOOK0);D3.e0=(D3.e0||V()).copy(cp)}
+   else{const u=t-incT;if(!D3.cl)D3.cl=closeShot(F,ft,dm);const c=D3.cl,r=c.r*(1-Math.min(.08,u*.03)),fcy=fp.y+dm.cy,C1=TV4.set(ft.x+r*c.sx,Math.max(1.6,fcy*.9)+r*c.hy,ft.z+r),L1=TV6.set(ft.x,Math.min(fcy,dm.by>1.2?4.9:3.6),ft.z);
+    if(u<HOLD){const e=eo(Math.min(1,u/.42));cp.copy(D3.e0||CAM0).lerp(C1,e);lp.copy(LOOK0).lerp(L1,e);cp.x+=Math.sin(u*.8)*.25}
+    else{if(!D3.st0)D3.st0=storyShot(F,false);const e=sm(Math.min(1,(u-HOLD)/1.6));cp.copy(C1).lerp(D3.st0.p,e);lp.copy(L1).lerp(D3.st0.l,e);cp.x+=Math.sin(t*.35)*.3*e;cp.y+=Math.sin(t*.27)*.12*e}}}
+  // the fix: the hero and the problem share the shot, so it tightens when he walks up to it and breathes out while something is in the air
+  else{if(F&&Math.abs(t-(D3.faC??-9))>1.1){D3.faC=t;D3.faT=fixAz(F,D3.faT||0)}D3.fa=(D3.fa||0)+((D3.faT||0)-(D3.fa||0))*Math.min(1,dt*1.3);const S0=storyShot(F,true,null,D3.fa);cp.copy(S0.p);lp.copy(S0.l)}
+  if(res){if(!D3.rc)D3.rc=resultShot(F,ok);const k=Math.min(1,(t-resT)/1.8),e=k*k*(3-2*k);cp.lerp(D3.rc.p,e);lp.lerp(D3.rc.l,e);
+   const e2=sm(Math.min(1,(t-resT)/2.2)),ang=Math.min(Math.abs(D3.rc.a),(t-resT)*.07)*e2*(D3.rc.a<0?-1:1),ox=cp.x-lp.x,oz=cp.z-lp.z;cp.x=lp.x+ox*Math.cos(ang)-oz*Math.sin(ang);cp.z=lp.z+ox*Math.sin(ang)+oz*Math.cos(ang)}
   const fov=34-D3.punch*2.6;if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
-  if(!D3.cs||mos>8||t<D3.cs.t){D3.cs={p:cp.clone(),l:lp.clone(),t}}else{const k=1-Math.exp(-dt*(opt.intro&&t>=incT&&t<incT+.6?13:8));D3.cs.p.lerp(cp,k);D3.cs.l.lerp(lp,k);D3.cs.t=t}
+  if(!D3.cs||mos>8||t<D3.cs.t){D3.cs={p:cp.clone(),l:lp.clone(),t}}else{const k=1-Math.exp(-dt*(opt.intro?(t>=incT&&t<incT+.6?13:8):res?6:3.2));D3.cs.p.lerp(cp,k);D3.cs.l.lerp(lp,k);D3.cs.t=t}
   const sh=S.shake*.025+D3.shake*.3,wx=Math.sin(t*37)*.62+Math.sin(t*23.3+1.7)*.38,wy=Math.sin(t*31+.6)*.6+Math.sin(t*19.7+2.4)*.4;cam.position.set(D3.cs.p.x+wx*sh*.5,D3.cs.p.y+wy*sh*.5,D3.cs.p.z);cam.lookAt(D3.cs.l);if(opt.cam){cam.position.fromArray(opt.cam.p);cam.lookAt(TV.fromArray(opt.cam.l))}   /* opt.cam: a fixed debug viewpoint (close-up checks) */{const rk=t-D3.rollT;if(rk>=0&&rk<1.5)cam.rotateZ(.085*Math.sin(Math.min(1,rk/.12)*Math.PI/2)*(1-sm(Math.max(0,Math.min(1,(rk-.6)/.9)))))}
   // what the camera SEES: two people one behind the other read as one merged body, so the nearer one takes a small side-step (smoothed by I.as)
   if(t-(D3.ssT||-9)>.3){D3.ssT=t;cam.updateMatrixWorld();const L=objs.filter(I=>I.fam==="person"&&I.g.visible).concat([{g:hero.g,fix:1}]).map(I=>{I.g.getWorldPosition(TV6);const lie=/^(sleep|faint)$/.test(I.o&&I.o.st||""),c0=TV6.clone().setY(lie?.4:1).project(cam),r=TV6.clone().set(TV6.x+(lie?1.4:.62),lie?.4:1,TV6.z).project(cam);return{I,k:lie?1.35:1.6,fix:!!(I.fix||I.seat||I.up),sx:c0.x,hw:Math.abs(r.x-c0.x),d:TV6.distanceTo(cam.position),wx:TV6.x,on:Math.abs(c0.x)<1.1}});
    // ... and nobody's body hides the problem itself
-   if(F&&F.g.visible){F.g.getWorldPosition(TV6);const fc=TV6.clone().setY(Math.min(1.2,(F.h||1)*.5)).project(cam),fd=TV6.distanceTo(cam.position),fw=Math.abs(TV6.clone().set(TV6.x+Math.max(.3,(F.wx||1)*.4),fc.y,TV6.z).project(cam).x-fc.x);
+   let fcx=null;if(F&&F.g.visible){F.g.getWorldPosition(TV6);const fc=TV6.clone().setY(Math.min(1.2,(F.h||1)*.5)).project(cam);fcx=fc.x;const fd=TV6.distanceTo(cam.position),fw=Math.abs(TV6.clone().set(TV6.x+Math.max(.3,(F.wx||1)*.4),fc.y,TV6.z).project(cam).x-fc.x);
+    // ... and nobody right by the lens fills half the frame: they edge out of the shot (away from the middle)
+    L.forEach(P=>{if(P.fix||P.I.core||P.d>=fd-.3||!P.on)return;const ht=P.hw*5.2;if(ht<1.05)return;let dir=P.sx>=0?1:-1;if(P.wx+dir*.5>8.1||P.wx+dir*.5<-5.8)dir=-dir;const tot=(P.I.asT||0)+dir*.5;if(Math.abs(tot)<=3.2)P.I.asT=tot});
     L.forEach(P=>{if(P.fix||P.I.core||P.d>=fd-.3)return;const gap=Math.abs(P.sx-fc.x),lim=P.hw*1.2+Math.max(fw,.05);if(gap>=lim)return;let dir=P.sx>=fc.x?1:-1;const st=Math.min(.7,(lim-gap)/Math.max(.05,P.hw)*.5+.2);if(P.wx+dir*st>8.1||P.wx+dir*st<-5.8)dir=-dir;const tot=(P.I.asT||0)+dir*st;if(Math.abs(tot)<=3)P.I.asT=tot})}
    for(let a=0;a<L.length;a++)for(let b=a+1;b<L.length;b++){const A=L[a],B=L[b];if(!A.on||!B.on)continue;const gap=Math.abs(A.sx-B.sx),lim=A.hw*A.k+B.hw*B.k;if(gap>=lim)continue;
-    if(A.fix&&B.fix)continue;let N=A.d<B.d?A:B,Fr=N===A?B:A;if(N.fix||N.I.core&&!Fr.I.core&&!Fr.fix){const q=N;N=Fr;Fr=q}let dir=N.sx>=Fr.sx?1:-1;const st=Math.min(.6,(lim-gap)/Math.max(.05,N.hw)*.5+.15);
+    if(A.fix&&B.fix)continue;let N=A.d<B.d?A:B,Fr=N===A?B:A;if(N.fix||N.I.core&&!Fr.I.core&&!Fr.fix){const q=N;N=Fr;Fr=q}let dir=N.sx>=Fr.sx?1:-1;
+    if(fcx!=null&&(fcx-N.sx)*dir>0&&Math.abs(fcx-N.sx)<N.hw*2.5+.35&&!Fr.fix&&!(Fr.I.core&&!N.I.core)){const q=N;N=Fr;Fr=q;dir=-dir}   // never side-step INTO the problem: the other one moves instead
+    const st=Math.min(.6,(lim-gap)/Math.max(.05,N.hw)*.5+.15);
     if(N.wx+dir*st>8.1||N.wx+dir*st<-5.8)dir=-dir;const tot=(N.I.asT||0)+dir*st;if(Math.abs(tot)>(N.I.core?1.5:3))continue;N.I.asT=tot}}
   // pixel-art frame (the result glow and the flash are graded inside the palette pass, so they stay pixel art too)
   if(res)TINT.set(ok?.24:1,ok?.86:.3,ok?.52:.36,ok?.06:.06+Math.sin(t*8)*.02);else if(D3.heat>1.05&&!opt.intro)TINT.set(1,.3,.2,Math.min(.12,(D3.heat-1)*.18)*(.7+.3*Math.sin(t*6)));else TINT.set(0,0,0,0);

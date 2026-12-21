@@ -231,6 +231,6 @@ function nextScenario(used, lastPlaces, ids, rnd) {
   return best < 0 ? null : scenario(best, ids);
 }
 
-var API = { count: SC_COUNT, get: scenario, next: nextScenario, places: PLACES, iconOf: iconOf };
+var API = { count: SC_COUNT, get: scenario, next: nextScenario, places: PLACES, iconOf: iconOf, bases: BANK_SC.length, placeOf: function (b) { return BANK_SC[b][0]; }, titleOf: function (b) { return BANK_SC[b][1]; } };
 if (typeof module !== "undefined" && module.exports) module.exports = API; else root.SCN = API;
 })(typeof window !== "undefined" ? window : globalThis);

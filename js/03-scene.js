@@ -165,10 +165,24 @@ function makeAi(o,key){const its=[],seen={},why={};(o.items||[]).slice(0,6).forE
  its.slice(0,4);its.forEach(x=>{if(!D.it.some(y=>y.id===x.id))D.it.push(x);else{const y=D.it.find(z=>z.id===x.id);y.g=x.g}});
  const good=its.filter(x=>x.g).map(x=>x.id);
  return{t:o.t,s:o.s,c:o.c,q:o.q,bg:[o.a,o.b],k:o.k,dec:[0,1,2,3][o.k],env:Number.isInteger(o.env)?o.env:undefined,mode:modeOf(o.t),cat:"ai",good:good.length?good:["tape"],bad:its.filter(x=>!x.g).map(x=>x.id),kw:(o.kw||[]).concat(its.filter(x=>x.g).map(x=>x.n)),ok:o.ok,fx:"launch",why}}   /* why: the scenario's own words for each item (why it helps / what it does wrong), for the verdict card */
-const Loc={pick(){if(!window.SCN)return null;let H;try{H=JSON.parse(ls("fz_s")||"[]")}catch(e){H=[]}
-  if(H.length>=SCN.count-60)H=[];const used=new Set(H.concat(N.usedS||[]));
-  const cf=N.cfg;for(let t=0;t<(cf?600:6);t++){const raw=cf?SCN.get(Math.floor(Math.random()*SCN.count),AIDS()):SCN.next(used,N.placesS||(N.placesS=[]),AIDS());if(!raw)return null;if(used.has(raw.id))continue;const c=cleanAi(raw);if(!c||cf&&(!cf.places.includes(raw.place)||!cf.modes.includes(modeOf(c.t)))){used.add(raw.id);continue}
-   c.env=raw.env;(N.usedS=N.usedS||[]).push(raw.id);(N.placesS=N.placesS||[]).push(raw.place);H.push(raw.id);ls("fz_s",JSON.stringify(H.slice(-800)));return c}return null}};
+/* the local bank: 100 hand-written problems x 50 variants. A shuffled DECK of the 100 problems per device (fz_sb): every problem comes
+   once, in a new random order, before any comes back, and a fresh deck never opens with one you just played. The variant (who's
+   watching, how it ends) is random. A party's settings (places, modes) skip the problems that don't fit and leave them in the deck. */
+const Loc={deck(){const n=SCN.bases;let b;try{b=JSON.parse(ls("fz_sb")||"[]")}catch(e){b=[]}return Array.isArray(b)?b.filter((x,i,a)=>Number.isInteger(x)&&x>=0&&x<n&&a.indexOf(x)===i):[]},
+ shuffle(recent){const a=[...Array(SCN.bases).keys()];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}
+  const late=new Set(recent.slice(-12));return a.filter(x=>!late.has(x)).concat(a.filter(x=>late.has(x)))},
+ pick(){if(!window.SCN||!SCN.bases)return null;const n=SCN.bases,cf=N.cfg;let H;try{H=JSON.parse(ls("fz_s")||"[]")}catch(e){H=[]}if(!Array.isArray(H))H=[];
+  const sess=(N.usedS=N.usedS||[]).map(i=>i%n),places=N.placesS=N.placesS||[],recent=H.map(i=>i%n).concat(sess);
+  const fits=b=>!cf||cf.places.includes(SCN.placeOf(b))&&cf.modes.includes(modeOf(SCN.titleOf(b)));
+  let deck=Loc.deck();if(!deck.some(fits))deck=deck.concat(Loc.shuffle(recent).filter(b=>!deck.includes(b)));
+  const last2=places.slice(-2),just=sess.slice(-3),ok=deck.filter(fits);
+  let base=ok.find(b=>!last2.includes(SCN.placeOf(b))&&!just.includes(b))??ok.find(b=>!just.includes(b))??ok[0];
+  if(base==null){const any=[...Array(n).keys()].filter(fits);if(!any.length)return null;base=any[Math.random()*any.length|0]}
+  deck=deck.filter(b=>b!==base);ls("fz_sb",JSON.stringify(deck));
+  const vn=Math.max(1,Math.floor(SCN.count/n)),seen=new Set(H);let id=base;
+  for(let t=0;t<12;t++){id=base+n*(Math.random()*vn|0);if(!seen.has(id))break}
+  for(let t=0;t<vn;t++){const raw=SCN.get(id,AIDS()),c=raw&&cleanAi(raw);if(c){c.env=raw.env;N.usedS.push(raw.id);places.push(raw.place);H.push(raw.id);ls("fz_s",JSON.stringify(H.slice(-400)));return c}id=(id+n)%SCN.count}
+  return null}};
 const REG={};
 function matSc(g){const k=g.sk;if(REG[k]!=null)return REG[k];if(k[0]==="c")return REG[k]=+k.slice(1);
  const sc=k[0]==="p"?makeSc(+k.slice(1),g.pre):makeAi(g.ai,k);sc.x=D.sc.push(sc)-1;return REG[k]=sc.x}

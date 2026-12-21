@@ -71,6 +71,7 @@ function Stage(plan,sc){
  const bu=(x,y,n)=>{for(let i=0;i<n;i++){const a=Math.random()*6.28,v=100+Math.random()*320;S.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-120,l:.7+Math.random()*.5,c:["#ffc933","#ff4b5c","#fff","#ff8a2a"][i%4],s:4+Math.random()*7,z:Math.random()})}};
  const mood=(m,t)=>{S.mood=m;S.moodT=t||0};
  function begin(){cur=plan.timeline[S.i];S.st=0;if(!cur){S.fin=1;return}
+  if(cur.type==="comic_callout"&&!COMIC_WORDS)cur.dur=Math.min(cur.dur,.4);   // no comic word to read: only a short beat for the reaction
   const p=S.props[cur.prop];
   if(p){if(cur.type==="enter"){p.vis=1;p.x=cur.fx!=null?cur.fx:-90;p.y=cur.fy!=null?cur.fy:cur.y;if(!S.heldSet){S.heldSet=1;S.held=p.id}}
    else if(S.held===p.id){p.x=HAND.x;p.y=HAND.y;S.held=null}   // the hero lets go of the item he was holding
