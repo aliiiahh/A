@@ -471,7 +471,7 @@ function build3d(T,R,GL,S,plan,sc,opt){
  // the fix: straight on, or a slow quarter turn when bodies stand between the lens and the problem; it only turns for a clearly better view, so the shot never hunts
  function fixAz(F,cur){const sc=a=>{const S=storyShot(F,true,null,a);return occl(S.p,S.l,F,1)+Math.abs(a)*.3};let best=cur,bs=sc(cur)-.3;for(const a of[0,.24,-.24,.42,-.42]){if(a===cur)continue;const v=sc(a);if(v<bs){bs=v;best=a}}return best}
  // the result: hero + problem, a little closer, and a slow orbit to whichever side nobody blocks
- function resultShot(F,ok){let best=null;for(const a of ok?[.42,-.42,.25,-.25,0]:[-.42,.42,-.25,.25,0]){const S=storyShot(F,true,[-.6,.52],-a);S.a=a;   // fitted AT the angle it ends on, so whoever is near the lens stays whole
+ function resultShot(F,ok){let best=null;for(const a of ok?[.42,-.42,.25,-.25,0]:[-.42,.42,-.25,.25,0]){const S=storyShot(F,true,[-.62,.4],-a);S.a=a;   // fitted AT the angle it ends on, so whoever is near the lens stays whole
   S.s=occl(S.p,S.l,F,1)+(.42-Math.abs(a))*.25+(a*(ok?1:-1)<0?.05:0);if(!best||S.s<best.s)best=S}return best}
  /* ---- camera ---- */
  const CAM0=new T.Vector3(.5,5.2,15.6),LOOK0=new T.Vector3(.8,2.0,-.6),cp=new T.Vector3(),lp=new T.Vector3(),tv=new T.Vector3();
@@ -589,7 +589,7 @@ function build3d(T,R,GL,S,plan,sc,opt){
   else{if(F&&Math.abs(t-(D3.faC??-9))>1.1){D3.faC=t;D3.faT=fixAz(F,D3.faT||0)}D3.fa=(D3.fa||0)+((D3.faT||0)-(D3.fa||0))*Math.min(1,dt*1.3);const S0=storyShot(F,true,null,D3.fa);cp.copy(S0.p);lp.copy(S0.l)}
   if(res){if(!D3.rc)D3.rc=resultShot(F,ok);const k=Math.min(1,(t-resT)/1.8),e=k*k*(3-2*k);
    // a slow orbit to the side picked at the whistle, fitted afresh every frame: whoever moves around the hero stays whole in the shot
-   const S1=storyShot(F,true,[-.6,.52],-D3.rc.a*sm(Math.min(1,(t-resT)/5.5)));cp.lerp(S1.p,e);lp.lerp(S1.l,e)}
+   const S1=storyShot(F,true,[-.62,.4],-D3.rc.a*sm(Math.min(1,(t-resT)/5.5)));cp.lerp(S1.p,e);lp.lerp(S1.l,e)}
   const fov=34-D3.punch*2.6;if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
   if(!D3.cs||mos>8||t<D3.cs.t){D3.cs={p:cp.clone(),l:lp.clone(),t}}else{const k=1-Math.exp(-dt*(opt.intro?(t>=incT&&t<incT+.6?13:8):res?6:3.2));D3.cs.p.lerp(cp,k);D3.cs.l.lerp(lp,k);D3.cs.t=t}
   const sh=S.shake*.025+D3.shake*.3,wx=Math.sin(t*37)*.62+Math.sin(t*23.3+1.7)*.38,wy=Math.sin(t*31+.6)*.6+Math.sin(t*19.7+2.4)*.4;cam.position.set(D3.cs.p.x+wx*sh*.5,D3.cs.p.y+wy*sh*.5,D3.cs.p.z);cam.lookAt(D3.cs.l);if(opt.cam){cam.position.fromArray(opt.cam.p);cam.lookAt(TV.fromArray(opt.cam.l))}   /* opt.cam: a fixed debug viewpoint (close-up checks) */{const rk=t-D3.rollT;if(rk>=0&&rk<1.5)cam.rotateZ(.085*Math.sin(Math.min(1,rk/.12)*Math.PI/2)*(1-sm(Math.max(0,Math.min(1,(rk-.6)/.9)))))}
