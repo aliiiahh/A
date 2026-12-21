@@ -494,7 +494,7 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
   ok(await pg.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), d = document.createElement("div"); d.id = "pxt"; d.textContent = "🔥 نار 🏆 و ❤️"; document.body.appendChild(d); await w(30);
     const sp = [...d.querySelectorAll(".pxi")].map(x => x.className).join("|"), txt = d.textContent, bg = getComputedStyle(d.querySelector(".pxi")).backgroundImage;
     const inp = document.createElement("input"); inp.value = "🔥"; document.body.appendChild(inp); await w(20); const field = inp.value === "🔥" && !inp.querySelector(".pxi");
-    const all = Object.keys(PXI.emoji).every(e => PXI.has(PXI.emoji[e])), sizes = Object.values(PXI.grids).every(g => g.length === 12 && g.every(r => r.length === 12));
+    const all = Object.keys(PXI.emoji).every(e => PXI.has(PXI.emoji[e])), sizes = Object.values(PXI.grids).every(g => g.length === 16 && g.every(r => r.length === 16));
     d.remove(); inp.remove(); return (sp === "pxi pxi-fire|pxi pxi-trophy|pxi pxi-heart" && txt === "🔥 نار 🏆 و ❤️" && /^url\("data:image\/svg/.test(bg) && field && all && sizes) || JSON.stringify({ sp, txt, bg: bg.slice(0, 30), field, all, sizes }); }) === true, "pixel emoji: emoji in the page become pixel-art icons (12×12 grids) while the text stays the same, form fields are left alone");
   ok(await pg.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), box = $("#ann");
     const a = Ann.show({ id: "uitest1", m: "هلا والله <b>بالكل</b>", n: "Ali", fx: 0 }), again = Ann.show({ id: "uitest1", m: "مرة ثانية", n: "Ali" }), empty = Ann.show({ id: "uitest0", m: "  " });

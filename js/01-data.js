@@ -1,8 +1,9 @@
 "use strict";
-const VERSION="4.3.0";   // single source: package.json (test/ui.test.mjs keeps them equal; scripts/set-version.mjs bumps both)
+const VERSION="4.4.0";   // single source: package.json (test/ui.test.mjs keeps them equal; scripts/set-version.mjs bumps both)
 const $=s=>document.querySelector(s),W=800,H=450;
 /* What's new, newest first; shown in Settings. Every version bump adds an entry here (test/ui.js checks CHANGELOG[0].v === VERSION). */
 const CHANGELOG=[
+ {v:"4.4.0",d:"2026-12-21",t:"إيموجيات احترافية",i:["كل الإيموجيات انرسمت من جديد بدقة أعلى وبستايل واحد: حدود واضحة وظل ولمعة","الوجوه واليدين والأدوات صارت أوضح وتنقرى حتى بالحجم الصغير"]},
  {v:"4.3.0",d:"2026-12-21",t:"ترتيب وتلميع",i:["الشارة واللقب جنب بعض تحت الاسم بمسافة واضحة، بدون أي تداخل باللوبي ولوحة الترتيب","علامة الإكس صارت حرف X كبير بالبكسلات","إيموجيات بكسل جديدة ومرسومة من جديد: صح، لاصق، حبل، نابض، رشّة، دوامة، مربعات ملونة والمزيد","الأزرار والإشعارات تركب صح على الجوالات الصغيرة، وتاج المضيف يصغر بدل ما يضغط الاسم"]},
  {v:"4.2.6",d:"2026-12-21",t:"ترتيب الأسماء",i:["الاسم فوق اللقب شوي ما يتداخل معه","الشارات في لوحة الترتيب ما تتداخل مع الاسم واللقب"]},
  {v:"4.2.5",d:"2026-12-21",t:"نقاط الياء بالأسماء ٢",i:["نقاط الياء بالأسماء صارت بنفس حجمها بباقي النصوص، ومعها كاملة بدون قص"]},
