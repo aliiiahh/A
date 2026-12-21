@@ -436,10 +436,12 @@ function build3d(T,R,GL,S,plan,sc,opt){
  function sbox(c,hw,y0,y1,hd){let x0=9,x1=-9,v0=9,v1=-9;for(let i=0;i<8;i++){FV.set(c.x+(i&1?hw:-hw),i&2?y1:y0,c.z+(i&4?hd:-hd)).project(FC);x0=Math.min(x0,FV.x);x1=Math.max(x1,FV.x);v0=Math.min(v0,FV.y);v1=Math.max(v1,FV.y)}return[x0,x1,v0,v1]}
  const ovl=(a,b)=>Math.max(0,Math.min(a[1],b[1])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[2],b[2]));
  // how much the people/things NEARER than the problem cover it (and how much they clutter the middle of the frame)
- function occl(p,l,F){aim(p,l);const fq=fctr(F,V()),d=fdim(F),fd=p.distanceTo(FW.set(fq.x,fq.y+d.cy,fq.z)),fb=sbox(fq,d.hw,fq.y+d.by,fq.y+d.h,d.hd),fa=Math.max(.02,(fb[1]-fb[0])*(fb[3]-fb[2]));let sc=0;
+ function occl(p,l,F,hero){aim(p,l);const fq=fctr(F,V()),d=fdim(F),fd=p.distanceTo(FW.set(fq.x,fq.y+d.cy,fq.z)),fb=sbox(fq,d.hw,fq.y+d.by,fq.y+d.h,d.hd),fa=Math.max(.02,(fb[1]-fb[0])*(fb[3]-fb[2]));let sc=0;
   objs.forEach(I=>{if(I===F||!I.g.visible)return;const ip=I.g.getWorldPosition(FL);if(I.fam==="person")ip.x+=(I.asT||0)-(I.as||0);if(p.distanceTo(ip)>=fd-.45)return;
    const pe=I.fam==="person",lie=pe&&/^(sit|sleep|faint)$/.test(I.st),tall=pe?(lie?1.25:2.15):I.h*(I.o.s||1);if(tall<.3)return;
    const b=sbox(ip,pe?(lie?.7:.36):Math.max(.2,I.wx*(I.o.s||1)/2),ip.y,ip.y+tall,pe?.3:Math.max(.2,I.wz*(I.o.s||1)/2));const fr=ovl(b,[-1,1,-1,1]);sc+=ovl(b,[fb[0]-.12,fb[1]+.12,fb[2]-.1,fb[3]+.1])/fa*3+fr*.45+(fr>.5?fr-.5:0)+Math.max(0,b[3]-b[2]-1.1)*.8+(pe&&fr>.02&&b[2]<-1.04&&b[3]>-.7?.3:0)});   // a near body cut off at the waist by the frame's bottom
+  if(hero){const hb=sbox(hp,.34,0,2.1,.3),ha=Math.max(.02,(hb[1]-hb[0])*(hb[3]-hb[2])),hd=p.distanceTo(FW.set(hp.x,1,hp.z));   // ... and nobody stands between the lens and the hero
+   objs.forEach(I=>{if(I.fam!=="person"||!I.g.visible)return;const ip=I.g.getWorldPosition(FL);ip.x+=(I.asT||0)-(I.as||0);if(p.distanceTo(FV.set(ip.x,1,ip.z))>=hd-.45)return;const lie=/^(sit|sleep|faint)$/.test(I.st);sc+=ovl(sbox(ip,lie?.7:.36,ip.y,ip.y+(lie?1.25:2.15),.3),hb)/ha*1.8})}
   return sc}
  // the distance along `dir` from `look` at which every point sits inside the free band: x in ±mx, y in [y0,y1]; the look point is lowered/raised so the band's centre is the frame's centre
  function fitShot(P,look,dir,mx,y0,y1,dmin,dmax){const ty=Math.tan(17*Math.PI/180),yc=(y0+y1)/2,L=V();let lo=dmin,hi=dmax;
@@ -458,7 +460,7 @@ function build3d(T,R,GL,S,plan,sc,opt){
   if(live){P.push(V().set(hp.x-.45,0,hp.z),V().set(hp.x+.45,2.35,hp.z));Object.keys(IT).forEach(id=>{const o=IT[id],g=props[id];if(g&&g.visible&&(o.st==="fly"||o.st==="hand"||o.st==="orbit"))P.push(g.position.clone())})}
   if(!live||band){const d=fdim(F);if(!live)P.push(V().set(fq.x,Math.min(fq.y+d.h+1.5,6.2),fq.z));   // the red arrow over it stays in the shot
    // the people right around it come in whole (the intro's group, the result's tableau), never cut off at the waist by the frame
-   objs.forEach(I=>{if(I===F||I.fam!=="person"||I.by||!I.g.visible)return;const q=I.g.getWorldPosition(V());q.x+=(I.asT||0)-(I.as||0);if(Math.hypot(q.x-fq.x,q.z-fq.z)<Math.max(d.hw,d.hd)+(live?2:2.6))P.push(q.clone().set(q.x-.42,0,q.z),q.clone().set(q.x+.42,2.2,q.z))})}
+   objs.forEach(I=>{if(I===F||I.fam!=="person"||I.by||!I.g.visible)return;const q=I.g.getWorldPosition(V());q.x+=(I.asT||0)-(I.as||0);if(Math.hypot(q.x-fq.x,q.z-fq.z)<Math.max(d.hw,d.hd)+(live?3.4:2.6))P.push(q.clone().set(q.x-.42,0,q.z),q.clone().set(q.x+.42,2.2,q.z))})}
   const b=band||(live?[-.52,.8]:[-.8,.58]),c=ctrOf(P);if(!live){c.x=fq.x;c.z=(c.z+fq.z)/2}   // the intro keeps the problem in the middle
   if(live||band)return fitShot(P,c,az?(band?DIRR:DIRF).clone().applyAxisAngle(UP,az):band?DIRR:DIRF,live?.8:.64,b[0],b[1],band?11:9.5,22);
   // the intro's settle shot: straight on unless somebody's back is in the way, then a quarter turn or a higher look over the heads
@@ -467,10 +469,10 @@ function build3d(T,R,GL,S,plan,sc,opt){
    S.s=occl(S.p,S.l,F)+Math.abs(a)*.32+e*.28+Math.max(0,S.p.distanceTo(S.l)-16)*.03;if(!best||S.s<best.s-.001)best=S}
   return best}
  // the fix: straight on, or a slow quarter turn when bodies stand between the lens and the problem; it only turns for a clearly better view, so the shot never hunts
- function fixAz(F,cur){const sc=a=>{const S=storyShot(F,true,null,a);return occl(S.p,S.l,F)+Math.abs(a)*.3};let best=cur,bs=sc(cur)-.3;for(const a of[0,.24,-.24,.42,-.42]){if(a===cur)continue;const v=sc(a);if(v<bs){bs=v;best=a}}return best}
+ function fixAz(F,cur){const sc=a=>{const S=storyShot(F,true,null,a);return occl(S.p,S.l,F,1)+Math.abs(a)*.3};let best=cur,bs=sc(cur)-.3;for(const a of[0,.24,-.24,.42,-.42]){if(a===cur)continue;const v=sc(a);if(v<bs){bs=v;best=a}}return best}
  // the result: hero + problem, a little closer, and a slow orbit to whichever side nobody blocks
- function resultShot(F,ok){const S0=storyShot(F,true,[-.6,.52]),rot=(p,l,a)=>{const ox=p.x-l.x,oz=p.z-l.z;return V().set(l.x+ox*Math.cos(a)-oz*Math.sin(a),p.y,l.z+ox*Math.sin(a)+oz*Math.cos(a))};
-  let best=0,bs=1e9;for(const a of ok?[.42,-.42,.25,-.25,0]:[-.42,.42,-.25,.25,0]){const v=occl(rot(S0.p,S0.l,a),S0.l,F)+(.42-Math.abs(a))*.25+(a*(ok?1:-1)<0?.15:0);if(v<bs){bs=v;best=a}}return{p:S0.p,l:S0.l,a:best}}
+ function resultShot(F,ok){let best=null;for(const a of ok?[.42,-.42,.25,-.25,0]:[-.42,.42,-.25,.25,0]){const S=storyShot(F,true,[-.6,.52],-a);S.a=a;   // fitted AT the angle it ends on, so whoever is near the lens stays whole
+  S.s=occl(S.p,S.l,F,1)+(.42-Math.abs(a))*.25+(a*(ok?1:-1)<0?.05:0);if(!best||S.s<best.s)best=S}return best}
  /* ---- camera ---- */
  const CAM0=new T.Vector3(.5,5.2,15.6),LOOK0=new T.Vector3(.8,2.0,-.6),cp=new T.Vector3(),lp=new T.Vector3(),tv=new T.Vector3();
  const pr=new T.Vector3(),TINT=new T.Vector4(),FT=new T.Vector3(),lblT={};let resT=null,lastT=0,pend=null,mosT=-9;
@@ -585,8 +587,9 @@ function build3d(T,R,GL,S,plan,sc,opt){
     else{if(!D3.st0)D3.st0=storyShot(F,false);const e=sm(Math.min(1,(u-HOLD)/1.6));cp.copy(C1).lerp(D3.st0.p,e);lp.copy(L1).lerp(D3.st0.l,e);cp.x+=Math.sin(t*.35)*.3*e;cp.y+=Math.sin(t*.27)*.12*e}}}
   // the fix: the hero and the problem share the shot, so it tightens when he walks up to it and breathes out while something is in the air
   else{if(F&&Math.abs(t-(D3.faC??-9))>1.1){D3.faC=t;D3.faT=fixAz(F,D3.faT||0)}D3.fa=(D3.fa||0)+((D3.faT||0)-(D3.fa||0))*Math.min(1,dt*1.3);const S0=storyShot(F,true,null,D3.fa);cp.copy(S0.p);lp.copy(S0.l)}
-  if(res){if(!D3.rc)D3.rc=resultShot(F,ok);const k=Math.min(1,(t-resT)/1.8),e=k*k*(3-2*k);cp.lerp(D3.rc.p,e);lp.lerp(D3.rc.l,e);
-   const e2=sm(Math.min(1,(t-resT)/2.2)),ang=Math.min(Math.abs(D3.rc.a),(t-resT)*.07)*e2*(D3.rc.a<0?-1:1),ox=cp.x-lp.x,oz=cp.z-lp.z;cp.x=lp.x+ox*Math.cos(ang)-oz*Math.sin(ang);cp.z=lp.z+ox*Math.sin(ang)+oz*Math.cos(ang)}
+  if(res){if(!D3.rc)D3.rc=resultShot(F,ok);const k=Math.min(1,(t-resT)/1.8),e=k*k*(3-2*k);
+   // a slow orbit to the side picked at the whistle, fitted afresh every frame: whoever moves around the hero stays whole in the shot
+   const S1=storyShot(F,true,[-.6,.52],-D3.rc.a*sm(Math.min(1,(t-resT)/5.5)));cp.lerp(S1.p,e);lp.lerp(S1.l,e)}
   const fov=34-D3.punch*2.6;if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
   if(!D3.cs||mos>8||t<D3.cs.t){D3.cs={p:cp.clone(),l:lp.clone(),t}}else{const k=1-Math.exp(-dt*(opt.intro?(t>=incT&&t<incT+.6?13:8):res?6:3.2));D3.cs.p.lerp(cp,k);D3.cs.l.lerp(lp,k);D3.cs.t=t}
   const sh=S.shake*.025+D3.shake*.3,wx=Math.sin(t*37)*.62+Math.sin(t*23.3+1.7)*.38,wy=Math.sin(t*31+.6)*.6+Math.sin(t*19.7+2.4)*.4;cam.position.set(D3.cs.p.x+wx*sh*.5,D3.cs.p.y+wy*sh*.5,D3.cs.p.z);cam.lookAt(D3.cs.l);if(opt.cam){cam.position.fromArray(opt.cam.p);cam.lookAt(TV.fromArray(opt.cam.l))}   /* opt.cam: a fixed debug viewpoint (close-up checks) */{const rk=t-D3.rollT;if(rk>=0&&rk<1.5)cam.rotateZ(.085*Math.sin(Math.min(1,rk/.12)*Math.PI/2)*(1-sm(Math.max(0,Math.min(1,(rk-.6)/.9)))))}
@@ -595,13 +598,13 @@ function build3d(T,R,GL,S,plan,sc,opt){
    // ... and nobody's body hides the problem itself
    let fcx=null;if(F&&F.g.visible){F.g.getWorldPosition(TV6);const fc=TV6.clone().setY(Math.min(1.2,(F.h||1)*.5)).project(cam);fcx=fc.x;const fd=TV6.distanceTo(cam.position),fw=Math.abs(TV6.clone().set(TV6.x+Math.max(.3,(F.wx||1)*.4),fc.y,TV6.z).project(cam).x-fc.x);
     // ... and nobody right by the lens fills half the frame: they edge out of the shot (away from the middle)
-    L.forEach(P=>{if(P.fix||P.I.core||P.d>=fd-.3||!P.on)return;const ht=P.hw*5.2;if(ht<1.05)return;let dir=P.sx>=0?1:-1;if(P.wx+dir*.5>8.1||P.wx+dir*.5<-5.8)dir=-dir;const tot=(P.I.asT||0)+dir*.5;if(Math.abs(tot)<=3.2)P.I.asT=tot});
-    L.forEach(P=>{if(P.fix||P.I.core||P.d>=fd-.3)return;const gap=Math.abs(P.sx-fc.x),lim=P.hw*1.2+Math.max(fw,.05);if(gap>=lim)return;let dir=P.sx>=fc.x?1:-1;const st=Math.min(.7,(lim-gap)/Math.max(.05,P.hw)*.5+.2);if(P.wx+dir*st>8.1||P.wx+dir*st<-5.8)dir=-dir;const tot=(P.I.asT||0)+dir*st;if(Math.abs(tot)<=3)P.I.asT=tot})}
+    if(!res)L.forEach(P=>{if(P.fix||P.I.core||P.d>=fd-.3||!P.on)return;const ht=P.hw*5.2;if(ht<1.05)return;let dir=P.sx>=0?1:-1;if(P.wx+dir*.5>8.1||P.wx+dir*.5<-5.8)dir=-dir;const tot=(P.I.asT||0)+dir*.5;if(Math.abs(tot)<=4.6)P.I.asT=tot});
+    L.forEach(P=>{if(P.fix||P.I.core||P.d>=fd-.3)return;const gap=Math.abs(P.sx-fc.x),lim=P.hw*1.2+Math.max(fw,.05);if(gap>=lim)return;let dir=P.sx>=fc.x?1:-1;const st=Math.min(.7,(lim-gap)/Math.max(.05,P.hw)*.5+.2);if(P.wx+dir*st>8.1||P.wx+dir*st<-5.8)dir=-dir;const tot=(P.I.asT||0)+dir*st;if(Math.abs(tot)<=4.6)P.I.asT=tot})}
    for(let a=0;a<L.length;a++)for(let b=a+1;b<L.length;b++){const A=L[a],B=L[b];if(!A.on||!B.on)continue;const gap=Math.abs(A.sx-B.sx),lim=A.hw*A.k+B.hw*B.k;if(gap>=lim)continue;
     if(A.fix&&B.fix)continue;let N=A.d<B.d?A:B,Fr=N===A?B:A;if(N.fix||N.I.core&&!Fr.I.core&&!Fr.fix){const q=N;N=Fr;Fr=q}let dir=N.sx>=Fr.sx?1:-1;
     if(fcx!=null&&(fcx-N.sx)*dir>0&&Math.abs(fcx-N.sx)<N.hw*2.5+.35&&!Fr.fix&&!(Fr.I.core&&!N.I.core)){const q=N;N=Fr;Fr=q;dir=-dir}   // never side-step INTO the problem: the other one moves instead
     const st=Math.min(.6,(lim-gap)/Math.max(.05,N.hw)*.5+.15);
-    if(N.wx+dir*st>8.1||N.wx+dir*st<-5.8)dir=-dir;const tot=(N.I.asT||0)+dir*st;if(Math.abs(tot)>(N.I.core?1.5:3))continue;N.I.asT=tot}}
+    if(N.wx+dir*st>8.1||N.wx+dir*st<-5.8)dir=-dir;let tot=(N.I.asT||0)+dir*st;if(Math.abs(tot)>(N.I.core?1.5:4.6)){tot=(N.I.asT||0)-dir*st;if(Math.abs(tot)>(N.I.core?1.5:4.6)||N.wx-dir*st>8.1||N.wx-dir*st<-5.8)continue}N.I.asT=tot}}   // at the end of its leash it goes round the other way
   // pixel-art frame (the result glow and the flash are graded inside the palette pass, so they stay pixel art too)
   if(res)TINT.set(ok?.24:1,ok?.86:.3,ok?.52:.36,ok?.06:.06+Math.sin(t*8)*.02);else if(D3.heat>1.05&&!opt.intro)TINT.set(1,.3,.2,Math.min(.12,(D3.heat-1)*.18)*(.7+.3*Math.sin(t*6)));else TINT.set(0,0,0,0);
   V3.frame(scene,cam,c,{mos,tint:TINT,flash:Math.min(.6,(res&&S.flash>0?S.flash*.12:0)+D3.flash*.42)});
@@ -631,7 +634,7 @@ function build3d(T,R,GL,S,plan,sc,opt){
  const dispose=()=>{try{if(env)env.dispose();fx.dispose();const seen=new Set();scene.traverse(o=>{if(o.isMesh||o.isInstancedMesh){const g=o.geometry;if(g&&!(g.userData&&g.userData.keep)&&!seen.has(g)){seen.add(g);g.dispose()}const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m&&!(m.userData&&m.userData.keep)&&!seen.has(m)){seen.add(m);m.dispose()}})}});own.forEach(d=>{if(!seen.has(d)&&d.dispose)d.dispose()})}catch(e){}};
  return{draw,dispose,setSpec:sp=>{if(!sp)return;pend=sp;mosT=S.t},get spec(){return spec},get kind(){return spec.src||"bank"},objs:()=>objs,focusK:()=>{const F=focusObj();return F?F.k+"@"+(F.o.st||""):""},scene,cam,dir:D3,
   // slow motion right when the disaster hits / the verdict lands (the caller scales its clock with it)
-  dbg:()=>({em:fx.em.filter(e=>e.on).map(e=>e.kind+(e.anchor?"@":"")+":"+e.off.map(v=>(+v).toFixed(1)).join(",")),hp:hp.toArray().map(v=>+v.toFixed(2)),cam:[cam.position.y.toFixed(2),cam.fov]}),
+  dbg:()=>({em:fx.em.filter(e=>e.on).map(e=>e.kind+(e.anchor?"@":"")+":"+e.off.map(v=>(+v).toFixed(1)).join(",")),hp:hp.toArray().map(v=>+v.toFixed(2)),cam:[cam.position.y.toFixed(2),cam.fov],ppl:objs.filter(I=>I.fam==="person").map(I=>{const q=I.g.getWorldPosition(V());return[I.k,I.st,+q.x.toFixed(2),+q.z.toFixed(2),+(I.asT||0).toFixed(2),I.core?1:0]}),cp:cam.position.toArray().map(v=>+v.toFixed(2)),rc:D3.rc?{p:D3.rc.p.toArray().map(v=>+v.toFixed(2)),l:D3.rc.l.toArray().map(v=>+v.toFixed(2)),a:D3.rc.a}:null}),
   rate:()=>{const t=S.t;if(opt.intro)return incDone&&incT<1e8&&t>=incT&&t<incT+.5?.32:1;return D3.resT>-9&&t>=D3.resT&&t<D3.resT+.6?.35:D3.slowT!=null&&t>=D3.slowT&&t<D3.slowT+.42?.42:1},
   hit:()=>incDone&&incT<1e8?incT:null,
   acted:()=>{if(!acted&&incDone&&incT<1e8&&S.t-incT>2.6)acted=1;return!!acted},
