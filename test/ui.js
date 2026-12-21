@@ -395,7 +395,7 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
         /* how everybody else draws me in the lobby */
         playerRow(row, { peer: "me", isMe: true, presence: Object.assign(Prof.pres(), Dev.pres()) });
         { const c = row.querySelector(".nmt>.nmc[data-notr]"), bd = row.querySelector(".ttl .devb"); if (!c || c.textContent !== Prof.d.n || (dev && !bd)) bad.push(where + " " + k + i + " name layers wrong in the lobby"); }
-        if (k === "tt" && i > 0 && !(row.querySelector(".ttl") && [...row.querySelector(".ttl").childNodes].filter(n => n.nodeType === 3).map(n => n.nodeValue).join("") === TTL[i])) bad.push(where + " tt" + i + " title hidden in the lobby");
+        if (k === "tt" && i > 0 && !(row.querySelector(".ttl") && (row.querySelector(".ttl .ttx") ? row.querySelector(".ttl .ttx").textContent : [...row.querySelector(".ttl").childNodes].filter(n => n.nodeType === 3).map(n => n.nodeValue).join("")) === TTL[i])) bad.push(where + " tt" + i + " title hidden in the lobby");
         if (k === "nc" && i > 0 && row.querySelector(".nmt .nmc").classList.contains("dvn") && NCOL[i] !== "dv") bad.push(where + " nc" + i + " name colour hidden in the lobby");
         const sig = k === "fc" ? AVC[i] : k === "nc" || k === "ns" ? look($("#pv")).n : k === "tt" ? TTL[i] : look($("#pv")).av; (seen[k] = seen[k] || {}); if (seen[k][sig] !== undefined) bad.push(where + " " + k + i + " looks the same as " + k + seen[k][sig]); else seen[k][sig] = i; };
       const tapAll = async mode => { Studio.open(); await w(20); if (mode === "dev") $("#sdev").click(); await w(20);
@@ -528,6 +528,13 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
     await pg.waitForFunction(() => N.room && N.room.up, null, { timeout: 8000 }); const late = await pg.evaluate(() => !!N.room.up && document.querySelector("#s5.on") !== null);
     ok(dt < 900 && !early.up && /^[A-HJ-NP-Z2-9]{6}$/.test(early.code) && late, "a new party opens its lobby at once (" + dt + " ms) while the connection finishes in the background " + JSON.stringify(early));
     await pg.evaluate(() => { leaveToMenu(""); window.Peer = window.__P0; delete window.FZ_NORELAY; }); }
+  ok(await pg.evaluate(async () => { const F = (peer, n, x) => ({ peer, isMe: peer === "a", kind: "viewer", presence: Object.assign({ n, av: 1, fc: 0 }, x) }), ps = [F("a", "علي", { dt: 1, tt: 3, host: 1 }), F("b", "سعد", { dt: 1 }), F("c", "ريم", { tt: 2 })];
+    const was = N.code; N.code = "ABC234"; N.psg = ""; show(5); live({ ph: "lobby", r: 0 }, ps); await new Promise(r => setTimeout(r, 400));
+    const rows = [...document.querySelectorAll("#pl .pc")], R = e => e.getBoundingClientRect(), a = rows[0], l = a.querySelector(".ttl"), bd = l.querySelector(".devb"), tx = l.querySelector(".ttx");
+    const apart = !!(bd && tx) && (R(bd).right <= R(tx).left + 1 || R(tx).right <= R(bd).left + 1) && Math.abs((R(bd).left + R(bd).right) / 2 - (R(tx).left + R(tx).right) / 2) > 8;
+    const lower = R(l).top >= R(a.querySelector(".nmt")).top + 8, solo = !!rows[1].querySelector(".ttl.hb .devb") && !rows[1].querySelector(".ttx"), plain = !rows[2].querySelector(".devb") && rows[2].querySelector(".ttl").textContent === TTL[2];
+    const sp = document.createElement("span"); sp.textContent = "✖️2 دبل"; document.body.appendChild(sp); await new Promise(r => setTimeout(r, 80)); const px = !!sp.querySelector(".pxi-x") && sp.textContent.includes("✖"); sp.remove();
+    N.code = was; N.psg = ""; show(1); return (apart && lower && solo && plain && px && l.classList.contains("hb") && PXI.of("✕") === "x" && PXI.of("✓") === "tick") || JSON.stringify({ apart, lower, solo, plain, px }); }) === true, "player rows: the DEV badge and the title sit side by side with a gap (never on top of each other), the title line sits under the name; the ✖ emoji is a pixel capital X");
   ok(await pg.evaluate(() => { const acts = t => AI.VB.filter(([re]) => re.test(AI.norm(t))).map(x => x[1]).join(",");
     const a = acts("أرمي الشريط عليها وأسحبها بالحبل"), b = acts("أطفيها بالطفاية"), c = acts("ألزق الشريط وأشغّل المروحة"), d = acts("أصرخ على الجيران");
     const sc = { good: ["tape"], bad: ["fan"], kw: ["لزق"], mode: "two", why: { tape: { n: "لزق", d: "يسكّر الشق", b: "يلصق في يدك" } } }, J = id => Verdict.judge(sc, getItem(id), 3);

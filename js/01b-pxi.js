@@ -8,6 +8,22 @@ const PXI=(()=>{
  const P={k:"#0a0a12",w:"#ffffff",y:"#ffe14d",Y:"#e0a400",o:"#ff9a3c",O:"#d9601a",r:"#ff3b4e",R:"#a8162a",p:"#ff2e93",
   c:"#22e6ff",C:"#1a7cff",g:"#5fe36a",G:"#1f9c48",v:"#b38bff",V:"#6a3fd0",n:"#a8672e",N:"#5e3416",s:"#d6d9ea",S:"#8a8fa8",d:"#3a3f55",l:"#ffcf9a",b:"#3b7bff",B:"#1d3f9e",m:"#ff8fb8"};
  const G={
+  x:["............","kkk......kkk","kwwk....kwwk",".kwwk..kwwk.","..kwwkkwwk..","...kwwwwk...","...kwwwwk...","..kwwkkwwk..",".kwwk..kwwk.","kwwk....kwwk","kkk......kkk","............"],
+  tick:["............","..........kk",".........kgk","........kggk",".kk....kggk.","kggk..kggk..","kgggkkggk...",".kgggggk....","..kgggk.....","...kgk......","....k.......","............"],
+  band:["........kkk.",".......kllk.","......kllllk",".....kllllk.","....kssssk..","...ksSsSk...","..ksSsSk....",".kssssk.....","kllllk......","kllllk......",".kllk.......","..kk........"],
+  rope:["............","...kkkkkk...","..knnnnnnk..",".knnkkkknnk.",".knk....knk.",".knk..kkknk.",".knk.knnnnk.",".knnkknkkk..","..knnnnk....","...kkknk....",".....knk....",".....kk....."],
+  spring:["....kkkk....","...kyyyyk...","...kywyyk...","....kkkk....","...kssssk...","....kSSk....","...kssssk...","....kSSk....","...kssssk...","..kkkkkkkk..","..kddddddk..","..kkkkkkkk.."],
+  splash:["..kk........",".kck....kk..",".kcck..kck..","kccCk.kcck..","kcwCk.kccCk.",".kCk..kcwCk.","..k....kCk..","....kk..k...","...kcck.....","..kcwcCk....","..kcccCk....","...kkkk....."],
+  swirl:["...kkkkk....","..kcccccck..",".kckkkkkcck.",".kck...kkck.","kck..kk..kck","kck.kcck.kck","kck.kck..kck","kck..k..kck.",".kck...kcck.",".kcckkkcck..","..kcccck....","...kkkk....."],
+  hmm:["...kkkkkk...",".kkyyyyyykk.",".kykkyyyyyk.","kyyyyykkkyyk","kykkyyyyyyyk","kykkyyykkyyk","kyyyyyyyyyyk","kyyyyyyyyyyk","kyyykkkkkyyk",".kyyyyyyyyk.","..kkyyyykk..","....kkkk...."],
+  blank:["...S.S.S....",".S.......S..","............","S...k..k...S","....k..k....","S..........S","............","S...kkkk...S","............",".S.......S..","...S.S.S....","............"],
+  sqg:["............",".kkkkkkkkkk.",".kwwwwwwwwk.",".kggggggggk.",".kggggggggk.",".kggggggggk.",".kggggggggk.",".kggggggggk.",".kggggggggk.",".kggggggggk.",".kkkkkkkkkk.","............"],
+  sqy:["............",".kkkkkkkkkk.",".kwwwwwwwwk.",".kyyyyyyyyk.",".kyyyyyyyyk.",".kyyyyyyyyk.",".kyyyyyyyyk.",".kyyyyyyyyk.",".kyyyyyyyyk.",".kyyyyyyyyk.",".kkkkkkkkkk.","............"],
+  sqr:["............",".kkkkkkkkkk.",".kmmmmmmmmk.",".krrrrrrrrk.",".krrrrrrrrk.",".krrrrrrrrk.",".krrrrrrrrk.",".krrrrrrrrk.",".krrrrrrrrk.",".krrrrrrrrk.",".kkkkkkkkkk.","............"],
+  sqk:["............",".kkkkkkkkkk.",".kSSSSSSSSk.",".kddddddddk.",".kddddddddk.",".kddddddddk.",".kddddddddk.",".kddddddddk.",".kddddddddk.",".kddddddddk.",".kkkkkkkkkk.","............"],
+  dawn:["kkkkkkkkkkkk","kcccccccccck","kccccyycccck","kcccyyyyccck","kcccyyyyccck","kcckyyyykcck","kckGkyykGkck","kkGGGkkGGGkk","kGGgGGGGgGGk","kGgggGGgggGk","kggggggggggk","kkkkkkkkkkkk"],
+  dance:["....kk......","...kllk..kk.","...kllk.klk.","....kk.kk...","..kkpppk....",".klkpppk....","kk.kpppk....","...kbbbk....","..kbk.kbk...",".kbk...kbk..","kkk.....kkk.","............"],
+  shake:["............","............","............","kkk..kkkk...","kcckkllllk..","kcklllkllkkk","kcllllklllok","kclklllllook","kcklllklkook","kckkllllkkok","kkk.kkkk.kkk","............"],
   heart:["............","............",".kkkk..kkkk.","kwwrrkkrrrrk","kwrrrrrrrrrk","krrrrrrrrrrk","krrrrrrrrrRk",".krrrrrrrRk.","..krrrrrRk..","...krrrRk...","....krRk....",".....kk....."],
   heartk:["............","............",".kkkk..kkkk.","kSSddkkddddk","kSddddddddddk".slice(0,12),"kddddddddddk","kdddddddddkk",".kddddddddk.","..kddddddk..","...kddddk...","....kddk....",".....kk....."],
   heartb:["............","............",".kkkk..kkkk.","kwwrrkkrrrrk","kwrrrkrrrrrk","krrrrrkrrrrk","krrrrkrrrrRk",".krrrrkrrRk.","..krrkrrRk..","...krrkRk...","....krRk....",".....kk....."],
@@ -26,12 +42,12 @@ const PXI=(()=>{
   clover:["....kkkk....","...kggggk...",".kkkgGggkkk.","kggggkkggggk","kgGgggggggGk","kggggkkggggk",".kkkggggkkk.","...kgggGk...","....kkkk....","......knk...",".......knk..","........kk.."],
   dice:["............",".kkkkkkkkkk.",".kwwwwwwwSk.",".kwkwwwwwSk.",".kwwwwwwwSk.",".kwwwkwwwSk.",".kwwwwwwwSk.",".kwwwwwkwSk.",".kwwwwwwwSk.",".kSSSSSSSSk.",".kkkkkkkkkk.","............"],
   skull:["...kkkkkk...","..kwwwwwwk..",".kwwwwwwwSk.","kwwwwwwwwwSk","kwkkwwwkkwSk","kwkkwwwkkwSk","kwwwwkwwwwSk",".kwwwwwwwSk.","..kwkwkwSk..","..kwwwwwSk..","...kkkkkk...","............"],
-  search:["..kkkk......",".kccwck.....","kcwcccck....","kcwccccck...","kcccccccck..",".kcccccck...","..kkkkkkkk..","........kSk.",".........kSk","..........kk","............","............"],
+  search:["..kkkkkk....",".kSSSSSSk...","kSwcccccSk..","kSwcccccSk..","kScccccCSk..","kScccccCSk..","kSccccCCSk..",".kSSSSSSkk..","..kkkkkkSSk.","........kSSk",".........kSk","..........k."],
   cycle:["....kkkk....","..kkccccko..",".kcck..kkok.",".kck....kook","kck....koook","kck.....kkk.",".kkk.....kck","kooo k....kck".replace(" ",""),"kook....kck.",".kokk..kcck.","..okccccckk.","....kkkk...."],
   lock:["...kkkkk....","..kSkkkSk...","..kSk.kSk...","..kSk.kSk...",".kkkkkkkkk..",".kyyyyyyYk..",".kyyykyyYk..",".kyyykyyYk..",".kyyyyyyYk..",".kYYYYYYYk..",".kkkkkkkkk..","............"],
   timer:["....kkkk....",".....kk..k..","...kkkkkkkk.","..kwwwwwwSk.",".kwwwwkwwwSk",".kwwwwkwwwSk",".kwwwwkkkwSk",".kwwwwwwwwSk",".kwwwwwwwwSk","..kwwwwwwSk.","...kkkkkkk..","............"],
   zip:["...kkkkkk...",".kkyyyyyykk.",".kyyyyyyyyk.","kyykkyykkyyk","kyyyyyyyyyyk","kyyyyyyyyyyk","kkSkSkSkSkkk","kyyyyyyyyyyk",".kyyyyyyyyk.",".kkyyyyyykk.","...kkkkkk...","............"],
-  mask:["............","..kkkkkkkk..",".kvvvvvvvvk.","kvwvvvvvvwvk","kvkkvvvvkkvk","kvvvvvvvvvvk","kvvkvvvvkvvk",".kvvkkkkvvk.",".kvvvvvvvvk.","..kvvvvvvk..","...kkkkkk...","............"],
+  mask:[".....kkkkkk.","....kvvvvvvk","kkkkkkvkvkvk","kwwwwwkvvvvk","kwkwwkwkkvvk","kwwwwwwkvvk.","kwkwwkwkkk..","kwwkkwwk....",".kwwwwk.....","..kkkk......","............","............"],
   hourglass:["kkkkkkkkkkkk",".knnnnnnnnk.",".kwyyyyyywk.","..kwyyyywk..","...kwyywk...","....kwwk....","....kwyk....","...kwwywk...","..kwwyyyyk..",".kwyyyyyyyk.",".knnnnnnnnk.","kkkkkkkkkkkk"],
   save:["kkkkkkkkkkk.","kCksssssskCk","kCksssssskCk","kCkssssSskCk","kCkkkkkkkkCk","kCCCCCCCCCCk","kCkkkkkkkkCk","kCkwwwwwwkCk","kCkwSSSSwkCk","kCkwwwwwwkCk","kkkkkkkkkkkk","............"],
   tv:["...k....k...","....k..k....",".....kk.....","kkkkkkkkkkkk","kddddddddkSk","kdccccccdkrk","kdcwcccccksk","kdccccccdksk","kddddddddkSk","kkkkkkkkkkkk","..kk....kk..","............"],
@@ -48,19 +64,19 @@ const PXI=(()=>{
   clapper:["kkkkkkkkkkkk","kwkkwkkwkkwk","kkkkkkkkkkkk","kdddddddddddk".slice(0,12),"kkkkkkkkkkkk","kddddddddddk","kdddsssSdddk","kddddddddddk","kdddsssSdddk","kddddddddddk","kkkkkkkkkkkk","............"],
   ballot:["....kkkkk...","....kwwwk...","....kwwwk...","..kkkwwwkkk.","..kSkkkkkSk.","kkkkkkkkkkkk","kssssssssssk","kssskkkkssSk","ksssssssssSk","ksssssssssSk","kSSSSSSSSSSk","kkkkkkkkkkkk"],
   signal:["............",".........kk.",".........kgk","......kk.kgk","......kgkkgk","...kk.kgkkgk","...kgkkgkkgk","kk.kgkkgkkgk","kgkkgkkgkkgk","kgkkgkkgkkgk","kkkkkkkkkkkk","............"],
-  sat:["kk.......kk.","kck.....kck.","kcck...kcck.",".kcck.kcck..","..kkkkkkk...","...kSSSk....","..kkkkkkk...",".kcck.kcck..","kcck...kcck.","kck.....kck.","kk.......kk.","............"],
+  sat:[".....kk.....","....kyyk....",".....kk.....","kkkkkkkkkkkk","kbBbksSskbBk","kbBbkSSSkbBk","kbBbksSskbBk","kbBbkSSSkbBk","kkkkkkkkkkkk","....kkkk....","............","............"],
   gem:["............","..kkkkkkkk..",".kcwccccCCk.","kccwcccCCCCk","kkkkkkkkkkkk",".kcwccccCCk.","..kcwccCCk..","...kcwcCk...","....kcCk....",".....kk.....","............","............"],
   game:["............","............",".kkkkkkkkkk.","kddddddddddk","kdkdddddrddk","kkkkdddcdgdk","kdkdddddbddk","kddddkkddddk","kdddk..kdddk",".kkk....kkk.","............","............"],
   book:["............","kkkkk..kkkkk","kwwwwkkwwwwk","kwSSwkkwSSwk","kwwwwkkwwwwk","kwSSwkkwSSwk","kwwwwkkwwwwk","kwSSwkkwSSwk","kwwwwkkwwwwk","kkkkkbbkkkkk","..kbbbbbbk..","...kkkkkk..."],
   brain:["...kkkkkk...","..kmmmkmmmk.",".kmmkmmmkmmk","kmmmmkmmmmmk","kmkmmmkmmkmk","kmmkmmmmkmmk","kmmmmkmmmmmk",".kmmkmmmkmk.","..kkkkkkkk..","....kmmk....","....kkkk....","............"],
-  puzzle:["....kkk.....","...kgggk....","..kkgggkk...",".kggggggggk.",".kggggggggk.","kkggggggggkk","kgggggggggGk","kkggggggggkk",".kggggggggk.",".kGGGGGGGGk.",".kkkkkkkkkk.","............"],
+  puzzle:["....kkk.....","...kgggk....","kkkkgggkkkk.","kgggggggggk.","kggwgggggGkk","kgggggggggGk","kgggggggggGk","kggggggggGkk","kgggggggGGk.","kkkkgGGkkkk.","...kgGGk....","....kkk....."],
   share:[".....kk.....","....kyyk....","...kyyyyk...","..kkkyykkk..","....kyyk....","....kyyk....","kkk.kkkk.kkk","kSk......kSk","kSkkkkkkkkSk","kSSSSSSSSSSk","kkkkkkkkkkkk","............"],
   hundred:["............","............","rr.rrrr.rrrr",".r.r..r.r..r",".r.r..r.r..r",".r.r..r.r..r",".r.rrrr.rrrr","............","rrrrrrrrrrr.",".rrrrrrrrrrr","............","............"],
   pin:["...kkkkk....","..krrrrrk...",".krwrrrrRk..",".krrrrrrRk..",".krrrrrrRk..","..krrrrRk...","...kkkkk....","....kSk.....","....kSk.....","....kSk.....","....kSk.....",".....k......"],
   shuffle:["............","........kk..","kkk....kcck.","kcck..kcccck","kkkck.kkkck.","...kckck.k..","....kkck....","...kckkck.k.","kkkck..kkck.","kcck....kcck","kkk......kk.","............"],
   wrench:["........kkk.",".......kSSk.","......kSSk.k","......kSSkkk",".....kSSSSSk","....kSSSSSk.","...kSSSkkk..","..kSSSk.....",".kSSSk......","kSSSk.......","kSk.........","kk.........."],
-  monkey:["...kkkkkk...","..knnnnnnk..",".knlllllllk.".slice(0,12),"kknkkllkknkk".slice(0,12),"knllllllllnk","knllllllllnk","kknllkkllnkk",".knlllllllk.".slice(0,12),"..knnnnnnk..","...kkkkkk...","............","............"],
-  facepalm:["...kkkkkk...",".kkyyyyyykk.",".kyyyyyyyyk.","kyykkyyyyyyk","kyyyykklyyyk".slice(0,12),"kyyyklllllkk","kyyykllllllk","kyyyykllllk.",".kyyykkkkk..",".kkyyyyyykk.","...kkkkkk...","............"],
+  monkey:["...kkkkkk...","..knnnnnnk..",".knnnnnnnnk.","knkkkkkkkknk","kklllkklllkk","kklllkklllkk",".kkkkkkkkkk.",".knllllllnk.",".knllkkllnk.","..knllllnk..","...kkkkkk...","............"],
+  facepalm:["...kkkkkk...",".kkyyyyyykk.",".kyyyyyyyyk.","kyykkkkyyyyk","kykllllkkyyk","kkllllllkyyk","kllllllllkyk","kkllllllkyyk","kyklllkkyyyk",".kykkkyyyyk.","..kkyyyykk..","....kkkk...."],
   pen:["..........kk",".........kyk","........kyk.",".......kyk..","......kyk...",".....kyk....","....kyk.....","...kok......","..kok.......","..kk........",".kk.........","kkkkk......."],
   bow:["......kkk...","....kkn..k..","...kn....k..","..kn..k..k..",".kn..kSk.k..",".kn.kSSSkkkk","kkkkkkSkkkkk",".kn..kSk.k..","..kn..k..k..","...kn....k..","....kkn..k..","......kkk..."],
   boomer:["kkkk........","knnnkk......","kknnnnk.....","..kknnnk....","....knnnk...",".....knnk...",".....knnk...","....knnnk...","..kknnnk....","kknnnnk.....","knnnkk......","kkkk........"],
@@ -85,7 +101,8 @@ const PXI=(()=>{
   joker:["..kkkkkkkk..",".kwwwwwwwwk.",".kwpwwwwwwk.",".kwwwwwwwwk.",".kwwwyywwwk.",".kwwyyyywwk.",".kwyyyyyywk.",".kwwyyyywwk.",".kwwywwywwk.",".kwwwwwwpwk.",".kSSSSSSSSk.","..kkkkkkkk.."]
  };
  /* which emoji becomes which grid (U+FE0F variation selectors are matched too) */
- const E={"❤":"heart","🖤":"heartk","💔":"heartb","🔥":"fire","🏆":"trophy","⚡":"bolt","💡":"bulb","👑":"crown","😂":"laugh","💥":"boom",
+ const E={"✖":"x","✕":"x","❌":"x","✗":"x","✘":"x","✓":"tick","✔":"tick","🩹":"band","🪢":"rope","🦘":"spring","💦":"splash","🌀":"swirl","🤨":"hmm","🫥":"blank","🟩":"sqg","🟨":"sqy","🟥":"sqr","⬛":"sqk","🌄":"dawn","🕺":"dance","🤝":"shake",
+  "❤":"heart","🖤":"heartk","💔":"heartb","🔥":"fire","🏆":"trophy","⚡":"bolt","💡":"bulb","👑":"crown","😂":"laugh","💥":"boom",
   "🗓":"cal","📅":"cal","⭐":"star","🌟":"sparkle","✨":"sparkle","✅":"check","🎯":"target","🍀":"clover","🎲":"dice","💀":"skull","🔎":"search","🔍":"search",
   "🔄":"cycle","🔒":"lock","⏱":"timer","🤐":"zip","🎭":"mask","⏳":"hourglass","💾":"save","📺":"tv","🎨":"art","😱":"scream","👏":"clap",
   "🎉":"party","🌪":"tornado","🎁":"gift","📢":"mega","🏅":"medal","🎖":"medal","🎒":"bag","🎬":"clapper","🗳":"ballot","📶":"signal","🛰":"sat",
@@ -102,7 +119,7 @@ const PXI=(()=>{
  /* each icon is drawn the first time it is needed (its CSS rule is added then), so loading the page costs almost nothing */
  const URL_={},done=new Set(),url=k=>URL_[k]||(G[k]?URL_[k]="data:image/svg+xml,"+esc(svg(G[k])):"");
  const st=document.createElement("style");st.id="pxi-css";
- st.textContent=".pxi{display:inline-block;width:1.2em;height:1.2em;vertical-align:-.22em;background:no-repeat center/contain;image-rendering:pixelated;overflow:hidden;white-space:nowrap;text-indent:200%;color:transparent;font-size:inherit;line-height:1;flex:none;user-select:none}.pxi::selection{background:transparent}";
+ st.textContent=".pxi{display:inline-block;width:1.2em;height:1.2em;vertical-align:-.22em;margin-inline:.06em .22em;background:no-repeat center/contain;image-rendering:pixelated;overflow:hidden;white-space:nowrap;text-indent:200%;color:transparent;font-size:inherit;line-height:1;flex:none;user-select:none}.pxi::selection{background:transparent}";
  document.head.appendChild(st);
  function need(k){if(done.has(k)||!G[k])return;done.add(k);const r=".pxi-"+k+"{background-image:url(\""+url(k)+"\")}";try{st.sheet.insertRule(r,st.sheet.cssRules.length)}catch(e){st.appendChild(document.createTextNode(r))}}
  const keys=Object.keys(E).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));

@@ -1291,7 +1291,7 @@ button.hsi{cursor:pointer}button.hsi:hover{box-shadow:inset 0 0 0 1px var(--neon
 .apr span{position:absolute;inset:-1px 4px;font-size:10px;line-height:12px;color:#fff;text-shadow:1px 1px 0 #000;text-align:end}
 .adt{position:absolute;top:4px;inset-inline-end:6px;font-size:10px;opacity:.6}
 /* the unlock toast */
-.achT{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;z-index:60;display:flex;align-items:center;gap:10px;padding:8px 16px 8px 12px;max-width:min(92vw,420px);background:linear-gradient(100deg,#2b2106,#140f02);color:#fff;border:3px solid #ffd84a;box-shadow:0 0 0 2px #000,0 0 30px rgba(255,216,74,.65);transform:translate(-50%,-160%);opacity:0;pointer-events:none;transition:transform .45s cubic-bezier(.2,1.6,.4,1),opacity .3s}
+.achT{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;z-index:60;display:flex;align-items:center;gap:10px;padding:8px 16px 8px 12px;width:max-content;max-width:min(92vw,420px);background:linear-gradient(100deg,#2b2106,#140f02);color:#fff;border:3px solid #ffd84a;box-shadow:0 0 0 2px #000,0 0 30px rgba(255,216,74,.65);transform:translate(-50%,-160%);opacity:0;pointer-events:none;transition:transform .45s cubic-bezier(.2,1.6,.4,1),opacity .3s}
 .achT.on{transform:translate(-50%,0);opacity:1}
 .achT i{font-style:normal;font-size:34px;animation:twi .8s steps(4,end) infinite}
 .achT span{display:flex;flex-direction:column;min-width:0;line-height:1.25}
@@ -1435,5 +1435,25 @@ html[dir=rtl] .vd-tip{box-shadow:inset -3px 0 0 var(--ac)}
 .pvn{margin-bottom:0;padding-bottom:.65em}   /* the card name sits right above the name box: real room for the hanging dots */
 .pvn,.nm,.nmc,.nmt,.nmx,.rnm,.st-nm{overflow-x:clip;overflow-y:visible}   /* last: later rules set overflow:hidden, which cut the dots of a final ي */
 /* leaderboard / lobby rows: the name line clips (ellipsis), so it carries real room under it for the dots of a final ي, and the title+DEV line sits below that */
-.nm .nmt{padding-bottom:.5em}
-.nm .ttl{line-height:1.5;padding-block:1px}
+/* player rows: name line, then the title line a little lower so the dots of a final ي fall into the gap instead of onto the title;
+   the lines clip sideways only ("…"), never downward (that cut the dots) */
+.nm .nmt, .nm .ttl{overflow-x:clip;overflow-y:visible}
+.nm .nmt{line-height:1.3}
+.nm .ttl{margin-top:.5em;line-height:1.2}
+.nm .ttl.hb{display:flex;align-items:center;gap:7px;min-width:0}
+.ttl.hb>.devb{flex:none;margin:0;vertical-align:0}
+.ttl.hb>.ttx{flex:0 1 auto;min-width:0;overflow-x:clip;overflow-y:visible;text-overflow:ellipsis;white-space:nowrap}
+/* home: «تحدي اليوم» stays on one line on narrow phones, its «جديد» badge never breaks */
+#daily, #solo{white-space:nowrap;min-width:0}
+#daily .dnew{white-space:nowrap;flex:none;line-height:1.3}
+@media (max-width:400px){#daily, #solo{font-size:15px;padding-inline:8px}#daily .dnew{font-size:10px;padding:1px 4px}}
+/* pixel close / menu buttons: the icon sits centred */
+#ntg .pxi, #sclose .pxi{margin:0}
+/* narrow phones: a player row never squeezes the name to one letter. The name keeps a real width; the tags move to their
+   own line when there is no room, chips never break inside, and the host chip shrinks to its crown */
+#pl .nm, #pl2 .nm, #pdock .nm{flex:1 1 5em !important;min-width:4.5em}
+#pl .tgs, #pl2 .tgs, #pdock .tgs{margin-inline-start:auto;flex-wrap:nowrap}
+.tg, .stk, .kick{white-space:nowrap;flex:none}
+#sb .sbt{flex-wrap:wrap;row-gap:4px}
+#sb .sbt .nm{flex:1 1 6em;min-width:4.5em}
+@media (max-width:420px){.tg.h .tgt{display:none}.tg.h{padding-inline:6px}.tg.h .pxi{margin:0}}

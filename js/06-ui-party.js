@@ -213,7 +213,9 @@ function nameCol(e,nc,ns){const a=nameAttr(nc,ns);e.classList.remove(...NSC,"rb"
  s.className="nmc"+(a.cc?" "+a.cc:"");s.style.color=a.col||""}
 /* the developer badge; the rainbow developer name only when no name colour was picked (a picked colour always wins) */
 /* in a player row the DEV badge goes on the title line, so the name keeps the whole width */
-function badgeLine(nm,nb){const bd=nb.querySelector(":scope>.devb");if(!bd)return;nb.classList.remove("hasdv");let t=nm.querySelector(".ttl");if(!t){t=el("small","ttl","");nm.appendChild(t)}t.prepend(bd)}
+function badgeLine(nm,nb){const bd=nb.querySelector(":scope>.devb");if(!bd)return;nb.classList.remove("hasdv");let t=nm.querySelector(".ttl");if(!t){t=el("small","ttl","");nm.appendChild(t)}
+ /* badge and title side by side in a flex line with a fixed gap (the title text in its own span, so it can end in "…" without running under the badge) */
+ const tx=el("span","ttx","");[...t.childNodes].forEach(c=>tx.appendChild(c));t.textContent="";t.appendChild(bd);if(tx.textContent)t.appendChild(tx);t.classList.add("hb")}
 function devTag(e,pr){if(!pr)return;const s=e.querySelector(":scope>.nmc")||e;if(Number.isInteger(pr.dv)&&pr.dv>0&&!(pr.nc>0))s.classList.add("dvn");if(pr.dt){e.classList.add("hasdv");e.appendChild(el("small","devb","DEV"))}}
 function setFc(e,fc){if(Number.isInteger(fc)&&fc>=0&&fc<AVC.length)e.style.setProperty("--fc",AVC[fc])}
 const ACU={};function accUrl(i){if(!i)return "";if(ACU[i])return ACU[i];const c=document.createElement("canvas");c.width=c.height=24;const x=c.getContext("2d"),R=(a,b,w,h,f)=>{x.fillStyle=f;x.fillRect(a,b,w,h)};
@@ -244,7 +246,7 @@ function playerRow(d,p){const h=!!p.presence.host,m=!!p.isMe;d.className="pc"+(h
  const av=document.createElement("span");av.className="av";av.innerHTML=avHtml(p.presence);setFc(av,p.presence.fc);
  const nm=el("span","nm"),nb=el("b","nmt",p.presence.n);nameCol(nb,p.presence.nc,p.presence.ns);devTag(nb,p.presence);nm.appendChild(nb);{const tt=p.presence.tt;if(Number.isInteger(tt)&&tt>0&&tt<TTL.length)nm.appendChild(el("small","ttl"+(LK.isDv("tt",tt)?" dvttl":""),TTL[tt]));else if(p.presence.dt)nm.appendChild(el("small","ttl",""))}badgeLine(nm,nb);
  const tg=document.createElement("span");tg.className="tgs";
- if(h){const t=document.createElement("span");t.className="tg h";t.innerHTML=img("crown")+"المضيف";tg.appendChild(t)}
+ if(h){const t=document.createElement("span");t.className="tg h";t.innerHTML=img("crown")+'<span class="tgt">المضيف</span>';t.title="المضيف";tg.appendChild(t)}
  if(m){const t=document.createElement("span");t.className="tg m";t.textContent="أنت";tg.appendChild(t)}
  if(N.host&&!h&&!m&&N.room&&N.room.kick){const kb=document.createElement("button");kb.type="button";kb.className="kick";kb.textContent="طرد";kb.setAttribute("aria-label","طرد "+p.presence.n);
   kb.onclick=()=>{if(kb.disabled)return;if(kb.dataset.armed){kb.disabled=true;N.room.kick(p.peer);toast("طرد "+p.presence.n+". "+SARC.host[Math.floor(Math.random()*SARC.host.length)]);Snd.snap();return}kb.dataset.armed="1";kb.classList.add("arm");kb.textContent="تطرده فعلاً؟";setTimeout(()=>{if(!kb.disabled){delete kb.dataset.armed;kb.classList.remove("arm");kb.textContent="طرد"}},3000)};tg.appendChild(kb)}
