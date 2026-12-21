@@ -25,7 +25,7 @@ const me=()=>N.room?N.room.peers().find(p=>p.isMe):null;
 const subs=(g,ps)=>ps.filter(p=>p.presence.s&&p.presence.s.r===g.r);
 const itemsOf=s=>(s.i||[]).map(i=>getItem(i)).filter(Boolean);
 const PC={};function planFor(g,p){const s=p.presence.s,k=g.r+"|"+p.peer+"|"+(s.t||"")+"|"+(s.i||[]).join()+"|"+(s.p?1:0);if(PC[k])return PC[k];
- let v=s.p&&AI.validate(dec(s.p));if(v&&AI.OUT.includes(s.p.o))v.outcome=s.p.o;return PC[k]=v||AI.validate(AI.gen(D.sc[matSc(g)],itemsOf(s),String(s.t||"")))}
+ let v=s.p&&AI.validate(dec(s.p));if(v&&AI.OUT.includes(s.p.o))v.outcome=s.p.o;if(v&&!v.text&&s.t)v.text=String(s.t).slice(0,240);return PC[k]=v||AI.validate(AI.gen(D.sc[matSc(g)],itemsOf(s),String(s.t||"")))}
 function setG(x){N.gl=Object.assign({},N.gl||{},x);Sess.save();Promise.resolve(N.room.presence({g:N.gl})).catch(e=>err("presence: "+e)).then(()=>sync())}
 function qr(el,text){try{const q=qrcode(0,"M");q.addData(text);q.make();const n=q.getModuleCount(),z=8,c=el.getContext("2d");el.width=el.height=(n+8)*z;c.fillStyle="#fff";c.fillRect(0,0,el.width,el.height);c.fillStyle="#000";for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))c.fillRect((k+4)*z,(r+4)*z,z,z)}catch(e){el.style.display="none"}}
 /* the round's 3D scene (packed by the host into g.z once the AI director answered, or the verified bank scene) */

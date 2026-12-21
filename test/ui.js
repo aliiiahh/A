@@ -31,6 +31,7 @@ const FAKE_PEER = `(() => { const hub = {}; let n = 0;
    setTimeout(() => this.onclose && this.onclose({ code, reason }), 3); } }
  window.FZ_WS = FWS; window.__relay = RH; })();`;
 const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1; } else console.log("ok  :", m); };
+const okv = (v, m) => ok(v === true, v === true ? m : m + "\n      got: " + String(v).slice(0, 900));
 (async () => {
   await new Promise(r => srv.listen(0, r)); const base = "http://127.0.0.1:" + srv.address().port + "/";
   const b = await chromium.launch(); const ctx = await b.newContext({ reducedMotion: "reduce" }); const pg = await ctx.newPage(); const errs = [], api = [];
@@ -569,8 +570,19 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
       for (let tt = 0; tt < mid; tt += 1 / 20) { S.update(1 / 20); v.draw(c); } const d = v.dbg(); out[k] = d.mood + "/" + (d.it[it.id] || "-"); v.dispose && v.dispose(); }
     const want = { hit: "hit/hand", hammer: "hammer/hand", tie: "tie/hand", push: "push/hand", dance: "dance/hand", pray: "pray/", throw: "/fly" };
     return Object.keys(want).every(k => out[k].startsWith(want[k].split("/")[0]) && out[k].endsWith(want[k].split("/")[1] || "")) && !/^(hit|hammer|tie|push|dance)\/fly/.test(Object.values(out).join(" ")) || JSON.stringify(out); }) === true, "3D: the hero acts each verb out himself (hits and hammers with the item in hand, ties, pushes, dances, prays); only a throw sends the item flying");
+  // the director: the player's own sentence becomes a scripted scene: helpers are summoned and drive / fly in, the stuck car is lifted out of the sand and set down, everyone dances, nothing breaks
+  okv(await pg.evaluate(async () => { await V3.load(); const real = V3.frame; V3.frame = () => {}; const out = {}, c = document.createElement("canvas").getContext("2d");
+    try { const ids = AIDS(); let sc = null; for (let i = 0; i < SCN.count && !sc; i++) { const s = SCN.get(i, ids); if (/غرزت/.test(s.t)) sc = s; } D.sc[0] = sc;
+      const it = getItem((sc.good || [])[0]) || D.it[0], plan = AI.validate(AI.gen(sc, [it], "جا صحن طائر وشال السيارة والكل رقص، وبعدين " + it.n, "saved"));
+      const S = Stage(plan, sc), v = V3.make(S, plan, sc), DR = v.director(), acts = plan.timeline.filter(s => s._act);
+      out.acts = acts.length; out.src = DR.blocks.map(b => b.src).filter(Boolean).join(" / "); let maxY = 0, nan = 0, lifted = 0;
+      const car = DR.actors.find(A => !A.hero && A.fam === "vehicle" && !A.sum);
+      for (let f = 0; f < 30 * 16; f++) { S.update(1 / 30); v.draw(c); for (const A of DR.actors) { if (A.hero) continue; const p = A.I.g.position; if (![p.x, p.y, p.z].every(Number.isFinite)) nan++; } if (car) { maxY = Math.max(maxY, car.I.base.y); if (car.I.base.y > 1) lifted = 1; } }
+      out.cast = v.dbg().dir.cast.join(","); out.nan = nan; out.lifted = lifted; v.dispose && v.dispose();
+    } catch (e) { out.err = e.message; } finally { V3.frame = real; }
+    return (!out.err && out.acts >= 1 && /ufo arrive; ufo lift sedan/.test(out.src) && /dance/.test(out.src) && /ufo/.test(out.cast) && out.nan === 0 && out.lifted === 1) || JSON.stringify(out); }), "3D director: «جا صحن طائر وشال السيارة والكل رقص» is acted out: a UFO is summoned, beams the stuck car out of the sand and sets it down, and everyone dances");
   // every verified scene, played with the renderer off: nobody floats or stands inside a table/car, nothing hangs in the air or sinks, the guest really sits ON the dallah and drops with it
-  ok(await pg.evaluate(async () => { await V3.load(); const real = V3.frame; V3.frame = () => {}; const T = THREE, ids = AIDS(), seen = new Set(), B = new T.Box3(), P = new T.Vector3(), Q = new T.Vector3(), bad = [], c = document.createElement("canvas").getContext("2d");
+  okv(await pg.evaluate(async () => { await V3.load(); const real = V3.frame; V3.frame = () => {}; const T = THREE, ids = AIDS(), seen = new Set(), B = new T.Box3(), P = new T.Vector3(), Q = new T.Vector3(), bad = [], c = document.createElement("canvas").getContext("2d");
     try { for (let i = 0; i < SCN.count && seen.size < 100; i++) { const sc = SCN.get(i, ids); if (seen.has(sc.t) || sc.src === "ai") continue; seen.add(sc.t); D.sc[0] = sc;
       const S = V3.stub(), v = V3.make(S, null, sc, { intro: 1 }); let guest = null;
       for (let f = 0; f <= 195; f++) { S.t = f / 30; S.mood = S.t > 1.1 ? "panic" : "idle"; v.draw(c); if (f % 5 || f < 30) continue; const L = v.objs(), hT = v.hit(), settled = hT != null && S.t > hT + .9;   // things tremble before and tumble during the disaster: they are judged once it has landed
@@ -580,7 +592,7 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
           else if (settled && I.fam !== "animal" && !I.up && I.model && !/^(flying|floating|fly|exploded)$/.test(I.st) && !/^(bulb|chandelier|ac|fan|clock|frame|tv|curtain|mirror|shelf|lantern|sign|balloon)$/.test(I.k)) { B.setFromObject(I.model); if (isFinite(B.min.y) && (B.min.y > .2 || B.min.y < -.35 && I.st !== "stuck")) bad.push(sc.t + " " + I.k + "@" + I.st + " y=" + B.min.y.toFixed(2)) } });
         if (/جلس على دلة/.test(sc.t) && f === 180) { const g = L.find(I => I.k === "guest"), d = L.find(I => I.k === "dallah"); g.g.getWorldPosition(P); B.setFromObject(d.model); guest = { y: P.y, top: B.max.y, st: d.st } } }
       v.dispose(); if (/جلس على دلة/.test(sc.t) && !(guest && guest.st === "spill" && guest.y > .25 && guest.y < 1 && Math.abs(guest.y - guest.top) < .45)) bad.push("dallah guest " + JSON.stringify(guest)) } }
-    catch (e) { bad.push("ERR " + e.message) } V3.frame = real; return bad.length ? [...new Set(bad)].slice(0, 6).join(" | ") : seen.size >= 100 }) === true, "3D: all 100 verified scenes play clean (no floating or buried people/things, nobody inside furniture, the guest sits on the spilled dallah)");
+    catch (e) { bad.push("ERR " + e.message) } V3.frame = real; return bad.length ? [...new Set(bad)].slice(0, 6).join(" | ") : seen.size >= 100 }), "3D: all 100 verified scenes play clean (no floating or buried people/things, nobody inside furniture, the guest sits on the spilled dallah)");
   ok(!(await pg.evaluate(() => /أبعد مشهد/.test(document.documentElement.innerHTML) || !!document.querySelector("#hall,#far,#back4"))), "no 'farthest scene' control anywhere");
   ok(errs.filter(e => !/Peer|qrcode|SRI|integrity/.test(e)).length === 0, "no page errors " + JSON.stringify(errs));
   await b.close(); srv.close();

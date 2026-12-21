@@ -135,7 +135,10 @@ function repair(raw,ctx){ctx=ctx||{};const fixes=[];let j=raw;
  for(let i=0;i<objects.length;i++)for(let k=0;k<i;k++){const a=objects[i],b=objects[k];if(a.on!=null||b.on!=null||a.by||b.by)continue;if(Math.abs(a.x-b.x)<.6&&Math.abs(a.z-b.z)<.6){a.x=Math.max(-4.5,Math.min(4.5,a.x+(a.x>=0?-1.1:1.1)));a.z=Math.max(-3,Math.min(3,a.z+.7))}}
  if(objects.length>14){objects.length=14;fixes.push("max 14 objects")}
  const focus=num(j.focus,0,objects.length-1,0)|0;
- return{spec:{v:2,place,time,weather,objects,focus},fixes}}
+ const spec={v:2,place,time,weather,objects,focus};
+ // optional level beats: a little script the director plays once the disaster has happened (see dir3d.js for the language)
+ const bt=j&&(typeof j.beats==="string"?j.beats:Array.isArray(j.beats)?j.beats.filter(x=>typeof x==="string").join("; "):"");if(bt)spec.beats=bt.replace(/[<>\u0000-\u0009\u000b-\u001f]/g,"").slice(0,600);
+ return{spec,fixes}}
 /* Coverage check used to accept or override a live AI scene: core = ["pickup/sedan/suv@stuck", "boy@cry/panic", "vehicle@stuck"] */
 function covers(spec,core){if(!spec||!core||!core.length)return true;const os=spec.objects||[];return core.every(c=>{const [ks,ss]=c.split("@"),K=ks.split("/"),S=ss?ss.split("/"):null;return os.some(o=>(K.includes(o.k)||K.includes(FAMOF[o.k]))&&(!S||S.includes(o.st)))})}
 /* ---- verified bank lines: "place time weather | kind@state x,z key=val ...; ... | core" ---- */
@@ -145,7 +148,7 @@ function parseLine(line){const seg=String(line).split("|").map(s=>s.trim()),h=(s
    if(key==="fx")o.fx=v.split("+");else if(key==="n")o.n=v.replace(/_/g," ");else if(key==="c")o.c=v;
    else if(key==="parts")o.parts=v.split("/").map(p=>{const q=p.split(":");return{g:q[0],s:q[1].split(",").map(Number),p:q[2].split(",").map(Number),c:q[3]}});else o[key]=isNaN(+v)?v:+v}});
   objects.push(o)});
- const r=repair({place:h[0],time:h[1],weather:h[2],focus:0,objects},{});if(!r)return null;r.spec.core=seg[2]?seg[2].split(/\s+/).filter(Boolean):[];return r}
+ const r=repair({place:h[0],time:h[1],weather:h[2],focus:0,objects},{});if(!r)return null;r.spec.core=seg[2]?seg[2].split(/\s+/).filter(Boolean):[];if(seg[3])r.spec.beats=seg[3];return r}
 /* Situation line -> bystanders (the third party of each scenario: "والشرطي يقترب", "والكل يصوّر"...) */
 const BY=[[/الشرطي|الشرطة|المرور/,"police","point"],[/الأمن|حارس/,"security","point"],[/المدير/,"boss","angry"],[/العريس/,"groom","shocked"],[/العروس/,"bride","shocked"],[/الجدة|جدتك|الجدّة/,"grandma","point"],
  [/المقاول|العامل|المفتش|السباك|عاملة/,"worker","stand"],[/الدي جي/,"dj","shocked"],[/المصوّر|الكاميرا|تصوّر|يصوّر|يصور|تصور|ستوري|يسجّل|يلقط/,"woman","film"],[/يضحك|يضحكون|ضحكة|ما يبطل ضحك/,"guest","laugh"],
@@ -176,7 +179,7 @@ function forScenario(sc){sc=sc||{};const env=Number.isInteger(sc.env)&&sc.env>=0
 const r2=v=>Math.round(v*100)/100;
 const pack=sp=>sp?JSON.stringify({p:sp.place,t:sp.time,w:sp.weather,f:sp.focus,s:sp.src,o:sp.objects.map(o=>{const a=[o.k,o.st,r2(o.x),r2(o.z)],e={};if(o.rot)e.r=Math.round(o.rot);if(o.s!==1)e.s=r2(o.s);if(o.c)e.c=o.c;if(o.on!=null)e.on=o.on;if(o.to!=null)e.to=o.to;if(o.fx)e.fx=o.fx;if(o.n)e.n=o.n;if(o.parts)e.parts=o.parts;if(o.by)e.by=1;if(Object.keys(e).length)a.push(e);return a})}):"";
 function unpack(s){try{const j=typeof s==="string"?JSON.parse(s):s;if(!j||!Array.isArray(j.o))return null;const r=repair({place:j.p,time:j.t,weather:j.w,focus:j.f,objects:j.o.map(a=>Object.assign({k:a[0],st:a[1],x:a[2],z:a[3]},a[4]||{}))},{});if(!r)return null;r.spec.src=j.s||"ai";return r.spec}catch(e){return null}}
-return{FAM,FAMOF,KINDS,STS,FX,PLACES,TIMES,WEATHER,ENV_PLACE,kindOf,stateOf,repair,covers,parseLine,bystanders,forScenario,bank,pack,unpack,
+return{AL,FAM,FAMOF,KINDS,STS,FX,PLACES,TIMES,WEATHER,ENV_PLACE,kindOf,stateOf,repair,covers,parseLine,bystanders,forScenario,bank,pack,unpack,
  /* the vocabulary exactly as the Worker prompt lists it (a test compares them) */
  vocab:()=>({kinds:KINDS.join(" "),obj:ST.obj,person:ST.person,animal:ST.animal,fx:FX.join(" "),places:PLACES.join(" ")})}})();
 if(typeof module!=="undefined")module.exports=SSPEC;

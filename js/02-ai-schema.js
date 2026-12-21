@@ -12,7 +12,7 @@ const AI={
   const tl=(Array.isArray(j.timeline)?j.timeline:[]).slice(0,30).filter(s=>s&&this.TYPES.includes(s.type)).map(s=>({type:s.type,prop:ids.has(s.prop)?s.prop:null,x:cl(s.x,0,W,400),y:cl(s.y,0,H,250),dur:cl(s.dur,.15,3,.6),text:st(s.text,"!"),v:s.v&&LEX.byK[s.v]?s.v:undefined,fx:s.fx==null?null:cl(s.fx,-150,950,0),fy:s.fy==null?null:cl(s.fy,-150,600,0)}));
   if(!tl.length)return null;
   if(!tl.some(s=>s.type==="result"))tl.push({type:"result",dur:1,x:400,y:200,text:"!",prop:null});
-  return{summary:st(j.summary_ar,"فزعة غريبة!"),outcome:this.OUT.includes(j.outcome)?j.outcome:"chaotic_fail",props,timeline:tl,verdict:["logical","patch","illogical","empty_plan"].includes(j.verdict)?j.verdict:undefined,understanding:typeof j.understanding==="string"?j.understanding.slice(0,120):undefined}}catch(e){return null}},
+  return{summary:st(j.summary_ar,"فزعة غريبة!"),outcome:this.OUT.includes(j.outcome)?j.outcome:"chaotic_fail",props,timeline:tl,verdict:["logical","patch","illogical","empty_plan"].includes(j.verdict)?j.verdict:undefined,understanding:typeof j.understanding==="string"?j.understanding.slice(0,120):undefined,text:typeof j.text==="string"?j.text.slice(0,240):undefined}}catch(e){return null}},
  hash(s){let x=7;for(const c of s)x=(x*31+c.charCodeAt(0))>>>0;return x},
  gen(sc,items,text,force){
   const nz=this.norm,low=nz(text);
@@ -36,7 +36,7 @@ const AI={
   const top=/فوق|سقف|سما|اعلى|أعلى/.test(low),bot=/تحت|ارض|أرض/.test(low),rt=/يمين/.test(low),lf=/يسار/.test(low);
   // the action for an item: the last one said before it (أرميها بالمناديل), else the next one after it (المناديل أرميها), else in turn
   const pk=(p,i)=>{let v=p.at>=0&&(hits.filter(x=>x.at<=p.at).pop()||hits.find(x=>x.at>p.at));if(!v&&hits.length)v=hits[i%hits.length];if(v)return v;
-   const it=items.find(x=>x.id===p.id),t=it&&sc.good.includes(it.id)&&CL[fxa]?fxa:(it&&it.z)?"spin":"launch";return{t,k:null}};
+   const it=items.find(x=>x.id===p.id),t=it&&(sc.good||[]).includes(it.id)&&CL[fxa]?fxa:(it&&it.z)?"spin":"launch";return{t,k:null}};
   const CL={launch:["طيّر!","خذها!","وش رايك!","على راسك!"],attach:["زززق!","ثبّتناها!","لزّق يا ولد!"],pull:["هيلا هوب!","شدّ!","شدّ حيلك!"],jump:["هوب!","نطّة!","طير يا شاطر!"],spray:["ششش!","رشّة!","بخّ بخّ!"],spin:["ززززز!","هوّي!","دوّر!"]};
   const tl=[],X=590,Y=top?220:bot?320:290;
   const dirv=(h>>>3)%4;props.forEach((p,i)=>{const rx=130+i*115,ry=330-(i%2)*35;tl.push({type:"enter",prop:p.id,x:rx,y:ry,fx:top?rx:rt?W+90:lf?-90:dirv===0?(i%2?-90:rx):dirv===1?W+90:dirv===2?rx:-90,fy:top?-90:bot?540:rt||lf?ry:dirv===0?(i%2?ry:-90):dirv===2?-90:ry,dur:.6})});
@@ -68,7 +68,7 @@ const AI={
   if(!late&&sc.why&&(h>>>5)%3){const W=x=>sc.why[x.id],win=oc==="saved"||oc==="absurd_win",bi=!win&&items.find(x=>!fits(sc,x.id)&&W(x)&&W(x).b),gi=win&&items.find(x=>fits(sc,x.id)&&W(x)&&W(x).d);
    if(bi)smy=("«"+bi.n+"» "+W(bi).b+"! "+P(["والمصيبة كبرت","والكل يصوّر","والوضع زاد سوء","وش كنت متوقّع؟"])).slice(0,78);
    else if(gi)smy=("«"+gi.n+"» "+W(gi).d+"… "+P(["شغل نظيف!","والربع يصفقون!","وانحلّت!","يا سلام عليك!"])).slice(0,78)}
-  return{summary_ar:smy,outcome:oc,props,timeline:tl}}
+  return{summary_ar:smy,outcome:oc,props,timeline:tl,text:String(text||"").slice(0,240)}}
 };
 
 const PAL={k:"#2b2b36",d:"#59607a",s:"#b8c0d4",w:"#ffffff",r:"#e8404f",o:"#f28a2a",y:"#ffcb33",g:"#3ddc84",G:"#1f8a4c",b:"#3a86ff",B:"#24428f",c:"#53d3e6",p:"#ff7eb6",u:"#8e5ad7",n:"#9a6636",N:"#55341a",t:"#e8bd82",m:"#a3203a",h:"#ffeccd",l:"#c9f0ff"};
