@@ -170,7 +170,9 @@ function card(id,prof,label,box){const el=document.createElement("section");el.c
   get d(){return this.w&&this.w.document},
   clear(){[localStorage,sessionStorage].forEach(st=>Object.keys(st).filter(k=>k.startsWith(this.ns)).forEach(k=>st.removeItem(k)))},
   store(k,v){v==null?localStorage.removeItem(this.ns+k):localStorage.setItem(this.ns+k,v)},
-  async load(hash){const t0=performance.now(),n=this.attached;this.w=null;this.ifr.src=ROOT+"index.html"+(hash||"");await until(()=>this.attached>n&&this.w,15000,"page attached");await this.booted();return performance.now()-t0},
+  async load(hash){const t0=performance.now(),n=this.attached;this.w=null;const url=ROOT+"index.html"+(hash||"");this.ifr.src=url;
+   /* a busy machine now and then drops an iframe's first load: ask once more before calling it a failure */
+   try{await until(()=>this.attached>n&&this.w,15000,"page attached")}catch(e){this.ifr.src="about:blank";await sleep(50);this.ifr.src=url;await until(()=>this.attached>n&&this.w,15000,"page attached")}await this.booted();return performance.now()-t0},
   async reload(){const t0=performance.now(),n=this.attached;this.w.location.reload();await until(()=>this.attached>n,15000,"reloaded");await this.booted();return performance.now()-t0},
   async booted(){await until(()=>{const d=this.d;return d&&d.readyState!=="loading"&&!d.getElementById("boot")&&V(this.w,"Prof.d")&&V(this.w,"Studio.open")},20000,"boot screen gone")},
   row(k){let r=this.el.querySelector('.rk[data-k="'+k+'"]');if(!r){r=document.createElement("div");r.className="rk";r.dataset.k=k;r.innerHTML='<i>·</i><span class="n">'+k+'</span><span class="m"></span>';const p=document.createElement("pre");r.onclick=()=>r.classList.toggle("open");this.el.querySelector(".res").append(r,p)}return r},

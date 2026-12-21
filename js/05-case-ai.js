@@ -19,7 +19,7 @@ const Case={
   b.classList.toggle("gold",tw==="gold"&&it.id===g.gi);b.classList.toggle("hint",G.hint===it.id);if(tw==="gold"&&it.id===g.gi&&!b.querySelector(".gtag"))b.insertAdjacentHTML("beforeend",'<i class="gtag" aria-hidden="true">🌟</i>')},
  pick(it){Snd.pop();if(Rules.tw()==="blind"&&!(G.rev||[]).includes(it.id)){G.rev=(G.rev||[]).concat(it.id);const b=document.querySelector('#case .it[data-id="'+CSS.escape(it.id)+'"]');if(b){this.deco(b,it);b.classList.remove("flip");void b.offsetWidth;b.classList.add("flip")}Snd.snap()}
   const i=G.sel.indexOf(it.id);if(i>=0)G.sel.splice(i,1);else{G.sel.push(it.id);if(G.sel.length>this.lim())G.sel.shift()}
-  this.insp(it);this.mark()},
+  this.insp(it);this.mark();if(typeof planRead==="function")planRead()},
  insp(it){const on=G.sel.includes(it.id),by=id=>(G.lay.find(l=>l.it.id===id)||{}).it,L=this.lim();
   const chips=L>1&&G.sel.length?'<div class="isel">'+G.sel.map(by).filter(Boolean).map(x=>'<span class="ic2'+(x.id===it.id?' cur':'')+'" title="'+x.n+'">'+itemImg(x)+'</span>').join("")+(G.sel.length<L?'<span class="ic2 nx">+</span>':'')+'</div>':'';
   const el=$("#insp");el.innerHTML='<div class="ib'+(on?'':' off')+'"><div class="ii">'+itemImg(it)+'<b>'+it.n+'</b>'+(on?'':'<small>شلته</small>')+'</div><p>'+it.d+'</p></div>'+chips;

@@ -44,7 +44,7 @@ function introOverlay(c,t,sc,sk,v){
  const dk=Math.min(1,t*3.2),dy=(1-dk)*(1-dk)*-90;c.save();c.translate(0,dy);panel(c,400,16+ph/2,732,ph,"rgba(5,5,10,.78)","#1de9ff","#1de9ff");txt(c,sc.t,400,16+ph/2,32,"#fff",null,700,2);c.restore();
  if(COMIC_WORDS&&h!=null&&t>h&&sc.c){if(!sk.f){sk.f=1;Snd.snap()}const u=t-h,s=u<.18?(u/.18)*1.35:1.35-.35*Math.min(1,(u-.18)/.2);c.save();c.translate(400,16+ph+26);c.rotate(-.05);c.scale(s,s);
   const w=Math.min(300,lay(c,sc.c,260,1,22,13).w+44);panel(c,0,0,w,40,"#d3162b","#000");txt(c,sc.c,0,1,22,"#fff","#000",260,1);c.restore()}}
-function toCase(){N.sub=0;N.jx=0;{const b=$("#srcb");b.className="srcb local";b.textContent="مشهد محلي"}Snd.pop();G.cont=D.sc[G.sc].k;G.rev=[];Case.fresh();$("#plan").value="";
+function toCase(){N.sub=0;{const b=$("#pread");if(b){b.hidden=true;b.textContent=""}}N.jx=0;{const b=$("#srcb");b.className="srcb local";b.textContent="مشهد محلي"}Snd.pop();G.cont=D.sc[G.sc].k;G.rev=[];Case.fresh();$("#plan").value="";
  const tw=Rules.tw();$("#plan").placeholder=tw==="short"?"خطتك بثلاث كلمات بس…":"خطتك بسطر واحد… حتى لو مو في الحقيبة";twCard($("#twb"));jokers();gate();
  $("#insp").textContent=tw==="blind"?TWS.blind.d:(MD[D.sc[G.sc].mode]||MD.two).hint;show(3);startTimer();hud3()}
 /* the round's twist: a card that slams in on the disaster screen (big) and stays as a banner over the bag (small) */
@@ -512,7 +512,18 @@ async function submitPlan(empty){if(N.sub)return;
  $("#aist").textContent=sb.p?"المشهد من الذكاء الاصطناعي":"";if(DEBUG){const ln=Gem.dbgLine(!!sb.p);$("#aist").textContent=(sb.p?"المشهد من الذكاء الاصطناعي — ":"")+ln;Gem.lastPlan=ln;$("#aist").textContent+=" | "+Z3.line();console.info(ln,Gem.dg)}{const b=$("#srcb");b.className="srcb "+(sb.p?"ai":"fb");b.textContent=sb.p?"تمثيل ذكاء اصطناعي":"بديل احتياطي"}if(DEBUG&&!sb.p)console.warn("AI plan fallback:",Gem.why);
  if(N.room)N.room.presence({s:sb})}
 $("#run").onclick=()=>submitPlan(false);
-$("#plan").addEventListener("input",()=>gate(false));
+/* while typing: what the game already understands from the plan (its actions, the picked items it names). It never tells
+   which items are right; it only shows how the sentence is read, so a player learns to say WHAT they do WITH WHAT. */
+function planRead(){const box=$("#pread");if(!box)return;const t=planText();if(t.length<3||typeof Verdict==="undefined"){box.hidden=true;box.textContent="";return}
+ const its=G.sel.map(id=>getItem(id)).filter(Boolean),R=Verdict.read(D.sc[G.sc]||{},t,its),ACT={launch:"🎯 ترمي",attach:"🩹 تثبّت",pull:"🪢 تسحب",jump:"🦘 تنطّ",spray:"💦 ترش",spin:"🌀 تدوّر"};
+ const low=t.toLowerCase(),en=typeof I18N!=="undefined"&&I18N.en(),said=i=>R.named.includes(i.n)||en&&(e=>low.includes(e)||e.split(/\s+/).some(w=>(w=w.replace(/[^a-z0-9]/g,"")).length>2&&new RegExp("\\b"+w).test(low)))(String(I18N.tr(i.n)).toLowerCase());
+ R.named=its.filter(said).map(i=>i.n);const miss=its.filter(i=>!said(i));box.textContent="";box.hidden=false;
+ const ch=(k,txt)=>{const c=el("span","pr-c "+k,txt);box.appendChild(c)};
+ box.appendChild(el("b","pr-h",R.acts.length||R.named.length?"اللعبة فاهمة:":"اللعبة للحين ما فهمت وش بتسوي"));
+ R.acts.slice(0,3).forEach(a=>ACT[a]&&ch("a",ACT[a]));R.named.forEach(n=>ch("i",n));
+ if(miss.length&&its.length){box.appendChild(el("small","pr-m","اذكر بخطتك:"));miss.slice(0,2).forEach(i=>ch("m",i.n))}
+ else if(!R.acts.length)box.appendChild(el("small","pr-m","قول وش تسوي بالغرض: ترمي، تلزق، تسحب، ترش…"))}
+$("#plan").addEventListener("input",()=>{gate(false);planRead()});
 $("#plan").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(e.isComposing)return;submitPlan(false)}});
 $("#hgo").onclick=goPlay;
 $("#start").onclick=()=>startRound();$("#hnx").onclick=()=>startRound();

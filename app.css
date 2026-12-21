@@ -62,7 +62,7 @@ body.intab .scr:not(.tab){display:none !important}
 #pl .pc .av, #pl2 .pc .av{border:3px solid var(--fc,transparent)}
 .pcard{display:flex;flex-direction:column;gap:8px;align-items:center;padding:12px;border:2px solid #1de9ff44;border-radius:16px;background:#12121b}
 html, body{overflow-x:hidden}
-.scr{width:100%;overflow-wrap:anywhere}
+.scr{width:100%;overflow-wrap:break-word}
 .scr canvas{max-width:100%;height:auto}
 @media(max-width:768px){
  .scr{padding:12px;gap:12px}
@@ -261,7 +261,7 @@ img, canvas, .px{image-rendering:crisp-edges}
 .btn:active{box-shadow:inset 0 2px 0 rgba(0,0,0,.4),0 0 0 2px #000 !important}
 .cn i{width:8px;height:8px}
 body:not(.dbg) #srcb, body:not(.dbg) #aist{display:none !important}
-.btn, #nav button, .kick, .tg{display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;overflow:hidden;text-overflow:ellipsis;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.btn, #nav button, .kick, .tg{display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;overflow:hidden;text-overflow:ellipsis;max-width:100%;min-width:0;white-space:normal;overflow-wrap:break-word}
 #nav button{white-space:nowrap;overflow-wrap:normal}
 #pl, #pl2, #vl{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;min-height:0;scrollbar-width:thin}
 #s5.on, #tg.on{min-height:0}
@@ -318,15 +318,15 @@ body.intab #pdock, body:has(#s5.on) #pdock, #pdock:empty{display:none}
  #s5.scr.on, #tg.scr.on{overflow-y:auto !important;overflow-x:hidden;-webkit-overflow-scrolling:touch;justify-content:flex-start}
  #s5.scr.on>*, #tg.scr.on>*{flex:none}
 }
-.insp{overflow-wrap:anywhere;word-break:break-word;box-sizing:border-box;max-width:100%;min-height:74px}
-.insp *{max-width:100%;overflow-wrap:anywhere}
+.insp{overflow-wrap:break-word;word-break:break-word;box-sizing:border-box;max-width:100%;min-height:74px}
+.insp *{max-width:100%;overflow-wrap:break-word}
 .insp small{display:block}
-.it span{overflow-wrap:anywhere;word-break:break-word}
+.it span{overflow-wrap:break-word;word-break:break-word}
 .insp .ib{display:flex;flex-direction:row;align-items:center;gap:12px;direction:ltr;width:100%}
-.insp .ib p{flex:1 1 auto;min-width:0;margin:0;direction:rtl;text-align:right;font-size:16px;line-height:1.5;font-weight:700;overflow-wrap:anywhere}
+.insp .ib p{flex:1 1 auto;min-width:0;margin:0;direction:rtl;text-align:right;font-size:16px;line-height:1.5;font-weight:700;overflow-wrap:break-word}
 .insp .ii{flex:0 0 96px;display:flex;flex-direction:column;align-items:center;gap:4px;direction:rtl;text-align:center}
 .insp .ii .px{width:52px !important;height:52px;margin:0}
-.insp .ii b{font-size:13px;line-height:1.25;overflow-wrap:anywhere}
+.insp .ii b{font-size:13px;line-height:1.25;overflow-wrap:break-word}
 .insp .ii small{opacity:.6;font-size:11px}
 .insp{overflow:visible !important;flex:none !important;height:auto !important}
 body.nvoff #pdock{position:relative;top:40px}
@@ -614,7 +614,7 @@ body.tv #rep2{display:none !important}
 #vl .vc .avx{width:44px}
 #vl .vx{display:flex;flex-direction:column;gap:3px;min-width:0;text-align:right}
 #vl .vx b{font-size:15px}
-#vl .vp{font-size:16px;font-weight:800;line-height:1.35;overflow-wrap:anywhere;color:#ffe9a8}
+#vl .vp{font-size:16px;font-weight:800;line-height:1.35;overflow-wrap:break-word;color:#ffe9a8}
 #vl .vo{font-size:12px;font-weight:900;padding:3px 7px;border:2px solid #000;color:#000;white-space:nowrap}
 #vl .vo.ok{background:#3ddc84}#vl .vo.lk{background:#ffc933}#vl .vo.bf{background:#ff8a2a}#vl .vo.no{background:#ff4b5c;color:#fff}
 #vl .vc.pick{box-shadow:0 0 0 3px #ffd640,0 0 26px rgba(255,214,64,.6),0 5px 0 #000;animation:vpick .5s cubic-bezier(.34,1.56,.64,1)}
@@ -1180,7 +1180,7 @@ button.hsi{cursor:pointer}button.hsi:hover{box-shadow:inset 0 0 0 1px var(--neon
 .rnm{font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rht small{font-size:11px;padding:1px 6px;border:2px solid #000;background:#151522;color:#cfd3e6;white-space:nowrap}
 .rht .rjx{background:#ffd84a;color:#1d1300;animation:jkarm .8s steps(2,end) infinite}
-.rpl{font-size:16px;color:#ffe9a8;overflow-wrap:anywhere;line-height:1.3}
+.rpl{font-size:16px;color:#ffe9a8;overflow-wrap:break-word;line-height:1.3}
 .rpl::before{content:"«"}.rpl::after{content:"»"}
 .rit{display:flex;gap:4px}
 .ric{display:inline-flex;width:26px;height:26px;background:#0b0b14;border:2px solid #000;align-items:center;justify-content:center}
@@ -1247,7 +1247,7 @@ button.hsi{cursor:pointer}button.hsi:hover{box-shadow:inset 0 0 0 1px var(--neon
 .mvr .av{display:inline-flex;border:2px solid var(--fc,#000);line-height:0}.mvr .avx{width:38px}
 .mvx{display:flex;flex-direction:column;min-width:0}
 .mvx b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mvx q{font-size:14px;color:#ffe9a8;overflow-wrap:anywhere}
+.mvx q{font-size:14px;color:#ffe9a8;overflow-wrap:break-word}
 .mvx q::before{content:"«"}.mvx q::after{content:"»"}
 .mvr em{font-style:normal;font-size:22px;color:#7cff6b;text-shadow:2px 2px 0 #000}
 .rec{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px;background:rgba(255,255,255,.05);border:2px solid #000;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);text-align:center;animation:twslam .7s cubic-bezier(.2,1.6,.4,1) .4s both}
@@ -1343,7 +1343,7 @@ button.hsi{cursor:pointer}button.hsi:hover{box-shadow:inset 0 0 0 1px var(--neon
 .an-dev{background:#ff2e93;color:#fff;padding:1px 6px;box-shadow:0 0 0 2px #000;font-size:11px;letter-spacing:1px;direction:ltr}
 .an-t{margin-inline-start:auto;color:#b9b3d6;font-size:12px}
 .an-mic{width:22px;height:22px;flex:none}
-.an-m{position:relative;margin:6px 0 0;font-size:clamp(20px,5.6vw,30px);line-height:1.3;font-weight:900;min-height:1.3em;overflow-wrap:anywhere;color:#ffe14d;background:linear-gradient(90deg,#ffe14d,#ff9a3c,#ff2e93,#b38bff,#22e6ff,#7cff6b,#ffe14d) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:anRb 2.4s linear infinite;filter:drop-shadow(0 2px 0 #000) drop-shadow(0 0 8px rgba(255,46,147,.35))}
+.an-m{position:relative;margin:6px 0 0;font-size:clamp(20px,5.6vw,30px);line-height:1.3;font-weight:900;min-height:1.3em;overflow-wrap:break-word;color:#ffe14d;background:linear-gradient(90deg,#ffe14d,#ff9a3c,#ff2e93,#b38bff,#22e6ff,#7cff6b,#ffe14d) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:anRb 2.4s linear infinite;filter:drop-shadow(0 2px 0 #000) drop-shadow(0 0 8px rgba(255,46,147,.35))}
 @keyframes anRb{to{background-position:300% 0}}
 .an-bar{position:absolute;inset-inline:0;bottom:0;height:4px;background:linear-gradient(90deg,#ffe14d,#ff2e93,#22e6ff);transform-origin:var(--o,left);animation:anBar 5s linear forwards}
 html[dir=rtl] .an-bar{--o:right}
@@ -1457,3 +1457,18 @@ html[dir=rtl] .vd-tip{box-shadow:inset -3px 0 0 var(--ac)}
 #sb .sbt{flex-wrap:wrap;row-gap:4px}
 #sb .sbt .nm{flex:1 1 6em;min-width:4.5em}
 @media (max-width:420px){.tg.h .tgt{display:none}.tg.h{padding-inline:6px}.tg.h .pxi{margin:0}}
+/* small labels keep their words whole and stay on one line; js/01c-fit.js shrinks the font when a label still does not fit */
+.cnew, #dnew, .dnew, .devb, .tg, .stk, .kick, .tgt, .cv, .cd{white-space:nowrap;overflow-wrap:normal;word-break:keep-all}
+.cnew{flex:none}
+h1 .len{white-space:nowrap;font-size:min(1em,19vw)}
+/* podium steps grow with their text (large-text phones), so the points under the place number are never cut */
+.blk{height:auto;min-height:var(--h);padding-bottom:5px;box-sizing:border-box}
+/* live plan reading under the plan box */
+.pread{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px 6px;margin:2px auto 8px;max-width:560px;font-size:13px;line-height:1.3;animation:popin .3s cubic-bezier(.34,1.56,.64,1)}
+.pread[hidden]{display:none}
+.pr-h{color:#cfe;font-weight:800}
+.pr-c{white-space:nowrap;padding:2px 8px;border:2px solid #000;font-weight:800;box-shadow:inset 0 -2px 0 rgba(0,0,0,.35);animation:popin .3s cubic-bezier(.34,1.56,.64,1) both}
+.pr-c.a{background:#1d3f9e;color:#fff}
+.pr-c.i{background:#1f9c48;color:#fff}.pr-c.i::before{content:"✓ "}
+.pr-c.m{background:#3a3f55;color:#ffe14d;border-style:dashed;border-color:#ffe14d80}
+.pr-m{color:#aab;font-size:12px}
