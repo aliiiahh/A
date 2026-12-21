@@ -4,13 +4,12 @@ const AI={
  TYPES:["enter","move_to","aim","launch","collide","explode","shake","comic_callout","result","stamp","jump","pull","spray","attach","spin"],
  OUT:["saved","chaotic_fail","backfire","absurd_win"],
  /* the action words a plan can use: each becomes a different 3D move (also read back to the player on the verdict card) */
- norm:x=>String(x||"").toLowerCase().replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/[\u064B-\u0652\u0640]/g,""),   // أرمي = ارمي, no tashkeel
- VB:[[/ارم|رمي|اضرب|ضرب|اطلق|قذف|\b(?:throw|toss|hit|smack|whack|fling|chuck|shoot|kick|smash|launch|bonk)/,"launch"],[/اربط|ربط|لصق|لصّق|لزق|لزّق|شطرطن|ثبّت|ثبت|علّق|سدّ|سد |غط|سكر|سكّر|قفل|صلح|صلّح|ركب|ركّب|حط|امسك|مسك|\b(?:tape|tie|stick|glue|cover|block|plug|seal|close|lock|fix|patch|hold|grab|catch|put|attach|wrap|hang|duct|strap|nail|clamp)/,"attach"],[/اسحب|سحب|شد|جر|ادفع|دفع|\b(?:pull|push|drag|yank|shove|tug|haul)/,"pull"],[/اقفز|نط|قفز|اهرب|اركض|ركض|\b(?:jump|run|escape|leap|hop|climb|dash|flee)/,"jump"],[/رش|بخ|صب|اسقي|اطف|طفي|طفّ|نشف|نشّف|امسح|مسح|نظف|نظّف|\b(?:spray|wipe|pour|splash|douse|dry|clean|mop|soak|extinguish|squirt|hose)/,"spray"],[/لف|دور|دوّر|هوّي|هوي|شغل|شغّل|حرك|حرّك|\b(?:spin|turn|swing|wave|switch|shake|twirl|rotate|stir)/,"spin"]],
+ norm:x=>LEX.norm(x),   // one normaliser for the whole game (js/02a-lex.js): أرمي = ارمي, ملعقة = ملعقه, أرمييييه = ارميه
  validate(j){try{if(!j||typeof j!=="object")return null;
   const cl=(v,a,b,d)=>Number.isFinite(+v)?Math.min(b,Math.max(a,+v)):d,st=(s,d)=>typeof s==="string"&&s.trim()?s.trim().slice(0,70):d;
   const props=(Array.isArray(j.props)?j.props:[]).slice(0,8).map((p,i)=>({id:st(p&&p.id,"p"+i),label:st(p&&p.label,"شيء"),icon:st(p&&p.icon,"bulb").slice(0,14)}));
   const ids=new Set(props.map(p=>p.id));
-  const tl=(Array.isArray(j.timeline)?j.timeline:[]).slice(0,30).filter(s=>s&&this.TYPES.includes(s.type)).map(s=>({type:s.type,prop:ids.has(s.prop)?s.prop:null,x:cl(s.x,0,W,400),y:cl(s.y,0,H,250),dur:cl(s.dur,.15,3,.6),text:st(s.text,"!"),fx:s.fx==null?null:cl(s.fx,-150,950,0),fy:s.fy==null?null:cl(s.fy,-150,600,0)}));
+  const tl=(Array.isArray(j.timeline)?j.timeline:[]).slice(0,30).filter(s=>s&&this.TYPES.includes(s.type)).map(s=>({type:s.type,prop:ids.has(s.prop)?s.prop:null,x:cl(s.x,0,W,400),y:cl(s.y,0,H,250),dur:cl(s.dur,.15,3,.6),text:st(s.text,"!"),v:s.v&&LEX.byK[s.v]?s.v:undefined,fx:s.fx==null?null:cl(s.fx,-150,950,0),fy:s.fy==null?null:cl(s.fy,-150,600,0)}));
   if(!tl.length)return null;
   if(!tl.some(s=>s.type==="result"))tl.push({type:"result",dur:1,x:400,y:200,text:"!",prop:null});
   return{summary:st(j.summary_ar,"فزعة غريبة!"),outcome:this.OUT.includes(j.outcome)?j.outcome:"chaotic_fail",props,timeline:tl,verdict:["logical","patch","illogical","empty_plan"].includes(j.verdict)?j.verdict:undefined,understanding:typeof j.understanding==="string"?j.understanding.slice(0,120):undefined}}catch(e){return null}},
@@ -19,7 +18,7 @@ const AI={
   const nz=this.norm,low=nz(text);
   if(BAD.some(w=>low.includes(w)))return{summary_ar:"ممنوع! الرقيب ما فهم النكتة ",outcome:"chaotic_fail",props:[{id:"x",label:"الرقيب",icon:"cop"}],
    timeline:[{type:"enter",prop:"x",x:300,y:300,dur:.5},{type:"stamp",dur:1.3},{type:"comic_callout",text:"ممنوع!",x:400,y:110,dur:1.2},{type:"result",dur:1}]};
-  const props=items.map(i=>({id:i.id,label:i.n,icon:i.sp||i.id,at:low.indexOf(nz(i.n))}));
+  const props=items.map(i=>({id:i.id,label:i.n,icon:i.sp||i.id,at:LEX.item(text,i,low)}));   // «بالمناديل» names «علبة مناديل»
   for(const k in KW){if(props.length>=5)break;const at=low.indexOf(nz(k));if(at>=0&&!props.some(p=>p.icon===KW[k]))props.push({id:"k"+props.length,label:k,icon:KW[k],at})}
   if(!props.length)props.push({id:"k0",label:"خطتك",icon:"bulb",at:-1});
   const h=this.hash(text||items.map(i=>i.id).join()),P=x=>x[h%x.length],si=D.sc.indexOf(sc),fxa=sc.fx||FX[si];
@@ -33,21 +32,23 @@ const AI={
   if(force)oc=force;   // the AI judge overrides the local verdict (illogical/empty -> failure, logical -> lucky win)
   const T={saved:sc.ok,absurd_win:P(["والله ما أدري كيف… بس نجحت!","نجحت بالصدفة والكل يقول: قصدي!","نص خطة ونص حظ… وطلعت لك!","ترقيع من النوع اللي يمشي ويستحي","ضربة حظ يا ولد! لا تعيدها"]),chaotic_fail:P(["الوضع زاد سوء… وطلع دخان!","الخطة حلوة على الورق بس بالواقع لا!","الكل يصوّر والمصيبة تكبر!","ترقيعك فتق أكثر من اللي كان!"]),backfire:P(["الخطة ارتدّت عليك مثل البومرانغ!","غرضك صار ضدّك! حتى الأغراض تخونك","فزعة بالمقلوب… الله يعينك!","رجع لك الغرض في وجهك!"])};
   const co=P({saved:["تمّت!","عبقري!","يا سلام!","شغل نظيف!"],absurd_win:["صدفة!","ياااي!","معقول؟!","يا شين الحظ الزين!"],chaotic_fail:["يا ساتر!","كارثة!","لااا!","وش سويت!"],backfire:["ارتدّت!","طاخ!","مو كذا!","آخ يا راسي!"]}[oc]);
-  const VB=this.VB;
-  const hits=[];VB.forEach(([re,a])=>{const m=re.exec(low);if(m)hits.push({at:m.index,a})});hits.sort((x,y)=>x.at-y.at);
+  const hits=LEX.acts(text,low);   // every action word, in order: {k (the action), t (its 3D move), at}
   const top=/فوق|سقف|سما|اعلى|أعلى/.test(low),bot=/تحت|ارض|أرض/.test(low),rt=/يمين/.test(low),lf=/يسار/.test(low);
-  const pk=(p,i)=>{const v=hits.filter(x=>x.at<=p.at).pop();if(p.at>=0&&v)return v.a;if(hits.length)return hits[i%hits.length].a;const it=items.find(x=>x.id===p.id);return it&&sc.good.includes(it.id)?fxa:(it&&it.z)?"spin":"launch"};
+  // the action for an item: the last one said before it (أرميها بالمناديل), else the next one after it (المناديل أرميها), else in turn
+  const pk=(p,i)=>{let v=p.at>=0&&(hits.filter(x=>x.at<=p.at).pop()||hits.find(x=>x.at>p.at));if(!v&&hits.length)v=hits[i%hits.length];if(v)return v;
+   const it=items.find(x=>x.id===p.id),t=it&&sc.good.includes(it.id)&&CL[fxa]?fxa:(it&&it.z)?"spin":"launch";return{t,k:null}};
   const CL={launch:["طيّر!","خذها!","وش رايك!","على راسك!"],attach:["زززق!","ثبّتناها!","لزّق يا ولد!"],pull:["هيلا هوب!","شدّ!","شدّ حيلك!"],jump:["هوب!","نطّة!","طير يا شاطر!"],spray:["ششش!","رشّة!","بخّ بخّ!"],spin:["ززززز!","هوّي!","دوّر!"]};
   const tl=[],X=590,Y=top?220:bot?320:290;
   const dirv=(h>>>3)%4;props.forEach((p,i)=>{const rx=130+i*115,ry=330-(i%2)*35;tl.push({type:"enter",prop:p.id,x:rx,y:ry,fx:top?rx:rt?W+90:lf?-90:dirv===0?(i%2?-90:rx):dirv===1?W+90:dirv===2?rx:-90,fy:top?-90:bot?540:rt||lf?ry:dirv===0?(i%2?ry:-90):dirv===2?-90:ry,dur:.6})});
-  props.slice(0,4).forEach((p,i)=>{const a=pk(p,i);
+  props.slice(0,4).forEach((p,i)=>{const pv=pk(p,i),a=pv.t,vk=pv.k,n0=tl.length;
    if(a==="launch")tl.push({type:"aim",prop:p.id,x:330,y:220,dur:.5},{type:"launch",prop:p.id,x:X+(md==="luck"?(((h>>i)&7)-3)*16:0),y:Y+(md==="luck"?(((h>>(i+2))&7)-3)*18:0),dur:md==="luck"?.55:.75},{type:"collide",x:X,y:Y,dur:.3});
    else if(a==="jump")tl.push({type:"jump",prop:p.id,x:X-20,y:Y-10,dur:.85},{type:"collide",x:X,y:Y,dur:.3});
    else if(a==="attach")tl.push({type:"move_to",prop:p.id,x:X-70+i*18,y:Y+10-i*14,dur:.9},{type:"attach",prop:p.id,x:X-35+i*10,y:Y+10-i*14,dur:.65});
    else if(a==="pull")tl.push({type:"move_to",prop:p.id,x:X+70,y:Y+20,dur:.9},{type:"pull",prop:p.id,x:430,y:300,dur:1.4});
    else if(a==="spray")tl.push({type:"move_to",prop:p.id,x:X-140,y:Y-20,dur:.9},{type:"spray",prop:p.id,x:X-140,y:Y-20,dur:1.4});
    else tl.push({type:"move_to",prop:p.id,x:470,y:250,dur:.8},{type:"spin",prop:p.id,x:470,y:250,dur:1.1});
-   tl.push({type:"comic_callout",text:CL[a][(h>>>i)%CL[a].length],x:300+i*70,y:100+(i%2)*40,dur:.7})});
+   if(vk)for(let q=n0;q<tl.length;q++)tl[q].v=vk;   // the stage acts the action out (its pose, effect and pop word)
+   const vw=vk&&LEX.byK[vk].w;tl.push({type:"comic_callout",text:vw?vw[(h>>>i)%vw.length]:CL[a][(h>>>i)%CL[a].length],x:300+i*70,y:100+(i%2)*40,dur:.7})});
   if(oc==="backfire")tl.push({type:"launch",prop:props[0].id,x:150,y:300,dur:.7},{type:"explode",x:150,y:290,dur:.7});
   else if(oc==="chaotic_fail")tl.push({type:"explode",x:X,y:270,dur:.7});else tl.push({type:"collide",x:X,y:260,dur:.45});
   if(md==="timed"||late)tl.unshift({type:"comic_callout",text:late?"فات الوقت!":"بسرعة!",x:300,y:90,dur:.6});

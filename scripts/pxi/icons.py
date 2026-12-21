@@ -571,7 +571,118 @@ def mask(c):
     for p, col in t.p.items(): c.p[p] = col
     c.dots("k", [(3, 7), (7, 7), (3, 10), (4, 11), (5, 12), (6, 11), (7, 10)]); c.dots("i", [(2, 9), (8, 9)]); c.outline()
 
-ORDER = ["x","tick","band","rope","spring","splash","swirl","hmm","blank","sqg","sqy","sqr","sqk","dawn","dance","shake","heart","heartk","heartb","fire","trophy","bolt","bulb","crown","laugh","boom","cal","star","sparkle","check","target","clover","dice","skull","search","cycle","lock","timer","zip","mask","hourglass","save","tv","art","scream","clap","face","party","tornado","gift","mega","medal","bag","clapper","ballot","signal","sat","gem","game","book","brain","puzzle","share","hundred","pin","shuffle","wrench","monkey","facepalm","pen","bow","boomer","ladder","sofa","road","case","shop","tent","pan","chick","ext","hero","volcano","flag","bricks","turtle","hat","shirt","frame","tag","joker"]
+# ---------- the plan's actions (v4.7: one icon per action the game reads from a plan) ----------
+@icon
+def fist(c):
+    c.rrect(3, 4, 13, 12, "l"); c.rect(3, 12, 11, 14, "l"); c.shade()
+    for x in (6, 9, 12): c.line(x, 4.5, x, 8.5, "e", .8)
+    c.path([(2.6, 9), (6, 9), (7.4, 10.6)], "e", 1.1); c.dots("L", [(4, 5), (7, 5), (10, 5)]); c.outline()
+@icon
+def foot(c):
+    c.poly([(2, 8), (7, 6.6), (10, 9), (14.6, 10.6), (14.6, 13.6), (2, 13.6)], "r"); c.shade(); c.rect(2, 13, 15, 14, "w")
+    c.rect(2, 5, 6, 8, "w"); c.line(7.4, 8.4, 9.6, 10.4, "w", .8); c.line(9.4, 8, 11, 10.4, "w", .8); c.dots("S", [(0, 9), (0, 11), (1, 13)]); c.outline()
+@icon
+def ball(c):
+    c.circle(8, 8, 6.6, "w"); c.shade()
+    c.poly([(8, 5.2), (10.6, 7), (9.6, 10), (6.4, 10), (5.4, 7)], "d")
+    for a, b in (((8, 5.2), (8, 2)), ((10.6, 7), (13.6, 6)), ((9.6, 10), (11.6, 13)), ((6.4, 10), (4.4, 13)), ((5.4, 7), (2.4, 6))): c.line(a[0], a[1], b[0], b[1], "S", .8)
+    c.dots("w", [(5, 3)]); c.outline()
+@icon
+def shield(c):
+    c.poly([(2, 2), (14, 2), (14, 8), (8, 15), (2, 8)], "C"); c.shade(); c.poly([(8, 3), (13, 3), (13, 8), (8, 13.6)], "b")
+    c.rect(7, 4, 8, 11, "y"); c.rect(4, 6, 11, 7, "y"); c.outline()
+@icon
+def stop(c):
+    c.circle(8, 8, 6.8, "r"); c.shade(); c.rrect(3, 7, 12, 9, "w", 0); c.dots("i", [(5, 3), (4, 4)]); c.outline()
+@icon
+def box(c):
+    c.poly([(1.5, 5), (8, 2), (14.5, 5), (8, 8)], "z"); c.poly([(1.5, 5), (8, 8), (8, 15), (1.5, 12)], "n"); c.poly([(8, 8), (14.5, 5), (14.5, 12), (8, 15)], "N")
+    c.line(4.6, 3.6, 11.2, 6.6, "t", 1); c.line(11.2, 6.6, 11.2, 13.6, "e", 1); c.outline()
+@icon
+def hook(c):
+    c.rect(7, 0, 8, 6, "S"); c.ring(8, 9.6, 2.2, 3.9, "S", 0, 200); c.line(4.4, 9.6, 4.4, 8, "S", 1.6); c.shade(); c.poly([(3.2, 8.4), (5.6, 8.4), (4.4, 6)], "S")
+    c.dots("w", [(7, 1)]); c.outline()
+@icon
+def hammer(c):
+    c.line(4, 14, 10, 6.6, "n", 2.2); c.rrect(5, 1, 14, 5, "S"); c.shade(); c.rect(2, 2, 4, 4, "S"); c.dots("w", [(6, 2), (7, 2)]); c.outline()
+@icon
+def pick(c):
+    c.line(3, 14, 10.6, 5.4, "n", 2); c.ring(9, 9, 6.4, 8, "S", 205, 335); c.shade(); c.dots("w", [(5, 3), (6, 2)]); c.outline()
+@icon
+def hands(c):
+    c.poly([(1, 5), (4, 3), (7.4, 8), (7.4, 14), (4, 14)], "l"); c.poly([(15, 5), (12, 3), (8.6, 8), (8.6, 14), (12, 14)], "l"); c.shade()
+    c.dots("e", [(3, 7), (4, 9), (12, 7), (11, 9)]); c.dots("y", [(8, 2), (6, 1), (10, 1)]); c.outline()
+@icon
+def chain(c):
+    c.ring(5.4, 10.4, 1.4, 3.2, "S"); c.ring(10.6, 5.6, 1.4, 3.2, "S"); c.shade(); c.line(7, 9, 9, 7, "s", 1.6); c.dots("w", [(4, 8), (9, 3)]); c.outline()
+@icon
+def palm(c):
+    for x0, y0 in ((3, 3), (6, 1), (9, 1), (12, 3)): c.rect(x0, y0, x0 + 1, 8, "l")
+    c.rrect(3, 7, 13, 14, "l"); c.line(2.4, 11, .8, 8, "l", 1.8); c.shade(); c.dots("e", [(6, 11), (9, 11)]); c.outline()
+@icon
+def arm(c):
+    c.path([(2, 14), (6, 13), (8.4, 9)], "l", 3.4); c.circle(9.4, 7.6, 3, "l"); c.path([(10, 5.6), (10, 2.6)], "l", 3); c.circle(10.2, 2.4, 1.8, "l"); c.shade()
+    c.dots("e", [(7, 9), (11, 7)]); c.dots("L", [(9, 5)]); c.outline()
+@icon
+def door(c):
+    c.rrect(3, 1, 12, 15, "n", 0); c.shade(); c.rect(5, 3, 10, 7, "N"); c.rect(5, 9, 10, 13, "N"); c.dots("y", [(11, 8)]); c.rect(13, 1, 13, 15, "S"); c.outline()
+@icon
+def broom(c):
+    c.line(11.6, 1.4, 7.4, 8.4, "n", 1.6); c.poly([(5, 7), (9.6, 9.4), (8, 15), (1, 13.4)], "y"); c.shade(); c.path([(5.4, 8.6), (3, 13.2)], "Y", .8); c.path([(7.6, 9.6), (5.6, 14.2)], "Y", .8)
+    c.rect(5, 7, 9, 8, "r"); c.outline()
+@icon
+def runner(c):
+    c.circle(10, 2.6, 2, "l"); c.rect(7, 5, 10, 9, "C"); c.path([(8, 6), (4, 7.6)], "C", 1.6); c.path([(10, 6), (13, 8.6)], "C", 1.6)
+    c.path([(7.6, 9.8), (4, 11.4), (2, 10)], "d", 1.8); c.path([(9.6, 9.8), (11, 13), (13.8, 14)], "d", 1.8); c.shade(); c.dots("S", [(0, 5), (1, 7), (0, 9)]); c.outline()
+@icon
+def jug(c):
+    c.poly([(4, 4), (11, 4), (12.6, 14), (2.6, 14)], "c"); c.ring(12.4, 8, 1.4, 2.6, "c", 270, 90); c.shade(); c.rect(3, 3, 11, 4, "s")
+    c.rect(4, 9, 11, 13, "b"); c.dots("w", [(5, 6)]); c.outline()
+@icon
+def sponge(c):
+    c.rrect(1, 5, 14, 13, "y"); c.shade(); c.rect(1, 5, 14, 6, "g"); c.dots("Y", [(4, 9), (7, 11), (10, 9), (12, 11), (5, 12), (9, 8)]); c.dots("a", [(3, 2), (7, 1), (12, 3)]); c.outline()
+@icon
+def bubbles(c):
+    for cx, cy, r in ((5.4, 10, 4), (11.4, 6, 3.2), (11.6, 12.6, 2)): c.circle(cx, cy, r, "a")
+    c.shade(); c.dots("w", [(4, 8), (3, 9), (10, 4), (11, 11)]); c.outline()
+@icon
+def snow(c):
+    for a in (0, 60, 120): r = math.radians(a); c.line(8 - 6.6*math.cos(r), 8 - 6.6*math.sin(r), 8 + 6.6*math.cos(r), 8 + 6.6*math.sin(r), "a", 1.6)
+    c.circle(8, 8, 1.6, "w"); c.dots("c", [(3, 4), (12, 4), (3, 11), (12, 11), (8, 1), (8, 14)]); c.outline()
+@icon
+def wind(c):
+    c.path([(1, 5), (10, 5)], "s", 1.6); c.ring(10, 3.4, .8, 2.4, "s", 270, 90)
+    c.path([(1, 9), (12.6, 9)], "w", 1.6); c.ring(12.4, 11, .8, 2.4, "w", 270, 90); c.path([(3, 13), (8, 13)], "a", 1.4); c.outline()
+@icon
+def lemon(c):
+    c.ellipse(8, 8.6, 6.6, 5, "y"); c.shade(); c.poly([(13, 6), (15.6, 4.6), (14.6, 7.6)], "y"); c.ellipse(9.8, 3.2, 2.6, 1.2, "g"); c.dots("h", [(5, 6), (4, 7)]); c.outline()
+@icon
+def bucket(c):
+    c.ring(8, 6.4, 5.4, 6.4, "S", 180, 360); c.poly([(2, 6), (14, 6), (12.4, 15), (3.6, 15)], "b"); c.shade(); c.rect(2, 5, 14, 6, "c"); c.rect(4, 9, 12, 10, "B"); c.dots("a", [(4, 7)]); c.outline()
+@icon
+def plug(c):
+    c.rect(5, 1, 6, 4, "S"); c.rect(9, 1, 10, 4, "S"); c.rrect(3, 4, 12, 10, "d"); c.shade(); c.rect(7, 10, 8, 15, "d"); c.dots("y", [(12, 12), (13, 13), (14, 12)]); c.outline()
+@icon
+def scissors(c):
+    c.line(3, 2, 11.6, 10.6, "s", 1.6); c.line(13, 2, 4.4, 10.6, "s", 1.6); c.shade(light=False)
+    c.ring(3.6, 12.4, 1.2, 2.6, "r"); c.ring(12.4, 12.4, 1.2, 2.6, "r"); c.dots("d", [(8, 6)]); c.outline()
+@icon
+def spoon(c):
+    c.line(4, 14, 9, 7.6, "s", 1.6); c.ellipse(11, 4.6, 3, 4, "s"); c.shade(); c.dots("w", [(10, 2), (10, 3)]); c.outline()
+@icon
+def phone(c):
+    c.path([(3, 11.6), (4.6, 13.6), (6.4, 13.6)], "r", 3); c.path([(12.6, 4.4), (11.4, 2.4), (9.6, 2.4)], "r", 3)
+    c.path([(4.6, 11), (11, 4.8)], "r", 2.4); c.shade(); c.dots("i", [(9, 2), (10, 2)]); c.outline()
+@icon
+def note(c):
+    c.rect(6, 2, 7, 12, "d"); c.rect(12, 1, 13, 10, "d"); c.poly([(6, 2), (13.6, 0.6), (13.6, 3.6), (6, 5)], "d")
+    c.ellipse(4.6, 12.6, 2.6, 2, "v"); c.ellipse(10.6, 11, 2.6, 2, "v"); c.shade(); c.outline()
+@icon
+def pray(c):
+    c.poly([(8, 1.4), (11.6, 8), (11, 14), (5, 14), (4.4, 8)], "l"); c.shade(); c.line(8, 2.4, 8, 13.6, "e", .9)
+    c.dots("e", [(6, 11), (10, 11)]); c.rect(3, 13, 13, 15, "C"); c.dots("y", [(2, 2), (14, 2), (1, 5), (15, 5), (3, 8), (13, 8)]); c.outline()
+
+ORDER = ["x","tick","band","rope","spring","splash","swirl","hmm","blank","sqg","sqy","sqr","sqk","dawn","dance","shake","heart","heartk","heartb","fire","trophy","bolt","bulb","crown","laugh","boom","cal","star","sparkle","check","target","clover","dice","skull","search","cycle","lock","timer","zip","mask","hourglass","save","tv","art","scream","clap","face","party","tornado","gift","mega","medal","bag","clapper","ballot","signal","sat","gem","game","book","brain","puzzle","share","hundred","pin","shuffle","wrench","monkey","facepalm","pen","bow","boomer","ladder","sofa","road","case","shop","tent","pan","chick","ext","hero","volcano","flag","bricks","turtle","hat","shirt","frame","tag","joker","fist","foot","ball","shield","stop","box","hook","hammer","pick","hands","chain","palm","arm","door","broom","runner","jug","sponge","bubbles","snow","wind","lemon","bucket","plug","scissors","spoon","phone","note","pray"]
 
 def build():
     out = {}

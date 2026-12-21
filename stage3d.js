@@ -352,6 +352,46 @@ function build3d(T,R,GL,S,plan,sc,opt){
   if(D3.hand&&D3.hand!==id&&IT[D3.hand]&&IT[D3.hand].st==="hand"){const h=IT[D3.hand];flyTo(h,props[D3.hand].position.clone(),null,t,.3,.4,"slot",slotPos(h.slot,t,V()));h.spin=0}
   flyTo(o,g.position.clone(),()=>handPos(TV2),t,Math.max(.12,dur),.5,"hand");o.spin=0;D3.hand=id}
  const AR=n=>String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]),VERB={launch:"يرمي ",jump:"ينطّط ",attach:"يلزّق ",pull:"يسحب بـ",spray:"يرش بـ",spin:"يدوّر "};
+ /* the action the plan said (LEX.byK, carried on the step as v): its caption, pop word, pose and its own effect on the problem */
+ const VK={},vb=id=>{const k=VK[id];return k&&typeof LEX!=="undefined"&&LEX.byK[k]||null};
+ const DIRECT=new Set("throw kick roll insert hang give put lift remove open bury climb pour squeeze fill spin switch unplug shake jump shoot".split(" "));
+ const vcap=a=>a?a.l.replace(/^ت/,"ي")+(DIRECT.has(a.k)?" ":" بـ"):"";
+ const vword=(a,n)=>a?a.w[(n+D3.acts)%a.w.length]:null;
+ function vfx(k,at,t){if(!k||!at)return;const E=(n,o,dy)=>fx.emit(n,null,[at.x,at.y+(dy||0),at.z],Object.assign({t0:t},o)),tmp=(n,o,dur,dy)=>{const f=E(n,o,dy);if(f)(D3.tmp=D3.tmp||[]).push([f,t+dur])};
+  switch(k){
+   case"hit":E("shock",{col:0xffe14d,s:.9});E("spark1",{col:0xffffff,s:.8});D3.shake=Math.max(D3.shake,1);break;
+   case"kick":E("puff1",{col:env?env.sand:0xd2b07a,s:.9},-.6);E("shock",{col:0xffffff,s:.7},-.3);break;
+   case"smash":E("debris",{col:0x8a8a96,s:1.1});E("spark1",{col:0xffd23a,s:1});D3.shake=Math.max(D3.shake,1.1);break;
+   case"shoot":E("flare",{col:0xff8a2a,s:.8});E("spark1",{col:0xffe14d,s:1.1});break;
+   case"roll":E("puff1",{col:0xd8cdb8,s:.8,bits:0},-.7);break;
+   case"tie":case"wrap":E("wave1",{col:0xd8cdb8,s:.8});E("sparkle",{s:.6,cols:[0xd8cdb8,0xffffff]});break;
+   case"cover":E("puff1",{col:0xd8d2c4,s:1.1,bits:0});break;
+   case"plug":case"close":E("shock",{col:0x3a86ff,s:.6});E("wave1",{col:0xbfe8ff,s:.6});break;
+   case"insert":case"put":E("wave1",{col:0xffffff,s:.5});E("sparkle",{s:.6});break;
+   case"repair":case"hammer":for(let q=0;q<3;q++){fx.emit("spark1",null,[at.x,at.y,at.z],{t0:t+q*.18,col:0xfff3a0,s:.7})}E("wave1",{col:0xffffff,s:.6});D3.shake=Math.max(D3.shake,.6);break;
+   case"hold":case"hang":E("wave1",{col:0xffe14d,s:.6});break;
+   case"bury":case"dig":case"sweep":E("puff1",{col:env?env.sand:0xd2b07a,s:1.2},-.5);E("debris",{col:0xb08a5a,s:.6},-.4);break;
+   case"give":E("sparkle",{s:.9,cols:[0xff8ad8,0xffffff,0xffe14d]});break;
+   case"push":case"lift":case"remove":case"open":E("puff1",{col:0xe8f2f8,s:.7,bits:0},-.5);E("shock",{col:0xffffff,s:.5},-.2);break;
+   case"run":case"jump":case"climb":E("puff1",{col:env?env.sand:0xd2b07a,s:.8},-1);break;
+   case"dance":tmp("confetti",{s:.55},1.6,-1);E("sparkle",{s:1,cols:[0xff8ad8,0x7ff0ff,0xffe14d]});break;
+   case"hide":E("puff1",{col:0xb8b0c8,s:1,bits:0});break;
+   case"scare":case"shout":case"call":for(let q=0;q<3;q++)fx.emit("wave1",null,[at.x,at.y,at.z],{t0:t+q*.16,col:k==="call"?0x7ff0ff:0xffe14d,s:.5+q*.25});break;
+   case"sing":tmp("notes",{s:1.2},1.8,.3);for(let q=0;q<2;q++)fx.emit("wave1",null,[at.x,at.y,at.z],{t0:t+q*.2,col:0xff8ad8,s:.6+q*.3});break;
+   case"pray":E("sparkle",{s:1.4,cols:[0xffe14d,0xffffff,0xfff3a0]});E("flare",{col:0xffe14d,s:.6},.6);break;
+   case"pour":case"fill":E("splash1",{col:0x6fc3ff,s:1.1});break;
+   case"paint":E("splash1",{col:[0xff4b5c,0x3a86ff,0x3ddc84,0xffd23a][(D3.acts+at.x*7|0)&3],s:1});break;
+   case"squeeze":E("splash1",{col:0xffe14d,s:.8});break;
+   case"wash":tmp("bubbles",{s:1},1.6);E("splash1",{col:0xbfe8ff,s:.8});break;
+   case"dry":E("fling",{col:0x6fc3ff,s:.8});E("sparkle",{s:.7,cols:[0xffffff,0xbfe8ff]});break;
+   case"cool":E("sparkle",{s:1.2,cols:[0xffffff,0xbfe8ff,0x7fd0ff]});E("puff1",{col:0xe8f8ff,s:.8,bits:0});break;
+   case"blow":case"suck":E("puff1",{col:0xe8f2f8,s:1.1,bits:0,d:1.2});E("wave1",{col:0xffffff,s:.7});break;
+   case"extinguish":E("puff1",{col:0xf4f4f4,s:1.3,bits:0,d:1.6});break;
+   case"switch":D3.flash=Math.max(D3.flash||0,.6);E("sparkle",{s:1.2,cols:[0xfff3a0,0xffffff]});E("flare",{col:0xfff3a0,s:.6});break;
+   case"unplug":E("zap1",{col:0x7ff0ff,s:.9});break;
+   case"heat":E("flare",{col:0xff8a2a,s:.9});break;
+   case"cut":E("spark1",{col:0xffffff,s:.8});E("debris",{col:0xd8d2c4,s:.5});break;
+   case"mix":case"spin":case"shake":E("wave1",{col:0x7ff0ff,s:.7});E("sparkle",{s:.6});break}}
  const nextAct=j=>{for(let k=j+1;k<TL.length;k++){const s=TL[k];if(ACTS[s.type])return s.type;if(s.type!=="aim"&&s.type!=="move_to")break}return null};
  const lab=id=>{const p=S.props[id];return p?String(p.label||"").trim():""};
   // tiny sound cues on the 3D moments (the engine already plays its own on each step's start)
@@ -368,7 +408,7 @@ function build3d(T,R,GL,S,plan,sc,opt){
   else if(k==="smother")E("puff1",{col:0xd8d2c4,s:1,bits:0});else if(k==="sand")E("puff1",{col:env?env.sand:0xd2b07a,s:1.1});else if(k==="wind")E("puff1",{col:0xe8f2f8,s:1,bits:0,d:1.2});
   else if(k==="stick")E("wave1",{col:0xd8d8e0,s:.6});else if(k==="rope")E("puff1",{col:0xd8cdb8,s:.7,bits:0,d:1.1});else if(k==="wood")E("debris",{col:0xc8965a,s:.7});
   else if(k==="metal"){E("spark1",{col:0xfff3a0,s:.9});E("wave1",{col:0xffffff,s:.6})}else if(k==="cold")E("sparkle",{s:1.1,cols:[0xffffff,0xbfe8ff,0x7fd0ff]});else if(k==="light")E("sparkle",{s:1,cols:[0xfff3a0,0xffffff]})}
- function actDone(t,at,id){D3.acts++;itemFx(id,at,t);if(D3.acts>=NA&&!opt.intro)D3.slowT=t;D3.hv=nextHeat(id);D3.heatT=D3.hv;D3.mkOut=Math.min(D3.mkOut,t);const f=FIT(id),ok=f==="g"||(f==="k"&&GOOD);sfx(ok?"good":"bad");
+ function actDone(t,at,id){const a0=vb(id);vfx(a0&&a0.k,at||aimPt(focusObj()),t);D3.acts++;itemFx(id,at,t);if(D3.acts>=NA&&!opt.intro)D3.slowT=t;D3.hv=nextHeat(id);D3.heatT=D3.hv;D3.mkOut=Math.min(D3.mkOut,t);const f=FIT(id),ok=f==="g"||(f==="k"&&GOOD);sfx(ok?"good":"bad");
   if(at){if(ok)fx.emit("sparkle",null,[at.x,at.y-.4,at.z],{t0:t+.08,s:f==="g"?1.15:.8,cols:f==="g"?[0x3ddc84,0xffffff,0x9dffc6]:undefined});
    else if(f==="b"){fx.emit("burst",null,[at.x,at.y-.3,at.z],{t0:t+.05,col:0xff7a1a,s:1.3});fx.emit("spark1",null,[at.x,at.y,at.z],{t0:t+.05,col:0xff4b1e,s:1.1});D3.shake=Math.max(D3.shake,.9);D3.rollT=t;D3.heat=Math.max(D3.heat,D3.hv+.25)}
    else fx.emit("burst",null,[at.x,at.y-.3,at.z],{t0:t+.05,col:0x6e6e76,s:1})}
@@ -377,13 +417,13 @@ function build3d(T,R,GL,S,plan,sc,opt){
    pow(w,above(F,1.25),t+.32,{bg:f==="g"?"#3ddc84":f==="b"?"#ff4b5c":"#8a86a0",col:f==="g"?"#06210f":"#fff"})}
   D3.idle=ok?"cheer":"oops";D3.pose=D3.idle;D3.poseU=t+.8}
  function hit(F,t,id){const o=id&&IT[id],at=o&&o.to?o.to.clone():aimPt(F);if(F)F.sq=t;D3.punch=1;D3.shake=Math.max(D3.shake,.7);
-  fx.emit("spark1",null,[at.x,at.y,at.z],{t0:t,col:GOOD?0xffe14d:0xff6a3a,s:1});fx.emit("shock",null,[at.x,Math.max(0,at.y-.2),at.z],{t0:t,col:0xffffff,s:.5});pow({g:"طااخ!",b:"بوووف!",n:"بوينغ!"}[FIT(id)]||(GOOD?"طااخ!":"بوينغ!"),TV.copy(at).setY(Math.min(4.2,at.y+.8)),t);actDone(t,at,id)}
+  fx.emit("spark1",null,[at.x,at.y,at.z],{t0:t,col:GOOD?0xffe14d:0xff6a3a,s:1});fx.emit("shock",null,[at.x,Math.max(0,at.y-.2),at.z],{t0:t,col:0xffffff,s:.5});pow({g:vword(vb(id),0)||"طااخ!",b:"بوووف!",n:"بوينغ!"}[FIT(id)]||(GOOD?vword(vb(id),0)||"طااخ!":"بوينغ!"),TV.copy(at).setY(Math.min(4.2,at.y+.8)),t);actDone(t,at,id)}
  const sprayCol=id=>{const p=S.props[id]||{},s=(p.icon||"")+" "+(p.label||"");return /طفاي|exting|foam|رغو|ثلج|snow/i.test(s)?0xf4f4f4:/عطر|بخاخ|perfume|معطر/i.test(s)?0xd8b0ff:/زيت|oil|صلصة|sauce|عصير|juice/i.test(s)?0xffb02a:0x6fc3ff};
- function beginStep(st,j,t,F){const ty=st.type,d=st.dur||.5,id=st.prop,g=id&&props[id],dm=fdim(F);st._t0=t;st._j=j;
+ function beginStep(st,j,t,F){const ty=st.type,d=st.dur||.5,id=st.prop,g=id&&props[id],dm=fdim(F);st._t0=t;st._j=j;if(id&&st.v)VK[id]=st.v;const av=id&&vb(id);
   if(g&&!IT[id]&&ty!=="enter")IT[id]={slot:slotN++,st:"slot",spin:0,pop:t};   // a plan without an "enter" for this item: it pops into the bag row
   if(/^(attach|pull|spray|spin)$/.test(ty)&&g){const sp=spotFor(ty,F);if(hp.distanceTo(sp)>1.3){makeRoom(sp,1.3,F);moveHero(sp,t,Math.min(.6,d*.5))}}
   if(ACTS[ty]||ty==="aim"||ty==="move_to"){const a=ty==="aim"?"launch":ty==="move_to"?nextAct(j):ty,l=lab(id);
-   if(isBF(st))D3.cap={s:"ارتدّت عليه!",t};else if(a&&l&&(ty!=="launch"||!TL[j-1]||TL[j-1].type!=="aim")&&!(ACTS[ty]&&TL[j-1]&&TL[j-1].type==="move_to"))D3.cap={s:AR(Math.min(NA,D3.acts+1))+"/"+AR(NA)+"  "+VERB[a]+"«"+l+"»",t}}
+   if(isBF(st))D3.cap={s:"ارتدّت عليه!",t};else if(a&&l&&(ty!=="launch"||!TL[j-1]||TL[j-1].type!=="aim")&&!(ACTS[ty]&&TL[j-1]&&TL[j-1].type==="move_to"))D3.cap={s:AR(Math.min(NA,D3.acts+1))+"/"+AR(NA)+"  "+(av&&ACTS[av.t]&&av.t===a?vcap(av):VERB[a])+"«"+l+"»",t}}
   else if(ty==="enter"&&lab(id))D3.cap={s:"من الشنطة: «"+lab(id)+"»",t};
   switch(ty){
    case"enter":{if(!g)break;const sl=slotN++,toHand=!D3.hand;const from=sl%2?V().set(-9.5,3.8,H0.z-.9):slotPos(sl,t,V()).setY(9.5);
@@ -396,14 +436,14 @@ function build3d(T,R,GL,S,plan,sc,opt){
     if(!bf){D3.pose="throw";D3.poseU=t+Math.min(.45,d*.7)}else{D3.pose="oops";D3.poseU=t+d}break}
    case"collide":{const pv=TL[j-1];if(pv&&(pv.type==="launch"||pv.type==="jump")&&!isBF(pv))hit(F,t,pv.prop);
     else if(GOOD&&j>=TL.length-4){const at=aimPt(F);if(F)F.sq=t;D3.punch=1;fx.emit("sparkle",null,[at.x,at.y-.5,at.z],{t0:t,s:1.5,cols:[0x3ddc84,0xffffff,0xffe14d]});fx.emit("shock",null,[at.x,0,at.z],{t0:t,col:0x3ddc84,s:1.2})}break}
-   case"jump":{const o=IT[id];if(!o||!g)break;makeRoom(hitPt(F,D3.acts,"top"),1.2,F);flyTo(o,g.position.clone(),null,t,d,2.6,stick(id)?"stuck":"bounce",hitPt(F,D3.acts,"top"));o.spin=2;o.lin=1;o.F=F;if(D3.hand===id)D3.hand=null;D3.pose="point";D3.poseU=t+d;break}
+   case"jump":{const o=IT[id];if(!o||!g)break;makeRoom(hitPt(F,D3.acts,"top"),1.2,F);flyTo(o,g.position.clone(),null,t,d,2.6,stick(id)?"stuck":"bounce",hitPt(F,D3.acts,"top"));o.spin=2;o.lin=1;o.F=F;if(D3.hand===id)D3.hand=null;D3.pose=av&&/^(dance|scare)$/.test(av.k)?"cheer":"point";D3.poseU=t+d;break}
    case"move_to":{take(id,t,Math.min(.35,d*.4));const sp=spotFor(nextAct(j)||"attach",F);makeRoom(sp,1.3,F);makeRoom(hitPt(F,D3.acts,"front"),1.1,F);moveHero(sp,t,d*.95);break}
-   case"attach":{const o=IT[id];if(!o||!g)break;const to=hitPt(F,D3.acts,"front");flyTo(o,g.position.clone(),null,t+d*.15,d*.45,.15,"stuck",to,tt=>{actDone(tt,to,id);pow(FIT(id)==="g"||(FIT(id)==="k"&&GOOD)?"لزّق!":"ما لزّق!",TV.copy(to).setY(Math.min(4.2,to.y+.8)),tt)});o.fromF=()=>handPos(TV4);o.spin=0;o.lin=0;o.F=F;if(D3.hand===id)D3.hand=null;D3.pose="reach";D3.poseU=t+d;break}
+   case"attach":{const o=IT[id];if(!o||!g)break;const to=hitPt(F,D3.acts,"front");flyTo(o,g.position.clone(),null,t+d*.15,d*.45,.15,"stuck",to,tt=>{actDone(tt,to,id);pow(FIT(id)==="g"||(FIT(id)==="k"&&GOOD)?vword(av,0)||"لزّق!":av&&av.k!=="tape"?"ما ضبطت!":"ما لزّق!",TV.copy(to).setY(Math.min(4.2,to.y+.8)),tt)});o.fromF=()=>handPos(TV4);o.spin=0;o.lin=0;o.F=F;if(D3.hand===id)D3.hand=null;D3.pose="reach";D3.poseU=t+d;break}
    case"pull":{const o=IT[id];if(!o||!g)break;const to=hitPt(F,D3.acts,"side");flyTo(o,g.position.clone(),null,t,d*.2,.3,"stuck",to);o.fromF=()=>handPos(TV4);o.spin=0;o.F=F;if(D3.hand===id)D3.hand=null;
-    D3.rope={id,t0:t+d*.2,t1:t+d};pow("هيييلا!",TV.copy(hp).setY(3.9),t+d*.25,{bg:"#7ff0ff"});D3.pose="pull";D3.poseU=t+d;moveHero(V().set(Math.max(-6.2,hp.x-2.1),0,hp.z),t+d*.2,d*.8);
+    D3.rope={id,t0:t+d*.2,t1:t+d};pow(vword(av,0)||"هيييلا!",TV.copy(hp).setY(3.9),t+d*.25,{bg:"#7ff0ff"});D3.pose="pull";D3.poseU=t+d;moveHero(V().set(Math.max(-6.2,hp.x-2.1),0,hp.z),t+d*.2,d*.8);
     D3.dg={from:D3.drag,to:GOOD?Math.max(F&&F.up?-.6:-3.4,D3.drag-1.6):D3.drag-.35,t0:t+d*.2,dur:d*.8,bad:!GOOD};if(F&&F.st==="stuck"&&F.model)F.sink0=F.model.position.y;D3.cont={ty,t0:t,dur:d,h0:D3.heat,F,id};break}
-   case"spray":{const o=IT[id];if(!o||!g)break;take(id,t,.15);D3.pose="spray";D3.poseU=t+d;D3.jet=fx.emit("stream",null,[0,0,0],{to:V(),col:sprayCol(id),s:1});pow("فششششش!",above(F,.5),t+.25,{bg:"#bfe8ff",col:"#0a3a6a"});D3.cont={ty,t0:t,dur:d,h0:D3.heat,id};break}
-   case"spin":{const o=IT[id];if(!o||!g)break;take(id,t,.15);o.orbit=t+.16;D3.pose="spin";D3.poseU=t+d;D3.wind=fx.emit("whirl",null,[0,0,0],{to:V(),s:1});pow("ووووووش!",above(F,.5),t+.3,{bg:"#e8f8ff",col:"#123a6a"});D3.cont={ty,t0:t,dur:d,h0:D3.heat,id};break}
+   case"spray":{const o=IT[id];if(!o||!g)break;take(id,t,.15);D3.pose="spray";D3.poseU=t+d;D3.jet=fx.emit("stream",null,[0,0,0],{to:V(),col:sprayCol(id),s:1});pow(vword(av,0)||"فششششش!",above(F,.5),t+.25,{bg:"#bfe8ff",col:"#0a3a6a"});D3.cont={ty,t0:t,dur:d,h0:D3.heat,id};break}
+   case"spin":{const o=IT[id];if(!o||!g)break;take(id,t,.15);o.orbit=t+.16;D3.pose=av&&/^(dance|sing|pray)$/.test(av.k)?"cheer":av&&/^(shout|call|scare)$/.test(av.k)?"point":"spin";D3.poseU=t+d;D3.wind=fx.emit("whirl",null,[0,0,0],{to:V(),s:1});pow(vword(av,0)||"ووووووش!",above(F,.5),t+.3,{bg:"#e8f8ff",col:"#123a6a"});D3.cont={ty,t0:t,dur:d,h0:D3.heat,id};break}
    case"explode":{const atH=st.x<330,fw=fctr(F,V()),at=atH?V().set(hp.x,1.8,hp.z):V().set(fw.x,Math.min(dm.cy,2.6),fw.z);
     fx.emit("burst",null,[at.x,at.y-.3,at.z],{t0:t,col:0xff7a1a,s:1.8});fx.emit("spark1",null,[at.x,at.y,at.z],{t0:t,col:0xff4b1e,s:1.4});fx.emit("debris",null,[at.x,at.y,at.z],{t0:t,col:0x3e3e44,s:1});fx.emit("shock",null,[at.x,0,at.z],{t0:t,col:0xff8a2a,s:1.4});
     D3.boomT=t;D3.boomS=1;D3.boomAt.copy(at);D3.flash=1;D3.shake=1.3;D3.punch=1;D3.heatT=1.6;D3.rollT=t;pow("بوووووم!",TV.copy(at).setY(at.y+1),t,{big:1,bg:"#ff8a2a",col:"#fff"});if(atH){D3.pose="faint";D3.poseU=t+99}else if(F)F.sq=t;break}}}
@@ -508,6 +548,7 @@ function build3d(T,R,GL,S,plan,sc,opt){
   // rope (pull): hand -> the hook on the object
   if(D3.rope&&t>=D3.rope.t0&&props[D3.rope.id]){handPos(TV3);const b=props[D3.rope.id].position,L=TV3.distanceTo(b);rope.visible=L>.1;rope.position.lerpVectors(TV3,b,.5);rope.scale.set(1,L,1);rope.quaternion.setFromUnitVectors(UP,TV4.subVectors(b,TV3).normalize())}else rope.visible=false;
   // spray stream / whirlwind follow the item and the object
+  if(D3.tmp&&D3.tmp.length)D3.tmp=D3.tmp.filter(([o,e])=>t<e||(o.on=false,o.done=1,false));   // looping effects (confetti, notes, bubbles) a verb lit for a moment
   if(D3.jet&&D3.cont){const g=props[D3.cont.id];if(g){D3.jet.off=[g.position.x+.35,g.position.y+.05,g.position.z+.1];const a=aimPt(F);if(!GOOD){a.x+=Math.sin(t*7)*1.8;a.y+=Math.sin(t*5.3)*1.1}D3.jet.to.copy(a);if(GOOD&&F&&/^(burning|hot|smoking)$/.test(F.st)&&Math.floor(t*6)!==Math.floor((t-dt)*6))fx.emit("burst",null,[a.x,a.y,a.z],{t0:t,col:0xf2f4f8,s:.5})}}
   if(D3.arc){handPos(TV3);D3.arc.off=[TV3.x,TV3.y,TV3.z]}
   if(D3.wind){handPos(TV3);D3.wind.off=[TV3.x,TV3.y+.3,TV3.z];D3.wind.to.copy(aimPt(F))}

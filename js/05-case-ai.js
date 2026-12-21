@@ -31,8 +31,8 @@ const Case={
 /* ===== AI (real-time scene via the Worker) ===== */
 function err(m,ok){const e=$("#err");e.style.background=ok?"#3a86ff":"#e8404f";e.textContent=m;e.style.display="block";clearTimeout(err.t);err.t=setTimeout(()=>e.style.display="none",6000)}
 window.addEventListener("error",e=>err(String(e.message)));window.addEventListener("unhandledrejection",e=>err(String(e.reason)));
-const enc=v=>({m:v.summary,o:v.outcome,V:v.verdict,U:v.understanding,P:v.props.map(p=>[p.id,p.label,p.icon]),T:v.timeline.map(t=>[t.type,t.prop,Math.round(t.x),Math.round(t.y),+t.dur.toFixed(2),t.text,t.fx,t.fy])});
-const dec=e=>({summary_ar:e.m,outcome:e.o,verdict:e.V,understanding:e.U,props:e.P.map(a=>({id:a[0],label:a[1],icon:a[2]})),timeline:e.T.map(a=>({type:a[0],prop:a[1],x:a[2],y:a[3],dur:a[4],text:a[5],fx:a[6],fy:a[7]}))});
+const enc=v=>({m:v.summary,o:v.outcome,V:v.verdict,U:v.understanding,P:v.props.map(p=>[p.id,p.label,p.icon]),T:v.timeline.map(t=>[t.type,t.prop,Math.round(t.x),Math.round(t.y),+t.dur.toFixed(2),t.text,t.fx,t.fy].concat(t.v?[t.v]:[]))});   // [8]: the action (LEX.byK), so every phone acts out the same verb
+const dec=e=>({summary_ar:e.m,outcome:e.o,verdict:e.V,understanding:e.U,props:e.P.map(a=>({id:a[0],label:a[1],icon:a[2]})),timeline:e.T.map(a=>({type:a[0],prop:a[1],x:a[2],y:a[3],dur:a[4],text:a[5],fx:a[6],fy:a[7],v:a[8]||undefined}))});
 const PLC=["شارع","مكتب","مجلس","حفلة","مول","ورشة","كشتة","مطبخ"];   // index = envOf(); the server uses the same names for its Saudi few-shot bank
 const AIDS=()=>Object.keys(SPEC).filter(i=>!i.startsWith("c_")&&!["boom","check","hand","bag","case","pocket","fanny","crown","car","ac","washer","cake","lift","jeep"].includes(i));
 function fitPlan(pl){let t=pl.timeline.slice(),e=enc(Object.assign({},pl,{timeline:t}));const sz=()=>JSON.stringify(e).length;

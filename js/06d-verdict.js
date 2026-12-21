@@ -5,7 +5,6 @@
    words when it has them), what the game understood from your sentence (the actions it acted out, the key words you hit, the AI
    judge's reading), and after a failure: the items that would have worked, plus the round type's rule. Same card on every screen. */
 const Verdict=(()=>{
- const ACT={launch:"🎯 ترمي",attach:"🩹 تثبّت",pull:"🪢 تسحب",jump:"🦘 تنطّ",spray:"💦 ترش",spin:"🌀 تدوّر"};
  const VD={logical:["🧠","خطة منطقية","ok"],patch:["🩹","ترقيع يمشي","lk"],illogical:["🤨","مو منطقية","no"],empty_plan:["🫥","بدون خطة","no"]};
  const NONE=["ما له أي دخل بالموضوع","حلو… بس لمصيبة ثانية","جبته ليش؟ الله أعلم","مسكين، ما عرف وش المطلوب منه","يزيّن الشنطة بس","وقف يتفرّج مثل الباقين"];
  const END={saved:0,absurd_win:22,chaotic_fail:140,backfire:175};
@@ -18,9 +17,9 @@ const Verdict=(()=>{
   if(bad){const b=(w&&w.b)||(it.b&&it.b!=="حسب الموقف"?it.b:"");return{k:"b",st:"💥 زادها",why:b?"بس "+b:"يزيد الطين بلّة"}}
   return{k:"n",st:"✗ ما نفع",why:NONE[(h+it.id.length)%NONE.length]}}
  /* what the game read from the sentence */
- function read(sc,text,items){const low=AI.norm(text),acts=[],seen={};
-  AI.VB.map(([re,a])=>{const m=re.exec(low);return m?{a,at:m.index}:null}).filter(Boolean).sort((x,y)=>x.at-y.at).forEach(x=>{if(!seen[x.a]){seen[x.a]=1;acts.push(x.a)}});
-  const kw=(sc.kw||[]).filter(k=>k&&low.includes(AI.norm(k))).slice(0,3),named=items.filter(i=>low.includes(AI.norm(i.n))).map(i=>i.n);
+ function read(sc,text,items){const low=AI.norm(text),acts=[];
+  LEX.uniq(text,low).forEach(k=>acts.push(k));   // action ids (LEX.byK): throw, hit, kick, tape, pour…
+  const kw=(sc.kw||[]).filter(k=>k&&low.includes(AI.norm(k))).slice(0,3),named=items.filter(i=>LEX.item(text,i,low)>=0).map(i=>i.n);
   return{acts,kw:kw.filter(k=>!named.includes(k)),named}}
  let raf=0;
  function hide(){const c=$("#vdc");if(c){c.hidden=true;c.textContent="";c.classList.remove("in")}cancelAnimationFrame(raf)}
@@ -32,9 +31,9 @@ const Verdict=(()=>{
   x+='<div class="vd-mt'+(end>100?" hot":end<50?" cool":"")+'"><span class="vd-ml">المصيبة</span><span class="vd-bar"><i></i><em></em></span><b class="vd-pc" dir="ltr">100%</b></div>';
   if(J.length){x+='<ul class="vd-its">';J.forEach((j,i)=>{x+='<li class="vd-it '+j.k+'" style="--i:'+i+'"><span class="vd-ic">'+itemImg(j.it)+'</span><span class="vd-tx"><b>'+esc(j.it.n)+'</b><small>'+esc(j.why)+'</small></span><span class="vd-st">'+j.st+'</span></li>'});x+='</ul>'}
   // what we understood from the sentence
-  const ch=[];R.acts.forEach(a=>ch.push('<span class="vd-c act">'+ACT[a]+'</span>'));R.kw.forEach(k=>ch.push('<span class="vd-c kw">«'+esc(k)+'» ✓</span>'));R.named.slice(0,2).forEach(n=>ch.push('<span class="vd-c nm">ذكرت «'+esc(n)+'»</span>'));
+  const ch=[];R.acts.slice(0,4).forEach(a=>ch.push('<span class="vd-c act">'+LEX.chip(a)+'</span>'));R.kw.forEach(k=>ch.push('<span class="vd-c kw">«'+esc(k)+'» ✓</span>'));R.named.slice(0,2).forEach(n=>ch.push('<span class="vd-c nm">ذكرت «'+esc(n)+'»</span>'));
   const V=plan.verdict&&VD[plan.verdict];if(V)ch.push('<span class="vd-c vd '+V[2]+'">'+V[0]+' الحكم: '+V[1]+'</span>');
-  x+='<div class="vd-pl"><small>'+(text.trim()?"فهمنا من خطتك:":"خطتك:")+'</small>'+(ch.length?ch.join(""):'<span class="vd-c none">'+(text.trim()?"ما لقينا فعل نمثّله… جرّب: ارمِ، رش، اسحب، الزق، شغّل":"بدون كلام، الأغراض لحالها")+'</span>')+'</div>';
+  x+='<div class="vd-pl"><small>'+(text.trim()?"فهمنا من خطتك:":"خطتك:")+'</small>'+(ch.length?ch.join(""):'<span class="vd-c none">'+(text.trim()?"ما لقينا فعل نمثّله… جرّب: ارمِ، اضرب، دخّل، رش، اسحب، الزق، شغّل":"بدون كلام، الأغراض لحالها")+'</span>')+'</div>';
   if(plan.understanding)x+='<p class="vd-ai">🧠 «'+esc(plan.understanding)+'»</p>';
   // after a failure: the answer, and the round type's rule
   if(!win){const ans=(sc.good||[]).map(getItem).filter(Boolean).filter((it,i,a)=>a.findIndex(y=>y.n===it.n)===i).slice(0,3);

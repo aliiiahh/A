@@ -515,14 +515,13 @@ $("#run").onclick=()=>submitPlan(false);
 /* while typing: what the game already understands from the plan (its actions, the picked items it names). It never tells
    which items are right; it only shows how the sentence is read, so a player learns to say WHAT they do WITH WHAT. */
 function planRead(){const box=$("#pread");if(!box)return;const t=planText();if(t.length<3||typeof Verdict==="undefined"){box.hidden=true;box.textContent="";return}
- const its=G.sel.map(id=>getItem(id)).filter(Boolean),R=Verdict.read(D.sc[G.sc]||{},t,its),ACT={launch:"🎯 ترمي",attach:"🩹 تثبّت",pull:"🪢 تسحب",jump:"🦘 تنطّ",spray:"💦 ترش",spin:"🌀 تدوّر"};
- const low=t.toLowerCase(),en=typeof I18N!=="undefined"&&I18N.en(),said=i=>R.named.includes(i.n)||en&&(e=>low.includes(e)||e.split(/\s+/).some(w=>(w=w.replace(/[^a-z0-9]/g,"")).length>2&&new RegExp("\\b"+w).test(low)))(String(I18N.tr(i.n)).toLowerCase());
- R.named=its.filter(said).map(i=>i.n);const miss=its.filter(i=>!said(i));box.textContent="";box.hidden=false;
+ const its=G.sel.map(id=>getItem(id)).filter(Boolean),R=Verdict.read(D.sc[G.sc]||{},t,its);   // LEX reads Arabic in any spelling, and English names/verbs too
+ const miss=its.filter(i=>!R.named.includes(i.n));box.textContent="";box.hidden=false;
  const ch=(k,txt)=>{const c=el("span","pr-c "+k,txt);box.appendChild(c)};
  box.appendChild(el("b","pr-h",R.acts.length||R.named.length?"اللعبة فاهمة:":"اللعبة للحين ما فهمت وش بتسوي"));
- R.acts.slice(0,3).forEach(a=>ACT[a]&&ch("a",ACT[a]));R.named.forEach(n=>ch("i",n));
+ R.acts.slice(0,4).forEach(a=>LEX.byK[a]&&ch("a",LEX.chip(a)));R.named.forEach(n=>ch("i",n));
  if(miss.length&&its.length){box.appendChild(el("small","pr-m","اذكر بخطتك:"));miss.slice(0,2).forEach(i=>ch("m",i.n))}
- else if(!R.acts.length)box.appendChild(el("small","pr-m","قول وش تسوي بالغرض: ترمي، تلزق، تسحب، ترش…"))}
+ else if(!R.acts.length)box.appendChild(el("small","pr-m","قول وش تسوي بالغرض: ترمي، تضرب، تدخّل، تلزق، تسحب، ترش…"))}
 $("#plan").addEventListener("input",()=>{gate(false);planRead()});
 $("#plan").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(e.isComposing)return;submitPlan(false)}});
 $("#hgo").onclick=goPlay;
