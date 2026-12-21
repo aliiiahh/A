@@ -9,3 +9,5 @@ const f = path.join(root, "js/01-data.js"); let h = fs.readFileSync(f, "utf8");
 h = h.replace(/const VERSION="[^"]*";/, `const VERSION="${pj.version}";`); fs.writeFileSync(f, h); console.log("version", pj.version);
 // cache-bust the stylesheet link so a new version never shows an old app.css/fonts from the browser cache
 { const ix = path.join(root, "index.html"); let s = fs.readFileSync(ix, "utf8"); const n = s.replace(/app\.css(\?v=[^"]*)?"/, `app.css?v=${pj.version}"`); if (n !== s) fs.writeFileSync(ix, n); }
+// rebuild the English dictionary too, so new changelog lines in scripts/i18n/*.tsv ship with the version
+await import("./build-i18n.mjs");
