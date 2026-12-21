@@ -1,8 +1,9 @@
 "use strict";
-const VERSION="4.2.5";   // single source: package.json (test/ui.test.mjs keeps them equal; scripts/set-version.mjs bumps both)
+const VERSION="4.2.6";   // single source: package.json (test/ui.test.mjs keeps them equal; scripts/set-version.mjs bumps both)
 const $=s=>document.querySelector(s),W=800,H=450;
 /* What's new, newest first; shown in Settings. Every version bump adds an entry here (test/ui.js checks CHANGELOG[0].v === VERSION). */
 const CHANGELOG=[
+ {v:"4.2.6",d:"2026-12-21",t:"ترتيب الأسماء",i:["الاسم فوق اللقب شوي ما يتداخل معه","شارة DEV في لوحة الترتيب ما تتداخل مع الاسم واللقب"]},
  {v:"4.2.5",d:"2026-12-21",t:"نقاط الياء بالأسماء ٢",i:["نقاط الياء بالأسماء صارت بنفس حجمها بباقي النصوص، ومعها كاملة بدون قص"]},
  {v:"4.2.4",d:"2026-12-21",t:"نقاط الياء بالأسماء",i:["نقطتين الياء آخر الاسم (مثل علي) كانت تنقص بسبب قص الحروف، وصارت تبين كاملة في الاسم وحقل الاسم"]},
  {v:"4.2.3",d:"2026-12-21",t:"نقاط الياء ٢",i:["نقاط الياء صغّرناها بكل مكان، وخليناها مربعات كبيرة بس في أسماء اللاعبين. وأي تحديث جديد يجبر المتصفح يحمّل الخطوط الجديدة"]},

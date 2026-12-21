@@ -590,3 +590,6 @@ Admin abuse! الكل يجي الحين	Admin abuse! Everybody get in here
 نقطتين الياء آخر الاسم (مثل علي) كانت تنقص بسبب قص الحروف، وصارت تبين كاملة في الاسم وحقل الاسم	The two dots of a yeh at the end of a name (like Ali) were missing because the letters were being clipped. They show in full now, in the name and in the name box
 نقاط الياء بالأسماء ٢	Yeh dots in names 2
 نقاط الياء بالأسماء صارت بنفس حجمها بباقي النصوص، ومعها كاملة بدون قص	Yeh dots in names are now the same size as in the rest of the text, shown in full without clipping
+ترتيب الأسماء	Tidier names
+الاسم فوق اللقب شوي ما يتداخل معه	The name sits a bit higher and no longer overlaps the nickname
+شارة DEV في لوحة الترتيب ما تتداخل مع الاسم واللقب	The DEV tag in the leaderboard no longer overlaps the name and nickname
