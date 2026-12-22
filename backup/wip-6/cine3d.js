@@ -329,10 +329,43 @@ function cine(T,plan,sc,opt){
  const W2=800,H2=450;
  function atPos(at,t){if(!at)return null;if(at.a==="world")return scr(at.p[0],at.p[1],at.p[2]);const c=at.c;if(!c)return null;const I=c.A.I;
   if(at.a==="hand"||at.a==="handL"){(at.a==="handL"&&I.R.handL||I.R.hand).getWorldPosition(TV);return scr(TV.x,TV.y+.4,TV.z)}if(at.a==="head"){I.R.head.getWorldPosition(TV);return scr(TV.x,TV.y+(at.dy||.9),TV.z)}const p=CF.posAt(c,t);return scr(p.x,p.y+1,p.z)}
- function headOf(A,t){const c=F.cueOf(A);if(!c)return null;const I=A.I;if(I.R&&I.R.head){I.R.head.getWorldPosition(TV);return scr(TV.x,TV.y+1.25,TV.z)}const p=CF.posAt(c,t),B=W.box(A);return scr(p.x,p.y+B.y1-B.y0+.4,p.z)}
  let sfxI=0,lastT=-1;
  function sounds(t){if(t<lastT){sfxI=F.sfx.findIndex(s=>s.t>=t);if(sfxI<0)sfxI=F.sfx.length}while(sfxI<F.sfx.length&&F.sfx[sfxI].t<=t){const s=F.sfx[sfxI++];if(t-s.t<.25&&!opt.mute)try{Snd[s.n]&&Snd[s.n]()}catch(e){}}lastT=t}
  const sprite=id=>{try{return sprC(id)}catch(e){return null}};
+ /* ---- where words go: a bubble, the name of a thing, the player's name, a pop and the verdict never sit on anybody's face, nor on
+    each other. Each gets its place once for every shot it is up in (a label that jumps about is worse), picked by looking at where the
+    heads are all the while. ---- */
+ const LB=new Map(),NOL={dx:0,dy:0};let NT=null,REC=null;
+ const seenAs=(k,b)=>{if(REC)REC.push(Object.assign({k},b))};
+ const box2=(x,y,w,h,fx)=>({x:Math.max(w/2+6,Math.min(W2-w/2-6,x)),y:Math.max(h/2+(fx?44:8),Math.min(H2-h/2-(fx?44:8),y)),w,h});
+ const labAt=(o,t)=>{const L=LB.get(o);if(!L||!L.length)return NOL;const r=camRaw(t),k=r&&L.find(q=>q.s===r.s);return k||L.reduce((b,q)=>Math.abs(q.t-t)<Math.abs(b.t-t)?q:b,L[0])};
+ // the middle of somebody's head on the picture: steady (K: how high above his feet it is in this shot), whatever the bobbing of his pose
+ function headAt(A,t,K){const c=F.cueOf(A);if(!c)return null;const p=CF.posAt(c,t);return scr(p.x,(p.y||0)+(K!=null?K:A.per?A.I.h*A.I.g.scale.x*.84:W.box(A).y1-W.box(A).y0-.2),p.z)}
+ const MV=V();function mouthOf(A){const R=A.I.R;if(!R||!R.head)return null;R.head.localToWorld(MV.set(0,.45,.3));const p=scr(MV.x,MV.y,MV.z);R.head.localToWorld(MV.set(0,1.1,0));const q=scr(MV.x,MV.y,MV.z);p.r=Math.hypot(p.x-q.x,p.y-q.y);return p.ok?p:null}
+ function planLabels(){if(typeof lay!=="function"||typeof document==="undefined")return;const cc=document.createElement("canvas").getContext("2d"),fx=!intro,HC=new Map(),BX=[];
+  const heads=tt=>{const i=Math.max(0,Math.min(GN-1,Math.round(tt/GD)));let h=HC.get(i);if(h)return h;camAt(i*GD);cam.updateMatrixWorld();h=[];for(const a of PL.sample(i).acts){if(!a.top)continue;const c=F.cueOf(a.A),y0=(CF.posAt(c,i*GD).y||0),K=a.top[1]-y0-.62;if(K<1)continue;const p=scr(a.top[0],a.top[1]-.62,a.top[2]),q=scr(a.top[0],a.top[1]+.04,a.top[2]);if(p.ok)h.push({A:a.A,x:p.x,y:p.y,r:Math.max(5,Math.hypot(p.x-q.x,p.y-q.y)),K})}HC.set(i,h);return h};
+  const med=L=>L.slice().sort((a,b)=>a-b)[L.length>>1];
+  // o: the label · anc(q): what it belongs to at time q · cands(r): where it may go, best first
+  const put=(o,t0,t1,w,h,anc,cands,fixed)=>{const segs=new Map(),n=Math.max(.12,Math.min(.3,(t1-t0)/6));for(let q=t0+.06;q<t1;q+=n){const r=camRaw(q);if(!r)continue;if(!segs.has(r.s))segs.set(r.s,[]);segs.get(r.s).push(q)}
+   const out=[];for(const [s,Q] of segs){const A=Q.map(q=>[q,anc(q)]).filter(q=>q[1]);if(!A.length)continue;const r=med(A.map(q=>q[1].r||0)),K=A[0][1].K!=null?med(A.map(q=>q[1].K)):null;let best=null,bc=1e9;
+     for(const [dx,dy,pref] of cands(r)){let cost=pref*A.length;for(const [q,a] of A){const b=fixed?{x:a.x+dx,y:a.y+dy,w,h}:box2(a.x+dx,a.y+dy,w,h,fx);cost+=Math.abs(b.x-a.x-dx)/80+Math.abs(b.y-a.y-dy)/40;
+        for(const e of a.item?heads(q).concat({x:a.x,y:a.y+18,r:34}):heads(q)){const d=Math.hypot(Math.max(0,Math.abs(e.x-b.x)-w/2),Math.max(0,Math.abs(e.y-b.y)-h/2));if(d<e.r*1.05)cost+=(1.05-d/e.r)*(e.A===o.who?8:6)}
+        for(const B of BX){if(q<B.t0||q>B.t1)continue;const z=B.at(q);if(!z)continue;const ox=Math.min(b.x+w/2,z.x+z.w/2)-Math.max(b.x-w/2,z.x-z.w/2)+6,oy=Math.min(b.y+h/2,z.y+z.h/2)-Math.max(b.y-h/2,z.y-z.h/2)+6;if(ox>0&&oy>0)cost+=1.5+5*Math.min(1,ox*oy/(Math.min(w*h,z.w*z.h)))}
+        if(cost>=bc)break}
+      if(cost<bc){bc=cost;best=[dx,dy]}}
+     out.push({s,t:A[A.length>>1][0],K,dx:best[0],dy:best[1]})}
+   LB.set(o,out);BX.push({t0,t1,at:q=>{const a=anc(q),k=labAt(o,q);return a?fixed?{x:a.x+k.dx,y:a.y+k.dy,w,h}:box2(a.x+k.dx,a.y+k.dy,w,h,fx):null}})};
+  const hAt=A=>q=>heads(q).find(e=>e.A===A)||(()=>{camAt(q);cam.updateMatrixWorld();const p=headAt(A,q);return p&&p.ok?Object.assign(p,{r:24}):null})(),
+   over=(w,h)=>r=>{const u=r+h/2+14;return[[0,-u,0],[-w*.36,-u,.25],[w*.36,-u,.25],[-w/2-r-16,-r*.35,.55],[w/2+r+16,-r*.35,.55],[-w*.62,-u-8,.6],[w*.62,-u-8,.6],[0,-u-h*.9,.7],[-w/2-r-16,r*.6,.8],[w/2+r+16,r*.6,.8],[-w*.36,-u-h,.9],[w*.36,-u-h,.9],[-w/2-r-60,-r*.35,1],[w/2+r+60,-r*.35,1],[-w/2-r-20,-u*1.2,1],[w/2+r+20,-u*1.2,1]]},
+   // (for what is up beside a gesture the heads are measured on the bodies themselves: he bends to his bag, he leans)
+   live=(at,it)=>{const m=new Map();return q=>{const k=Math.round(q*50);if(!m.has(k)){const i=Math.max(0,Math.min(GN-1,Math.round(q/GD)));actAt(q);camAt(q);cam.updateMatrixWorld();const p=atPos(at,q);if(p)p.item=it;m.set(k,p&&p.ok?p:null);
+     HC.set(i,W.A.concat(W.hero?[W.hero.A]:[]).map(A=>{const e=A.per&&mouthOf(A);return e&&e.x>-120&&e.x<W2+120?{A,x:e.x,y:e.y,r:e.r,K:0}:null}).filter(Boolean))}return m.get(k)}};
+  if(F.stamp){const w=lay(cc,F.stamp.txt,420,1,42,24).w+52,y=fx?96:92;put(F.stamp,F.stamp.t+.1,Math.min(F.stamp.t+6,intro?F.acted+4:F.dur),w,64,()=>({x:400,y}),()=>[[0,0,0],[0,-14,.15],[-90,0,.4],[90,0,.4],[-170,0,.7],[170,0,.7],[-230,0,1],[230,0,1],[0,236,1.3],[-150,236,1.5],[150,236,1.5]],1)}
+  if(!intro&&opt.who&&F.clap&&W.hero){for(let q=F.clap[1]+.15;q<F.clap[1]+12;q+=.1){const e=heads(q).find(e=>e.A===W.hero.A);if(e&&e.x>46&&e.x<W2-46&&e.y>30&&e.y<H2-50){NT={t0:q,t1:q+2.6,who:W.hero.A};break}}}
+  F.bubs.slice().sort((a,b)=>a.t0-b.t0).forEach(b=>{const L=lay(cc,b.txt,190,2,16,11),w=Math.min(220,L.w+24),h=L.Ls.length*L.z*1.3+14;put(b,b.t0,b.t1,w,h,hAt(b.who),over(w,h))});
+  if(NT){const w=Math.min(230,lay(cc,opt.who,200,1,18,12).w+30);put(NT,NT.t0,NT.t1,w,30,hAt(W.hero.A),over(w,30))}
+  (F.tags||[]).forEach(g=>{const w=Math.min(220,lay(cc,g.txt,200,1,16,11).w+26);actAt(g.t0+Math.min(.8,(g.t1-g.t0)*.5));(g.L&&hcue.A.I.R.handL||hcue.A.I.R.hand).getWorldPosition(TV);g.at={a:"world",p:[TV.x,TV.y+.4,TV.z]};put(g,g.t0,g.t1,w,28,live(g.at,1),()=>[[0,-44,0],[-w/2-20,-20,.3],[w/2+20,-20,.3],[0,44,.35],[-w/2-24,16,.4],[w/2+24,16,.4],[-w*.4,-60,.5],[w*.4,-60,.5],[-w*.4,54,.5],[w*.4,54,.5],[-w/2-70,-10,.6],[w/2+70,-10,.6],[-w/2-60,40,.65],[w/2+60,40,.65],[0,84,.7],[-w/2-120,0,.8],[w/2+120,0,.8],[0,124,.9]])});
+  F.pops.forEach(q=>{const w=lay(cc,q.txt,260,1,26,14).w+10;put(q,q.t,q.t+.9,w,34,live(q.at),()=>[[0,0,0],[0,-34,.2],[-70,-10,.3],[70,-10,.3],[-w/2-40,-24,.5],[w/2+40,-24,.5],[0,-70,.5],[0,60,.6]])})}
  function hud(c,t){if(typeof txt!=="function")return;const fixm=!intro;
   if(fixm){// letterbox bars slide in, and back out once the verdict is in
    const bin=Math.min(1,t/.6),bout=F.stamp&&t>F.stamp.t+2.4?Math.max(0,1-(t-F.stamp.t-2.4)/.6):1,bh=Math.round(38*bin*bout);c.fillStyle="#000";c.fillRect(0,0,W2,bh);c.fillRect(0,H2-bh,W2,bh)}
@@ -348,20 +381,22 @@ function cine(T,plan,sc,opt){
   if(fixm){const cp=F.caps.find(q=>t>=q.t0&&t<q.t1&&q.txt);if(cp){const a=Math.min(1,(t-cp.t0)/.25,(cp.t1-t)/.25),s=cp.txt.length>46?cp.txt.slice(0,44)+"…":cp.txt;c.save();c.globalAlpha=Math.max(0,a);
     const r=txt(c,"«"+s+"»",400,H2-19,19,"#fff","#000",640,1);const ic=cp.ic&&F.items.find(i=>i.p.id===cp.ic),sp=ic&&sprite(icOf(ic.p)||"bulb");if(sp){c.imageSmoothingEnabled=false;c.drawImage(sp,400+r.w/2+10,H2-33,28,28)}c.restore()}}
   // item name tags as it comes out of the bag
-  (F.tags||[]).forEach(g=>{if(t<g.t0||t>g.t1)return;const p=atPos({a:g.L?"handL":"hand",c:hcue},t);if(!p||!p.ok)return;const a=Math.min(1,(t-g.t0)/.2,(g.t1-t)/.3);c.save();c.globalAlpha=Math.max(0,a);const y=Math.max(fixm?60:20,p.y-34-Math.min(1,(t-g.t0)/.3)*10);
-   const w=Math.min(220,lay(c,g.txt,200,1,16,11).w+26);panel(c,p.x,y,w,28,"rgba(10,10,20,.85)","#ffe14d");txt(c,g.txt,p.x,y,16,"#ffe14d",null,200,1);c.restore()});
+  (F.tags||[]).forEach(g=>{if(t<g.t0||t>g.t1)return;const p=atPos(g.at||{a:g.L?"handL":"hand",c:hcue},t);if(!p||!p.ok)return;const a=Math.min(1,(t-g.t0)/.2,(g.t1-t)/.3),w=Math.min(220,lay(c,g.txt,200,1,16,11).w+26),k=labAt(g,t),b=box2(p.x+k.dx,p.y+k.dy-Math.min(1,(t-g.t0)/.3)*10+10,w,28,fixm);c.save();c.globalAlpha=Math.max(0,a);
+   panel(c,b.x,b.y,w,28,"rgba(10,10,20,.85)","#ffe14d");txt(c,g.txt,b.x,b.y,16,"#ffe14d",null,200,1);c.restore();seenAs("tag",b)});
   // whose fazaa this is: the name over the hero's head on the way in
-  if(fixm&&opt.who&&tag0!=null){const a0=tag0,a1=a0+2.6;if(t>a0&&t<a1&&!F.bubs.some(b=>b.who===W.hero.A&&t>=b.t0-.1&&t<=b.t1+.1)){const p=headOf(W.hero.A,t);if(p&&p.ok){const u=t-a0,a=Math.min(1,u/.2,(a1-t)/.35),nc="#"+("00000"+(opt.col||0xffe14d).toString(16)).slice(-6),w=Math.min(230,lay(c,opt.who,200,1,18,12).w+30),y=Math.max(64,p.y-22-Math.min(1,u/.25)*8);
-   c.save();c.globalAlpha=Math.max(0,a);panel(c,Math.max(w/2+6,Math.min(W2-w/2-6,p.x)),y,w,30,"rgba(10,10,20,.88)",nc);txt(c,opt.who,Math.max(w/2+6,Math.min(W2-w/2-6,p.x)),y+1,18,"#fff",null,200,1);c.restore()}}}
-  // speech bubbles
-  F.bubs.forEach(b=>{if(t<b.t0||t>b.t1)return;const p=headOf(b.who,t);if(!p||!p.ok)return;const a=Math.min(1,(t-b.t0)/.18,(b.t1-t)/.25),L=lay(c,b.txt,190,2,16,11),w=Math.min(220,L.w+24),h=L.Ls.length*L.z*1.3+14,x=Math.max(w/2+6,Math.min(W2-w/2-6,p.x)),y=Math.max(h/2+44,p.y-h/2-8);
-   c.save();c.globalAlpha=Math.max(0,a);c.fillStyle="#fff";c.strokeStyle="#000";c.lineWidth=3;c.beginPath();c.rect(x-w/2,y-h/2,w,h);c.fill();c.stroke();c.beginPath();c.moveTo(x-8,y+h/2-1);c.lineTo(Math.max(x-30,Math.min(x+30,p.x)),y+h/2+12);c.lineTo(x+8,y+h/2-1);c.closePath();c.fill();c.stroke();
-   txt(c,b.txt,x,y,16,"#111",null,190,2);c.restore()});
+  if(NT&&t>NT.t0&&t<NT.t1&&!F.bubs.some(b=>b.who===W.hero.A&&t>=b.t0-.1&&t<=b.t1+.1)){const k=labAt(NT,t),p=headAt(W.hero.A,t,k.K);if(p&&p.ok){const u=t-NT.t0,a=Math.min(1,u/.2,(NT.t1-t)/.35),nc="#"+("00000"+(opt.col||0xffe14d).toString(16)).slice(-6),w=Math.min(230,lay(c,opt.who,200,1,18,12).w+30),b=box2(p.x+k.dx,p.y+k.dy+8-Math.min(1,u/.25)*8,w,30,fixm);
+   c.save();c.globalAlpha=Math.max(0,a);panel(c,b.x,b.y,w,30,"rgba(10,10,20,.88)",nc);txt(c,opt.who,b.x,b.y+1,18,"#fff",null,200,1);c.restore();seenAs("name",b)}}
+  // speech bubbles: the bubble keeps its place beside the speaker, its tail points at his mouth
+  F.bubs.forEach(b=>{if(t<b.t0||t>b.t1)return;const k=labAt(b,t),p=headAt(b.who,t,k.K);if(!p||!p.ok)return;const v=t-b.t0,a=Math.min(1,v/.12,(b.t1-t)/.25),z=v<.2?.6+.4*(1+2.2*Math.pow(v/.2-1,3)+1.2*Math.pow(v/.2-1,2)):1,L=lay(c,b.txt,190,2,16,11),w=Math.min(220,L.w+24),h=L.Ls.length*L.z*1.3+14,q=box2(p.x+k.dx,p.y+k.dy,w,h,fixm),lv=mouthOf(b.who)||p;
+   c.save();c.globalAlpha=Math.max(0,a);c.translate(q.x,q.y);c.scale(z,z);c.translate(-q.x,-q.y);c.fillStyle="#fff";c.strokeStyle="#000";c.lineWidth=3;c.beginPath();c.rect(q.x-w/2,q.y-h/2,w,h);c.fill();c.stroke();
+   const dx=lv.x-q.x,dy=lv.y-q.y,dl=Math.hypot(dx,dy)||1,ex=Math.max(-w/2+14,Math.min(w/2-14,dx)),ey=Math.max(-h/2+9,Math.min(h/2-9,dy)),sd=Math.abs(dx)-w/2>Math.abs(dy)-h/2&&Math.abs(dx)>w/2,bx=sd?Math.sign(dx)*w/2:ex,by=sd?ey:Math.sign(dy)*h/2,tl=Math.min(30,Math.max(0,Math.hypot(lv.x-q.x-bx,lv.y-q.y-by)-(lv.r||20)*.75));
+   if(tl>5){const ux=lv.x-q.x-bx,uy=lv.y-q.y-by,ul=Math.hypot(ux,uy)||1,tx=q.x+bx+ux/ul*tl,ty=q.y+by+uy/ul*tl,X=q.x+bx,Y=q.y+by,g=sd?-Math.sign(dx)*1.5:0,G=sd?0:-Math.sign(dy)*1.5;c.beginPath();if(sd){c.moveTo(X+g,Y-7);c.lineTo(tx,ty);c.lineTo(X+g,Y+7)}else{c.moveTo(X-8,Y+G);c.lineTo(tx,ty);c.lineTo(X+8,Y+G)}c.fill();c.stroke()}
+   txt(c,b.txt,q.x,q.y,16,"#111",null,190,2);c.restore();seenAs("bubble",{x:q.x,y:q.y,w,h,who:b.who})});
   // comic pops at the action
-  F.pops.forEach(q=>{const v=t-q.t;if(v<0||v>1)return;const p=atPos(q.at,t);if(!p||!p.ok)return;const s=v<.15?v/.15*1.25:1.25-.25*Math.min(1,(v-.15)/.2);c.save();c.globalAlpha=v>.75?(1-v)/.25:1;c.translate(p.x,p.y-v*18);c.scale(s,s);c.rotate(-.06);txt(c,q.txt,0,0,26,q.col,"#000",260,1);c.restore()});
+  F.pops.forEach(q=>{const v=t-q.t;if(v<0||v>1)return;const p=atPos(q.at,t);if(!p||!p.ok)return;const s=v<.15?v/.15*1.25:1.25-.25*Math.min(1,(v-.15)/.2),k=labAt(q,t),w=lay(c,q.txt,260,1,26,14).w,x=Math.max(w/2+8,Math.min(W2-w/2-8,p.x+k.dx)),y=Math.max(fixm?64:26,Math.min(H2-56,p.y+k.dy));c.save();c.globalAlpha=v>.75?(1-v)/.25:1;c.translate(x,y-v*18);c.scale(s,s);c.rotate(-.06);txt(c,q.txt,0,0,26,q.col,"#000",260,1);c.restore();seenAs("pop",{x,y:y-v*18,w,h:26})});
   // the verdict stamp
-  if(F.stamp&&t>=F.stamp.t){const v=t-F.stamp.t,s=v<.16?2.4-1.4*(v/.16):1+Math.max(0,.06*Math.sin((v-.16)*14)*Math.exp(-(v-.16)*5)),st=F.stamp;c.save();c.translate(400,fixm?96:92);c.rotate(-.05);c.scale(s,s);
-   const L=lay(c,st.txt,420,1,42,24),w=L.w+52;c.globalAlpha=Math.min(1,v/.1);panel(c,0,0,w,64,st.bg,st.col,st.col);txt(c,st.txt,0,2,42,st.col,"#000",420,1);c.restore()}
+  if(F.stamp&&t>=F.stamp.t){const v=t-F.stamp.t,s=v<.16?2.4-1.4*(v/.16):1+Math.max(0,.06*Math.sin((v-.16)*14)*Math.exp(-(v-.16)*5)),st=F.stamp,k=labAt(st,t);c.save();c.translate(400+k.dx,(fixm?96:92)+k.dy);c.rotate(-.05);c.scale(s,s);
+   const L=lay(c,st.txt,420,1,42,24),w=L.w+52;c.globalAlpha=Math.min(1,v/.1);panel(c,0,0,w,64,st.bg,st.col,st.col);txt(c,st.txt,0,2,42,st.col,"#000",420,1);c.restore();if(v>.16)seenAs("stamp",{x:400+k.dx,y:(fixm?96:92)+k.dy,w,h:64})}
   // tap to speed up
   if(fixm&&opt.skip&&F.stamp&&t<F.stamp.t-.5&&t>1.2){c.save();c.globalAlpha=.75;txt(c,"⏩ اضغط للتسريع",80,20,12,"#fff","#000",150,1);c.restore()}}
  let t=0,disposed=false;
@@ -371,6 +406,8 @@ function cine(T,plan,sc,opt){
    V3.frame(scene,cam,c,{flash,exp:.8});hud(c,t)},
   time:()=>t,seek(x){t=Math.max(0,x)},at(x){t=Math.max(0,x);evalAt(t)},rate:()=>1,hit:()=>F.hit,acted:()=>t>=F.acted,done:()=>!intro&&F.stamp&&t>=F.stamp.t+.4,dur:()=>intro?F.acted:F.dur,
   skip(){if(intro){t=Math.max(t,F.acted);return}const tc=F.hit-.7;t=t<tc?tc:Math.max(t,F.stamp.t+.4)},
+  /* what the 2D layer writes over whom at time x: the boxes of the words and the heads as they really are */
+  words2d(c,x){t=Math.max(0,x);evalAt(t);cam.updateMatrixWorld();REC=[];hud(c,t);const r=REC;REC=null;const H=[];F.cues.forEach(q=>{const R=q.A.per&&q.A.I.R;if(!R||!R.head)return;const m=mouthOf(q.A);if(m)H.push({A:q.A,hero:q===hcue,k:q.A.k,x:m.x,y:m.y,r:m.r})});return{words:r,heads:H}},
   objs:()=>W.A.map(A=>A.I),words:()=>F.ops||[],director:()=>F,focusK:()=>W.focus&&W.focus.k,
   /* the glitch audit: plays the whole film in steps and measures the REAL posed models at every step: anything inside anything,
      a camera inside a thing or under the floor, NaN, items left inside things, persons under the floor */
@@ -404,8 +441,7 @@ function cine(T,plan,sc,opt){
  if(patches.length){patches.sort((a,b)=>a.p.t-b.p.t);patches.forEach(q=>{try{const p=q.p,it=ITM.find(x=>x.it.p.id===p.id),c=F.cueOf(p.A);actAt(p.t+(p.md||0)+.02);
    const col=it&&it.it.p.c!=null?it.it.p.c:null;p.col=p.kind==="tape"?(col!=null?BK3.mixC(col,0xaab4c8,.6):0xaab4c8):p.kind==="cover"?(col!=null?col:0xa83232):col!=null&&!/rope/.test(it.id)?BK3.mixC(col,0xb88a4c,.25):0xa8743c;
    q.g=PATCH.make(p,p.A,CF.yawAt(c,p.t),own);if(q.g)q.g.visible=false}catch(e){console.warn("patch: "+e.message)}})}
- // (whose fazaa it is: his name goes up over his head the moment he walks into the picture)
- let tag0=null;if(!intro&&opt.who&&F.clap&&W.hero)for(let q=F.clap[1]+.15;q<F.clap[1]+12;q+=.1){actAt(q);camAt(q);cam.updateMatrixWorld();const p=headOf(W.hero.A,q);if(p&&p.ok&&p.x>46&&p.x<W2-46&&p.y>10&&p.y<H2-70){tag0=q;break}}
+ try{planLabels()}catch(e){console.warn("labels: "+e.message)}
  evalAt(0);return api}
 /* stretch or squeeze a compiled film in time (it must last 10–50 s) */
 function rescale(F,k){const s=x=>x>1e8?x:x*k;F.cues.forEach(c=>{c.P.forEach(p=>p.t=s(p.t));c.Y.forEach(y=>{y.t=s(y.t);y.d*=Math.min(1,k)});c.Q.forEach(q=>q.t=s(q.t));c.S.forEach(q=>{q.t=s(q.t)});if(c.on)c.on=c.on.map(s);if(c.eng)c.eng=c.eng.map(s)});
