@@ -126,6 +126,23 @@ const RC={r:null,o:null,d:null};
 function topAt(A,x,z){if(!RC.r){RC.r=new T.Raycaster();RC.o=new T.Vector3();RC.d=new T.Vector3(0,-1,0)}A.I.g.updateMatrixWorld(true);let y=-1;
  for(const [ox,oz] of [[0,0],[.18,0],[-.18,0],[0,.15],[0,-.15]]){RC.o.set(x+ox,30,z+oz);RC.r.set(RC.o,RC.d);const h=RC.r.intersectObject(A.I.model,true).find(q=>q.object.isMesh&&vis(q.object,A.I.g));if(h&&h.point.y>y)y=h.point.y}
  return y<0?A.y+A.fp.y1:y}
+/* where something small (hw: half its width; it stands facing us) can be set down on top of A: the place on its real surface that holds it best
+   (under its middle, or on both sides of it like the rim of a can), near the middle and to the front, with nothing of anybody else's there.
+   null: too high for a man to reach, or nowhere for it to stand */
+function restOn(W,A,hw,maxY){const B=box(A),g=.08,hx=ext(B,1,0)+.1,hz=ext(B,0,1)+.1,nu=Math.max(5,Math.ceil(hx*2/g)+1),nv=Math.max(5,Math.ceil(hz*2/g)+1),k=Math.round(hw/g),F=PATCH.field(PATCH.tris(A),[B.x,0,B.z],[1,0,0],[0,0,1],[0,1,0],nu,nv,g,g);
+ const at=(i,j)=>i<0||j<0||i>=nu||j>=nv?-1e9:F[j*nu+i],O=[];for(const C of W.A)if(C!==A&&!FLAT.test(C.k))O.push(...slabs(C));let best=null,bc=1e9;
+ for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){let hi=-1e9;for(let b=-1;b<2;b++)for(let a=-k;a<=k;a++)hi=Math.max(hi,at(i+a,j+b));if(hi<-1e8||hi>maxY)continue;
+  let L=0,R=0,n=0;for(let b=-1;b<2;b++)for(let a=-k;a<=k;a++)if(at(i+a,j+b)>hi-.05){n++;if(a<=0)L=1;if(a>=0)R=1}if(!L||!R)continue;
+  const x=B.x+(i-(nu-1)/2)*g,z=B.z+(j-(nv-1)/2)*g,c=Math.hypot(x-B.x,z-B.z)*.6-(z-B.z)*.12-n/(6*k+3)*.7-hi*.12;if(c>=bc)continue;
+  if(O.some(q=>hi+.04<q.y1&&hi+.7>q.y0&&cdist(q,x,z)<hw+.04))continue;bc=c;best={x,y:hi,z}}
+ return best}
+/* where it is pressed flat on A's real surface near the point cp, on the side toward (nx,nz) turned a little to us: {p, n}: the middle of its
+   back, a finger clear of everything under it. null: there is nothing there to press it on */
+function pressOn(A,cp,nx,nz,hw){const l0=Math.hypot(nx,nz)||1;let x=nx/l0,z=nz/l0+.9;const l=Math.hypot(x,z)||1;x/=l;z/=l;const N=41,g=.05,k=Math.round(hw/g),F=PATCH.field(PATCH.tris(A),cp,[z,0,-x],[0,1,0],[x,0,z],N,N,g,g),c0=(N-1)/2;let best=null,bc=1e9,d0=-1e9;
+ for(let j=-2;j<3;j++)for(let i=-2;i<3;i++)d0=Math.max(d0,F[(c0+j)*N+c0+i]);
+ for(let j=k;j<N-k;j++)for(let i=k;i<N-k;i++){if(cp[1]+(j-c0)*g<.36)continue;let d=-1e9,n=0,s=0;for(let b=-k;b<=k;b++)for(let a=-k;a<=k;a++){const f=F[(j+b)*N+i+a];if(f>-1e8){if(f>d)d=f;n++;s+=f}}
+  const full=(2*k+1)*(2*k+1);if(n<full*.4)continue;const c=Math.hypot(i-c0,j-c0)*g*.8+(d-s/n)*1.6+(1-n/full)*.8+(d0>-1e8?Math.abs(d-d0)*.5:0);if(c<bc){bc=c;best={i,j,d}}}
+ if(!best||best.d>1.6)return null;const a=(best.i-c0)*g,d=best.d+.07;return{p:[cp[0]+z*a+x*d,cp[1]+(best.j-c0)*g,cp[2]-x*a+z*d],n:[x,0,z]}}
 /* ============ BUILD ============ */
 function build(scene,spec,sc,fx,opt){T=MD3.T;opt=opt||{};
  const SCT=String(sc&&sc.t||"")+" "+String(sc&&sc.s||""),
@@ -141,14 +158,14 @@ function build(scene,spec,sc,fx,opt){T=MD3.T;opt=opt||{};
   const F=fam(o.k),A={i,o,I,k:o.k,fam:F,per:F==="person",ani:F==="animal",x:ST.ox+(+o.x||0)*ST.kx,z:ST.oz+(+o.z||0)*ST.kz,y:0,yaw:0,w:F==="vehicle"?9:F==="person"?1:F==="animal"?1.3:1.6,riders:[],sup:null,st0:o.st,core:i===(spec.focus|0)};
   I.g.scale.setScalar(Math.max(.35,Math.min(2.4,+o.s||1)));scene.add(I.g);W.A.push(A);W.all.push(A)});
  if(!W.A.length){const I=MD3.inst({k:"crate",st:"idle",seed:7},ctx);scene.add(I.g);const A={i:0,o:{k:"crate",st:"idle"},I,k:"crate",fam:"misc",per:false,ani:false,x:ST.ox,z:0,y:0,yaw:0,w:1.6,riders:[],sup:null,st0:"idle",core:true};W.A.push(A);W.all.push(A)}
- const byI=i=>W.A.find(A=>A.i===i);W.focus=byI(spec.focus|0)||W.A[0];W.focus.core=true;W.focus.fix=true;
+ const byI=i=>W.A.find(A=>A.i===i);W.focus=byI(spec.focus|0)||W.A[0];W.focus.core=true;
  // the disaster's core (what any version of the scene must show) is never dropped
  (spec.core||[]).forEach(c=>{const [ks,ss]=c.split("@"),K=ks.split("/"),S=ss?ss.split("/"):null;W.A.forEach(A=>{if((K.includes(A.k)||K.includes(A.fam))&&(!S||S.includes(A.st0)))A.core=true})});
  W.A.forEach(A=>{if(A.o.to!=null){const t=byI(A.o.to);if(t)A.to=t}});
  /* supports: o.on names what it stands/sits on; a sitting person next to a seat sits ON it */
  W.A.forEach(A=>{let S=A.o.on!=null?byI(A.o.on):null;
   if(!S&&A.per&&A.st0==="sit"){let bd=1.9;W.A.forEach(B=>{if(B!==A&&SEAT.test(B.k)&&!B.riders.length){const d=Math.hypot(B.x-A.x,B.z-A.z);if(d<bd){bd=d;S=B}}})}
-  if(S&&S!==A&&!S.sup){A.sup=S;S.riders.push(A);A.dx=Math.max(-.6,Math.min(.6,A.x-S.x))*.4;A.dz=Math.max(-.4,Math.min(.4,A.z-S.z))*.3}});
+  if(S&&S!==A&&!S.sup){A.sup=S;S.riders.push(A);A.dx=Math.max(-.6,Math.min(.6,A.x-S.x))*.4;A.dz=Math.max(-.4,Math.min(.4,A.z-S.z))*.3}});(W.focus.sup||W.focus).fix=true;if(W.focus.sup)W.focus.sup.core=true;
  /* turn: things keep the spec's turn; people face what the scene is about, turned a little toward the camera so we see their faces */
  W.faceYaw=(A,x,z)=>{if(+A.o.rot)return(+A.o.rot)*Math.PI/180;const f=A.to||W.focus;if(f===A||A.sup)return 0;let dx=f.x-x,dz=f.z-z;const d=Math.hypot(dx,dz)||1;if(LYING.test(A.st0)){const q=W.lie==null?.26:W.lie;return A.st0==="sleep"&&dx<0?Math.PI-q:q}/* (whoever lies on the ground lies across the picture, his feet toward what it is about, his head a little nearer to us; a faint always shows its face) */dx=dx/d*.55;dz=dz/d*.55+.45;return Math.atan2(dx,dz)};
  W.A.slice().sort((a,b)=>(a.per?1:0)-(b.per?1:0)).forEach(A=>{const r=(+A.o.rot||0)*Math.PI/180;if(!A.per){A.yaw=A.ani&&!r?(A.x<W.focus.x?0:Math.PI):r;return}
@@ -178,7 +195,7 @@ function build(scene,spec,sc,fx,opt){T=MD3.T;opt=opt||{};
   if(W.lie!==best.q||W.A!==best.A){W.lie=best.q;W.A=best.A;W.lost=best.lost;all.forEach((A,i)=>{[A.x,A.z,A.yaw,A.riders,A.out]=best.at[i];A.I.g.visible=!A.out})}}
  W.A.forEach(A=>{A.I.g.position.set(A.x,A.y,A.z);A.I.g.rotation.y=A.yaw});
  W.A.forEach(A=>{if(A.sup)A.y=rideY(W,A)});W.A.forEach(A=>A.I.g.position.y=A.y);
- W.CLIMB=CLIMB;W.SEAT=SEAT;W.FLAT=FLAT;W.box=(A,pad)=>box(A,pad);W.body=(A,pad)=>body(A,pad);W.slabs=(A,pad,x,z,a)=>slabs(A,pad,x,z,a);W.sepA=sepA;W.surf=surf;W.seatOf=seatOf;W.approach=(T,sp,psl,gap,ign)=>approach(W,T,sp,psl,gap,ign);W.poseSl=(I,p)=>poseBox(I,p).sl;W.headY=(A,p)=>(A.y||0)+headY(A.I,p==='sit'&&!A.sup?'sitf':p);W.blendSl=blendSl;
+ W.CLIMB=CLIMB;W.SEAT=SEAT;W.FLAT=FLAT;W.box=(A,pad)=>box(A,pad);W.body=(A,pad)=>body(A,pad);W.slabs=(A,pad,x,z,a)=>slabs(A,pad,x,z,a);W.sepA=sepA;W.surf=surf;W.pressOn=(A,cp,nx,nz,hw)=>pressOn(A,cp,nx,nz,hw||.28);W.restOn=(A,hw,y)=>restOn(W,A,hw||.33,y==null?2.6:y);W.seatOf=seatOf;W.approach=(T,sp,psl,gap,ign)=>approach(W,T,sp,psl,gap,ign);W.poseSl=(I,p)=>poseBox(I,p).sl;W.headY=(A,p)=>(A.y||0)+headY(A.I,p==='sit'&&!A.sup?'sitf':p);W.blendSl=blendSl;
  // a pose as the hero gets into it: the pose itself and the way there from standing (and back)
  W.actSl=(I,p)=>p==="stand"?poseBox(I,p).sl:uniS(uniS(poseBox(I,p).sl,blendSl(I,"stand",p)),blendSl(I,p,"stand"));W.obbR=obbR;
  W.stateSl=(A,st)=>{A.stc=A.stc||new Map();if(!A.stc.has(st)){const keep=A.I.st,t0=A.I.t0;A.stc.set(st,stateBox(A.I,st).sl);A.I.set(keep);A.I.t0=t0}return A.stc.get(st)};W.topAt=topAt;W.rideY=A=>rideY(W,A);W.sep=sep;W.cdist=cdist;W.ext=ext;W.obb=obb;
@@ -272,7 +289,10 @@ function seen(W,x,z,ign,dirs){let n=0;dirs=dirs||[-26,-9,9,26];const L=[];for(co
 function spots(W,A,o){o=o||{};const B=body(A),d=o.d==null?.55:o.d,from=o.from,ign=o.ign||[],av=o.avoid||[],n=o.n||12,out=[];const C=[];
  for(let k=0;k<24;k++){const a=k/24*Math.PI*2,dx=Math.sin(a),dz=Math.cos(a),e=ext(B,dx,dz)+ST.r+d,x=B.x+dx*e,z=B.z+dz*e;
   // (beside it, a touch behind if it is low: he works on it with his face to us, and it hides nothing of him)
-  let sc=Math.abs(dz-(B.y1<1.35?-.3:-.02))*2+(dz<-.6&&B.y1>1.35?1.5:0)+(dz>.7?.8:0)+(o.side?-o.side*dx:0);if(from)sc+=Math.hypot(from.x-x,from.z-z)*.25;if(z>3.4)sc+=4;// (seen from where the lens will stand: on the side he looks to)
+  let sc=Math.abs(dz-(B.y1<1.35?-.3:-.02))*2+(dz<-.6&&B.y1>1.35?B.y1>1.9?3:1.5:0)+(dz>.7?.8:0)+(o.side?-o.side*dx:0);if(from)sc+=Math.hypot(from.x-x,from.z-z)*.25;if(z>3.4)sc+=4;
+  // (elbow room: not squeezed in next to somebody, if there is another place)
+  for(const Q of W.A)if((Q.per||Q.ani)&&Q!==A&&Q.sup!==A&&!ign.includes(Q)){const q=cdist(body(Q),x,z);if(q<1.7)sc+=(1.7-Math.max(0,q))*2.4}
+  // (seen from where the lens will stand: on the side he looks to)
   const dl=Math.max(-38,Math.min(38,Math.atan2(-dx,-dz)*180/Math.PI*.42));sc+=(1-seen(W,x,z,[A].concat(A.riders||[]),[dl-14,dl-5,dl+5,dl+14]))*4.5;C.push({x,z,sc,yaw:Math.atan2(-dx,-dz)})}
  // also clear of anyone who is somewhere else by then (o.avoid: points with a radius)
  C.sort((p,q)=>p.sc-q.sc);for(const c of C){if(out.length>=n)break;if(free(W,c.x,c.z,ST.r,ign)&&av.every(q=>Math.hypot(c.x-q.x,c.z-q.z)>=q.r+ST.r)&&(!from||path(W,from,c,ign)))out.push(c)}
@@ -283,13 +303,15 @@ function posedFree(W,x,z,a,psl,ign,y){const HS=psl.map((b,k)=>b?Object.assign(ob
 /* where the hero stands to act on T: from sp, along the line to T, as close as the posed hero (slabs psl, turned to face T) can get
    without touching anything (its hands meet T's surface), then backed off by gap; never through anything */
 function approach(W,T,sp,psl,gap,ign){const dx=T.x-sp.x,dz=T.z-sp.z,L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L;
- const at=d=>({x:sp.x+ux*d,z:sp.z+uz*d}),hit=d=>{const p=at(d),a=Math.atan2(T.x-p.x,T.z-p.z),HS=psl.map((b,k)=>b?Object.assign(obbR(b,p.x,p.z,a,0,0),{k}):null).filter(Boolean);
+ const at=d=>({x:sp.x+ux*d,z:sp.z+uz*d}),pos=d=>{const p=at(d),a=Math.atan2(T.x-p.x,T.z-p.z);return psl.map((b,k)=>b?Object.assign(obbR(b,p.x,p.z,a,0,0),{k}):null).filter(Boolean)},hit=d=>{const p=at(d),HS=pos(d);
   if(p.x<-11.2||p.x>11.2||p.z<ST.z0-.3||p.z>4.6)return 2;for(const A of W.A){if(FLAT.test(A.k)||ign&&ign.includes(A))continue;const m=sepA(null,A,0,0,HS);if(m&&m.o>.005)return A===T?1:2}return 0};
  let d=0;if(hit(0)){for(d=-.1;d>-2.6&&hit(d);d-=.1);if(hit(d))return null}else{let lo=0,hi=Math.min(L,4);if(!hit(hi))lo=hi;else{for(let i=0;i<14;i++){const m=(lo+hi)/2;if(hit(m))hi=m;else lo=m}}d=lo}
  // back off: never closer than gap to the surface, and only as far as the way is free
  let e=d-gap;for(let k=0;k<20&&hit(e);k++)e-=.1;if(hit(e))return null;const p=at(e);
  for(let u=0;u<=1.001;u+=.1){const q=at(e*u);if(!free(W,q.x,q.z,.62,ign))return null}
- return{x:p.x,z:p.z,yaw:Math.atan2(T.x-p.x,T.z-p.z),d:e}}
+ // (short: how far his hands still are from it, or from what it stands on, when something else stopped him)
+ let far=d;const own=[T].concat(T.sup||[]),reach=q=>{const HS=pos(q);return own.some(A=>{const m=sepA(null,A,0,0,HS);return m&&m.o>.005})};while(far<L&&far<d+3&&!reach(far+.1))far+=.1;
+ return{x:p.x,z:p.z,yaw:Math.atan2(T.x-p.x,T.z-p.z),d:e,short:far-d}}
 /* standing (or sitting) ON a thing: a flat place on its real top, nothing of the thing itself around the body (rays on its meshes),
    and nothing else touching the posed hero up there; in front first */
 function ray(A,ox,oy,oz,dx,dy,dz,far){if(!RC.r){RC.r=new T.Raycaster();RC.o=new T.Vector3();RC.d=new T.Vector3(0,-1,0)}RC.o.set(ox,oy,oz);const d=new T.Vector3(dx,dy,dz).normalize();RC.r.set(RC.o,d);RC.r.far=far;

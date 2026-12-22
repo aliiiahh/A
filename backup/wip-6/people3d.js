@@ -466,6 +466,7 @@ const POSE={
  /* an umbrella held high over his head, the other hand out to see if it still rains */
  shade(P,t){const k=S(t*1.7);P.Rr=[.3,2.35+k*.03,.25];P.eR=.75;P.hR="f";P.L=[.55,1.0+k*.06,0,.6];P.eL=.55;P.hL="o";P.sp=[-.03,0,k*.025];P.hd=[-.1,S(t*.9)*.14,0];P.px=k*.02;feet(P,.21,.05,.21,-.05,-.03);P.ex=["h","smile","up"]},
  /* carried by something: at the controls (a pad in both hands before his chest) · balancing on what flies him · hanging from it by one hand */
+ read(P,t){const k=S(t*1.9);arms(P,"pad","f");P.L[1]+=.14;P.Rr[1]+=.14;P.hd=[.3,k*.13,0];P.sp=[.07,k*.03,0];feet(P,.22,.09,.21,-.06,-.04);P.ex=["o",S(t*1.1)>-.3?"talk":"n","up"]},
  steer(P,t){const k=S(t*2.6);arms(P,"pad","f");P.L[1]+=k*.05;P.Rr[1]-=k*.05;P.sp=[.1,0,k*.07];P.hd=[.05,k*.12,0];P.px=-k*.04;feet(P,.26,.18,.26,-.16,-.12+k*.02);P.ex=["h","grin","up"]},
  surf(P,t){const k=S(t*2.4);P.L=[1.3+k*.16,.15,0];P.Rr=[1.3-k*.16,.15,0];P.eL=P.eR=.2;P.hL=P.hR="o";P.sp=[.12,0,k*.1];P.hd[0]=-.1;P.px=-k*.05;feet(P,.25,.26,.25,-.24,-.18+k*.03);P.ex=["h","grin","up"]},
  float(P,t){const k=S(t*2);P.gr=0;P.Rr=[.1,3+k*.04,0];P.eR=.06;P.hR="f";P.L=[.7+k*.2,.2,0];P.eL=.3;P.hL="o";P.sp=[-.04,0,k*.08];P.hd[0]=-.15;legA(P,1,.35+k*.18,.05,.5+k*.1,.6);legA(P,-1,-.05+k*.18,.05,.75-k*.1,.6);P.ex=["h","grin","up"]},

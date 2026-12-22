@@ -55,7 +55,8 @@ const mesh=(g,v,own)=>{const m=new T.Mesh(g,omat(v));m.castShadow=m.receiveShado
 function level(L,b,y){const lo=b[2],hi=b[3],H=hi-lo;for(const k of[0,.04,-.04,.1,-.1,.18,-.18,.28,-.28,.4,-.4]){const q=y+k*max(H,.5);if(q<lo+min(.12,H*.3)||q>hi-min(.12,H*.25))continue;const h=ring(L,q);if(h&&girth(h)>.12)return q}return null}
 /* ---------- rope ---------- */
 function tie(A,y,side,col,own){const L=tris(A),b=bounds(L),g=new T.Group(),H=b[3]-b[2],q=cl(H*.028,.036,.062),c2=mixC(col,0xfff2d0,.34);
- let y0=level(L,b,y);const lines=[];let knot=null;
+ // (a car is roped round its body, from bumper to bumper, not round its roof)
+ if(A.fam==="vehicle"&&H>1.2)y=b[2]+H*.5;let y0=level(L,b,y);const lines=[];let knot=null;
  if(y0==null){// something flat: the rope lies on it in a coil
   const cx=(b[0]+b[1])/2,cz=(b[4]+b[5])/2,R=cl(min(b[1]-b[0],b[5]-b[4])*.36,.2,.5),p=[];for(let i=0;i<=70;i++){const a=i/70*PI*6,r=R*(1-i/70*.62);p.push([cx+cos(a)*r,b[3]+q,cz+sin(a)*r*.8])}lines.push({p,open:1})}
  else{const st=q*2.15,room=min(y0-b[2],b[3]-y0),n=room>st*1.4?3:1;for(let k=0;k<n;k++){const yy=y0+(k-(n-1)/2)*st;let h=ring(L,yy);if(!h||girth(h)<.12)h=ring(L,y0);const r=round(h,q*.92),pts=along(r,.055),c=mid(h);

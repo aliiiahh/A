@@ -295,7 +295,10 @@ function upd(I,t){const R=I.R,a=I.anim||{},m=I.model,u=t+I.ph;
  // self-motion counts from the moment the state began and eases in from rest (no jump when a thing starts to float, fly or drive)
  const v=Math.max(0,t-(I.t0||0)),ramp=d=>{const r=Math.min(1,v/d);return r*r*(3-2*r)};
  if(a.float){const r=ramp(.8);m.position.y=r*(1+Math.sin(v*2)*.35);m.rotation.z=r*Math.sin(v*1.3)*.15}
- if(a.fly){const r=ramp(1.2);m.position.set(Math.sin(v*.9)*1.2,.5*r+(1-Math.cos(v*.7))*1.7,Math.sin(v*.6)*.3);m.rotation.set(Math.sin(v*1.3)*.8*r,v*.7,Math.sin(v)*.6*r)}
+ // flying: what is lighter than air floats up and stays there; the wind heaves a big thing up, tipping it one way and the other; a small one is whirled about
+ if(a.fly){const S=Math.sin;if(R.fly==="up"){const r=ramp(2.2);m.position.set(S(v*.7)*.35*r,1.7*r+S(v*1.1)*.16*r,0);m.rotation.set(0,S(v*.5)*.3*r,S(v*.9)*.08*r)}
+  else if(I.w>3){const r=ramp(1.4);m.position.set(S(v*.8)*.45*r,r*(1.55+S(v*1.15-1)*.55),0);m.rotation.set(S(v*.9+.6)*.16*r,S(v*.55)*.28*r,S(v*1.05)*.24*r)}
+  else{const r=ramp(1.2);m.position.set(S(v*.9)*.8*r,r*(1.45-Math.cos(v*.8)*.85),S(v*.6)*.25*r);m.rotation.set(S(v*1.3)*.7*r,v*.7,S(v)*.55*r)}}
  if(a.shake){m.position.x=(rnd(Math.floor(u*40))-.5)*.12*a.shake;m.rotation.z=Math.sin(u*40)*.04*a.shake}
  // (a ladder that is slipping: it rocks from foot to foot and skids a little to the side with each jerk)
  if(a.slip){const r=ramp(.4),w=Math.sin(v*2.7),j=Math.sin(v*2.7-.9);m.position.x=r*(j*.17+Math.sin(v*21)*.012);m.rotation.z=r*(-w*.085+Math.sin(v*31)*.006)}

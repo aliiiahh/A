@@ -179,17 +179,17 @@ const VB={
  fill:{m:"near",p:"pour",h:"R",d:.45,u:2,f:"k",x:"pour"},blow:{m:"near",p:"shout",h:0,d:1.1,u:1.8,f:"k",x:"blow"},spin:{m:"near",p:"spin",h:"R",d:1.3,u:2,f:"k",x:"whirl"},
  jump:{m:"self",p:"hop",h:"R",d:1.3,u:1.6,f:"k",x:"jump"},run:{m:"run",p:"cheer",h:"R",d:.6,u:.8,f:"k",x:"none"},climb:{m:"on",p:"climb",h:0,d:.3,u:1.8,f:"k",x:"climb"},
  rise:{m:"on",p:"climb",h:0,d:.3,u:2,f:"k",x:"rise"},dance:{m:"self",p:"dance",h:"R",d:1.4,u:2,f:"k",x:"notes"},hide:{m:"self",p:"hide",h:0,d:.7,u:1.6,f:"k",x:"none"},
- scare:{m:"face",p:"scare",h:"R",d:1,u:1.6,f:"k",x:"scare"},call:{m:"self",p:"phone",h:"R",d:1.4,u:2,f:"k",x:"call"},read:{m:"self",p:"phone",h:"R",d:1.4,u:1.8,f:"k",x:"read"},
+ scare:{m:"face",p:"scare",h:"R",d:1,u:1.6,f:"k",x:"scare"},call:{m:"self",p:"phone",h:"R",d:1.4,u:2,f:"k",x:"call"},read:{m:"self",p:"read",h:"B",d:1.4,u:2,f:"k",x:"read"},
  film:{m:"face",p:"film",h:"R",d:1.6,u:1.8,f:"k",x:"film"},shout:{m:"face",p:"shout",h:0,d:1.2,u:1.6,f:"k",x:"shout"},sing:{m:"self",p:"sing",h:"R",d:1.4,u:2,f:"k",x:"notes"},
  pray:{m:"self",p:"pray",h:0,d:1.4,u:1.8,f:"k",x:"pray"},distract:{m:"face",p:"wave",h:"R",d:1.4,u:1.8,f:"k",x:"distract"},
- eat:{m:"self",p:"eat",h:"R",d:1.4,u:2,f:"e",x:"eat"},drink:{m:"self",p:"eat",h:"R",d:1.4,u:1.8,f:"e",x:"drink"},play:{m:"self",p:"press",h:"B",d:1.4,u:2,f:"k",x:"play"},
+ eat:{m:"self",p:"eat",h:"R",d:1.4,u:2,f:"e",x:"eat"},drink:{m:"self",p:"eat",h:"R",d:1.4,u:1.8,f:"e",x:"drink"},play:{m:"self",p:"steer",h:"B",d:1.4,u:2,f:"k",x:"play"},
  wear:{m:"self",p:"put",h:"R",d:1.4,u:1.4,f:"w",x:"wear"},sit:{m:"on",p:"sit",h:0,d:.3,u:1.8,f:"k",x:"sit"},sleep:{m:"self",p:"sitf",h:0,d:1,u:2,f:"k",x:"zzz"},
  shade:{m:"give",p:"shade",h:"R",d:.35,u:2.4,f:"k",x:"shade"},
  kickit:{m:"proj",p:"kick",h:"R",d:2.6,u:1.4,f:"t",x:"impact",roll:1}};
 /* words people say (Arabic is the source; English comes from scripts/i18n) */
 const SAY={good:["يا سلام!","كفو!","ذيب!","هذا الكلام!","والله إنها فكرة!"],bad:["وش يسوي ذا؟!","لا لا لا!","يا ساتر!","الله يهديك!","هذا وش دخله؟!"],
  saved:["كفو والله!","يا بطل!","فزعة ولا أحلى!","الله يعطيك العافية!"],absurd_win:["صدفة؟!","معقولة؟!","كيف صارت؟!","والله ما فهمت بس كفو!"],
- chaotic_fail:["خربتها!","الحقوا!","يا ويلي!","وش سويت؟!"],backfire:["هههههه!","تستاهل!","ارتدّت عليك!","الله لا يضرّك!"],eat:["بالعافية!","وقت أكل هذا؟!"],call:["ألو؟ تعال بسرعة!","ألو! الحقنا!"],
+ chaotic_fail:["خربتها!","الحقوا!","يا ويلي!","وش سويت؟!"],backfire:["هههههه!","تستاهل!","ارتدّت عليك!","الله لا يضرّك!"],eat:["بالعافية!","وقت أكل هذا؟!"],call:["ألو؟ تعال بسرعة!","ألو! الحقنا!"],read:["مكتوب هنا…","أول خطوة: افزع!","آها، فهمت!"],
  oh:["يا ويلي!","وش صار؟!","يا ساتر!","الحقونا!","لا لا لا!","راحت علينا!"],ohfire:["نار! نار!","الحقوا النار!"],ohwet:["غرقنا!","الموية! الموية!"],ohman:["بسم الله عليك!","وش فيك؟!"],ohlol:["هههههه!"]};
 const OUT={saved:["انحلّت!","#3ddc84","#063d1e"],absurd_win:["انحلّت بالحظ!","#ffd23a","#4a3a06"],chaotic_fail:["خربت!","#ff4b5c","#3d060c"],backfire:["ارتدّت عليه!","#ff9a3a","#3d1c06"]};
 /* the hit of the disaster: what bursts out when it happens */
@@ -237,6 +237,22 @@ function goodShot(W,l,yaw,pitch,dist,fov,skip){
  // still blocked: closer in (a wider lens keeps the framing), never a bird's-eye view from the rafters
  for(const k of[.78,.6])for(const dy of[0,24,-24,44,-44])for(const dp of[0,14]){const f2=Math.min(52,2*Math.atan(Math.tan(fov*PI/360)/k)*180/PI),s=aim(l,yaw+dy,Math.min(56,pitch+dp),dist*k,f2);if(!blocked(W,s,skip))return s}
  return aim(l,yaw,Math.min(50,pitch+24),dist*.8,fov)}
+/* does the line from the lens at E to the point K pass through the box q (its first .3 m and its last .12 m aside)? */
+function through(q,E,K){const len=Math.hypot(K[0]-E[0],K[1]-E[1],K[2]-E[2]);if(len<.7)return false;const ax=E[0]-q.x,az=E[2]-q.z,bx=K[0]-q.x,bz=K[2]-q.z,u0=ax*q.c-az*q.s,v0=ax*q.s+az*q.c,u1=bx*q.c-bz*q.s,v1=bx*q.s+bz*q.c;let t0=.3/len,t1=1-.12/len;
+ for(const [o,d,lo,hi] of[[u0,u1-u0,-q.hx,q.hx],[v0,v1-v0,-q.hz,q.hz],[E[1],K[1]-E[1],q.y0,q.y1]]){if(Math.abs(d)<1e-9){if(o<lo||o>hi)return false;continue}let a=(lo-o)/d,b=(hi-o)/d;if(a>b){const w=a;a=b;b=w}t0=Math.max(t0,a);t1=Math.min(t1,b);if(t0>t1)return false}return true}
+/* the shot of somebody doing something to something: of all the sides the lens could stand on, the one from which his head, his chest and his
+   hands, and what he is doing it to, are least hidden by anybody or anything as they really are at that moment, and his face is most toward
+   us. q: how much is still hidden from there (0: nothing), which also tells how good the place he does it from is */
+function actShot(F,W,c,T,t,P,yw,low){const CK=mkCheck(F,W),A=c.A,p=posAt(c,t),hy=yawAt(c,t),h=A.I.h*A.I.g.scale.x,me=CK.at(c,t),K=[];
+ let hx=p.x+Math.sin(hy)*.5,hz=p.z+Math.cos(hy)*.5,hY=(p.y||0)+h*.55,far=0;for(const q of me){const dx=q.x-p.x,dz=q.z-p.z,d=dx*Math.sin(hy)+dz*Math.cos(hy)+q.hz;if(q.y0>.8&&d>far){far=d;hx=q.x+Math.sin(hy)*q.hz*.6;hz=q.z+Math.cos(hy)*q.hz*.6;hY=(q.y0+q.y1)/2}}
+ K.push([[p.x,(p.y||0)+h*.87,p.z],.3,1],[[p.x,(p.y||0)+h*.64,p.z],.16,1],[[p.x,(p.y||0)+h*.42,p.z],.08,1],[[hx,hY,hz],.16,1]);
+ if(T&&T!==A){const B=W.box(T);K.push([[B.x,B.y1-.05,B.z],.12,0],[[B.x,(B.y0+B.y1)/2,B.z],.1,0],[[(B.x*2+p.x)/3,cl(hY,B.y0,B.y1),(B.z*2+p.z)/3],.08,0])}
+ const near=T?[T].concat(T.sup||[],T.riders):[],own=T?near.flatMap(B=>{const d=F.cueOf(B);return d?CK.at(d,t):[]}):[],oth=F.cues.filter(d=>d!==c&&!near.includes(d.A)&&!W.FLAT.test(d.A.k)&&!d.A.board).flatMap(d=>CK.at(d,t)||[]);
+ let best=null;for(const pt of[14,26])for(const dy of[0,12,-12,24,-24,36,-36,50,-50,66,-66]){const y=yw+dy;if(Math.abs(y)>62)continue;const fd=fitD(P,y,14,32),l=[fd.c[0],low(fd.c[1]),fd.c[2]],s=aim(l,y,pt,Math.max(5.4,fd.d*1.1),32);
+  let q=Math.abs(dy)*.0016+(pt>14?.03:0)+(blocked(W,s,near.concat(A))?.4:0);const back=Math.abs(angL(0,hy-y*PI/180,1))*180/PI;q+=Math.max(0,back-95)/85*.26;
+  for(const [k,w,m] of K)if(oth.some(b=>through(b,s.e,k))||(m?own:me).some(b=>through(b,s.e,k)))q+=w;
+  if(!best||q<best.q-1e-6)best={q,y,fd,s,pt}}
+ return best}
 /* the shot of one face: from where it is looking, as long as nobody stands in the picture in front of it (the hero least of all: O is
    everyone else, where they are then); he turns a little toward us for it, if he has the room (turn) */
 function faceShot(F,W,A,t,O,ly,dist,pitch,turn){const c=F.cueOf(A),p=posAt(c,t),a=angL(0,yawAt(c,t),1),a1=cl(a*180/PI,-90,90),L=[p.x,ly,p.z];let best=null,bc=1e9,by=0,bd=dist,bf=30;
@@ -357,7 +373,7 @@ function intro(W,sc,opt){opt=opt||{};WW=W;const F=(FF=Film(W,"intro")),R=W.RES,f
  F.acted=Math.max(hit+3.4,tb+1.2);
  /* camera: establishing → the hit (push in, shake) → reactions → back out, then a slow drift while everyone waits */
  const all=[];W.A.forEach(A=>pts3(W,A).forEach(p=>all.push(p)));const yaw0=((h0%13)-6)*1.2,fit0=fitD(all,yaw0,20,34),fit=fitD(castPts(W),yaw0,20,34),fin=fitD(castPts(W,null,F.moves),yaw0,20,34);
- const own=[f].concat(f.riders||[]),/* (what it is all about cannot be in the way of a wide shot) */
+ const own=[f].concat(f.riders||[],f.sup||[]),/* (what it is all about cannot be in the way of a wide shot) */
   est0=goodShot(W,[fit0.c[0],fit0.c[1]*.7,fit0.c[2]],yaw0-6,24,fit0.d*1.06,34,own),est1=goodShot(W,[fit.c[0],fit.c[1]*.7,fit.c[2]],yaw0,20,fit.d,34,own);
  F.shots.push({t0:0,t1:hit-.08,a:est0,b:est1});
  // (somebody lying on the floor is looked at from above: from low down he seems to float)
@@ -472,12 +488,12 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
  W.A.forEach(A=>{const st=A.st0,c=cue(A,A.x,A.z,A.yaw,A.per?(A.sup?(st==="sitf"?"sitf":"sit"):st==="sit"?"sitf":st):A.ani?st:st,A.y);if(!A.per&&!A.ani)state(c,0,st,0);else if(A.per&&st==="stuck")state(c,0,"stuck",0);F.cues.push(c)});
  const hc=cue(H,-11,ST.lane,PI/2,"stand",0);F.cues.push(hc);if(W.dark)F.dim=[[0,1]];
  const cur=A=>{const S=F.cueOf(A).S;return S.length?S[S.length-1].v:A.st0};   // (the state a thing is in by now)
- const fp=W.box(f),fC=[fp.x,cl(fp.y1*.55,.6,2.6),fp.z],ppl=W.A.filter(A=>A.per&&A!==f),all=[];W.A.forEach(A=>pts3(W,A).forEach(p=>all.push(p)));
+ const fp=W.box(f),fC=[fp.x,cl(fp.y0+(fp.y1-fp.y0)*.55,.6,2.6),fp.z],ppl=W.A.filter(A=>A.per&&A!==f),all=[];W.A.forEach(A=>pts3(W,A).forEach(p=>all.push(p)));
  const yaw0=((h0%11)-5)*1.4,IN_=[[-6,0,ST.lane],[-6,3.4,ST.lane]],fit0=fitD(all.concat(IN_),yaw0,20,34),fitAll=fitD(castPts(W,IN_),yaw0,20,34);
  let t=0,m=9;F.meter.push([0,m]);
  /* 1) the clapper + establishing shot: the problem, as the players left it */
  F.clap=[0,1.05];F.snd(.55,"snap");
- const own=[f].concat(f.riders||[]),e0=goodShot(W,[fit0.c[0]+1,fit0.c[1]*.6,fit0.c[2]],yaw0+8,26,fit0.d*1.08,34,own),e1=goodShot(W,[fitAll.c[0],fitAll.c[1]*.6,fitAll.c[2]],yaw0,20,fitAll.d*1.02,34,own);
+ const own=[f].concat(f.riders||[],f.sup||[]),e0=goodShot(W,[fit0.c[0]+1,fit0.c[1]*.6,fit0.c[2]],yaw0+8,26,fit0.d*1.08,34,own),e1=goodShot(W,[fitAll.c[0],fitAll.c[1]*.6,fitAll.c[2]],yaw0,20,fitAll.d*1.02,34,own);
  F.shots.push({t0:0,t1:2.6,a:e0,b:e1});
  /* 2) the hero walks in along the front, stops, looks at the problem: an idea */
  // his mark: left of the problem, free for him pointing and taking things out (nothing of a big tent or a flying thing there), reachable on foot
@@ -486,21 +502,22 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
   search:for(const dz of[0,.5,1,1.5,-.5])for(const x of xs){const z=ST.lane+dz,a=yawTo(x,z);if(!W.free(x,z,.62,[]))continue;if(!PS.every(sl=>W.posedFree(x,z,a,sl)))continue;
    const p=W.path({x:-11,z:ST.lane},{x,z},[]);if(!p)continue;look={x,z};pth=p;break search}}
  if(!look){look={x:cl(fp.x-4.2,-8.5,6),z:ST.lane};pth=W.path({x:-11,z:ST.lane},look,[])||[look]}
- t=walk(hc,1.2,pth,2.6);pose(hc,t,"stand");face(hc,t,Math.atan2(fp.x-look.x,fp.z-look.z),.35);
+ // (a short way in starts later: he comes into his own shot, not before it)
+ {const l=pth.reduce((s,q,i)=>s+Math.hypot(q.x-(i?pth[i-1].x:-11),q.z-(i?pth[i-1].z:ST.lane)),0);t=walk(hc,Math.max(1.2,4.2-l/2.6),pth,2.6)}pose(hc,t,"stand");face(hc,t,Math.atan2(fp.x-look.x,fp.z-look.z),.35);
  F.shots.push({t0:2.6,t1:t,a:Object.assign(aim([-6.5,1.8,ST.lane],34,10,8.5,32),{fol:hc,off:"walk"}),b:Object.assign(aim([-6.5,1.8,ST.lane],24,10,8,32),{fol:hc,off:"walk"})});
  F.shots[F.shots.length-1].fol=hc;
  pose(hc,t+.35,"point");F.pop(t+.5,"💡",{a:"head",c:hc,dy:1.2},"#ffe14d");F.snd(t+.5,"pop");pose(hc,t+1.15,"stand");
  const twoP=grpPts(W,f).concat([[look.x-.5,0,look.z],[look.x+.5,H.I.h+.2,look.z]]),tf2=fitD(twoP,yaw0-10,14,32),sTwo=goodShot(W,[tf2.c[0],Math.min(tf2.c[1],2.1),tf2.c[2]],yaw0-10,14,Math.max(8,tf2.d*1.15),32,[]);
  F.shots.push({t0:t,t1:t+1.3,a:sTwo,b:sTwo,who:[H,f]});t+=1.3;
  /* 3) every action of the plan */
- let held=null,held2=null,prev=null,more=false,where=null;const nOp=ops.length,per=cl(34/nOp,4.6,8);
+ let held=null,held2=null,prev=null,more=false,where=null,lost=0,view=0;const nOp=ops.length,per=cl(34/nOp,4.6,8);
  const reactors=ppl.filter(A=>!/^(faint|sleep)$/.test(A.st0));let rIx=0;
  const GC=new Map(),LISTS=["cues","gear","fx","shots","caps","pops","bubs","tags","meter","sfx","slow","dim","flash","shk","patches"];
  const snap=()=>({t,m,held,held2,prev,rIx,wob:F.wob,n:LISTS.map(k=>F[k].length),c:F.cues.map(c=>[c.P.slice(),c.Y.slice(),c.Q.slice(),c.S.slice()]),i:Object.values(IT).map(x=>x.keys.slice())});
  const back=s=>{({t,m,held,held2,prev,rIx}=s);F.wob=s.wob;LISTS.forEach((k,i)=>F[k].length=s.n[i]);F.cues.forEach((c,i)=>{const q=s.c[i];c.P=q[0].slice();c.Y=q[1].slice();c.Q=q[2].slice();c.S=q[3].slice()});Object.values(IT).forEach((x,i)=>x.keys=s.i[i].slice())};
  // how often he touches anything from t0 to t1, with everybody as they really are then
  const touch=(t0,t1)=>{const CK=mkCheck(F,W);let n=0;for(let q=t0;q<=t1;q+=.07)if(CK.clash(hc,q,CK.at(hc,q),null,1))n++;return n};
- const step=(op,oi,vr)=>{more=false;where=null;const V0=VB[op.k]||VB.use,it=op.it,V=op.k==="kick"&&it?VB.kickit:it&&!V0.h?Object.assign({},V0,{h:"R"}):V0,good=it?fits0(it.id):win;let T=op.tgt||f;
+ const step=(op,oi,vr)=>{more=false;where=null;lost=0;view=0;const V0=VB[op.k]||VB.use,it=op.it,V=op.k==="kick"&&it?VB.kickit:it&&!V0.h?Object.assign({},V0,{h:"R"}):V0,good=it?fits0(it.id):win;let T=op.tgt||f;
   if(op.k==="shade"&&!op.tgt)T=ppl.find(A=>!A.sup&&/^(shiver|sweat|cry|panic|stand|hot|phone)$/.test(A.st0))||T;
   if(V.m==="give"&&!T.per){T=ppl.find(A=>/^(cry|panic|shiver|sweat|stuck|angry|shocked)$/.test(A.st0))||ppl[0]||T}
   // the item itself is what he gets on, or what carries him (only when he does not name something of the scene to get on)
@@ -523,7 +540,7 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
   if(turn){pose(hc,t,"stand");face(hc,t+.14,gy,.28);t+=.14}pose(hc,t+(turn?.22:0),"give");
     // what he takes out, shown on him: his whole upper half, head and all (people here are 3.5 m tall)
     const gyD=yawAt(hc,t+.3)*180/PI;
-    F.shots.push({t0:t,t1:t+tu+(turn?.35:0),who:[H],a:goodShot(W,[g0.x,gh*.56,g0.z],gyD+16,6,7.8,30,[H]),b:goodShot(W,[g0.x,gh*.56,g0.z],gyD+10,5,7.1,30,[H])});
+    F.shots.push({t0:t,t1:t+tu+(turn?.35:0),who:[H],a:goodShot(W,[g0.x,gh*.6,g0.z],gyD+16,6,6.7,30,[H]),b:goodShot(W,[g0.x,gh*.6,g0.z],gyD+10,5,5.9,30,[H])});
     t+=tu;pose(hc,t,"stand");if(turn)t+=.32}  // (arms down before he moves on; whatever comes next turns him to it)
    held=it.id}
   else if(held&&!V.h&&it){ik(held,t,{m:"poof"});held=null}
@@ -536,15 +553,27 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
   else if(fl){sp={x:fl.x,z:fl.z,yaw:fl.a};act={x:fl.x,z:fl.z,yaw:fl.a}}
   else if(T&&V.m==="on"){const sit=op.k==="sit",pz=sit?"sit":V.p==="climb"?"cheer":V.p;const sa=sit&&W.SEAT.test(T.k)&&Math.abs(angL(0,T.yaw,1))<1.3?angL(0,T.yaw,1):0;if(sit)HI.R.seat=Math.max(0,W.topAt(T,T.x,T.z)-.38);onSpot=W.standOn(T,W.poseSl(HI,pz),sa,[],sit);if(onSpot)onSpot.a=sa;if(onSpot){onSpot.p=pz;sp=W.spot(T,{d:.1,from})}else{T=null}}
   else if(T&&!onSpot&&!gp&&!fl){// every place around the target, every pose from the verb's own down to a plain one: the first that fits without touching anything
-   const d0=V.m==="proj"?V.d:V.m==="touch"||V.m==="give"?.5:Math.max(.5,V.d-.3),cands=W.spots(T,{d:d0,from}).concat(V.m==="proj"?W.spots(T,{d:Math.max(1.4,V.d-.8),from}):[]);
+   const d0=V.m==="proj"?V.d:V.m==="touch"||V.m==="give"?.5:Math.max(.5,V.d-.3),hunt=()=>{const cands=W.spots(T,{d:d0,from}).concat(V.m==="proj"?W.spots(T,{d:Math.max(1.4,V.d-.8),from}):[]),
+   // (what it stands on, and what stands there with it, is not in the way of what flies at it; nor is anything low: it goes over that)
+   thru=[T].concat(T.riders,T.sup||[],T.sup?T.sup.riders:[],V.m==="proj"&&!V.roll?W.A.filter(A=>!A.per&&!A.ani&&W.box(A).y1<1.1):[]);
    const tries=V.m==="proj"?[["windup",V.p],["windup","put"]]:V.m==="touch"||V.m==="give"||V.m==="near"?[[V.p],["give"],["put"]]:[[V.p],["give"],["stand"]];
    const gap=V.m==="near"?V.d:V.m==="give"?.14:(it&&V.h?.26:.04);const no=(x,z)=>tried(vr,x,z,1);
-   search:for(const ps of tries)for(const c of cands){
-    if(V.m==="proj"){if(!W.clear(c.x,c.z,T.x,T.z,.2,[T].concat(T.riders)))continue;const a=Math.atan2(T.x-c.x,T.z-c.z);if(ps.every(q=>W.posedFree(c.x,c.z,a,W.actSl(HI,q)))){if(no(c.x,c.z))continue;
+   // (hands on it means on it: a place where somebody stops him an arm's length short of it is only for when there is no other)
+   const PASS=V.m==="touch"||V.m==="give"?[[tries[0],.4],[tries[0],.8]].concat(tries.slice(1).map(p=>[p,.4]),tries.map(p=>[p,9])):V.m==="near"?[[tries[0],1]].concat(tries.map(p=>[p,9])):tries.map(p=>[p,9]);
+   search:for(const [ps,sh] of PASS)for(const c of cands){
+    if(V.m==="proj"){if(!W.clear(c.x,c.z,T.x,T.z,.2,thru))continue;const a=Math.atan2(T.x-c.x,T.z-c.z);if(ps.every(q=>W.posedFree(c.x,c.z,a,W.actSl(HI,q)))){if(no(c.x,c.z))continue;
       sp=c;act={x:c.x,z:c.z};P=ps[1];more=true;break search}}
-    else if(V.m==="touch"||V.m==="give"||V.m==="near"){const r=W.approach(T,c,W.actSl(HI,ps[0]),gap,[]);if(r&&W.posedFree(r.x,r.z,r.yaw,W.poseSl(HI,"stand"))){if(no(c.x,c.z))continue;sp=c;act=r;P=ps[0];more=true;break search}}
+    else if(V.m==="touch"||V.m==="give"||V.m==="near"){const r=W.approach(T,c,W.actSl(HI,ps[0]),gap,[]);if(r&&r.short<=sh&&W.posedFree(r.x,r.z,r.yaw,W.poseSl(HI,"stand"))){if(no(c.x,c.z))continue;sp=c;act=r;P=ps[0];more=true;break search}}
     else{const a=selfYaw(c.x,c.z);if(W.posedFree(c.x,c.z,a,W.actSl(HI,ps[0]))){if(no(c.x,c.z))continue;sp=c;act={x:c.x,z:c.z};P=ps[0];more=true;break search}}}
-   if(!sp){sp=cands[0]||W.spot(T,{d:d0,from});P="stand"}}
+   // nowhere round it: anywhere in the set with room for it and a clear line to it, the nearest to the right distance (and to him) first
+   if(!sp&&!/^(touch|give)$/.test(V.m)){const ps=tries[0],G=[];for(let x=-8.6;x<8.7;x+=.55)for(let z=ST.z0+.5;z<ST.lane+1;z+=.55){const d=Math.hypot(T.x-x,T.z-z)-.5;if(d<Math.max(1,gap)||d>gap+3.4)continue;G.push({x,z,s:Math.abs(d-gap)+Math.hypot(x-from.x,z-from.z)*.3+(z<T.z-.4?2:0)})}
+    G.sort((a,b)=>a.s-b.s);for(const c of G){if(no(c.x,c.z)||!W.free(c.x,c.z,.5,[])||V.m!=="self"&&!W.clear(c.x,c.z,T.x,T.z,.2,thru))continue;const a=V.m==="proj"||V.m==="near"?Math.atan2(T.x-c.x,T.z-c.z):selfYaw(c.x,c.z);
+     if(!ps.every(q=>W.posedFree(c.x,c.z,a,W.actSl(HI,q)))||!W.path(from,c,[]))continue;sp=c;act={x:c.x,z:c.z};P=ps[ps.length-1];more=true;break}}
+   return cands};
+   let cands=hunt();
+   // (out of reach in the middle of what it stands on: it is that he goes at)
+   if(!sp&&T.sup&&!T.per&&!T.ani){const T1=T;T=T.sup;const c2=hunt();if(sp)cands=c2;else T=T1}
+   if(!sp){lost=1;sp=cands.find(c=>W.free(c.x,c.z,.5,[]))||cands[0]||W.spot(T,{d:d0,from});P="stand"}}
   if(!sp&&!T){// no target (a body move on its own): a free place in front of the problem
    const cands=W.spots(f,{d:1.4,from});sp=cands.find(c=>W.posedFree(c.x,c.z,0,W.actSl(HI,V.p)))||cands[0]||{x:cl(fp.x-2.6,-8.5,8),z:ST.lane-.2,yaw:0}}
   if(!act)act={x:sp.x,z:sp.z};
@@ -635,18 +664,19 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
    else if(X==="cover"){F.patches.push({t:ta+u*.55,kind:"cover",A:T,p:[cx,top,cz],id:it&&it.id});if(it){ik(it.id,ta+u*.55,{m:"poof"});held=null}F.addFx("puff1",ta+u*.55,ta+u*.55+1.6,{a:"world",p:[cx,top,cz]},{col:0xffffff,s:.7})}
    else if((X==="plug"||X==="top"||X==="bury")&&T&&(T.per||X==="top"&&T.riders&&T.riders.some(r=>r.per))){// on a person (or on a thing somebody sits on): it lands on his head
     const wc=F.cueOf(T.per?T:T.riders.find(r=>r.per));if(it){ik(it.id,ta+u*.6,{m:"head",c:wc});held=null}F.addFx("sparkle",ta+u*.6,ta+u*.6+1.2,{a:"head",c:wc},{s:.6})}
-   else if(X==="plug"||X==="top"||X==="bury"){if(it){let tp=X==="top"&&top<2.6?[cx,top,cz]:X==="bury"?[cp[0],0,cp[2]]:cp.slice();
-     // never sunk into the thing: set on top it rises to rest on the rim (a paint can's opening); pressed on a side it comes out along
-     // the side facing him (a ray can slip into a sink's basin) until it rests on the outside
-     if(X!=="bury"&&T){const n0=Math.hypot(act.x-cx,act.z-cz)||1,nx=(act.x-cx)/n0,nz=(act.z-cz)/n0,up=X==="top",SL=[];W.A.forEach(B=>{if(!W.FLAT.test(B.k))SL.push(...W.slabs(B))});
-      for(let k=0;k<50;k++){let inside=false;for(const q of SL)if(tp[1]>q.y0+.05&&tp[1]<q.y1-.05&&W.cdist(q,tp[0],tp[2])<.14){inside=true;break}if(!inside)break;if(up)tp[1]+=.07;else{tp[0]+=nx*.07;tp[2]+=nz*.07}}}
-     ik(it.id,ta+u*.6,{m:"at",p:tp,n:[sp.x-cx,0,sp.z-cz],on:X==="top",T});held=null}F.addFx(X==="bury"?"puff1":"sparkle",ta+u*.6,ta+u*.6+1.2,{a:"world",p:cp},{s:.6,col:0xd2b07a})}
+   else if(X==="plug"||X==="top"||X==="bury"){if(it){// set on top, it stands on the thing's real surface; on what is too tall for that (or alive), it goes on the floor at its foot
+     const rs=X==="top"&&T&&!T.ani?W.restOn(T):null,pr=X==="plug"&&T&&!T.ani?W.pressOn(T,cp,sp.x-cx,sp.z-cz):null;let tp=rs?[rs.x,rs.y,rs.z]:pr?pr.p:[cp[0],0,cp[2]];
+     // (at its foot it comes out along the side facing him until it stands clear of everything)
+     if(X!=="bury"&&T&&!rs&&!pr){const n0=Math.hypot(act.x-cx,act.z-cz)||1,nx=(act.x-cx)/n0,nz=(act.z-cz)/n0,SL=[];W.A.forEach(B=>{if(!W.FLAT.test(B.k))SL.push(...W.slabs(B))});
+      for(let k=0;k<50;k++){if(!SL.some(q=>q.y0<.66&&q.y1>.05&&W.cdist(q,tp[0],tp[2])<.36))break;tp[0]+=nx*.07;tp[2]+=nz*.07}}
+     ik(it.id,ta+u*.6,{m:"at",p:tp,n:pr?pr.n:[sp.x-cx,0,sp.z-cz],on:X!=="bury"&&!pr,T,rs:!!rs,pr:!!pr});held=null}F.addFx(X==="bury"?"puff1":"sparkle",ta+u*.6,ta+u*.6+1.2,{a:"world",p:cp},{s:.6,col:0xd2b07a})}
    else if(X==="shade"){ik(it.id,ta+.1,{m:"shade"});F.snd(ta+.1,"pop");F.snd(ta+.42,"snap");F.pop(ta+.5,(LEX.byK.open&&LEX.byK.open.w[0])||"هوب!",{a:"head",c:hc,dy:1.9});F.addFx("sparkle",ta+.4,ta+1.6,{a:"head",c:hc,dy:1.6},{s:1.1});te+=.5;ik(it.id,te,{m:"hand",c:hc,h:"R"});
     if(T&&T.per){const tc=F.cueOf(T);if(tc&&!T.sup){gaze(tc,ta+u*.4,Math.atan2(act.x-T.x,act.z-T.z),.3,good?"laugh":"shocked");pose(tc,ta+u*.5,good?"laugh":"shocked")}}}
    else if(X==="give"&&T.per){if(it){ik(it.id,ta+u*.55,{m:"hand",c:F.cueOf(T),h:"R"});held=null}const tc=F.cueOf(T);if(tc&&!T.sup){pose(tc,ta+u*.6,good?"laugh":"shocked");gaze(tc,ta+u*.5,Math.atan2(act.x-T.x,act.z-T.z),.3,good?"laugh":"shocked")}}
    else if(X==="eat"||X==="drink"){if(it){ik(it.id,ta+u*.7,{m:"poof"});held=null}F.addFx(X==="eat"?"debris":"bubbles",ta+.4,ta+u,{a:"head",c:hc},{s:.25,col:0xd9a55a});F.addFx("sparkle",te,te+1.2,{a:"head",c:hc},{s:.9});F.pop(te,"😋",{a:"head",c:hc,dy:.9});pose(hc,te,"cheer");te+=.6}
    else if(X==="wear"){if(it){ik(it.id,ta+u*.6,{m:"head",c:hc});held=null}F.addFx("sparkle",ta+u*.6,ta+u*.6+1.2,{a:"head",c:hc},{s:.6})}
-   else if(X==="call"||X==="read"){F.addFx("ring",ta+.2,te,hand,{s:.6});F.bub(ta+.3,te+.2,H,SAY.call[(h0>>>oi)%2])}
+   else if(X==="call"){F.addFx("ring",ta+.2,te,hand,{s:.6});F.bub(ta+.3,te+.2,H,SAY.call[(h0>>>oi)%2])}
+   else if(X==="read")F.bub(ta+.3,te+.3,H,SAY.read[(h0>>>oi)%SAY.read.length]);
    else if(X==="film"){F.flash.push([ta+.6,.25]);F.addFx("flare",ta+.55,ta+1.7,hand,{s:.5})}
    else if(X==="notes"||X==="play"){F.addFx("notes",ta+.2,te,X==="play"?hand:{a:"head",c:hc},{s:.8});if(X==="play")F.pop(ta+u*.4,"بيب بوب!",{a:"hand",c:hc},"#7ff0ff")}
    else if(X==="pray")F.addFx("sparkle",ta+.4,ta+1.6,{a:"head",c:hc},{s:1});
@@ -665,25 +695,24 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
   /* how it went for this step: the problem gets a little better (right item) or worse (wrong one) */
   const tr=te+.05,mv=good?-Math.max(1,Math.round(m/Math.max(1,nOp-oi)*(win?1:.5))):1;m=cl(m+mv,win?1:2,11);F.meter.push([tr,m]);
   if(T&&!T.per){if(good)F.addFx("sparkle",tr,tr+1.2,{a:"world",p:[fC[0],fC[1],fC[2]]},{s:.8});else F.addFx("puff1",tr,tr+1.6,{a:"world",p:[fC[0],fC[1],fC[2]]},{col:0x8f8f98,s:.8})}
-  F.pop(tr+.1,good?"✓":"؟!",{a:"world",p:[fC[0],fC[1]+1.2,fC[2]]},good?"#3ddc84":"#ff4b5c");F.snd(tr+.1,good?"pop":"snap");
+  // (the mark stands over what he worked on, and is seen before anybody's face is)
+  const pk=T&&T!==f&&T!==H?[cx,cl(top*.55,.6,2.6)+1.2,cz]:[fC[0],fC[1]+1.2,fC[2]];F.pop(tr+.06,good?"✓":"؟!",{a:"world",p:pk},good?"#3ddc84":"#ff4b5c");F.snd(tr+.06,good?"pop":"snap");
+  // somebody reacts (every other step, a different face each time): somebody we can see, not the one he is working on, nor anyone right beside him, behind his back and his arms
+  const seeR=reactors.filter(A=>A!==T&&!(T&&A.sup===T)&&Math.hypot(A.x-act.x,A.z-act.z)>2.3),who=seeR.length&&(oi%2===0||!good)?seeR[rIx++%seeR.length]:null,tE=tr+(who?.72:.2);
   // the shot of the act: the hero and the target together (a two-shot that drifts in), then the result on the target
   // (framed on everywhere he is during it: a rise lifts him two metres, a climb puts him on top of the thing)
-  const hp=posAt(hc,ta),hh=H.I.h*H.I.g.scale.x,subj=[];let upY=0;const ts=Math.min(ta-.3,tSh+(tSh>tW?.05:0));for(let q=ts;q<=tr+.2;q+=.1){const p=posAt(hc,q);upY=Math.max(upY,p.y||0);subj.push([p.x,p.y||0,p.z],[p.x,(p.y||0)+hh+.2,p.z])}
+  const hp=posAt(hc,ta),hh=H.I.h*H.I.g.scale.x,subj=[];let upY=0;const ts=Math.min(ta-.3,tSh+(tSh>tW?.05:0));for(let q=ts;q<=tE;q+=.1){const p=posAt(hc,q);upY=Math.max(upY,p.y||0);subj.push([p.x,p.y||0,p.z],[p.x,(p.y||0)+hh+.2,p.z])}
   if(T)pts3(W,T).forEach(p=>subj.push(p));if(V.x==="shade")subj.push([hp.x-1.2,5.1,hp.z],[hp.x+1.2,5.1,hp.z]);
   // whoever is standing right beside him while he does it is in the picture with him: framed as one group with him (never a
   // stranger blocking the lens), though still never allowed to hide him or what he is working on
   const co=W.A.filter(A=>(A.per||A.ani)&&A!==T&&!A.sup&&!(T&&A.sup===T)&&(()=>{const c=F.cueOf(A),p=c?posAt(c,ta):A;return Math.hypot(p.x-A.x,p.z-A.z)<.3?W.cdist(W.box(A),hp.x,hp.z)<2.1:Math.hypot(p.x-hp.x,p.z-hp.z)<2.6})());
   co.forEach(A=>pts3(W,A).forEach(p=>subj.push(p)));
   // (the lens stands on the side he is looking to, so it is his face we see and not the back of his shmagh)
-  const side=hp.x<cx?-1:1,hy=angL(0,yawAt(hc,ta+.1),1)*180/PI,yw=T&&T!==H?cl(Math.abs(hy)>165?-side*34:hy*.42,-38,38):cl(-side*18+yaw0*.4,-40,40),fd=fitD(subj,yw,14,32);
-  const sa=goodShot(W,[fd.c[0],Math.min(fd.c[1],2.2+upY*.8),fd.c[2]],yw,14,Math.max(5.4,fd.d*1.1),32,[T,H].filter(Boolean)),sb=goodShot(W,[fd.c[0],Math.min(fd.c[1],2.1+upY*.8),fd.c[2]],yw+side*6,12,Math.max(5,fd.d),32,[T,H].filter(Boolean));
-  F.shots.push({t0:ts,t1:tr+.2,a:sa,b:sb,who:[H].concat(T&&T!==H?[T]:[]),co});
-  t=tr+.2;
-  // somebody reacts (every other step, a different face each time)
-  // (somebody we can see: not the one he is working on, nor anyone right beside him, behind his back and his arms)
-  const seeR=reactors.filter(A=>A!==T&&!(T&&A.sup===T)&&Math.hypot(A.x-act.x,A.z-act.z)>2.3);
-  const who=seeR.length&&(oi%2===0||!good)?seeR[rIx++%seeR.length]:null;let tIns=0;
-  if(who&&who!==T){const rc=F.cueOf(who),B=W.box(who),hy2=faceY(who);const low=who.sup||/^(sit|sitf|faint|sleep)$/.test(who.st0);if(!low)pose(rc,t,good?"clap":"shocked");F.bub(t+.1,t+1.62,who,(good?SAY.good:SAY.bad)[(h0>>>(oi+2))%5]);
+  const side=hp.x<cx?-1:1,hy=angL(0,yawAt(hc,ta+.1),1)*180/PI,yw0=T&&T!==H?cl(Math.abs(hy)>165?-side*34:hy*.42,-38,38):cl(-side*18+yaw0*.4,-40,40),AS=actShot(F,W,hc,T,ta+u*.55,subj,yw0,y=>Math.min(y,2.2+upY*.8)),yw=AS.y,fd=AS.fd;view=AS.q;
+  const sa=AS.s,sb=aim([fd.c[0],Math.min(fd.c[1],2.1+upY*.8),fd.c[2]],yw+side*5,AS.pt-2,Math.max(5,fd.d),32);
+  F.shots.push({t0:ts,t1:tE,key:[ta+.1,Math.min(tE,te+.3)],a:sa,b:sb,who:[H].concat(T&&T!==H?[T]:[]),co});
+  t=tE;let tIns=0;
+  if(who){const rc=F.cueOf(who),B=W.box(who),hy2=faceY(who);const low=who.sup||/^(sit|sitf|faint|sleep)$/.test(who.st0);if(!low)pose(rc,t,good?"clap":"shocked");F.bub(t+.1,t+1.62,who,(good?SAY.good:SAY.bad)[(h0>>>(oi+2))%5]);
    const rs=faceShot(F,W,who,t,[posAt(hc,t)].concat(W.A.filter(A=>A!==who&&(A.per||A.ani)).map(A=>posAt(F.cueOf(A),t))),hy2,5.6,6,low?0:.45);F.shots.push({t0:t,t1:t+1.6,ins:1,cu:1,who:[who],a:rs.s,b:rs.e});t+=1.6;tIns=t;if(!low)pose(rc,t+.2,who.st0==="sit"?"sitf":who.st0)}
   // off the top of whatever he climbed; out of a close step-in
   if(onTop){const s2=onTop.sp,h=onTop.h||.5,d=.6+h*.12;
@@ -693,18 +722,20 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
   else if(stepD>.04){const q=posAt(hc,t);if(Math.hypot(q.x-sp.x,q.z-sp.z)>.04){holdP(hc,t);pose(hc,t,"stand");if(stepD>.6){t=walk(hc,t,[{x:sp.x,z:sp.z}],2.2,"walk");pose(hc,t,"stand")}else{const dt=cl(stepD/1.6,.2,.6);hc.P.push({t:t+dt,x:sp.x,z:sp.z,y:0,ez:1});t+=dt}}}
   // (back to him as he climbs down or steps back out of it: never left off the picture on somebody's face)
   if(tIns&&t-tIns>.65){const Q=[];for(let q=tIns;q<=t;q+=.1){const p=posAt(hc,q);Q.push([p.x-.4,p.y||0,p.z],[p.x+.4,(p.y||0)+hh+.3,p.z])}if(T)pts3(W,T).forEach(p=>Q.push(p));
-   const g=fitD(Q,yw,14,32),l=[g.c[0],Math.min(g.c[1],2.2+upY*.6),g.c[2]],d=Math.max(5.6,g.d*1.1),sk=[T,H].filter(Boolean);F.shots.push({t0:tIns,t1:t,a:goodShot(W,l,yw+side*4,13,d,32,sk),b:goodShot(W,l,yw+side*2,14,d*1.04,32,sk),who:[H],co:co.concat(T&&T!==H?[T]:[])})}
+   const g=fitD(Q,yw,14,32),l=[g.c[0],Math.min(g.c[1],2.2+upY*.6),g.c[2]],d=Math.max(5.6,g.d*1.1),sk=[T,H].filter(Boolean);F.shots.push({t0:tIns,t1:t,a:goodShot(W,l,yw+side*4,13,d,32,sk),b:goodShot(W,l,yw+side*2,14,d*1.04,32,sk),who:[H],co:co.concat(T&&T!==H?[T]:[]),back:1})}
   F.caps[F.caps.length-1].t1=t;prev=op};
  // every step is compiled, then checked: if on his way there, at it, or on his way back he touches anybody or anything, the same step is
- // compiled again from the next good place; the first clean one is the film (none: the one that touches least)
- F.tries=[];
- ops.forEach((op,oi)=>{const s0=snap(),no=[];let bn=1e9,bl=[],v=0,ok=false;for(;v<8;v++){if(v)back(s0);const t0=t,L=no.slice();step(op,oi,L);if(!more&&v)break;const n=touch(t0,t);if(n<bn){bn=n;bl=L}if(!n||!more){ok=true;break}no.push(where)}
-  if(!ok){back(s0);step(op,oi,bl)}F.tries.push({k:op.k,v,n:bn})});
+ // compiled again from the next good place, and so it is if from there he or what he does is hidden; the first clean one in plain sight is
+ // the film (none: the one that touches least, then the one seen best)
+ // (sixteen more goes for the whole film at most: a phone compiles it too)
+ F.tries=[];let left=16;
+ ops.forEach((op,oi)=>{const s0=snap(),no=[];let bn=1e9,bl=[],bt=0,bw=0,v=0,ok=false;for(;v<8&&(!v||left-->0);v++){if(v)back(s0);const t0=t,L=no.slice();step(op,oi,L);if(!more&&v)break;const n=touch(t0,t),s=(n?10+n:0)+view;if(s<bn){bn=s;bl=L;bt=n;bw=view}if(s<.24){ok=true;break}if(!more)break;no.push(where)}
+  if(!ok){back(s0);step(op,oi,bl)}F.tries.push({k:op.k,v,n:bt,q:+bw.toFixed(2),lost})});
  /* 4) the climax: slow motion on the moment it is decided */
  const tc=t+.5,riders=W.A.filter(A=>A.sup&&A.per);
  // the problem and whoever is on it, and the hero beside it (he cheers there: arms a metre over his head)
  const gP=grpPts(W,f);{const hh=H.I.h*H.I.g.scale.x;for(const q of[t,tc,tc+1.3]){const p=posAt(hc,q);gP.push([p.x-.6,p.y||0,p.z-.6],[p.x+.6,(p.y||0)+hh+.9,p.z+.6])}}
- const gC=grpC(gP),gS=[f,H].concat(f.riders||[]),gY=cl(gC[1],1.3,2.4);
+ const gC=grpC(gP),gS=[f,H].concat(f.riders||[],f.sup||[]),gY=cl(gC[1],1.3,2.4);
  const dwn=(q,k)=>{const d=Math.hypot(q.e[0]-q.l[0],q.e[1]-q.l[1],q.e[2]-q.l[2])*Math.tan(q.f*PI/360)*k;q.l[1]+=d;q.e[1]+=d;return q};// (the verdict is stamped over the picture's top: what it is about stands below it)
  const cd=Math.max(6.2,fitD(gP,yaw0*.5,8,32).d*1.16);F.shots.push({t0:t,t1:tc+1.3,len:1.75,who:[f,H],a:goodShot(W,[gC[0],gY,gC[2]],yaw0*.5-4,8,cd*1.1,32,gS),b:dwn(goodShot(W,[gC[0],gY,gC[2]],yaw0*.5+8,9,cd*1.12,32,gS),.24)});
  if(held&&oc!=="backfire"){ik(held,tc-.3,{m:"poof"});held=null}if(held2){ik(held2,tc-.3,{m:"poof"});held2=null}
@@ -750,13 +781,17 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
  const ea=goodShot(W,[fe.c[0],fe.c[1]*.6,fe.c[2]],yaw0-4,16,fe.d*.95,34,own),eb=goodShot(W,[fe.c[0],fe.c[1]*.6,fe.c[2]],yaw0+4,22,fe.d*1.12,34,own);
  // (everybody is in it, and nobody hides him)
  F.shots.push({t0:te,t1:1e9,a:dwn(ea,.3),b:dwn(eb,.26),len:3.6,who:[H],co:W.A.filter(A=>A.per||A.ani||A===f)});
+ // (a step back that takes less than a moment is not a shot of its own: the next one, which is his too, starts with it)
+ for(let i=F.shots.length-2;i>0;i--){const s=F.shots[i],n=F.shots[i+1];if(s.back&&s.t1-s.t0<1.25&&(n.who||[]).includes(H)){n.t0=s.t0;F.shots.splice(i,1)}}
  F.stamp={t:tc+.7,txt:OUT[oc][0],col:OUT[oc][1],bg:OUT[oc][2]};
  const ender=ppl.find(A=>!A.sup&&!/^(faint|sleep)$/.test(A.st0));if(ender)F.bub(te+.3,te+2.4,ender,SAY[oc][(h0>>>3)%SAY[oc].length]);
  F.dur=te+3.6;F.acted=tc+1.2;F.oc=oc;F.ops=ops;W.FLAT=CW.FLAT;
  Object.values(IT).forEach(x=>{const L=x.keys;for(let i=0;i<L.length;i++){const k=L[i];if(k.m!=="at"||!k.p)continue;const nx=L[i+1]?L[i+1].t:1e9,n=k.n||[0,0,1],nl=Math.hypot(n[0],n[2])||1;
-   const q=[k.p[0]+(k.on?0:n[0]/nl*.25),k.p[1]+(k.on?.4:0),k.p[2]+(k.on?0:n[2]/nl*.25)];
+   const o0=k.on||k.pr?0:.25,q=[k.p[0]+n[0]/nl*o0,k.p[1]+(k.on?.35:0),k.p[2]+n[2]/nl*o0];
    for(const c of F.cues){if(c.A.per||W.FLAT.test(c.A.k))continue;const sk=c.S.find(z=>z.t>k.t+.05&&z.t<nx);if(!sk)continue;const p=posAt(c,sk.t+.6),a=yawAt(c,sk.t+.6);
     const sl=W.stateSl(c.A,sk.v).concat(sk.md>0&&c.S.indexOf(sk)>0?W.morphSl(c.A,c.S[c.S.indexOf(sk)-1].v,sk.v):[]).filter(Boolean).map(b=>W.obbR(b,p.x,p.z,a,0,p.y||0));
-    if(sl.some(o=>q[1]>o.y0-.1&&q[1]<o.y1+.1&&W.cdist(o,q[0],q[2])<.2)){L.splice(i+1,0,{t:sk.t,m:"poof"});F.addFx("puff1",sk.t,sk.t+.9,{a:"world",p:q},{col:0xffffff,s:.5,d:.8});break}}}});
+    // (or what it stood on is not there any more: a table set back on its legs)
+    const gone=k.rs&&c.A===k.T&&(()=>{let y=-1;for(const o of W.stateSl(c.A,sk.v)){if(!o)continue;const b=W.obbR(o,p.x,p.z,a,0,p.y||0);if(W.cdist(b,q[0],q[2])<.12)y=Math.max(y,b.y1)}return Math.abs(y-k.p[1])>.2})();
+    if(gone||sl.some(o=>q[1]>o.y0-.1&&q[1]<o.y1+.1&&W.cdist(o,q[0],q[2])<.2)){L.splice(i+1,0,{t:sk.t,m:"poof"});F.addFx("puff1",sk.t,sk.t+.9,{a:"world",p:q},{col:0xffffff,s:.5,d:.8});break}}}});
  return legalize(F,W)}
 return{intro,fix,readPlan,legalize,mkCheck,FALL,VB,SAY,OUT,cue,posAt,yawAt,stepAt,walks,gait,trot,aim,fitD,blocked,goodShot,nature,hsh}})();

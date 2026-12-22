@@ -32,7 +32,7 @@ const LEX=(()=>{
   ["عدسه","مكبره","عدسات","lens"],["دبدوب","دبدوبه","teddy"],["طبله","طبل","طبول","drum"],["مقلاه","طاوه","مقالي","pan"],["فرشاه","فرشه","فرش","brush"],["صبار","صباره","cactus"],["عسل","honey"],["عصا","عصاه","عصايه","stick","wand"],
   ["بالونه","بالون","نفاخه","بلونه","بلون","balloon"],["ريال","فلوس","فلس","coin","riyal"],["مغناطيس","مغنطيس","مقناطيس","magnet"],["منبه","ساعه منبه","منبهات","alarm"],["قفاز","قفازات","جوانتي","glove","gloves"],["بصله","بصل","onion"],
   ["مصاصه","شفاط","مضخه","سيفون","سباكه","مصاصه حمام","plunger"],["رايه","علم","بيرق","flag"],["كتاب","كتب","book"],["فانوس","فوانيس","lantern"],
-  ["يد بلايستيشن","يد بلاستيشن","يد العاب","يد اللعب","يد سوني","يد التحكم","يد اكس بوكس","بلايستيشن","بلاستيشن","سوني","جويستك","جوستيك","جوي ستك","دراعه","ذراع تحكم","كنترولر","قيم باد","controller","gamepad","joystick","joypad"],
+  ["يد بلايستيشن","يد بلاستيشن","يد العاب","يد اللعب","يد سوني","يد التحكم","عصا التحكم","عصا العاب","يد اكس بوكس","يد بلاي","يد كمبيوتر","بلايستيشن","بلاستيشن","سوني","جويستك","جوستيك","جوي ستك","دراعه","ذراع تحكم","كنترولر","قيم باد","controller","gamepad","joystick","joypad"],
   ["بيضه","بيض","egg"],["مرايه","مراه","مرايا","مرآه","mirror"],["سلم","درج","سلالم","ladder"],["بوق","زماره","هرن","بواق","horn"],["منشفه","فوطه","بشكير","مناشف","خاوليه","فوط","towel"],["بطانيه","لحاف","بطانيات","فروه","blanket"],
   ["طفايه","طفايه حريق","طفايات"],["كشاف","ليت","فلاش","اضاءه","كشافات","torch","flashlight"],["مفتاح","مفاتيح","key"],["مطرقه","شاكوش","مطارق","hammer"],["مفك","درنفيس","مفكات"],["كرتون","كرتونه","كراتين","box","carton"],
   ["قماش","خرقه","خرق","قماشه"],["اسفنج","اسفنجه","سفنج"],["ممسحه","مساحه","مماسح","مقشه"],["رمل","تراب","رملي","sand"],["خرطوم","هوز"],["جاك","رافعه","عفريته","jack"],["كرسي","كراسي","chair"],
@@ -189,6 +189,8 @@ const LEX=(()=>{
   return out.sort((x,y)=>x.at-y.at)}
  // where the plan names a picked item: its Arabic name, or (playing in English) the English name the player sees
  function item(text,it,low){low=low||norm(text);const n=it&&(it.n||it.label);if(!n)return-1;let at=itemAt(text,n,low);
+  // «مسكت اليد ولعبت»: when he picked the gamepad, a bare «اليد» is the gamepad («يدي» is still his hand)
+  if(at<0&&/^يد (العاب|بلايستيشن|سوني)/.test(norm(n))){const q=words(low).find(q=>/^[وف]?(?:ب?ال|لل)يد$/.test(q.w));if(q)at=q.at}
   if(at<0&&typeof I18N!=="undefined"&&I18N.en()){const e=String(I18N.tr(n)||"");if(e&&e!==n)at=itemAt(text,e,low)}return at}
  /* what a player means when they name an item and no verb: its natural use. A phone calls, a sandwich is eaten, a controller is
     played, a rope ties, water is poured. Nothing is ever thrown unless the plan says so. First list that names the item wins. */

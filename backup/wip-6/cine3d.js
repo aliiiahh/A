@@ -92,7 +92,8 @@ function cine(T,plan,sc,opt){
  /* ---- items: their pixel pictures as little voxel blocks ---- */
  const BOXG=new T.BoxGeometry(1,1,1),VMAT=MD3.std({color:0xffffff});own.push(BOXG,VMAT);
  const voxel=(id,size)=>{const L=sprList(id),im=new T.InstancedMesh(BOXG,VMAT,L.length),M=new T.Matrix4(),C=new T.Color(),q=new T.Quaternion();
-  L.forEach((b,i)=>{M.compose(new T.Vector3(b[0]*size,b[1]*size,b[2]*size),q,new T.Vector3(b[3]*size,b[4]*size,b[5]*size));im.setMatrixAt(i,M);im.setColorAt(i,C.set(b[6]))});im.castShadow=true;own.push(im);const g=new T.Group();g.add(im);return g};
+  // (a black thing is slate, not ink: a phone in a dark room still shows its shape and its keys)
+  const lift=new T.Color(0x66709a);L.forEach((b,i)=>{M.compose(new T.Vector3(b[0]*size,b[1]*size,b[2]*size),q,new T.Vector3(b[3]*size,b[4]*size,b[5]*size));im.setMatrixAt(i,M);C.set(b[6]);const l=C.r*.3+C.g*.59+C.b*.11;im.setColorAt(i,l<.09?C.lerp(lift,(1-l/.09)*.42):C)});im.castShadow=true;own.push(im);const g=new T.Group();g.add(im);return g};
  const avg=id=>{const L=sprList(id);let r=0,g=0,b=0,n=0;L.forEach(v=>{const c=parseInt(String(v[6]).slice(1),16);if(isNaN(c))return;r+=c>>16&255;g+=c>>8&255;b+=c&255;n++});return n?((r/n|0)<<16)|((g/n|0)<<8)|(b/n|0):0xb0b0b0};
  /* ---- gear: an item that becomes a real thing of the set while it is used ----
     what he gets up on or sits down on (the ladder, the chair, the box: the real thing at its real size; a brick, a drum: its own picture as
@@ -160,7 +161,9 @@ function cine(T,plan,sc,opt){
   else if(k.m==="fly"){const u=Math.min(1,(t-k.t)/((k.t1-k.t)||.5));if(!k.from)k.from=x.last.clone();const f=k.from;g.position.set(f.x+(k.to[0]-f.x)*u,f.y+(k.to[1]-f.y)*u+4*(k.h||1)*u*(1-u),f.z+(k.to[2]-f.z)*u);g.rotation.set(u*9,u*6,0)}
   else if(k.m==="drop"){const u=Math.min(1,(t-k.t)/((k.t1-k.t)||.45));const f=k.from?{x:k.from[0],y:k.from[1],z:k.from[2]}:(k._f||(k._f=x.last.clone()));const b=Math.abs(Math.sin(u*Math.PI*1.5))*(1-u)*.6;
    g.position.set(f.x+(k.to[0]-f.x)*u,Math.max(.4,f.y+(k.to[1]+.4-f.y)*u)+b,f.z+(k.to[2]-f.z)*u);g.rotation.set(0,u*3,u<1?u*4:0)}
-  else if(k.m==="at"){const n=k.n||[0,0,1],L=Math.hypot(n[0],n[2])||1;g.position.set(k.p[0]+(k.on?0:n[0]/L*.25),k.p[1]+(k.on?.4:0),k.p[2]+(k.on?0:n[2]/L*.25));g.rotation.set(0,Math.atan2(n[0],n[2]),0);s=.85}
+  else if(k.m==="at"){// out of his hand and into its place, its face turned to us (seen from the side it is only a line)
+   const n=k.n||[0,0,1],L=Math.hypot(n[0],n[2])||1,u=Math.min(1,(t-k.t)/.2),e=u*u*(3-2*u);if(!k.from)k.from=x.last.clone();const f=k.from,a=k.pr?Math.atan2(n[0],n[2]):Math.max(-.5,Math.min(.5,Math.atan2(n[0]/L,n[2]/L+.9)*.5)),o=k.on||k.pr?0:.25;
+   TV.set(k.p[0]+n[0]/L*o,k.p[1]+(k.on?.35:0),k.p[2]+n[2]/L*o);g.position.set(f.x+(TV.x-f.x)*e,f.y+(TV.y-f.y)*e,f.z+(TV.z-f.z)*e);g.rotation.set(0,a,0);s=.85}
   else if(k.m==="set"){const u=Math.min(1,(t-k.t)/.22),e=u*u*(3-2*u);if(!k.from){k.from=x.last.clone()}const f=k.from;g.position.set(f.x+(k.p[0]-f.x)*e,f.y+(k.p[1]+.38-f.y)*e,f.z+(k.p[2]-f.z)*e);g.rotation.set(0,Math.atan2(cam.position.x-f.x,cam.position.z-f.z)*(1-e),0)}
   else if(k.m==="lift"){handPos(hc,k.h,TV);const u=Math.min(1,(t-k.t)/.35);s=.8+((k.s||1.9)-.8)*(1-Math.pow(1-u,3));g.position.set(TV.x,TV.y-.1+.37*s,TV.z);g.rotation.set(0,Math.atan2(cam.position.x-TV.x,cam.position.z-TV.z),Math.sin(t*2)*.05)}
   else if(k.m==="front"){const c=k.c,q=c.A.I.g.position,r=c.A.I.g.rotation.y,u=Math.min(1,(t-k.t)/.3);s=.8+((k.s||2.4)-.8)*(1-Math.pow(1-u,3));g.position.set(q.x+Math.sin(r)*(k.d||1),q.y+.03+.39*s,q.z+Math.cos(r)*(k.d||1));g.rotation.set(0,r,Math.sin(t*9)*.02)}
@@ -243,7 +246,7 @@ function cine(T,plan,sc,opt){
    for(const a of sm.acts){let dm=1e9;for(const q of a.S){const d=dist(q,E);if(d<dm)dm=d}
     if(dm<(lv||!(a.per||a.A.gear)?.45:.9))return 3;                                                                   // in somebody, or brushing him
     if(dm<1.8&&cover(P,a.S)>0)return 4;                                                   // right in front of the lens
-    if(dm<dS+1.5){const cv=cover(P,a.S);
+    if(lv<3&&dm<dS+1.5){const cv=cover(P,a.S);
      if(!G.all.has(a.A)){                                                                 // somebody else taking the picture:
       if(a.per&&cv>(lv>1?.42:sh.cu&&dm>dS?.45:.3))return 5;                                                           //  somebody else filling half of it (a bus behind him is only the background)
       if(dm<dS-.3){if(!G.main.size){if(cv>.25)return 5}                                   //  a wide shot is about everybody: only a big one
@@ -254,26 +257,34 @@ function cine(T,plan,sc,opt){
     // nobody is shown as a body without a head, however far behind he stands: if two of his feet, knees, hips and chest are in
     // the picture, so is his whole head (a tiny figure far off may be cut in the last resort)
     if(lv<2&&a.top&&!G.main.has(a.A)){const u=P.c(a.top[0],a.top[1],a.top[2]),f=P.c(a.foot[0],a.foot[1],a.foot[2]);if(u[2]>.5&&f[2]>.5){const ux=u[0]/(u[2]*P.th),uy=u[1]/(u[2]*P.tv),wx=f[0]/(f[2]*P.th),wy=f[1]/(f[2]*P.tv);
+      // (nor as a head poking up from the bottom of the picture, in front of what it is about)
+      if(dm<dS&&Math.abs(ux)<1.04&&uy>BOTY+.06&&uy<TOPY&&wy+(uy-wy)*.5<BOTY-.02)return 10;
       if(Math.abs(ux-wx)+uy-wy>(lv?.6:.26)){let n=0;for(const k of[.1,.35,.6,.8])if(Math.abs(wx+(ux-wx)*k)<.97&&Math.abs(wy+(uy-wy)*k)<TOPY+.03)n++;if(n>1&&(Math.abs(ux)>1||uy>TOPY+.05))return 10}}}}
    for(const a of keys){const k=P.c(a.key[0],a.key[1],a.key[2]);if(k[2]<.5)return 6;const X=k[0]/(k[2]*P.th),Y=k[1]/(k[2]*P.tv);
     if(a.top){const u=P.c(a.top[0],a.top[1],a.top[2]);if(u[2]<.5||u[1]/(u[2]*P.tv)>TOPY-.04||Math.abs(X)>.92||Y<BOTY+.05)return 6}  // a subject's whole head in the picture (clear of the bars)
     else if(Math.abs(X)>.9||Y>TOPY-.05||Y<BOTY+.05)return 6}                                 // a thing's middle in it
    // nobody hides a subject (another subject neither: the hero cheering right in front of the guest hides him too); a thing
    // with somebody on it is seen if its middle, its top or a head on it is (in the last resort only the first subject must be)
-   for(const a of keys){if(lv>=2&&a.A!==G.first)continue;const own=new Set([a.A].concat(a.A.riders||[]));if(a.A.sup)own.add(a.A.sup);
+   if(lv<3)for(const a of keys){if(lv>=2&&a.A!==G.first)continue;const own=new Set([a.A].concat(a.A.riders||[]));if(a.A.sup)own.add(a.A.sup);
     const hid=K=>{for(const b of sm.acts){if(own.has(b.A)||G.all.has(b.A)&&!G.main.has(b.A)&&!G.co.has(b.A))continue;for(const q of b.S)if(segHit(q,E,K))return true}return false};
     const ks=[a.key];if(a.alt)ks.push(a.alt);(a.A.riders||[]).forEach(r=>{const ra=sm.acts.find(x=>x.A===r);if(ra)ks.push(ra.key)});
     if(ks.every(hid))return 7}                                                            // hidden behind somebody
    return 0};
-  const groups=new Map();for(let i=0;i<GN;i++){const r=raw(i);if(!r)continue;if(!groups.has(r.s))groups.set(r.s,[]);groups.get(r.s).push(i)}
+  const SOFT=new Set([5,7,8,10]),NONE={},groups=new Map();for(let i=0;i<GN;i++){const r=raw(i);if(!r)continue;if(!groups.has(r.s))groups.set(r.s,[]);groups.get(r.s).push(i)}
   const plan=(sh,idx)=>{const G=subjOf(sh),one=G.main.size===1&&!(sh.fol||sh.a.fol)?[...G.main][0]:null,oc=one&&one.per&&F.cueOf(one);
    // (how far round from his face the lens is, in the middle of the shot)
    const im=idx[idx.length>>1],r=raw(im),p=oc&&CF.posAt(oc,im*GD),yw=oc?CF.yawAt(oc,im*GD):0,away=tf=>{if(!oc)return 0;const E=xf(r.E,r.L,tf),dx=E[0]-p.x,dz=E[2]-p.z,dl=Math.hypot(dx,dz)||1;return Math.acos(Math.max(-1,Math.min(1,(dx*Math.sin(yw)+dz*Math.cos(yw))/dl)))};
    const fails=idx.filter(i=>bad(i,null,sh,0));if(!fails.length&&!(sh.cu&&away(null)>1.05))return null;
-   const order=fails.concat(idx.filter(i=>!fails.includes(i)));let pick=null,cams=CAMS;
-   if(oc)cams=CAMS.map(tf=>{if(tf.fr)return[tf,tf.c];const df=away(tf);return[tf,tf.c+df/Math.PI*.8+(df>1.75?2.5:0)]}).sort((a,b)=>a[1]-b[1]).map(q=>q[0]);
-   for(const lv of[0,1,2]){for(const tf of cams){let ok=true;for(const i of order)if(bad(i,tf,sh,lv)){ok=false;break}if(ok){pick=Object.assign(lv?{lv}:{},tf);break}}if(pick)break}
-   if(!pick){let bn=1e9;for(let j=0;j<cams.length;j+=3){const tf=cams[j];let n=0;for(const i of idx){if(bad(i,tf,sh,2))n++;if(n>=bn)break}if(n<bn){bn=n;pick=Object.assign({n},tf)}}}  // (nothing passes: the least bad)
+   const order=fails.concat(idx.filter(i=>!fails.includes(i)));let pick=null,cams=CAMS.map(tf=>[tf,tf.c]);
+   if(oc)cams=CAMS.map(tf=>{if(tf.fr)return[tf,tf.c];const df=away(tf);return[tf,tf.c+df/Math.PI*.8+(df>1.75?2.5:0)]}).sort((a,b)=>a[1]-b[1]);
+   // the moment the shot is there for (sh.key) must be in plain sight from first to last; on the way to it (and for a blink in any other shot)
+   // somebody may pass in front of him or be cut at the edge: that is only life, and better than watching it all from a bad place
+   const inKey=i=>sh.key?i*GD>=sh.key[0]-.06&&i*GD<=sh.key[1]+.06:false,most=sh.key?.5:.1,
+    rate=(tf,lv,top)=>{let s=0;for(const i of order){const b=bad(i,tf,sh,lv);if(!b)continue;if(!SOFT.has(b)||inKey(i)||bad(i,tf,sh,3))return 1e9;s++;if(s>idx.length*most||s/idx.length*2.4>=top)return 1e9}return s/idx.length*2.4};
+   for(const lv of[0,1,2]){let bc=1e9;if(!lv){const c=rate(null,0,1e9);if(c<1e9){bc=c;pick=NONE}}
+    for(const [tf,c0] of cams){if(c0>=bc)break;const c=c0+rate(tf,lv,bc-c0);if(c<bc){bc=c;pick=Object.assign(lv?{lv}:{},tf)}}if(pick)break}
+   if(pick===NONE)return null;
+   if(!pick){let bn=1e9;for(let j=0;j<cams.length;j+=3){const tf=cams[j][0];let n=0;for(const i of idx){if(bad(i,tf,sh,2))n++;if(n>=bn)break}if(n<bn){bn=n;pick=Object.assign({n},tf)}}}  // (nothing passes: the least bad)
    if(sh.cu&&(pick.n||away(pick)>1.25))pick.drop=1;
    return pick};
   for(const [sh,idx] of groups){const pick=plan(sh,idx);if(!pick)continue;
@@ -393,7 +404,7 @@ function cine(T,plan,sc,opt){
    if(tl>5){const ux=lv.x-q.x-bx,uy=lv.y-q.y-by,ul=Math.hypot(ux,uy)||1,tx=q.x+bx+ux/ul*tl,ty=q.y+by+uy/ul*tl,X=q.x+bx,Y=q.y+by,g=sd?-Math.sign(dx)*1.5:0,G=sd?0:-Math.sign(dy)*1.5;c.beginPath();if(sd){c.moveTo(X+g,Y-7);c.lineTo(tx,ty);c.lineTo(X+g,Y+7)}else{c.moveTo(X-8,Y+G);c.lineTo(tx,ty);c.lineTo(X+8,Y+G)}c.fill();c.stroke()}
    txt(c,b.txt,q.x,q.y,16,"#111",null,190,2);c.restore();seenAs("bubble",{x:q.x,y:q.y,w,h,who:b.who})});
   // comic pops at the action
-  F.pops.forEach(q=>{const v=t-q.t;if(v<0||v>1)return;const p=atPos(q.at,t);if(!p||!p.ok)return;const s=v<.15?v/.15*1.25:1.25-.25*Math.min(1,(v-.15)/.2),k=labAt(q,t),w=lay(c,q.txt,260,1,26,14).w,x=Math.max(w/2+8,Math.min(W2-w/2-8,p.x+k.dx)),y=Math.max(fixm?64:26,Math.min(H2-56,p.y+k.dy));c.save();c.globalAlpha=v>.75?(1-v)/.25:1;c.translate(x,y-v*18);c.scale(s,s);c.rotate(-.06);txt(c,q.txt,0,0,26,q.col,"#000",260,1);c.restore();seenAs("pop",{x,y:y-v*18,w,h:26})});
+  F.pops.forEach(q=>{const v=t-q.t;if(v<0||v>1)return;const p=atPos(q.at,t);if(!p||!p.ok||p.x<-12||p.x>W2+12||p.y>H2+12||p.y<-150)return;const s=v<.15?v/.15*1.25:1.25-.25*Math.min(1,(v-.15)/.2),k=labAt(q,t),w=lay(c,q.txt,260,1,26,14).w,x=Math.max(w/2+8,Math.min(W2-w/2-8,p.x+k.dx)),y=Math.max(fixm?64:26,Math.min(H2-56,p.y+k.dy));c.save();c.globalAlpha=v>.75?(1-v)/.25:1;c.translate(x,y-v*18);c.scale(s,s);c.rotate(-.06);txt(c,q.txt,0,0,26,q.col,"#000",260,1);c.restore();seenAs("pop",{x,y:y-v*18,w,h:26})});
   // the verdict stamp
   if(F.stamp&&t>=F.stamp.t){const v=t-F.stamp.t,s=v<.16?2.4-1.4*(v/.16):1+Math.max(0,.06*Math.sin((v-.16)*14)*Math.exp(-(v-.16)*5)),st=F.stamp,k=labAt(st,t);c.save();c.translate(400+k.dx,(fixm?96:92)+k.dy);c.rotate(-.05);c.scale(s,s);
    const L=lay(c,st.txt,420,1,42,24),w=L.w+52;c.globalAlpha=Math.min(1,v/.1);panel(c,0,0,w,64,st.bg,st.col,st.col);txt(c,st.txt,0,2,42,st.col,"#000",420,1);c.restore();if(v>.16)seenAs("stamp",{x:400+k.dx,y:(fixm?96:92)+k.dy,w,h:64})}
@@ -431,8 +442,8 @@ function cine(T,plan,sc,opt){
      if(a===hA||b===hA){const o=a===hA?b:a,hy=hA.I.g.position.y;if(hy>.05&&!o.per&&W.cdist(W.box(o),hA.I.g.position.x,hA.I.g.position.z)<.3)continue}
      const sa=S.get(a),sb=S.get(b),fl=x=>x.length>0&&x.every(q=>q.y1<=.16);if(fl(sa)||fl(sb))continue;   // (flat on the floor: stepped on)
      const m=W.sepA(null,null,0,0,sa,sb),tol=a.per||b.per||a.ani||b.ani?.1:.06;if(m&&m.o>tol)add((a===hA?"hero":a.k)+" inside "+(b===hA?"hero":b.k)+" "+m.o.toFixed(2)+at)}
-    ITM.forEach(x=>{if(!x.g.visible)return;const k=CF.stepAt(x.it.keys,tt);if(!k||k.m!=="at")return;const q=x.g.position;
-     for(const A of W.A)for(const s of S.get(A))if(q.y>s.y0+.12&&q.y<s.y1-.12&&W.cdist(s,q.x,q.z)<-.25){add("item inside "+A.k+at);break}})}
+    ITM.forEach(x=>{if(!x.g.visible)return;const k=CF.stepAt(x.it.keys,tt);if(!k||k.m!=="at"||tt<k.t+.2)return;const q=x.g.position;
+     for(const A of W.A){if(k.T===A&&(k.pr||k.rs&&W.topAt(A,q.x,q.z)<q.y-.2))continue;/* (it stands on it, or is laid on its side: measured on the real surface) */for(const s of S.get(A))if(q.y>s.y0+.12&&q.y<s.y1-.12&&W.cdist(s,q.x,q.z)<-.25){add("item inside "+A.k+at);break}}})}
    if(!intro){(F.ops||[]).forEach(o=>{if(CF.VB[o.k]&&CF.VB[o.k].m==="proj"&&!/^(throw|shoot|roll|kick)$/.test(o.k))add("throw without a throw verb: "+o.k)})}
    evalAt(t);return[...new Set(bad)]},
   dispose(){if(disposed)return;disposed=true;try{W.dispose()}catch(e){}ITM.forEach(x=>{scene.remove(x.g);if(x.br)scene.remove(x.br)});patches.forEach(q=>{if(q.g&&q.g.parent)q.g.parent.remove(q.g)});if(W.hero){scene.remove(W.hero.A.I.g);if(W.hero.A.I.R.dispose)W.hero.A.I.R.dispose()}GL.forEach(g=>scene.remove(g));fx.dispose();own.forEach(o=>o&&o.dispose&&o.dispose());
