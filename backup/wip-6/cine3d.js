@@ -339,6 +339,9 @@ function cine(T,plan,sc,opt){
   // item name tags as it comes out of the bag
   (F.tags||[]).forEach(g=>{if(t<g.t0||t>g.t1)return;const p=atPos({a:g.L?"handL":"hand",c:hcue},t);if(!p||!p.ok)return;const a=Math.min(1,(t-g.t0)/.2,(g.t1-t)/.3);c.save();c.globalAlpha=Math.max(0,a);const y=Math.max(fixm?60:20,p.y-34-Math.min(1,(t-g.t0)/.3)*10);
    const w=Math.min(220,lay(c,g.txt,200,1,16,11).w+26);panel(c,p.x,y,w,28,"rgba(10,10,20,.85)","#ffe14d");txt(c,g.txt,p.x,y,16,"#ffe14d",null,200,1);c.restore()});
+  // whose fazaa this is: the name over the hero's head on the way in
+  if(fixm&&opt.who&&F.clap){const a0=F.clap[1]+.15,a1=a0+2.6;if(t>a0&&t<a1&&!F.bubs.some(b=>b.who===W.hero.A&&t>=b.t0-.1&&t<=b.t1+.1)){const p=headOf(W.hero.A,t);if(p&&p.ok){const u=t-a0,a=Math.min(1,u/.2,(a1-t)/.35),nc="#"+("00000"+(opt.col||0xffe14d).toString(16)).slice(-6),w=Math.min(230,lay(c,opt.who,200,1,18,12).w+30),y=Math.max(64,p.y-22-Math.min(1,u/.25)*8);
+   c.save();c.globalAlpha=Math.max(0,a);panel(c,Math.max(w/2+6,Math.min(W2-w/2-6,p.x)),y,w,30,"rgba(10,10,20,.88)",nc);txt(c,opt.who,Math.max(w/2+6,Math.min(W2-w/2-6,p.x)),y+1,18,"#fff",null,200,1);c.restore()}}}
   // speech bubbles
   F.bubs.forEach(b=>{if(t<b.t0||t>b.t1)return;const p=headOf(b.who,t);if(!p||!p.ok)return;const a=Math.min(1,(t-b.t0)/.18,(b.t1-t)/.25),L=lay(c,b.txt,190,2,16,11),w=Math.min(220,L.w+24),h=L.Ls.length*L.z*1.3+14,x=Math.max(w/2+6,Math.min(W2-w/2-6,p.x)),y=Math.max(h/2+44,p.y-h/2-8);
    c.save();c.globalAlpha=Math.max(0,a);c.fillStyle="#fff";c.strokeStyle="#000";c.lineWidth=3;c.beginPath();c.rect(x-w/2,y-h/2,w,h);c.fill();c.stroke();c.beginPath();c.moveTo(x-8,y+h/2-1);c.lineTo(Math.max(x-30,Math.min(x+30,p.x)),y+h/2+12);c.lineTo(x+8,y+h/2-1);c.closePath();c.fill();c.stroke();

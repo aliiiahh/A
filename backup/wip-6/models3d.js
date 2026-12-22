@@ -222,6 +222,8 @@ function lyingRot(I,a){// rotate the model onto its side and lift it so its lowe
 const isP=I=>I.fam==="person",isA=I=>I.fam==="animal",isV=I=>I.fam==="vehicle";
 function setState(I,st){clearLayer(I);const R=I.R,m=I.model,h=I.h,w=I.w,bs=I.bs||1;I.st=st;m.position.set(0,0,0);m.rotation.set(0,0,0,"XYZ");m.scale.setScalar(bs);
  if(I.R.root)I.R.root.position.set(0,0,0);
+ // what it holds (R.full) is gone when it is empty, and what is left of it (R.left) shows
+ if(R.full)R.full.visible=st!=="empty";if(R.left)R.left.visible=st==="empty";
  if(R.open)R.open(0);if(R.power)R.power(I.k==="lamp_post"||I.k==="traffic_light"||I.k==="screen"||I.k==="tv"||I.k==="monitor"||I.k==="laptop"||I.k==="phone"||I.k==="atm"||I.k==="cashier"||I.k==="stove"?1:0);
  if(R.wheels)R.wheels.forEach(wv=>wv.scale.set(1,1,1));
  if(I.parts){I.parts.forEach(p=>{p.c.position.copy(p.p);p.c.rotation.copy(p.r)});I.parts=null}
@@ -250,14 +252,14 @@ function setState(I,st){clearLayer(I);const R=I.R,m=I.model,h=I.h,w=I.w,bs=I.bs|
   case"dirty":for(let i=0;i<8;i++){const sp=add(I.layer,GEO.sph(.18+rnd(i)*.18,10,6),0x5a3a1e,"",[(rnd(i*3)-.5)*I.wx,h*(.2+rnd(i*5)*.7),I.wz/2+.02],null,[1,1,.25]);sp.castShadow=false}em(I,"smell",[0,h,0]);break;
   case"torn":m.rotation.z=.05;add(I.layer,GEO.shape([[-.4,0],[.1,.5],[.4,-.1],[-.1,-.4]],.04),0x2a1a12,"",[0,h*.6,I.wz/2+.03]);em(I,"foam",[0,h*.6,I.wz/2+.1],{s:.6});break;
   case"ringing":anim.shake=.4;em(I,"ring",[0,h+.4,0],{s:1});break;
-  case"empty":qmark(I,0xffd23a);break;
+  case"empty":if(R.bare&&R.open)R.open(1);if(!R.nq)qmark(I,0xffd23a);break;
   case"hot":{const L=new T.PointLight(0xff3a1a,1.6,6,1.6);L.position.set(0,h*.6,.8);I.layer.add(L);em(I,"heat",[0,h,0],{s:1.2});em(I,"steam",[0,h,0],{s:.8});break}
   case"off":if(R.power)R.power(0);break;
   case"on":if(R.power)R.power(1);break;
   case"jammed":anim.shake=.5;qmark(I,0xff4b5c);em(I,"smoke",[0,h,0],{s:.4});break;
   case"exploded":{m.visible=true;const kids=[];
    // (a thing baked into one mesh is built once more in loose pieces, and those fly)
-   let X=null;if(typeof BK3!=="undefined"&&KB[I.k])try{X=BK3.raw(()=>KB[I.k](H,I.opt))}catch(e){}if(X&&X.g){I.xm={g:X.g,hid:m.children.filter(c=>c.visible)};I.xm.hid.forEach(c=>c.visible=false);m.add(X.g)}
+   let X=null;if(typeof BK3!=="undefined"&&KB[I.k])try{X=BK3.raw(()=>KB[I.k](H,I.opt))}catch(e){}if(X&&X.g){if(X.left)X.left.visible=false;I.xm={g:X.g,hid:m.children.filter(c=>c.visible)};I.xm.hid.forEach(c=>c.visible=false);m.add(X.g)}
    (I.xm?I.xm.g:m).traverse(c=>{if(c.isMesh)kids.push(c)});I.parts=kids.map((c,i)=>({c,p:c.position.clone(),r:c.rotation.clone(),d:new T.Vector3(rnd(i)-.5,rnd(i+9)*.8+.2,rnd(i+17)-.5).normalize().multiplyScalar(.8+rnd(i*3)*1.6)}));anim.boom=1;em(I,"smoke",[0,h*.5,0],{s:1.2});em(I,"fire",[0,.2,0],{s:.8});em(I,"sparks",[0,h*.5,0],{s:1});break}
   case"melted":m.scale.set(1.25*bs,.42*bs,1.25*bs);puddle(I,R.c||0x8a8f98,w*.6,0,0);em(I,"steam",[0,h*.4,0],{s:.6});break;
   default:break}

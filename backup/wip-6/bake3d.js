@@ -23,13 +23,14 @@ const lc=h=>LC[h]||(LC[h]=(()=>{const c=new T.Color(hex(h));return[c.r,c.g,c.b]}
 const glow=(m,k,key)=>{m.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*"+k+";")};m.customProgramCacheKey=()=>key};
 /* people (they keep a little light of their own: a face turned from the sun, or in a power cut, is still a face) */
 function vmat(v){need();if(!VM[v]){const m=v==="e"?new T.MeshBasicMaterial({vertexColors:true,toneMapped:false}):MD3.std({color:0xffffff,vertexColors:true,roughness:/s/.test(v)?.2:.8});if(/d/.test(v))m.side=T.DoubleSide;if(v!=="e")glow(m,".11","ppl");m.userData.keep=1;VM[v]=m}return VM[v]}
-/* things */
+/* things ("i": the side walls and the ceiling of a room stand in the shade of the sun, so they get light of their own; a power cut takes it away) */
+const IN={value:.36};
 function omat(v){need();if(OM[v])return OM[v];const tx=v.startsWith("t:")?v.split(":")[1]:null;let m;
  if(v==="e")m=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});
  else if(v==="g")m=MD3.std({color:0xffffff,vertexColors:true,roughness:.1,transparent:true,opacity:.42,depthWrite:false});
  else if(v==="w")m=MD3.std({color:0xffffff,vertexColors:true,roughness:.1,transparent:true,opacity:.82});
  else m=MD3.std(Object.assign({color:0xffffff,vertexColors:true,roughness:!tx&&/s/.test(v)?.2:.8},tx?{map:MD3.tex(tx)}:{}));
- if(!tx&&/d/.test(v))m.side=T.DoubleSide;if(v!=="e")glow(m,".045","obj");m.userData.keep=1;return OM[v]=m}
+ if(!tx&&/d/.test(v))m.side=T.DoubleSide;if(v==="i"){m.onBeforeCompile=q=>{q.uniforms.uIn=IN;q.fragmentShader="uniform float uIn;\n"+q.fragmentShader.replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.08,.93,.74)*uIn;")};m.customProgramCacheKey=()=>"objIn"}else if(v!=="e")glow(m,".045","obj");m.userData.keep=1;return OM[v]=m}
 /* ---------- the baker ---------- */
 let bM,bN,bQ,bE,bP,bS,bV;
 class Bake{
@@ -92,7 +93,7 @@ function decal(par,name,w,h,draw,p,r,o){need();o=o||{};const k=(o.key||CUR)+"|"+
 /* a screen: draw(x, w, h) is what it shows; returns power(on) (dark glass when off) */
 const scr=(par,name,w,h,draw,p,r,o)=>{const a=decal(par,name,w,h,draw,p,r,Object.assign({e:1,px:170},o||{})),b=decal(par,name+"off",w,h,(x,W,Q)=>{const q=x.createLinearGradient(0,0,W,Q);q.addColorStop(0,"#39436a");q.addColorStop(.5,"#20253d");q.addColorStop(1,"#171a2c");x.fillStyle=q;x.fillRect(0,0,W,Q);x.fillStyle="rgba(170,190,240,.25)";x.beginPath();x.moveTo(W*.12,0);x.lineTo(W*.4,0);x.lineTo(W*.05,Q);x.lineTo(-W*.23,Q);x.fill()},p,r,Object.assign({},o||{},{px:60,e:0}));b.visible=false;const f=k=>{a.visible=!!k;b.visible=!k};f.on=a;return f};
 /* writing in a drawing, as big as fits */
-function write(x,s,cx,cy,w,h,col,o){o=o||{};let z=Math.floor(h);x.textAlign="center";x.textBaseline="middle";const f=()=>x.font=(o.b||"900")+" "+z+"px "+(o.f||"sans-serif");f();while(z>6&&x.measureText(s).width>w){z--;f()}if(o.o){x.lineWidth=max(2,z*.16);x.strokeStyle=o.o;x.lineJoin="round";x.strokeText(s,cx,cy+z*.04)}x.fillStyle=col;x.fillText(s,cx,cy+z*.04)}
+function write(x,s,cx,cy,w,h,col,o){o=o||{};let z=Math.floor(h);x.direction=/[\u0600-\u06ff]/.test(s)?"rtl":"ltr";x.textAlign="center";x.textBaseline="middle";const f=()=>x.font=(o.b||"900")+" "+z+"px "+(o.f||"sans-serif");f();while(z>6&&x.measureText(s).width>w){z--;f()}if(o.o){x.lineWidth=max(2,z*.16);x.strokeStyle=o.o;x.lineJoin="round";x.strokeText(s,cx,cy+z*.04)}x.fillStyle=col;x.fillText(s,cx,cy+z*.04)}
 /* writing on a thing (a patch, a shirt number) */
 const LB={};
 function label(par,s,w,h,bg,fg,p,r){need();const k=[s,bg,fg,w/h].join("|");if(!LB[k]){const c=document.createElement("canvas");c.width=128;c.height=max(16,Math.round(128*h/w));const x=c.getContext("2d");if(bg){x.fillStyle=bg;x.fillRect(0,0,c.width,c.height)}x.fillStyle=fg;x.textAlign="center";x.textBaseline="middle";let z=c.height*.8;x.font="900 "+z+"px sans-serif";while(z>8&&x.measureText(s).width>116){z-=2;x.font="900 "+z+"px sans-serif"}x.fillText(s,64,c.height*.54);
@@ -155,4 +156,4 @@ function dune(seed){need();const k="d"+seed;if(GS[k])return GS[k];const N=34,M=2
  for(let j=0;j<=M;j++)for(let i=0;i<=N;i++){const a=-1+2*i/N,b=-1+2*j/M,x=a*Math.sqrt(1-b*b/2),z=b*Math.sqrt(1-a*a/2),r=x*x+z*z,e=Math.pow(max(0,1-r),.85),s=x-cr(z)*(1-r),h=e*(s<0?1-.42*Math.pow(-s,1.5):max(.04,1-1.55*Math.pow(s,.85)));P.push(x,h+.03*sin(z*19+x*5+q)*e*(s<0?1:.2)-.015,z)}
  for(let j=0;j<M;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;I.push(a,b,a+1,a+1,b,b+1)}
  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();g.userData.keep=1;return GS[k]=g}
-return{lc,Bake,Loose,vmat,omat,part,lit,scr,lump,leaf,sheet,raw,kind,decal,write,label,prof,tube,rbox,loft,mantle,dune,duneC,mixC,gy,ez,mix,cl,two}})();
+return{IN,lc,Bake,Loose,vmat,omat,part,lit,scr,lump,leaf,sheet,raw,kind,decal,write,label,prof,tube,rbox,loft,mantle,dune,duneC,mixC,gy,ez,mix,cl,two}})();

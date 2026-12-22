@@ -78,8 +78,9 @@ function stage(){const tok=++stageTok,sc=D.sc[G.sc],S=Stage(N.plan,sc);if(curV3)
    const g=N.gl,r=g&&g.r,k=g&&g.k;clearTimeout(N.tm);N.tm=setTimeout(()=>{const q=N.gl;if(q&&q.ph==="play"&&q.r===r&&(q.k||0)===(k||0))gateOn("#hnx4")},(v.dur()+6)*1000)}
   else Eng.start(cv,dt=>{S.update(dt);rdy()},c=>S.draw(c))};
  // real 3D. If WebGL is unavailable the 2D pixel stage is used so the round is never lost. The film plays in the round's own scene.
- const who=N.vdp&&N.vdp.presence&&N.vdp.presence.n||"";
- Promise.resolve().then(()=>V3.load()).then(ok=>ok?V3.make(S,N.plan,sc,{spec:curZ(),skip:1,who}):null).catch(e=>{console.warn("3D stage failed:",e&&e.message);return null}).then(run)}
+ // The hero wears the player's own colour and carries their name.
+ const pr=N.vdp&&N.vdp.presence||{},who=pr.n||"",fc=AVC[Number.isInteger(pr.fc)?pr.fc:Prof.d.c],col=fc&&fc!=="#ffffff"?parseInt(fc.slice(1),16):0;
+ Promise.resolve().then(()=>V3.load()).then(ok=>ok?V3.make(S,N.plan,sc,{spec:curZ(),skip:1,who,col}):null).catch(e=>{console.warn("3D stage failed:",e&&e.message);return null}).then(run)}
 
 const QB=()=>(/^https?:/.test(location.origin)?location.origin+location.pathname.replace(/index\.html$/,""):location.href.split("#")[0])+"#";
 async function openRoom(role,code,snap){return peerRoom(code,role==="host",Object.assign({now:1},snap?{resume:1,key:snap.k}:{}))}

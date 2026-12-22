@@ -147,7 +147,7 @@ function build(scene,spec,sc,fx,opt){T=MD3.T;opt=opt||{};
   if(!S&&A.per&&A.st0==="sit"){let bd=1.9;W.A.forEach(B=>{if(B!==A&&SEAT.test(B.k)&&!B.riders.length){const d=Math.hypot(B.x-A.x,B.z-A.z);if(d<bd){bd=d;S=B}}})}
   if(S&&S!==A&&!S.sup){A.sup=S;S.riders.push(A);A.dx=Math.max(-.6,Math.min(.6,A.x-S.x))*.4;A.dz=Math.max(-.4,Math.min(.4,A.z-S.z))*.3}});
  /* turn: things keep the spec's turn; people face what the scene is about, turned a little toward the camera so we see their faces */
- W.faceYaw=(A,x,z)=>{if(+A.o.rot)return(+A.o.rot)*Math.PI/180;const f=A.to||W.focus;if(f===A||A.sup)return 0;let dx=f.x-x,dz=f.z-z;const d=Math.hypot(dx,dz)||1;dx=dx/d*.55;dz=dz/d*.55+.45;return Math.atan2(dx,dz)};
+ W.faceYaw=(A,x,z)=>{if(+A.o.rot)return(+A.o.rot)*Math.PI/180;const f=A.to||W.focus;if(f===A||A.sup)return 0;let dx=f.x-x,dz=f.z-z;const d=Math.hypot(dx,dz)||1;if(LYING.test(A.st0))return(dx<0?-1:1)*1.32;/* (whoever lies on the ground lies across the picture: seen from the side, and short of depth) */dx=dx/d*.55;dz=dz/d*.55+.45;return Math.atan2(dx,dz)};
  W.A.slice().sort((a,b)=>(a.per?1:0)-(b.per?1:0)).forEach(A=>{const r=(+A.o.rot||0)*Math.PI/180;if(!A.per){A.yaw=A.ani&&!r?(A.x<W.focus.x?0:Math.PI):r;return}
   if(A.sup&&SEAT.test(A.sup.k)){A.yaw=A.sup.yaw;return}if(r){A.yaw=r;return}A.yaw=W.faceYaw(A,A.x,A.z)});
  // how high each sitter's seat is (on the real model, where he will sit): his legs are measured, and shown, for that height
@@ -214,8 +214,12 @@ function solve(W){const L=W.A,roots=()=>L.filter(A=>!A.sup&&!A.out);
  for(let k=0;w>.02&&k<6;k++){const cl=clashOf();if(!cl)break;const order=[cl.a,cl.b].filter(A=>!A.fix).sort((p,q)=>(p.core?1:0)-(q.core?1:0)||p.w-q.w);let moved=false;
   for(const c of order){c.fix=true;const keep=L.map(A=>[A.x,A.z,A.yaw]);if(reseat(c)){moved=true;w=run();if(w<=.02){c.fix=false;break}}L.forEach((A,i)=>{[A.x,A.z,A.yaw]=keep[i]});c.fix=false}
   if(!moved)break;if(w<=.02)break}
- // nowhere at all: drop the least important extras (never the disaster's core) until everything fits
- for(let k=0;w>.02&&k<12;k++){const c=L.filter(A=>!A.core&&!A.out&&!A.sup).sort((a,b)=>(b.o.by?2:0)+(b.per?0:1)-((a.o.by?2:0)+(a.per?0:1)))[0];if(!c)break;c.out=1;c.riders.forEach(r=>r.out=1);c.I.g.visible=false;w=run()}
+ // nowhere at all: leave out the least important extras (never the disaster's core), the bulkiest first, until everything fits;
+ // then whoever still finds a place comes back in, the smallest first
+ const bulk=A=>{const B=box(A);return ext(B,1,0)*ext(B,0,1)},see=(c,o)=>{c.out=o;c.riders.forEach(r=>{r.out=o});c.I.g.visible=!o};
+ for(let k=0;w>.02&&k<12;k++){const c=L.filter(A=>!A.core&&!A.out&&!A.sup).sort((a,b)=>(b.o.by?2:0)+(b.per?0:1)-((a.o.by?2:0)+(a.per?0:1))||bulk(b)-bulk(a))[0];if(!c)break;see(c,1);w=run()}
+ L.filter(A=>A.out&&!A.sup).sort((a,b)=>bulk(a)-bulk(b)).forEach(c=>{const keep=L.map(A=>[A.x,A.z,A.yaw]),h=home(c);see(c,0);c.x=h.x;c.z=h.z;const f=L.filter(A=>A!==c&&!A.sup&&!A.fix);f.forEach(A=>A.fix=1);if(reseat(c)&&run()<=.02){f.forEach(A=>A.fix=0);w=0;return}f.forEach(A=>A.fix=0);
+  L.forEach((A,i)=>{[A.x,A.z,A.yaw]=keep[i]});c.x=h.x;c.z=h.z;if((w=run())<=.02)return;see(c,1);L.forEach((A,i)=>{[A.x,A.z,A.yaw]=keep[i]});w=run()});
  W.A=L.filter(A=>!A.out);W.A.forEach(A=>A.riders=A.riders.filter(r=>!r.out));
  // persons never stand in the walking lane in front
  W.lost=L.filter(A=>A.out).map(A=>A.k)}

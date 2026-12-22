@@ -205,13 +205,14 @@ function face(R,e,m,b,t){const F=R.F;if(!F)return;
 /* =====================================================================================
    CLOTH
    top: rings [height on the spine, half width, half depth]; low: rings [length down the legs, half width, half depth];
-   fold [how many, how deep]; dmax: the hem opens no wider than this (beyond it the cloth rides up the legs); from a0 to a1 of the way round
+   fold [how many, how deep]; dmax: the hem opens no wider than this (beyond it the cloth rides up the legs); from a0 to a1 of the way round;
+   bell: a wide skirt no leg reaches still swings: it hangs back at every stride and its folds go round with the hips; short: it ends at the knee, so only the thighs fill it, and a heel kicked up lifts its hem
    ===================================================================================== */
 const CLOTH={
  thobe:{seg:26,top:[[.32,.474,.38],[.14,.478,.384]],low:[[0,.488,.4],[.15,.498,.412],[.33,.508,.422],[.53,.518,.432],[.73,.53,.442],[.93,.545,.455],[1.12,.562,.47],[1.24,.573,.48],[1.247,.574,.48,1],[1.35,.584,.488,1]],fold:[9,.036],dmax:1.32,gap:.035},
  abaya:{seg:28,top:[[.32,.476,.382],[.14,.486,.392]],low:[[0,.505,.415],[.15,.525,.435],[.33,.548,.455],[.53,.575,.48],[.73,.602,.505],[.93,.632,.532],[1.12,.662,.56],[1.22,.678,.574],[1.227,.679,.575,1],[1.37,.7,.594,1]],fold:[10,.05],dmax:1.5,gap:.045},
- gown:{seg:36,top:[[.2,.478,.384],[.06,.488,.394]],low:[[0,.52,.43],[.14,.6,.51],[.32,.69,.6],[.52,.78,.68],[.74,.86,.76],[.96,.93,.83],[1.18,.99,.89],[1.24,1.005,.905],[1.247,1.006,.906,1],[1.4,1.05,.95,1]],fold:[13,.055],dmax:2.1,gap:.05},
- frock:{seg:30,top:[[.2,.478,.384],[.06,.5,.405]],low:[[0,.56,.47],[.13,.64,.55],[.28,.71,.62],[.44,.76,.67],[.6,.8,.71],[.66,.808,.718],[.667,.809,.719,1],[.77,.82,.73,1]],fold:[10,.07],dmax:1.5,gap:.075},
+ gown:{seg:36,top:[[.2,.478,.384],[.06,.488,.394]],low:[[0,.52,.43],[.14,.6,.51],[.32,.69,.6],[.52,.78,.68],[.74,.86,.76],[.96,.93,.83],[1.18,.99,.89],[1.24,1.005,.905],[1.247,1.006,.906,1],[1.4,1.05,.95,1]],fold:[13,.055],dmax:2.1,gap:.05,bell:.5},
+ frock:{seg:30,top:[[.2,.478,.384],[.06,.5,.405]],low:[[0,.56,.47],[.13,.64,.55],[.28,.71,.62],[.44,.76,.67],[.6,.8,.71],[.66,.808,.718],[.667,.809,.719,1],[.77,.82,.73,1]],fold:[10,.07],dmax:1.5,gap:.075,bell:1,short:1},
  bisht:{seg:34,a0:PI/2+.36,a1:PI*2.5-.36,top:[[1.04,.25,.23],[.98,.5,.35],[.88,.66,.42],[.66,.755,.47],[.4,.765,.49],[.12,.755,.5]],low:[[.1,.755,.51],[.32,.755,.525],[.56,.76,.54],[.8,.77,.555],[1.02,.785,.57],[1.16,.795,.58],[1.22,.8,.585]],fold:[9,.045],dmax:1.55,gap:.1,side:1},
  apron:{seg:18,a0:PI*.1,a1:PI*.9,top:[[.14,.485,.4],[.04,.49,.41]],low:[[.06,.5,.42],[.2,.505,.43],[.36,.51,.44],[.52,.515,.45],[.66,.52,.455],[.72,.52,.456],[.725,.521,.457,1],[.8,.525,.46,1]],fold:[8,.03],dmax:1.15,gap:.05,side:1},
  cape:{seg:22,a0:PI+.05,a1:PI*2-.05,top:[[1.03,.27,.25],[.95,.46,.35],[.78,.56,.42],[.5,.585,.45],[.2,.6,.475]],low:[[.06,.615,.5],[.24,.64,.52],[.42,.665,.55],[.58,.69,.58],[.67,.698,.592],[.677,.699,.593,1],[.76,.705,.605,1]],fold:[7,.07],dmax:1.5,gap:.1,side:1,cape:1}};
@@ -254,30 +255,33 @@ function rings(P,C,A,B,up){const D=C.D,F=C.F,nt=D.top.length,nl=D.low.length;if(
  return F}
 /* where the legs cross a ring's plane: slanted ellipses [x,y, r², stretch, its direction]; a leg that ends above the ring fades out of it */
 const SC=new Float64Array(6*12);let nS=0;
-function cross(g,f,gap){const M=f.M,N=f.N,d=i=>(g[i]-M[0])*N[0]+(g[i+1]-M[1])*N[1]+(g[i+2]-M[2])*N[2],f0=d(0),f1=d(3),f2=d(6);
+function cross(g,f,gap,short){const M=f.M,N=f.N,d=i=>(g[i]-M[0])*N[0]+(g[i+1]-M[1])*N[1]+(g[i+2]-M[2])*N[2],f0=d(0),f1=d(3),f2=d(6);
  const put=(i,u,r,w,to)=>{const x=g[i]+(g[i+3]-g[i])*u-M[0],y=g[i+1]+(g[i+4]-g[i+1])*u-M[1],z=g[i+2]+(g[i+5]-g[i+2])*u-M[2],e1=f.e1,e2=f.e2;let q1=x*e1[0]+y*e1[1]+z*e1[2],q2=x*e2[0]+y*e2[1]+z*e2[2];
   let a=g[i+3]-g[i],b=g[i+4]-g[i+1],c=g[i+5]-g[i+2];const l=hyp(a,b,c)||1;a/=l;b/=l;c/=l;const cs=max(.36,abs(a*N[0]+b*N[1]+c*N[2])),t1=a*e1[0]+b*e1[1]+c*e1[2],t2=a*e2[0]+b*e2[1]+c*e2[2],tl=hyp(t1,t2);
   if(w<1){const k=ez(w);if(to>=0){q1=mix(SC[to],q1,k);q2=mix(SC[to+1],q2,k)}else{q1*=k;q2*=k}r*=.3+.7*k}
   const o=nS*6;SC[o]=q1;SC[o+1]=q2;SC[o+2]=r*r;SC[o+3]=r*r*(1/(cs*cs)-1);SC[o+4]=tl>1e-5?t1/tl:1;SC[o+5]=tl>1e-5?t2/tl:0;nS++;return o};
  const R0=.185+gap,R1=.152+gap,R2=.105+gap;
+ if(short){if(f1>=0)put(0,f0<0?f0/(f0-f1):0,R1,1,-1);else put(3,0,R1,1+f1/.6,-1);return}
  if(f1>=0){const u=f0<0?f0/(f0-f1):0,o=put(0,u,mix(R0,R1,u),1,-1);if(f2<0){const v=f1/(f1-f2);put(3,v,mix(R1,R2,v),-f2/.16,o)}}
  else if(f2>=0){const u=f1/(f1-f2);put(3,u,mix(R1,R2,u),1,-1)}
  else if(f2>=f1)put(3,1,R2,1+f2/.34,-1);else put(3,0,R1,1+f1/.34,-1)}
 /* the cloth's points: every ring goes round its ellipse at rest and round both legs, now and a moment ago; folds; never under the floor */
 const cH=new Float64Array(16),cX=new Float64Array(16),cY=new Float64Array(16);
-function drape(R,C,P,now,old,up,fl,t,wind){const D=C.D,p=C.g.attributes.position.array,F=rings(P,C,now[0],now[1],up),nc=C.nc,gap=D.gap,[nf,fa]=D.fold,px=P.px,py=HY+P.y,pz=P.pz,sw=R.root.scale.x;let o=0;
+function drape(R,C,P,now,old,up,fl,t,wind){const D=C.D,p=C.g.attributes.position.array,F=rings(P,C,now[0],now[1],up),nc=C.nc,gap=D.gap,[nf,fa]=D.fold,px=P.px,py=HY+P.y,pz=P.pz,sw=R.root.scale.x,lg=old||now,zd=D.bell?(lg[0][5]-lg[1][5])*D.bell:0;let o=0;
  for(let i=0;i<C.nr;i++){const f=F[i],M=f.M,e1=f.e1,e2=f.e2,N=f.N;let a=f.a,b=f.b,ox=0,oy=0;nS=0;
-  if(f.s>=0&&!(D.cape&&P.lap>.5)){cross(now[0],f,gap);cross(now[1],f,gap);if(old){cross(old[0],f,gap*.4);cross(old[1],f,gap*.4);mid(old[0],old[1],f.s,V1);const x=V1[0]-M[0],y=V1[1]-M[1],z=V1[2]-M[2];ox=(x*e1[0]+y*e1[1]+z*e1[2])*.8;oy=(x*e2[0]+y*e2[1]+z*e2[2])*.8}}
+  if(f.s>=0&&!(D.cape&&P.lap>.5)){cross(now[0],f,gap,D.short);cross(now[1],f,gap,D.short);if(old){cross(old[0],f,gap*.4,D.short);cross(old[1],f,gap*.4,D.short);mid(old[0],old[1],f.s,V1);const x=V1[0]-M[0],y=V1[1]-M[1],z=V1[2]-M[2];ox=(x*e1[0]+y*e1[1]+z*e1[2])*.8;oy=(x*e2[0]+y*e2[1]+z*e2[2])*.8}}
+  const bu=zd&&f.s>=0?f.u*f.u:0;if(bu)oy-=min(.36,abs(zd)*.72)*bu;
   // pulled tight one way it gives a little the other way
   if(nS){let zz=0;for(let k=0;k<nS;k++)zz=max(zz,abs(SC[k*6+1])+Math.sqrt(SC[k*6+2]));if(zz>b)a*=max(.86,1-(zz-b)*.28)}
   const ur=i/(C.nr-1),af=D.cape?fa*ur*(1+wind*.9):fa*ez(f.s<0?0:f.s/.9)*(P.lap>0?1-P.lap*.45:1),a2=a*a,b2=b*b,wv=D.cape?wind:0;
   for(let j=0;j<nc;j++){const c=C.ct[j],s=C.st[j];let h=Math.sqrt(a2*c*c+b2*s*s),hm;cX[0]=a2*c/h+ox;cY[0]=b2*s/h+oy;cH[0]=hm=h+ox*c+oy*s;
    for(let k=0;k<nS;k++){const q=k*6,r2=SC[q+2],k2=SC[q+3],tn=SC[q+4]*c+SC[q+5]*s,w=Math.sqrt(r2+k2*tn*tn);cX[k+1]=SC[q]+(r2*c+k2*tn*SC[q+4])/w;cY[k+1]=SC[q+1]+(r2*s+k2*tn*SC[q+5])/w;h=SC[q]*c+SC[q+1]*s+w;cH[k+1]=h;if(h>hm)hm=h}
    let W=0,x=0,y=0,wr=0;for(let k=0;k<=nS;k++){let w=1+(cH[k]-hm)*11;if(w<=0)continue;w*=w;W+=w;x+=cX[k]*w;y+=cY[k]*w;if(!k)wr=w}x/=W;y/=W;wr/=W;
-   const th=C.th[j];let q=af*(.35+.65*wr)*(.5+.5*cos(nf*th+f.u*1.4+.6));
+   const th=C.th[j];let q=af*(.35+.65*wr)*(.5+.5*cos(nf*(th+zd*bu*.34)+f.u*1.4+.6));
    if(D.cape){// the cape streams out straight behind him as he goes, rippling
     const rp=ur*wv*.08*sin(t*11-ur*7+th*2)+ur*.02*sin(t*2.1+th*2);y-=ur*ur*(.03+wv*.74)+rp;q+=rp*.5;x*=1-ur*wv*.12}
    x+=c*q;y+=s*q;let vx=M[0]+e1[0]*x+e2[0]*y,vy=M[1]+e1[1]*x+e2[1]*y,vz=M[2]+e1[2]*x+e2[2]*y;if(D.cape)vy+=ur*ur*wv*.42;
+   if(D.short&&f.s>=0)for(let k=0;k<2;k++){const g=now[k],dz=g[8]-g[5];if(dz>-.12)continue;const u=(vz-g[5])/dz;if(u<=0||u>=1.4)continue;const e=min(u,1),yl=g[4]+(g[7]-g[4])*e+.17;if(vy>=yl)continue;const d=cl((abs(vx-g[3]-(g[6]-g[3])*e)-.17)/.24,0,1);const L=(yl-vy)*(1-d*d*(3-2*d))*min(1,u*5)*min(1,(1.4-u)*2.5);vy+=L;vz+=L*.8}
    const ht=up[0]*(vx+px)+up[1]*(vy+py)+up[2]*(vz+pz)+fl;if(ht<.014){const k=.014-ht;vx+=up[0]*k;vy+=up[1]*k;vz+=up[2]*k}
    p[o++]=vx;p[o++]=vy;p[o++]=vz}
   // the gold edge of an open cloth keeps its width, however the cloth is stretched
@@ -288,7 +292,8 @@ function clothBoxes(P,C,now,up,out,n0){const F=rings(P,C,now[0],now[1],up),D=C.D
  const A=[],pd=D.fold[1]*.6+.01;for(const i of ST){if(i>=nr)continue;const f=F[i],M=f.M,b=[1e9,-1e9,1e9,-1e9,1e9,-1e9],e1=f.e1,e2=f.e2,back=D.cape;
   for(let k=0;k<3;k++){const r=hyp((f.a+pd)*e1[k],(f.b+pd)*e2[k]);b[k*2]=M[k]-r;b[k*2+1]=M[k]+r}
   if(back){b[5]=min(b[5],M[2]+.05)}
-  if(f.s>=0&&!back){nS=0;cross(now[0],f,D.gap);cross(now[1],f,D.gap);for(let q=0;q<nS;q++){const o=q*6,r2=SC[o+2],k2=SC[o+3],t1=SC[o+4],t2=SC[o+5];for(let k=0;k<3;k++){const c=SC[o]*e1[k]+SC[o+1]*e2[k],tn=t1*e1[k]+t2*e2[k],r=Math.sqrt(max(0,r2*(e1[k]*e1[k]+e2[k]*e2[k])+k2*tn*tn));b[k*2]=min(b[k*2],M[k]+c-r);b[k*2+1]=max(b[k*2+1],M[k]+c+r)}}}
+  if(D.bell&&f.s>=0)b[4]-=min(.36,abs(now[0][5]-now[1][5])*D.bell*.72)*f.u*f.u;
+  if(f.s>=0&&!back){nS=0;cross(now[0],f,D.gap,D.short);cross(now[1],f,D.gap,D.short);for(let q=0;q<nS;q++){const o=q*6,r2=SC[o+2],k2=SC[o+3],t1=SC[o+4],t2=SC[o+5];for(let k=0;k<3;k++){const c=SC[o]*e1[k]+SC[o+1]*e2[k],tn=t1*e1[k]+t2*e2[k],r=Math.sqrt(max(0,r2*(e1[k]*e1[k]+e2[k]*e2[k])+k2*tn*tn));b[k*2]=min(b[k*2],M[k]+c-r);b[k*2+1]=max(b[k*2+1],M[k]+c+r)}}}
   A.push(b)}
  for(let i=0;i<A.length-1;i++){const a=A[i],b=A[i+1],q=out[n]||(out[n]=[0,0,0,0,0,0]);for(let k=0;k<3;k++){q[k*2]=min(a[k*2],b[k*2]);q[k*2+1]=max(a[k*2+1],b[k*2+1])}n++}
  return n-(n0||0)}

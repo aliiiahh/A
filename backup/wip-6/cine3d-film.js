@@ -216,6 +216,11 @@ function fitD(P,yaw,pitch,fov){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;
  const c=[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],yw=yaw*PI/180,ux=Math.cos(yw),uz=-Math.sin(yw);let hw=0,hh=(y1-y0)/2,dp=0;
  P.forEach(p=>{const dx=p[0]-c[0],dz=p[2]-c[2];hw=Math.max(hw,Math.abs(dx*ux+dz*uz));dp=Math.max(dp,Math.abs(dx*Math.sin(yw)+dz*Math.cos(yw)))});
  const tv=Math.tan(fov*PI/360),th=tv*16/9;return{c,d:Math.max(hw/th,hh/tv*1.08)+dp+.6}}
+/* what a wide shot has to hold: the disaster, what belongs to it, and everybody (where they have moved to, if they have); any other thing
+   only as long as it does not push the camera away, so the story fills the picture and not the tent beside it */
+function castPts(W,more,moves){const f=W.focus,main=A=>A===f||A.core||A.per||A.ani||A.sup===f,fb=W.box(f);let P=(more||[]).slice();
+ W.A.filter(main).forEach(A=>{const m=(moves||[]).find(q=>q.A===A),dx=m?m.x-A.x:0,dz=m?m.z-A.z:0;pts3(W,A).forEach(p=>P.push([p[0]+dx,p[1],p[2]+dz]))});
+ let d=fitD(P,0,20,34).d;W.A.filter(A=>!main(A)).sort((a,b)=>W.cdist(W.box(a),fb.x,fb.z)-W.cdist(W.box(b),fb.x,fb.z)).forEach(A=>{const Q=P.concat(pts3(W,A)),e=fitD(Q,0,20,34).d;if(e<=d*1.08){P=Q;d=e}});return P}
 /* a shot must see its subject: the eye stands in no actor and nothing tall stands between it and what it looks at */
 function blocked(W,s,skip){const [ex,ey,ez]=s.e,[lx,ly,lz]=s.l;for(const A of W.A){if(skip&&skip.includes(A))continue;const B=W.box(A,.05);
  for(let k=0;k<=24;k++){const u=k/24*.92,x=ex+(lx-ex)*u,y=ey+(ly-ey)*u,z=ez+(lz-ez)*u;if(y>B.y0&&y<B.y1&&W.cdist(B,x,z)<0)return A}}
@@ -334,8 +339,8 @@ function intro(W,sc,opt){opt=opt||{};WW=W;const F=(FF=Film(W,"intro")),R=W.RES,f
  W.A.filter(A=>A.sup).forEach(A=>{const c=F.cueOf(A),S=A.sup,calm=R.calm[S.st0]||S.st0;if(calm===S.st0)return;const y0=rideH(W,A,calm),y1=A.y;c.P[0].y=y0;const ts=hit+(S===f?0:.18);c.P.push({t:ts,x:c.P[0].x,z:c.P[0].z,y:y0});c.P.push({t:ts+.6,x:c.P[0].x,z:c.P[0].z,y:y1,ez:1})});
  F.acted=Math.max(hit+3.4,tb+1.2);
  /* camera: establishing → the hit (push in, shake) → reactions → back out, then a slow drift while everyone waits */
- const all=[];W.A.forEach(A=>pts3(W,A).forEach(p=>all.push(p)));const yaw0=((h0%13)-6)*1.2,fit=fitD(all,yaw0,20,34);
- const est0=goodShot(W,[fit.c[0],fit.c[1]*.7,fit.c[2]],yaw0-6,24,fit.d*1.12,34,[]),est1=goodShot(W,[fit.c[0],fit.c[1]*.7,fit.c[2]],yaw0,20,fit.d,34,[]);
+ const all=[];W.A.forEach(A=>pts3(W,A).forEach(p=>all.push(p)));const yaw0=((h0%13)-6)*1.2,fit0=fitD(all,yaw0,20,34),fit=fitD(castPts(W),yaw0,20,34),fin=fitD(castPts(W,null,F.moves),yaw0,20,34);
+ const est0=goodShot(W,[fit0.c[0],fit0.c[1]*.7,fit0.c[2]],yaw0-6,24,fit0.d*1.06,34,[]),est1=goodShot(W,[fit.c[0],fit.c[1]*.7,fit.c[2]],yaw0,20,fit.d,34,[]);
  F.shots.push({t0:0,t1:hit-.08,a:est0,b:est1});
  // the close-up: tight on it; only if somebody caught up in it right beside it stands in the way (the man coughing in the
  // smoke, between us and the burner) is he in the close-up with it, framed as one group, never as a stranger in the way
@@ -348,7 +353,7 @@ function intro(W,sc,opt){opt=opt||{};WW=W;const F=(FF=Film(W,"intro")),R=W.RES,f
  F.shots.push({t0:hit-.08,t1:hit+1.7,a:cl1,b:cl2,who:[f],co:fco});
  const r0=ppl.find(A=>A.per&&A.st0!=="sleep")||ppl[0];let t=hit+1.7;
  if(r0){const B=W.box(r0),hy=r0.per?faceY(r0):B.y1*.7,s=goodShot(W,[B.x,hy,B.z],Math.atan2(B.x-fp.x,8)*30/PI*.4,8,5.6,30,[r0]);F.shots.push({t0:t,t1:t+1.5,a:s,b:aim(s.l,0,8,5.1,30),who:[r0]});F.shots[F.shots.length-1].b=goodShot(W,s.l,(Math.atan2(s.e[0]-s.l[0],s.e[2]-s.l[2])*180/PI),8,5.1,30,[r0]);t+=1.5}
- const w0=goodShot(W,[fit.c[0],fit.c[1]*.7,fit.c[2]],yaw0+4,22,fit.d*1.04,34,[]);F.shots.push({t0:t,t1:1e9,a:w0,b:w0,drift:{c:[fit.c[0],fit.c[1]*.7,fit.c[2]],yaw:yaw0,p:20,d:fit.d*1.04,f:34}});
+ const w0=goodShot(W,[fin.c[0],fin.c[1]*.7,fin.c[2]],yaw0+4,22,fin.d*1.04,34,[]);F.shots.push({t0:t,t1:1e9,a:w0,b:w0,drift:{c:[fin.c[0],fin.c[1]*.7,fin.c[2]],yaw:yaw0,p:20,d:fin.d*1.04,f:34}});
  F.dur=1e9;F.meter=[[0,3],[hit,9]];W.FLAT=CW.FLAT;return legalize(F,W)}
 /* ============ THE FIX (the mini movie of the plan) ============ */
 /* the plan, read into actions: [{k: verb, it: item prop or null, tgt: actor, cap: the player's own words for it}] in the order they were said */
@@ -433,11 +438,11 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
  W.A.forEach(A=>{const st=A.st0,c=cue(A,A.x,A.z,A.yaw,A.per?(A.sup?(st==="sitf"?"sitf":"sit"):st==="sit"?"sitf":st):A.ani?st:st,A.y);if(!A.per&&!A.ani)state(c,0,st,0);else if(A.per&&st==="stuck")state(c,0,"stuck",0);F.cues.push(c)});
  const hc=cue(H,-11,ST.lane,PI/2,"stand",0);F.cues.push(hc);if(W.dark)F.dim=[[0,1]];
  const fp=W.box(f),fC=[fp.x,cl(fp.y1*.55,.6,2.6),fp.z],ppl=W.A.filter(A=>A.per&&A!==f),all=[];W.A.forEach(A=>pts3(W,A).forEach(p=>all.push(p)));
- const yaw0=((h0%11)-5)*1.4,fitAll=fitD(all.concat([[-6,0,ST.lane],[-6,3.4,ST.lane]]),yaw0,20,34);
+ const yaw0=((h0%11)-5)*1.4,IN_=[[-6,0,ST.lane],[-6,3.4,ST.lane]],fit0=fitD(all.concat(IN_),yaw0,20,34),fitAll=fitD(castPts(W,IN_),yaw0,20,34);
  let t=0,m=9;F.meter.push([0,m]);
  /* 1) the clapper + establishing shot: the problem, as the players left it */
  F.clap=[0,1.05];F.snd(.55,"snap");
- const e0=goodShot(W,[fitAll.c[0]+1,fitAll.c[1]*.6,fitAll.c[2]],yaw0+8,26,fitAll.d*1.15,34,[]),e1=goodShot(W,[fitAll.c[0],fitAll.c[1]*.6,fitAll.c[2]],yaw0,20,fitAll.d*1.02,34,[]);
+ const e0=goodShot(W,[fit0.c[0]+1,fit0.c[1]*.6,fit0.c[2]],yaw0+8,26,fit0.d*1.08,34,[]),e1=goodShot(W,[fitAll.c[0],fitAll.c[1]*.6,fitAll.c[2]],yaw0,20,fitAll.d*1.02,34,[]);
  F.shots.push({t0:0,t1:2.6,a:e0,b:e1});
  /* 2) the hero walks in along the front, stops, looks at the problem: an idea */
  // his mark: left of the problem, free for him pointing and taking things out (nothing of a big tent or a flying thing there), reachable on foot
@@ -688,7 +693,7 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
  if(!win&&(F.patches||[]).length){F.patchEnd=tc;F.patches.forEach(p=>F.addFx("puff1",tc,tc+1.6,{a:"world",p:p.p},{col:0xd9d2c0,s:.6}))}
  F.meter.push([tc,m]);F.hit=tc;
  /* 5) the ending: everyone, the verdict stamped on it */
- const te=tc+1.3,hp2=posAt(hc,te),endPts=all.concat([[hp2.x,0,hp2.z],[hp2.x,3.4,hp2.z]]),fe=fitD(endPts,yaw0,18,34);
+ const te=tc+1.3,hp2=posAt(hc,te),endPts=castPts(W,[[hp2.x,0,hp2.z],[hp2.x,3.4,hp2.z]]),fe=fitD(endPts,yaw0,18,34);
  const ea=goodShot(W,[fe.c[0],fe.c[1]*.6,fe.c[2]],yaw0-4,16,fe.d*.95,34,[]),eb=goodShot(W,[fe.c[0],fe.c[1]*.6,fe.c[2]],yaw0+4,22,fe.d*1.12,34,[]);
  F.shots.push({t0:te,t1:1e9,a:dwn(ea,.3),b:dwn(eb,.26),len:3.6});
  F.stamp={t:tc+.7,txt:OUT[oc][0],col:OUT[oc][1],bg:OUT[oc][2]};
