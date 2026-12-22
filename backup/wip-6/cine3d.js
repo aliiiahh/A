@@ -1,0 +1,377 @@
+"use strict";
+/* ===== CINE3D · THE PLAYER (Three.js r152, loaded lazily from vendor/three.min.js) =====
+   V3.make(S, plan, sc, {intro, spec, who, skip}) builds the round's world (cine3d-world.js), compiles its film (cine3d-film.js:
+   the disaster, or the 10–50 s movie of a plan) and plays it as a pure function of time: draw(c) renders the frame at the
+   current time, tick(dt) moves time on (slow motion included). Arabic text stays in the crisp 2D layer (correct RTL shaping). */
+/* ===== PIXEL-ART PIPELINE =====
+   The 3D scene is rendered small (≈320-400 px wide, an exact integer fraction of the screen canvas), then one post pass turns it
+   into pixel art: tone curve + cool-shadow/warm-light grade, dark ink outlines from depth edges, 4x4 ordered dithering, and every
+   pixel snapped to a fixed palette (taken from the neon street reference: navy/purple shadows, teal, warm lamp yellows, reds…).
+   The low-res frame is then blown up with nearest-neighbour (crisp square pixels, all the same size). */
+const PIXPAL=[0x1d1659,0x081a3c,0x798ba8,0x543399,0x06062d,0x392d52,0x265a83,0x99bcff,0x763fb4,0x682f40,0x993333,0x53688c,0x6888c5,0x337599,0x3a0505,0x082b37,0x0d2759,0x2a1122,0xaf4ce5,0x3b2f83,0xffa500,0x6c6c6c,0xe4e54c,0x590d4b,0x59270d,0x7075a4,0xab0ec5,0xc50e0e,0xffff99,0xff9999,0x993358,0x0d482f,0x05b4a1,0x3e1650,0xe5af4c,0x851728,0xfff200,0x682f58,0x1f2a69,0xab7183,0x321769,0x3e2728,0x4b5465,0x3b6499,0xed1c24,0x2f193a,0x41112a,0x877bb7,0xab791f,0x889ae5,0x46537f,0x00ffc7,0xe6e6e6,0xd4c226,0xf4efe4,0xd8d2c4,0xa9a2b8,0xe9b98a,0xc98d5e,0x8e5a3a,0x5a3424,0xf0d08a,0xd9a55a,0xa8733a,0x6b4423,0xffffff,0x2e7d32,0x8bc34a,0xff6f3c,0x3ddc84,0x1de9ff,0xff4b9b,0xb0bec5,0x37474f,0xfbe3b8,0x8a5a7a,0xb98a8a,0x6a4a6a,0xf0c8a8,0xd89a7a,0xc8b0c8,0x9a7ab0,0x4a2a4a,0xe8d8c8,0x7a6a8a,0x3d8f4a,0x6fbf4a,0xa0d060,0xf0a070,0xe08850,0xffc890,0xc06a3a];
+/* the camera's ways out of a bad picture, smallest first: a turn round the subject (dy°), a rise (dp°), a step back or in (k ×);
+   last, the same subject seen from out front, beyond the stage */
+const CAMS=(()=>{const L=[];for(const dy of[0,12,-12,24,-24,36,-36,50,-50,65,-65,80,-80])for(const dp of[0,10,20,32,-7])for(const k of[1,1.15,1.3,1.5,1.75,.86,.74]){
+  if(!dy&&!dp&&k===1)continue;L.push({dy,dp,k,c:Math.abs(dy)/26+Math.abs(dp)/16+(k>=1?(k-1)*2.4:(1-k)*4.5)})}
+ L.sort((a,b)=>a.c-b.c);[[.75,3.4,9.6],[.55,5.6,11.6],[.4,7.6,13.6]].forEach((fr,j)=>L.push({fr,c:90+j}));return L})();
+const PIXVS="varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}";
+const PIXFS=`precision highp float;
+uniform sampler2D tC;uniform sampler2D tD;uniform vec2 uRes;uniform float uN,uF,uMos,uDith,uExp,uFlash,uVig,uSat,uInk,uEdge;uniform vec4 uTint;uniform vec3 uPal[96];uniform int uPN;
+varying vec2 vUv;
+float ld(vec2 p){p=clamp(p,vec2(0.),uRes-1.);float d=texture2D(tD,(p+.5)/uRes).r;float z=d*2.-1.;return 2.*uN*uF/(uF+uN-z*(uF-uN));}
+float b2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
+float b4(vec2 a){return b2(.5*a)*.25+b2(a);}
+vec3 rrt(vec3 v){vec3 a=v*(v+.0245786)-.000090537;vec3 b=v*(.983729*v+.4329510)+.238081;return a/b;}
+vec3 aces(vec3 c){const mat3 I=mat3(vec3(.59719,.07600,.02840),vec3(.35458,.90834,.13383),vec3(.04823,.01566,.83777));const mat3 O=mat3(vec3(1.60475,-.10208,-.00327),vec3(-.53108,1.10813,-.07276),vec3(-.07367,-.00605,1.07602));c=I*(c/.6);c=rrt(c);return clamp(O*c,0.,1.);}
+void main(){
+ vec2 p=floor(vUv*uRes);
+ if(uMos>1.)p=min(floor(p/uMos)*uMos+floor(uMos*.5),uRes-1.);
+ vec3 c=texture2D(tC,(p+.5)/uRes).rgb;
+ c=pow(aces(c*uExp),vec3(1./2.2));
+ float l=dot(c,vec3(.299,.587,.114));
+ c=mix(vec3(l),c,uSat);
+ c=clamp((c-.5)*1.1+.5,0.,1.);
+ c+=vec3(-.035,-.045,.075)*(1.-smoothstep(.05,.55,l));
+ c+=vec3(.045,.02,-.045)*smoothstep(.6,1.,l);
+ vec2 q=vUv-.5;
+ c=mix(c,uTint.rgb,uTint.a*max(0.,1.-length(q)*1.6));
+ c=mix(c,vec3(1.),uFlash);
+ if(uMos<=1.&&uInk>0.){float d=ld(p),th=max(.3,d*uEdge),e=0.;
+  e=max(e,step(th,ld(p+vec2(1.,0.))-d));e=max(e,step(th,ld(p-vec2(1.,0.))-d));e=max(e,step(th,ld(p+vec2(0.,1.))-d));e=max(e,step(th,ld(p-vec2(0.,1.))-d));
+  c=mix(c,c*.22+vec3(.025,.02,.09),e*uInk);}
+ c=clamp(c+(b4(p)-.5)*uDith,0.,1.);
+ vec3 best=uPal[0];float bd=1e9;
+ for(int i=0;i<96;i++){if(i>=uPN)break;vec3 k=uPal[i];vec3 dd=c-k;float r=(c.r+k.r)*.5;float dist=(2.+r)*dd.r*dd.r+4.*dd.g*dd.g+(3.-r)*dd.b*dd.b;if(dist<bd){bd=dist;best=k;}}
+ gl_FragColor=vec4(best,1.);
+}`;
+const V3={T:null,p:null,R:null,gl:null,P:null,
+ load(){if(this.T)return Promise.resolve(true);if(this.p)return this.p;
+  this.p=new Promise(res=>{const s=document.createElement("script");s.src="vendor/three.min.js";s.onload=()=>{this.T=window.THREE;if(this.T&&typeof MD3!=="undefined")MD3.init(this.T);res(!!this.T)};s.onerror=()=>res(false);document.head.appendChild(s)}).then(ok=>{if(!ok)this.p=null;return ok});return this.p},
+ renderer(){const T=this.T;if(this.R)return this.R;try{const cv=document.createElement("canvas"),r=new T.WebGLRenderer({canvas:cv,antialias:false,alpha:false,powerPreference:"high-performance",preserveDrawingBuffer:false});
+  r.setPixelRatio(1);r.setSize(320,180,false);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.NoToneMapping;
+  r.setClearColor(0x07070b,1);this.gl=cv;this.R=r;this.pixInit();return r}catch(e){return null}},
+ pixInit(){const T=this.T,r=this.R,half=!!(r.capabilities.isWebGL2&&r.extensions.has("EXT_color_buffer_float"));
+  const pal=PIXPAL.map(h=>new T.Vector3((h>>16&255)/255,(h>>8&255)/255,(h&255)/255));while(pal.length<96)pal.push(pal[0].clone());
+  const mat=new T.ShaderMaterial({vertexShader:PIXVS,fragmentShader:PIXFS,depthTest:false,depthWrite:false,uniforms:{tC:{value:null},tD:{value:null},uRes:{value:new T.Vector2(320,180)},uN:{value:.1},uF:{value:220},uMos:{value:1},uDith:{value:.035},uExp:{value:.8},uFlash:{value:0},uVig:{value:0},uSat:{value:1.22},uInk:{value:1},uEdge:{value:.045},uTint:{value:new T.Vector4(0,0,0,0)},uPal:{value:pal},uPN:{value:PIXPAL.length}}});
+  const scn=new T.Scene(),q=new T.Mesh(new T.PlaneGeometry(2,2),mat);q.frustumCulled=false;scn.add(q);
+  this.P={mat,u:mat.uniforms,scn,cam:new T.OrthographicCamera(-1,1,1,-1,0,1),rt:null,w:0,h:0,type:half?T.HalfFloatType:T.UnsignedByteType}},
+ /* size of the low-res frame for a target canvas: integer scale k, ≈336 px wide */
+ fit(cw){const k=Math.max(1,Math.round(cw/336)),w=Math.max(160,Math.floor(cw/k)),h=Math.round(w*9/16);return{k:cw<336?cw/w:k,w,h}},
+ resize(w,h){const T=this.T,P=this.P;if(P.w===w&&P.h===h)return;if(P.rt){P.rt.depthTexture&&P.rt.depthTexture.dispose();P.rt.dispose()}
+  const rt=new T.WebGLRenderTarget(w,h,{type:P.type,minFilter:T.NearestFilter,magFilter:T.NearestFilter,generateMipmaps:false,depthBuffer:true});rt.depthTexture=new T.DepthTexture(w,h);rt.depthTexture.type=T.UnsignedIntType;
+  P.rt=rt;P.w=w;P.h=h;P.u.uRes.value.set(w,h);P.u.tC.value=rt.texture;P.u.tD.value=rt.depthTexture;this.R.setSize(w,h,false)},
+ /* render the scene through the pixel pass into the GL canvas, then nearest-blow it up onto the 2D canvas c */
+ frame(scene,cam,c,o){const R=this.R,P=this.P,cv=c.canvas,f=this.fit(cv.width);this.resize(f.w,f.h);
+  P.u.uN.value=cam.near;P.u.uF.value=cam.far;P.u.uMos.value=o.mos||1;P.u.uFlash.value=o.flash||0;P.u.uExp.value=o.exp||.8;P.u.uTint.value.copy(o.tint||P.u.uTint.value.set(0,0,0,0));
+  R.setRenderTarget(P.rt);R.render(scene,cam);R.setRenderTarget(null);R.render(P.scn,P.cam);
+  const dw=Math.round(f.w*f.k),dh=Math.round(f.h*f.k),ox=Math.floor((cv.width-dw)/2),oy=Math.floor((cv.height-dh)/2);
+  c.save();c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;if(ox>0||oy>0){c.fillStyle="#06062d";c.fillRect(0,0,cv.width,cv.height)}c.drawImage(this.gl,0,0,f.w,f.h,ox,oy,dw,dh);c.restore()},
+ make(S,plan,sc,opt){const T=this.T,R=this.renderer();if(!R||typeof MD3==="undefined"||typeof CW==="undefined")return null;MD3.init(T);try{return cine(T,plan,sc,opt||{})}catch(e){console.warn("cine3d:",e&&e.stack||e);return null}},
+ stub(){return{t:0}}};
+let curV3=null;
+/* ===== the player: builds the world, compiles the film, then plays it as a pure function of time ===== */
+const SPL={};
+function sprList(id){if(SPL[id])return SPL[id];const px=buildSprite(SPEC[id]||SPEC.bulb),L=[],N=px.length,DP=Math.max(2,Math.round(5*N/24));px.forEach((row,y)=>row.forEach((c,x)=>{if(!c)return;for(let z=0;z<DP;z++)L.push([(x-(N-1)/2)/N,((N-1)/2-y)/N,(z-(DP-1)/2)/N,1/N,1/N,1/N,z===DP-1?c:hexMix(c,-.14*(DP-1-z))])}));return SPL[id]=L}
+/* the picked item's own pixel picture (the one on its bag card): its catalogue icon when it has one */
+const icOf=p=>{const ic=String(p.icon||"");let q=/^c_/.test(ic)?ic.slice(2):null;try{if(!q&&window.IC&&IC.idFor)q=IC.idFor(String(p.label||""),ic,p.id)}catch(e){}return q&&SPEC["c_"+q]?"c_"+q:(SPEC[ic]?ic:null)};
+function cine(T,plan,sc,opt){
+ const scene=new T.Scene(),cam=new T.PerspectiveCamera(34,16/9,.1,220),fx=MD3.FXSys(scene),own=[];
+ const spec=opt.spec||(typeof SSPEC!=="undefined"?SSPEC.forScenario(sc):null)||{place:"desert",time:"day",weather:"clear",objects:[{k:"crate",st:"broken",x:0,z:0}],focus:0};
+ const W=CW.build(scene,spec,sc,fx,{}),intro=!!opt.intro;
+ /* ---- items: their pixel pictures as little voxel blocks ---- */
+ const BOXG=new T.BoxGeometry(1,1,1),VMAT=MD3.std({color:0xffffff});own.push(BOXG,VMAT);
+ const voxel=(id,size)=>{const L=sprList(id),im=new T.InstancedMesh(BOXG,VMAT,L.length),M=new T.Matrix4(),C=new T.Color(),q=new T.Quaternion();
+  L.forEach((b,i)=>{M.compose(new T.Vector3(b[0]*size,b[1]*size,b[2]*size),q,new T.Vector3(b[3]*size,b[4]*size,b[5]*size));im.setMatrixAt(i,M);im.setColorAt(i,C.set(b[6]))});im.castShadow=true;own.push(im);const g=new T.Group();g.add(im);return g};
+ const avg=id=>{const L=sprList(id);let r=0,g=0,b=0,n=0;L.forEach(v=>{const c=parseInt(String(v[6]).slice(1),16);if(isNaN(c))return;r+=c>>16&255;g+=c>>8&255;b+=c&255;n++});return n?((r/n|0)<<16)|((g/n|0)<<8)|(b/n|0):0xb0b0b0};
+ /* ---- gear: an item that becomes a real thing of the set while it is used ----
+    what he gets up on or sits down on (the ladder, the chair, the box: the real thing at its real size; a brick, a drum: its own picture as
+    a solid block), and the flying board (the phone he rises on). It is an actor like any other: it stands somewhere, takes up room,
+    and everything that checks who touches whom, and where the camera may stand, sees it. */
+ const GMODEL={c_ladder:["ladder",.52],c_chair:["chair",1],c_box:["box",1.12],c_pillow:["cushion",.8]},
+  GBLOCK={c_brick:1.7,c_stone:1.7,c_drum:1.7,c_briefcase:1.7,c_book:1.5,c_files:1.5,c_oven:1.7,c_stove:1.7,c_wood:1.7,c_tissue:1.5,c_ice:1.5};
+ const GL=[];
+ function gear(p,board){const id=icOf(p)||"bulb",m=!board&&GMODEL[id],z=!board&&GBLOCK[id];let I;
+  if(m){I=MD3.inst({k:m[0],st:"idle",seed:11},W.ctx);I.g.scale.setScalar(m[1])}
+  else if(board||z){// its picture, blown up: a block standing on the floor, or a slab lying flat (its top toward the back, so we read it the right way up)
+   const size=board?1.95:z,L=sprList(id);let x0=1,x1=-1,y0=1,y1=-1;for(const b of L){x0=Math.min(x0,b[0]-b[3]/2);x1=Math.max(x1,b[0]+b[3]/2);y0=Math.min(y0,b[1]-b[4]/2);y1=Math.max(y1,b[1]+b[4]/2)}
+   const dep=L.reduce((q,b)=>Math.max(q,b[2]+b[5]/2),0)*2,g=new T.Group(),model=new T.Group(),v=voxel(id,size),w=(x1-x0)*size,h=(y1-y0)*size,thick=board?.2:.95;
+   v.scale.z=thick/(dep*size);v.traverse(o=>{o.userData.nb=1});v.position.set(-(x0+x1)/2*size,-(y0+y1)/2*size,0);
+   const geo=new T.BoxGeometry(w,h,thick),px=new T.Mesh(geo,new T.MeshBasicMaterial({visible:false}));own.push(geo,px.material);   // (its solid box, for the checks: nothing is drawn)
+   model.add(v,px);if(board){model.rotation.x=-Math.PI/2;model.position.y=thick/2}else model.position.y=h/2;g.add(model);
+   I={o:{},k:"gear",fam:"gear",g,model,layer:new T.Group(),R:{},st:"idle",ph:0,t0:0,h:board?thick:h,emit:[],ctx:W.ctx,bs:1,set(){}}}
+  else return null;
+  // where his feet (or his hips) go on it: its top at the middle, where most of its width is solid (not the sticks lying on a drum)
+  let top=(I.top||1)*I.g.scale.x;if(z){const L=sprList(id),R=new Map();let zf=-1,y0=1;for(const b of L){zf=Math.max(zf,b[2]);y0=Math.min(y0,b[1]-b[4]/2)}for(const b of L)if(b[2]===zf&&Math.abs(b[0])<.2)R.set(b[1],(R.get(b[1])||0)+1);
+   const full=Math.max(...R.values());let ty=-1;R.forEach((n,y)=>{if(n>=full*.7&&y>ty)ty=y});top=(ty+L[0][4]/2-y0)*z}
+  const sl=CW.slabsOf(I),fp=sl.reduce((a,b)=>!b?a:!a?Object.assign({},b):{x0:Math.min(a.x0,b.x0),x1:Math.max(a.x1,b.x1),z0:Math.min(a.z0,b.z0),z1:Math.max(a.z1,b.z1),y0:Math.min(a.y0,b.y0),y1:Math.max(a.y1,b.y1)},null);
+  I.g.visible=false;scene.add(I.g);GL.push(I.g);
+  return{i:900+(gear.n=(gear.n||0)+1),I,k:"gear",gk:m?m[0]:id,fam:"gear",gear:true,board:!!board,per:false,ani:false,x:0,z:0,y:0,yaw:0,riders:[],sup:null,st0:"idle",o:{},sl,fp,top,s0:I.g.scale.x,stc:new Map([["idle",sl]])}}
+ let F;
+ if(intro)F=CF.intro(W,sc,opt);
+ else{// the fix starts where the disaster left everyone (the intro is compiled, never played, to know where that is)
+  try{const pre=CF.intro(W,sc,{});(pre.moves||[]).forEach(m=>{m.A.x=m.x;m.A.z=m.z;m.A.yaw=m.yaw;m.A.I.g.position.set(m.x,m.A.y,m.z)})}catch(e){}
+  const I=MD3.inst({k:"man",st:"stand",x:0,z:0,seed:1},W.ctx);I.ph=0;scene.add(I.g);W.hero={A:{I,k:"man",per:true,ani:false,fam:"person",y:0,riders:[],x:-11,z:W.ST.lane,yaw:0,st0:"stand",o:{k:"man"}}};
+  F=CF.fix(W,plan||{},sc,Object.assign({},opt,{gear}))}
+ const DUR=F.dur;if(!intro&&DUR>50)rescale(F,50/DUR);else if(!intro&&DUR<10)rescale(F,10/DUR);
+ F.shots.sort((a,b)=>a.t0-b.t0);F.sfx.sort((a,b)=>a.t-b.t);
+ const ITM=(F.items||[]).map(it=>{const id=icOf(it.p)||"bulb",g=voxel(id,.78);g.visible=false;scene.add(g);it.p.c=avg(id);return{it,g,id,last:new T.Vector3(),k:null}});
+ /* ---- tape / rope / covers left on the target ---- */
+ const PM={tape:MD3.std({color:0xd9d2c0,roughness:.6}),rope:MD3.std({color:0x9a6a3a,roughness:.9}),cover:MD3.std({color:0x8e1b1b,roughness:.95})};own.push(PM.tape,PM.rope,PM.cover);
+ const patches=(F.patches||[]).map(p=>{const g=new T.Group(),B=W.box(p.A),n=new T.Vector3(p.n?p.n[0]:0,0,p.n?p.n[2]:1);if(n.lengthSq()<1e-6)n.set(0,0,1);n.normalize();
+  if(p.kind==="tape"){[.7,-.7].forEach(a=>{const m=new T.Mesh(BOXG,PM.tape);m.scale.set(.85,.16,.04);m.rotation.z=a;g.add(m)});g.position.set(p.p[0]+n.x*.04,p.p[1],p.p[2]+n.z*.04);g.rotation.y=Math.atan2(n.x,n.z)}
+  else if(p.kind==="wrap"){const geo=new T.TorusGeometry(1,.07,6,28);own.push(geo);const m=new T.Mesh(geo,PM.rope);m.rotation.x=Math.PI/2;m.scale.set(B.hx+.08,B.hz+.08,1);g.add(m);g.position.set(B.x,p.p[1],B.z);g.rotation.y=Math.atan2(B.s,B.c)}
+  else{const m=new T.Mesh(BOXG,PM.cover);m.scale.set(B.hx*2+.25,.06,B.hz*2+.25);g.add(m);const ys=p.p[1]+.04;g.position.set(B.x,ys,B.z);g.rotation.y=Math.atan2(B.s,B.c);
+   [-1,1].forEach(s=>{const d=new T.Mesh(BOXG,PM.cover);d.scale.set(.06,Math.min(1.1,ys),B.hz*2+.25);d.position.set(s*(B.hx+.12),-Math.min(1.1,ys)/2,0);g.add(d)})}
+  g.visible=false;scene.add(g);return{p,g}});
+ /* ---- state changes are morphs, never jumps: the model glides from how it was to how it is (a car sinks, a dallah tips over) ---- */
+ const V=()=>new T.Vector3(),TV=V(),TV2=V(),TQ=new T.Quaternion();
+ function applyState(c,k,t){const I=c.A.I,m=I.model,p0=m.position.clone(),q0=m.quaternion.clone(),s0=m.scale.clone();I.set(k.v);I.t0=k.t;
+  if(k.md>0&&t-k.t<k.md)c.mo={t0:k.t,d:k.md,p0,q0,s0,p1:m.position.clone(),q1:m.quaternion.clone(),s1:m.scale.clone()};else c.mo=null}
+ // before the update: the model back at its new state's rest (the update moves it from there if the state moves on its own)
+ function premorph(c){const mo=c.mo;if(!mo)return;const m=c.A.I.model;m.position.copy(mo.p1);m.quaternion.copy(mo.q1);m.scale.copy(mo.s1)}
+ // after the update: glide from where it was to where the new state has it now
+ const MP=new T.Vector3(),MQ=new T.Quaternion(),MS=new T.Vector3();
+ function morph(c,t){const mo=c.mo;if(!mo)return;const u=(t-mo.t0)/mo.d;if(u>=1||u<0){c.mo=null;return}const I=c.A.I,m=I.model,e=1-Math.pow(1-u,3);
+  MP.copy(m.position);MQ.copy(m.quaternion);MS.copy(m.scale);m.position.lerpVectors(mo.p0,MP,e);m.quaternion.slerpQuaternions(mo.q0,MQ,e);m.scale.lerpVectors(mo.s0,MS,e);if(MD3.ground)MD3.ground(I)}
+ /* ---- effects: each lives in its window ---- */
+ const FXE=(F.fx||[]).map(e=>({e,em:null}));
+ function anchorOf(at){if(!at||at.a==="world")return{o:null,off:at?at.p:[0,0,0]};const c=at.c,I=c&&c.A.I;if(!I)return{o:null,off:[0,0,0]};
+  if(at.a==="hand")return{o:I.R.hand||I.g,off:[0,0,0]};if(at.a==="handL")return{o:I.R.handL||I.g,off:[0,0,0]};if(at.a==="feet")return{o:I.g,off:[0,at.dy==null?.05:at.dy,0]};if(at.a==="head")return{o:I.R.head||I.g,off:[0,at.dy==null?.9:at.dy,0]};return{o:I.g,off:[0,.05,0]}}
+ function fxAt(t){for(const x of FXE){const e=x.e,on=t>=e.t0&&t<e.t1;if(on){if(!x.em){const an=anchorOf(e.at),o=Object.assign({},e.opt,{t0:e.t0});if(Array.isArray(o.to))o.to=new T.Vector3(o.to[0],o.to[1],o.to[2]);x.em=fx.emit(e.kind,an.o,an.off.slice(),o)}
+   else if(!x.em.on){x.em.on=true;x.em.done=0;if(!fx.em.includes(x.em))fx.em.push(x.em)}
+   if(e.opt.toHand&&W.hero){W.hero.A.I.R.hand.getWorldPosition(TV);x.em.to=x.em.to||V();x.em.to.copy(TV)}}
+  else if(x.em&&x.em.on)x.em.on=false}}
+ /* ---- where an item is at time t ---- */
+ function handPos(c,h,out){const R=c.A.I.R;if(h==="L"&&R.handL)return R.handL.getWorldPosition(out);if(h==="B"&&R.handL){R.hand.getWorldPosition(out);R.handL.getWorldPosition(TV2);out.add(TV2).multiplyScalar(.5);return out}return R.hand.getWorldPosition(out)}
+ function itemAt(x,t){const k=CF.stepAt(x.it.keys,t),g=x.g;if(!k||k.m==="hide"||k.m==="poof"){g.visible=false;return}
+  g.visible=true;let s=1;const hc=W.hero&&F.cueOf(W.hero.A);
+  if(k.m==="pop"||k.m==="hand"){const c=k.m==="pop"?hc:k.c;if(!c){g.visible=false;return}handPos(c,k.h,TV);
+   if(k.m==="pop"){const u=Math.min(1,(t-k.t)/.28);s=u<1?(1-Math.pow(1-u,3))*1.18:1;if(u>=1)s=1+.18*Math.max(0,1-(t-k.t-.28)/.25)}
+   g.position.set(TV.x,TV.y-.1,TV.z);g.rotation.set(0,Math.atan2(cam.position.x-TV.x,cam.position.z-TV.z),0)}
+  else if(k.m==="fly"){const u=Math.min(1,(t-k.t)/((k.t1-k.t)||.5));if(!k.from)k.from=x.last.clone();const f=k.from;g.position.set(f.x+(k.to[0]-f.x)*u,f.y+(k.to[1]-f.y)*u+4*(k.h||1)*u*(1-u),f.z+(k.to[2]-f.z)*u);g.rotation.set(u*9,u*6,0)}
+  else if(k.m==="drop"){const u=Math.min(1,(t-k.t)/((k.t1-k.t)||.45));const f=k.from?{x:k.from[0],y:k.from[1],z:k.from[2]}:(k._f||(k._f=x.last.clone()));const b=Math.abs(Math.sin(u*Math.PI*1.5))*(1-u)*.6;
+   g.position.set(f.x+(k.to[0]-f.x)*u,Math.max(.4,f.y+(k.to[1]+.4-f.y)*u)+b,f.z+(k.to[2]-f.z)*u);g.rotation.set(0,u*3,u<1?u*4:0)}
+  else if(k.m==="at"){const n=k.n||[0,0,1],L=Math.hypot(n[0],n[2])||1;g.position.set(k.p[0]+(k.on?0:n[0]/L*.25),k.p[1]+(k.on?.4:0),k.p[2]+(k.on?0:n[2]/L*.25));g.rotation.set(0,Math.atan2(n[0],n[2]),0);s=.85}
+  else if(k.m==="set"){const u=Math.min(1,(t-k.t)/.22),e=u*u*(3-2*u);if(!k.from){k.from=x.last.clone()}const f=k.from;g.position.set(f.x+(k.p[0]-f.x)*e,f.y+(k.p[1]+.38-f.y)*e,f.z+(k.p[2]-f.z)*e);g.rotation.set(0,Math.atan2(cam.position.x-f.x,cam.position.z-f.z)*(1-e),0)}
+  else if(k.m==="lift"){handPos(hc,k.h,TV);const u=Math.min(1,(t-k.t)/.35);s=.8+((k.s||1.9)-.8)*(1-Math.pow(1-u,3));g.position.set(TV.x,TV.y-.1+.37*s,TV.z);g.rotation.set(0,Math.atan2(cam.position.x-TV.x,cam.position.z-TV.z),Math.sin(t*2)*.05)}
+  else if(k.m==="front"){const c=k.c,q=c.A.I.g.position,r=c.A.I.g.rotation.y,u=Math.min(1,(t-k.t)/.3);s=.8+((k.s||2.4)-.8)*(1-Math.pow(1-u,3));g.position.set(q.x+Math.sin(r)*(k.d||1),q.y+.03+.39*s,q.z+Math.cos(r)*(k.d||1));g.rotation.set(0,r,Math.sin(t*9)*.02)}
+  else if(k.m==="head"){const c=k.c;if(!c){g.visible=false;return}c.A.I.R.head.getWorldPosition(TV);g.position.set(TV.x,TV.y+1.05,TV.z);g.rotation.set(0,c.A.I.g.rotation.y,0);s=.9}
+  g.scale.setScalar(s);x.last.copy(g.position)}
+ /* ---- the camera ---- */
+ let shotIx=-1;
+ /* the camera's own path: the shot list (eased from its a to its b framing, following an actor, drifting) */
+ function camRaw(t){let s=null;for(const q of F.shots){if(q.t0<=t)s=q;else break}if(!s)s=F.shots[0];if(!s)return null;
+  const len=s.len||((s.t1>1e8?4:s.t1-s.t0)||1),u=Math.min(1,Math.max(0,(t-s.t0)/len)),e=u*u*(3-2*u);let E=[0,0,0],L=[0,0,0];
+  for(let i=0;i<3;i++){E[i]=s.a.e[i]+(s.b.e[i]-s.a.e[i])*e;L[i]=s.a.l[i]+(s.b.l[i]-s.a.l[i])*e}
+  const fol=s.fol||s.a.fol;if(fol){const p=CF.posAt(fol,t),dx=p.x-L[0],dz=p.z-L[2];E[0]+=dx;E[2]+=dz;L[0]+=dx;L[2]+=dz}
+  if(s.drift){const d=s.drift,a=(d.yaw+Math.sin(t*.13)*7)*Math.PI/180,pp=(d.p+Math.sin(t*.09)*3)*Math.PI/180;L=d.c.slice();E=[L[0]+Math.sin(a)*Math.cos(pp)*d.d,L[1]+Math.sin(pp)*d.d,L[2]+Math.cos(a)*Math.cos(pp)*d.d]}
+  if(W.env.indoor){E[0]=Math.max(-14.5,Math.min(14.5,E[0]))}E[1]=Math.max(.6,E[1]);return{E,L,s,e}}
+ /* ---- the camera planner ----
+    Every shot says what it is about (its subjects) and how it frames them (eased from its a to its b framing, maybe following
+    somebody, maybe drifting). Before anything plays, every .1 s of every shot is checked against where everybody really is then,
+    in the pose they really have then:
+     · the lens stands in nobody and brushes nobody (.45 m all round), and stays inside the set, looking into it;
+     · nobody stands right in front of the lens (nothing within 1.8 m of it in its view);
+     · nobody stands in the way: whoever is nearer than the subjects covers at most a tenth of the picture;
+     · every subject is in the picture (a person's whole head, a thing's middle), and nobody hides it.
+    A shot that fails at any moment is moved as a whole, by one fixed turn of its whole path round what it looks at (so it never
+    jumps): orbited, raised, pulled back, pushed in: the smallest move that passes every moment wins. */
+ const GD=.1,GT=intro?F.acted+50:F.dur+.5,GN=Math.ceil(GT/GD)+1,GFX=new Map(),D2R=Math.PI/180;
+ function xf(E,L,tf){if(!tf)return E.slice();
+  if(tf.fr){const f=tf.fr;return[Math.max(-7,Math.min(7,L[0]*f[0])),Math.max(f[1],L[1]+2.6),f[2]]}
+  if(!tf.dy&&!tf.dp&&tf.k===1)return E.slice();
+  const vx=E[0]-L[0],vy=E[1]-L[1],vz=E[2]-L[2],h=Math.hypot(vx,vz),d=Math.hypot(h,vy)*tf.k,yw=Math.atan2(vx,vz)+tf.dy*D2R,pt=Math.max(-6*D2R,Math.min(78*D2R,Math.atan2(vy,h)+tf.dp*D2R));
+  return[L[0]+Math.sin(yw)*Math.cos(pt)*d,Math.max(.6,L[1]+Math.sin(pt)*d),L[2]+Math.cos(yw)*Math.cos(pt)*d]}
+ const PL=(()=>{const CK=CF.mkCheck(F,W),RW=new Array(GN),SM=new Array(GN),GR=new Uint8Array(144),SG=new Uint8Array(144),TOPY=intro?.93:.8,BOTY=-TOPY;
+  const raw=i=>RW[i]||(RW[i]=camRaw(i*GD));
+  // everybody at sample i: the boxes of their body in the pose they have then, and the point that must be seen (a head, a middle)
+  const sample=i=>{if(SM[i])return SM[i];const t=i*GD,acts=[];
+   for(const c of F.cues){const A=c.A;if(W.FLAT.test(A.k))continue;const sl=CK.at(c,t);if(!sl||!sl.length)continue;
+    let y0=1e9,y1=-1e9,x=0,z=0;for(const q of sl){y0=Math.min(y0,q.y0);y1=Math.max(y1,q.y1);x+=q.x;z+=q.z}x/=sl.length;z/=sl.length;
+    let key,alt=null,top=null;if(A.per){const p=CF.posAt(c,t),h=A.I.h*A.I.g.scale.x,ty=Math.min(y1,(p.y||0)+h*1.03+lift(c,t));key=[p.x,ty-.4,p.z];top=[p.x,ty+.06,p.z]}else{key=[x,(y0+y1)/2,z];alt=[x,y1-.06,z]}
+    acts.push({A,S:sl,key,alt,top,per:!!A.per||!!A.ani})}
+   return SM[i]={acts}};
+  // how high a pose throws the whole body by itself (a hop bounces a metre, a cheer a quarter), also while it blends out
+  const LIFT={hop:.95,cheer:.24},lift=(c,t)=>{let cur=null,prv=null;for(const q of c.Q){if(q.t>t)break;if(cur&&cur.v!==q.v)prv=cur;cur=q}
+   const nm=q=>q&&(typeof q.v==="string"?q.v:q.v&&q.v.p)||"";return Math.max(LIFT[nm(cur)]||0,cur&&t-cur.t<.4?LIFT[nm(prv)]||0:0)};
+  // a shot's subjects; whoever rides on one or carries one belongs with it (the guest on the dallah is part of the dallah's shot)
+  const GS=new Map(),subjOf=sh=>{if(GS.has(sh))return GS.get(sh);const main=new Set(sh.who||[]),fol=sh.fol||sh.a.fol;if(fol)main.add(fol.A);const all=new Set(main);
+   main.forEach(A=>{(A.riders||[]).forEach(r=>all.add(r));if(A.sup)all.add(A.sup)});const co=new Set(sh.co||[]);co.forEach(A=>all.add(A));if(W.hero&&main.has(W.hero.A))(F.gear||[]).forEach(A=>all.add(A));
+   const g={main,all,co,first:(sh.who&&sh.who[0])||(fol&&fol.A)};GS.set(sh,g);return g};
+  // the lens: its axes, and where a point lands on the picture (x, y in -1..1; z: how far ahead)
+  const lens=(E,L,fov)=>{let fx=L[0]-E[0],fy=L[1]-E[1],fz=L[2]-E[2];const fl=Math.hypot(fx,fy,fz)||1;fx/=fl;fy/=fl;fz/=fl;let rx=-fz,rz=fx;const rl=Math.hypot(rx,rz);if(rl<1e-4){rx=1;rz=0}else{rx/=rl;rz/=rl}
+   const ux=-rz*fy,uy=rz*fx-rx*fz,uz=rx*fy,tv=Math.tan(fov*D2R/2),th=tv*16/9;
+   return{E,c:(x,y,z)=>{const dx=x-E[0],dy=y-E[1],dz=z-E[2];return[dx*rx+dz*rz,dx*ux+dy*uy+dz*uz,dx*fx+dy*fy+dz*fz]},tv,th}};
+  const NEAR=.08,ED=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
+  // how much of the picture a body covers (a 16×9 grid of the frame, each box of the body projected, cut at the lens)
+  const cover=(P,S)=>{GR.fill(0);return fill(P,S,GR)/144};
+  const fill=(P,S,GR)=>{let n=0;
+   for(const q of S){const C=[];for(let k=0;k<8;k++){const u=(k&1?1:-1)*q.hx,v=(k&2?1:-1)*q.hz,wx=q.x+u*q.c+v*q.s,wz=q.z-u*q.s+v*q.c;C.push(P.c(wx,k&4?q.y1:q.y0,wz))}
+    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,any=false;const add=p=>{const X=p[0]/(p[2]*P.th),Y=p[1]/(p[2]*P.tv);x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);any=true};
+    for(const p of C)if(p[2]>NEAR)add(p);
+    for(const [a,b] of ED){const p=C[a],r=C[b];if((p[2]>NEAR)!==(r[2]>NEAR)){const u=(NEAR-p[2])/(r[2]-p[2]);add([p[0]+(r[0]-p[0])*u,p[1]+(r[1]-p[1])*u,NEAR])}}
+    if(!any||x1<-1||x0>1||y1<-1||y0>1)continue;
+    const gx0=Math.max(0,Math.floor((x0+1)*8)),gx1=Math.min(15,Math.ceil((x1+1)*8)-1),gy0=Math.max(0,Math.floor((y0+1)*4.5)),gy1=Math.min(8,Math.ceil((y1+1)*4.5)-1);
+    for(let gy=gy0;gy<=gy1;gy++)for(let gx=gx0;gx<=gx1;gx++){const k=gy*16+gx;if(!GR[k]){GR[k]=1;n++}}}
+   return n};
+  const dist=(q,E)=>{const cd=W.cdist(q,E[0],E[2]),vg=Math.max(0,q.y0-E[1],E[1]-q.y1);return Math.hypot(Math.max(0,cd),vg)};
+  // does the line from the lens to a point pass through this box (its first and last .3 m aside)?
+  const segHit=(q,E,K)=>{const len=Math.hypot(K[0]-E[0],K[1]-E[1],K[2]-E[2]);if(len<.7)return false;
+   const ax=E[0]-q.x,az=E[2]-q.z,bx=K[0]-q.x,bz=K[2]-q.z,u0=ax*q.c-az*q.s,v0=ax*q.s+az*q.c,u1=bx*q.c-bz*q.s,v1=bx*q.s+bz*q.c;
+   let t0=.3/len,t1=1-.3/len;for(const [o,d,lo,hi] of[[u0,u1-u0,-q.hx,q.hx],[v0,v1-v0,-q.hz,q.hz],[E[1],K[1]-E[1],q.y0,q.y1]]){
+    if(Math.abs(d)<1e-9){if(o<lo||o>hi)return false;continue}let a=(lo-o)/d,b=(hi-o)/d;if(a>b){const w=a;a=b;b=w}t0=Math.max(t0,a);t1=Math.min(t1,b);if(t0>t1)return false}
+   return true};
+  // what is wrong with the picture at sample i, if the shot is moved by tf (0: nothing)
+  const bad=(i,tf,sh,lv)=>{const r=raw(i);if(!r)return 0;const L=r.L,E=xf(r.E,L,tf);
+   if(E[1]<.59)return 1;const hx=E[0]-L[0],hz=E[2]-L[2],hh=Math.hypot(hx,hz);
+   if(hh>.5&&hz<-.08*hh)return 2;                                                       // it looks out of the set (its open front)
+   if(Math.atan2(E[1]-L[1],hh)>58*D2R)return 9;                                         // straight down on their heads
+   if(W.env.indoor&&(Math.abs(E[0])>14.6||E[2]<-6.6||E[1]>9))return 2;
+   const sm=sample(i),fov=sh.a.f+(sh.b.f-sh.a.f)*r.e,P=lens(E,L,fov),G=subjOf(sh);
+   let dS=Math.hypot(L[0]-E[0],L[1]-E[1],L[2]-E[2]);const keys=[];
+   for(const a of sm.acts)if(G.main.has(a.A)){keys.push(a);dS=Math.min(dS,Math.hypot(a.key[0]-E[0],a.key[1]-E[1],a.key[2]-E[2]))}
+   let sgn=-1;const subj=()=>{if(sgn<0){SG.fill(0);sgn=0;for(const a of sm.acts)if(G.all.has(a.A))sgn+=fill(P,a.S,SG)}return sgn};
+   for(const a of sm.acts){let dm=1e9;for(const q of a.S){const d=dist(q,E);if(d<dm)dm=d}
+    if(dm<.45)return 3;                                                                   // in somebody, or brushing him
+    if(dm<1.8&&cover(P,a.S)>0)return 4;                                                   // right in front of the lens
+    if(dm<dS+1.5){const cv=cover(P,a.S);
+     if(!G.all.has(a.A)){                                                                 // somebody else taking the picture:
+      if(a.per&&cv>.42)return 5;                                                           //  somebody else filling half of it (a bus behind him is only the background)
+      if(dm<dS-.3){if(!G.main.size){if(cv>.25)return 5}                                   //  a wide shot is about everybody: only a big one
+       else if(cv>.3)return 5;                                                             //  a big one in front
+       else if(!lv&&cv>(a.per?.1:.16)){const n=subj();if(n){let ov=0;for(let k=0;k<144;k++)if(GR[k]&&SG[k])ov++;if(ov>Math.max(3,n*.3))return 5}}}}  //  hiding a third of the subject
+     if(a.A.per&&cv>.5)return 8;
+     if(!lv&&a.A.per&&!G.main.has(a.A)&&cv>.07){const u=P.c(a.top[0],a.top[1],a.top[2]),X=u[0]/(u[2]*P.th),Y=u[1]/(u[2]*P.tv);if(u[2]<.5||Math.abs(X)>1.02||Y>TOPY+.1||Y<BOTY+.12)return 10}}}                                                         // one person filling the picture
+   for(const a of keys){const k=P.c(a.key[0],a.key[1],a.key[2]);if(k[2]<.5)return 6;const X=k[0]/(k[2]*P.th),Y=k[1]/(k[2]*P.tv);
+    if(a.top){const u=P.c(a.top[0],a.top[1],a.top[2]);if(u[2]<.5||u[1]/(u[2]*P.tv)>TOPY-.04||Math.abs(X)>.92||Y<BOTY+.05)return 6}  // a subject's whole head in the picture (clear of the bars)
+    else if(Math.abs(X)>.9||Y>TOPY-.05||Y<BOTY+.05)return 6}                                 // a thing's middle in it
+   // nobody hides a subject (another subject neither: the hero cheering right in front of the guest hides him too); a thing
+   // with somebody on it is seen if its middle, its top or a head on it is (in the last resort only the first subject must be)
+   for(const a of keys){if(lv>=2&&a.A!==G.first)continue;const own=new Set([a.A].concat(a.A.riders||[]));if(a.A.sup)own.add(a.A.sup);
+    const hid=K=>{for(const b of sm.acts){if(own.has(b.A)||G.all.has(b.A)&&!G.main.has(b.A)&&!G.co.has(b.A))continue;for(const q of b.S)if(segHit(q,E,K))return true}return false};
+    const ks=[a.key];if(a.alt)ks.push(a.alt);(a.A.riders||[]).forEach(r=>{const ra=sm.acts.find(x=>x.A===r);if(ra)ks.push(ra.key)});
+    if(ks.every(hid))return 7}                                                            // hidden behind somebody
+   return 0};
+  const groups=new Map();for(let i=0;i<GN;i++){const r=raw(i);if(!r)continue;if(!groups.has(r.s))groups.set(r.s,[]);groups.get(r.s).push(i)}
+  for(const [sh,idx] of groups){const fails=idx.filter(i=>bad(i,null,sh,0));if(!fails.length)continue;
+   const order=fails.concat(idx.filter(i=>!fails.includes(i)));let pick=null,cams=CAMS;
+   const G=subjOf(sh),one=G.main.size===1&&!(sh.fol||sh.a.fol)?[...G.main][0]:null,oc=one&&one.per&&F.cueOf(one);
+   if(oc){const im=idx[idx.length>>1],r=raw(im),p=CF.posAt(oc,im*GD),yw=CF.yawAt(oc,im*GD),fx=Math.sin(yw),fz=Math.cos(yw);
+    cams=CAMS.map(tf=>{if(tf.fr)return[tf,tf.c];const E=xf(r.E,r.L,tf),dx=E[0]-p.x,dz=E[2]-p.z,dl=Math.hypot(dx,dz)||1,cs=(dx*fx+dz*fz)/dl,df=Math.acos(Math.max(-1,Math.min(1,cs)));
+     return[tf,tf.c+df/Math.PI*.8+(df>1.75?2.5:0)]}).sort((a,b)=>a[1]-b[1]).map(q=>q[0])}
+   for(const lv of[0,1,2]){for(const tf of cams){let ok=true;for(const i of order)if(bad(i,tf,sh,lv)){ok=false;break}if(ok){pick=lv?Object.assign({lv},tf):tf;break}}if(pick)break}
+   if(!pick){let bn=1e9;for(let j=0;j<cams.length;j+=3){const tf=cams[j];let n=0;for(const i of idx){if(bad(i,tf,sh,2))n++;if(n>=bn)break}if(n<bn){bn=n;pick=Object.assign({n},tf)}}}  // (nothing passes: the least bad)
+   GFX.set(sh,pick)}
+  return{sample,bad,raw,subjOf}})();
+ function camAt(t){const r=camRaw(t);if(!r)return;const{L,s,e}=r,E=xf(r.E,L,GFX.get(s));
+  let sh=0;for(const k of F.shk){const v=t-k[0];if(v>=0&&v<k[2])sh+=k[1]*(1-v/k[2])}
+  if(sh>0){E[0]+=Math.sin(t*61)*sh*.25;E[1]+=Math.sin(t*47+1)*sh*.18;L[0]+=Math.sin(t*53+2)*sh*.12}
+  E[1]=Math.max(.6,E[1]);
+  cam.position.set(E[0],E[1],E[2]);cam.lookAt(L[0],L[1],L[2]);const f=s.a.f+(s.b.f-s.a.f)*e;if(Math.abs(cam.fov-f)>.01){cam.fov=f;cam.updateProjectionMatrix()}
+  if(s!==shotIx){shotIx=s}}
+ /* ---- the whole world at time t ---- */
+ const hcue=W.hero?F.cueOf(W.hero.A):null;
+ function wobAt(t){(F.wob||[]).forEach(w=>{if(t<w.t0||t>w.t1)return;const m=w.A.I.model,a=Math.sin(t*26)*.035;if(w.k==="lift")m.position.y+=Math.max(0,Math.sin((t-w.t0)*3))*.12;else m.rotation.z+=a;m.position.x+=w.k==="pull"?Math.sin(t*18)*.03:0})}
+ function evalAt(t){
+  for(const c of F.cues){const A=c.A,I=A.I,p=CF.posAt(c,t);I.g.position.set(p.x,p.y,p.z);I.g.rotation.y=CF.yawAt(c,t);
+   if(c.on){const a=(t-c.on[0])/.34,b=(c.on[1]-t)/.2,g=I.g;g.visible=a>0&&b>0;if(!g.visible)continue;
+    const k=Math.min(a<1?1+2.7*Math.pow(a-1,3)+1.7*Math.pow(a-1,2):1,b<1?b*b*(3-2*b):1);g.scale.setScalar(A.s0*Math.max(.02,k));
+    if(A.board){const up=Math.max(0,Math.min(1,(p.y-.05)/.8));I.model.rotation.set(-Math.PI/2+up*.24,0,Math.sin(t*2.4)*.05*up)}}   // (in the air it tips toward us: we see what he is standing on)
+   const sk=CF.stepAt(c.S,t);if(sk&&sk!==c._sk){c._sk=sk;if(A.per||A.ani){if(I.st!==sk.v)I.set(sk.v)}else applyState(c,sk,t)}
+   if(A.per){// the pose (and the blend into it from the pose before) is a pure function of time: seeking shows the same frame as playing
+    const Q=c.Q;let qi=0;for(let i=0;i<Q.length;i++){if(Q[i].t<=t)qi=i;else break}const q=Q[qi],R=I.R,nm=v=>v==="sit"&&I.sitF?"sitf":v;I.mood=q.v;
+    if(qi>0&&t-q.t<.32&&t>=q.t){c._sn=c._sn||{};let sn=c._sn[qi];if(!sn){R._ps=nm(Q[qi-1].v);R._bf=null;MD3.pose(R,nm(Q[qi-1].v),q.t,I.ph);sn=c._sn[qi]=R._lp}R._ps=nm(q.v);R._bf=sn;R._bt=q.t+I.ph;R._bfs=nm(Q[qi-1].v)}
+    else{R._ps=nm(q.v);R._bf=null}}
+   else if(A.ani){const q=CF.stepAt(c.Q,t);I.mood=q?q.v:I.st}
+   if(!A.per&&!A.ani)premorph(c);MD3.upd(I,t);if(!A.per&&!A.ani)morph(c,t)}
+  wobAt(t);
+  if(hcue){const R=W.hero.A.I.R;if(R.phone&&ITM.some(x=>x.g.visible))R.phone.visible=false;if(R.box)R.box.visible=false}
+  camAt(t);
+  ITM.forEach(x=>itemAt(x,t));
+  patches.forEach(q=>{q.g.visible=t>=q.p.t&&!(F.patchEnd&&t>=F.patchEnd)});
+  fxAt(t);
+  if(F.dim&&F.dim.length&&W.env.dim){let k=F.dim[0][1];for(let i=0;i<F.dim.length;i++){const a=F.dim[i],b=F.dim[i+1];if(t>=a[0]){k=b&&t<b[0]?a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]):a[1]}}W.env.dim(k)}
+  W.env.update(t);fx.update(t)}
+ const rate=t=>{let r=1;for(const s of F.slow)if(t>=s[0]&&t<s[1])r=Math.min(r,s[2]);return r};
+ /* ---- the 2D layer: letterbox, subtitles, the problem meter, pops, speech, the verdict stamp ---- */
+ const PV=V();
+ function scr(x,y,z){PV.set(x,y,z).project(cam);return{x:(PV.x*.5+.5)*W2,y:(-PV.y*.5+.5)*H2,ok:PV.z<1&&PV.z>-1}}
+ const W2=800,H2=450;
+ function atPos(at,t){if(!at)return null;if(at.a==="world")return scr(at.p[0],at.p[1],at.p[2]);const c=at.c;if(!c)return null;const I=c.A.I;
+  if(at.a==="hand"||at.a==="handL"){(at.a==="handL"&&I.R.handL||I.R.hand).getWorldPosition(TV);return scr(TV.x,TV.y+.4,TV.z)}if(at.a==="head"){I.R.head.getWorldPosition(TV);return scr(TV.x,TV.y+(at.dy||.9),TV.z)}const p=CF.posAt(c,t);return scr(p.x,p.y+1,p.z)}
+ function headOf(A,t){const c=F.cueOf(A);if(!c)return null;const I=A.I;if(I.R&&I.R.head){I.R.head.getWorldPosition(TV);return scr(TV.x,TV.y+1.25,TV.z)}const p=CF.posAt(c,t),B=W.box(A);return scr(p.x,p.y+B.y1-B.y0+.4,p.z)}
+ let sfxI=0,lastT=-1;
+ function sounds(t){if(t<lastT){sfxI=F.sfx.findIndex(s=>s.t>=t);if(sfxI<0)sfxI=F.sfx.length}while(sfxI<F.sfx.length&&F.sfx[sfxI].t<=t){const s=F.sfx[sfxI++];if(t-s.t<.25&&!opt.mute)try{Snd[s.n]&&Snd[s.n]()}catch(e){}}lastT=t}
+ const sprite=id=>{try{return sprC(id)}catch(e){return null}};
+ function hud(c,t){if(typeof txt!=="function")return;const fixm=!intro;
+  if(fixm){// letterbox bars slide in, and back out once the verdict is in
+   const bin=Math.min(1,t/.6),bout=F.stamp&&t>F.stamp.t+2.4?Math.max(0,1-(t-F.stamp.t-2.4)/.6):1,bh=Math.round(38*bin*bout);c.fillStyle="#000";c.fillRect(0,0,W2,bh);c.fillRect(0,H2-bh,W2,bh)}
+  // the problem meter (top right in Arabic reading order)
+  if(F.meter.length&&(fixm||t>(F.hit||0))){let v=F.meter[0][1],p=v;for(const m of F.meter){if(m[0]<=t){p=v;v=m[1];if(t-m[0]<.5)v=p+(m[1]-p)*Math.min(1,(t-m[0])/.5)}}
+   const x0=W2-16,y0=fixm?20:H2-22;txt(c,"المصيبة",x0-62,y0,13,"#fff","#000",120,1);for(let i=0;i<12;i++){const on=i<Math.round(v),cx=x0-132-i*12;c.fillStyle=on?(i<4?"#ffd23a":i<8?"#ff8a1e":"#ff4b5c"):"rgba(255,255,255,.16)";c.fillRect(cx-5,y0-6,10,12);c.strokeStyle="#000";c.lineWidth=2;c.strokeRect(cx-5,y0-6,10,12)}}
+  // the clapper: «فزعة — لقطة»
+  if(F.clap&&t<F.clap[1]){const u=t/F.clap[1],sl=u>.75?(u-.75)/.25:0,cy=225+sl*sl*300,arm=t<.55?-.55+t:0;c.save();c.translate(400,cy);c.rotate(-.04);
+   c.fillStyle="#1a1a22";c.fillRect(-150,-60,300,130);c.strokeStyle="#fff";c.lineWidth=4;c.strokeRect(-150,-60,300,130);
+   c.save();c.translate(-150,-62);c.rotate(Math.min(0,arm));for(let i=0;i<8;i++){c.fillStyle=i%2?"#fff":"#1a1a22";c.beginPath();c.moveTo(i*37.5,0);c.lineTo(i*37.5+37.5,0);c.lineTo(i*37.5+22,-26);c.lineTo(i*37.5-15,-26);c.closePath();c.fill()}c.restore();
+   txt(c,"فزعة "+(opt.who?"«"+opt.who+"»":""),0,-10,30,"#fff",null,280,1);txt(c,"لقطة ١ · أكشن!",0,36,18,"#ffe14d",null,280,1);c.restore()}
+  // subtitles: the player's own words for what is happening now
+  if(fixm){const cp=F.caps.find(q=>t>=q.t0&&t<q.t1&&q.txt);if(cp){const a=Math.min(1,(t-cp.t0)/.25,(cp.t1-t)/.25),s=cp.txt.length>46?cp.txt.slice(0,44)+"…":cp.txt;c.save();c.globalAlpha=Math.max(0,a);
+    const r=txt(c,"«"+s+"»",400,H2-19,19,"#fff","#000",640,1);const ic=cp.ic&&F.items.find(i=>i.p.id===cp.ic),sp=ic&&sprite(icOf(ic.p)||"bulb");if(sp){c.imageSmoothingEnabled=false;c.drawImage(sp,400+r.w/2+10,H2-33,28,28)}c.restore()}}
+  // item name tags as it comes out of the bag
+  (F.tags||[]).forEach(g=>{if(t<g.t0||t>g.t1)return;const p=atPos({a:g.L?"handL":"hand",c:hcue},t);if(!p||!p.ok)return;const a=Math.min(1,(t-g.t0)/.2,(g.t1-t)/.3);c.save();c.globalAlpha=Math.max(0,a);const y=Math.max(fixm?60:20,p.y-34-Math.min(1,(t-g.t0)/.3)*10);
+   const w=Math.min(220,lay(c,g.txt,200,1,16,11).w+26);panel(c,p.x,y,w,28,"rgba(10,10,20,.85)","#ffe14d");txt(c,g.txt,p.x,y,16,"#ffe14d",null,200,1);c.restore()});
+  // speech bubbles
+  F.bubs.forEach(b=>{if(t<b.t0||t>b.t1)return;const p=headOf(b.who,t);if(!p||!p.ok)return;const a=Math.min(1,(t-b.t0)/.18,(b.t1-t)/.25),L=lay(c,b.txt,190,2,16,11),w=Math.min(220,L.w+24),h=L.Ls.length*L.z*1.3+14,x=Math.max(w/2+6,Math.min(W2-w/2-6,p.x)),y=Math.max(h/2+44,p.y-h/2-8);
+   c.save();c.globalAlpha=Math.max(0,a);c.fillStyle="#fff";c.strokeStyle="#000";c.lineWidth=3;c.beginPath();c.rect(x-w/2,y-h/2,w,h);c.fill();c.stroke();c.beginPath();c.moveTo(x-8,y+h/2-1);c.lineTo(Math.max(x-30,Math.min(x+30,p.x)),y+h/2+12);c.lineTo(x+8,y+h/2-1);c.closePath();c.fill();c.stroke();
+   txt(c,b.txt,x,y,16,"#111",null,190,2);c.restore()});
+  // comic pops at the action
+  F.pops.forEach(q=>{const v=t-q.t;if(v<0||v>1)return;const p=atPos(q.at,t);if(!p||!p.ok)return;const s=v<.15?v/.15*1.25:1.25-.25*Math.min(1,(v-.15)/.2);c.save();c.globalAlpha=v>.75?(1-v)/.25:1;c.translate(p.x,p.y-v*18);c.scale(s,s);c.rotate(-.06);txt(c,q.txt,0,0,26,q.col,"#000",260,1);c.restore()});
+  // the verdict stamp
+  if(F.stamp&&t>=F.stamp.t){const v=t-F.stamp.t,s=v<.16?2.4-1.4*(v/.16):1+Math.max(0,.06*Math.sin((v-.16)*14)*Math.exp(-(v-.16)*5)),st=F.stamp;c.save();c.translate(400,fixm?96:92);c.rotate(-.05);c.scale(s,s);
+   const L=lay(c,st.txt,420,1,42,24),w=L.w+52;c.globalAlpha=Math.min(1,v/.1);panel(c,0,0,w,64,st.bg,st.col,st.col);txt(c,st.txt,0,2,42,st.col,"#000",420,1);c.restore()}
+  // tap to speed up
+  if(fixm&&opt.skip&&F.stamp&&t<F.stamp.t-.5&&t>1.2){c.save();c.globalAlpha=.75;txt(c,"⏩ اضغط للتسريع",80,20,12,"#fff","#000",150,1);c.restore()}}
+ let t=0,disposed=false;
+ const api={scene,cam,W,film:F,kind:intro?"intro":"fix",spec,_g:{GFX,GD,camRaw,PL},
+  tick(dt){if(disposed)return;t+=dt*rate(t)*(api.ff||1);if(!intro&&t>F.dur)t=F.dur},
+  draw(c){if(disposed)return;evalAt(t);sounds(t);let flash=0;for(const f of F.flash){const v=t-f[0];if(v>=0&&v<.3)flash=Math.max(flash,f[1]*(1-v/.3))}
+   V3.frame(scene,cam,c,{flash,exp:.8});hud(c,t)},
+  time:()=>t,seek(x){t=Math.max(0,x)},at(x){t=Math.max(0,x);evalAt(t)},rate:()=>1,hit:()=>F.hit,acted:()=>t>=F.acted,done:()=>!intro&&F.stamp&&t>=F.stamp.t+.4,dur:()=>intro?F.acted:F.dur,
+  skip(){if(intro){t=Math.max(t,F.acted);return}const tc=F.hit-.7;t=t<tc?tc:Math.max(t,F.stamp.t+.4)},
+  objs:()=>W.A.map(A=>A.I),words:()=>F.ops||[],director:()=>F,focusK:()=>W.focus&&W.focus.k,
+  /* the glitch audit: plays the whole film in steps and measures the REAL posed models at every step: anything inside anything,
+     a camera inside a thing or under the floor, NaN, items left inside things, persons under the floor */
+  audit(step){step=step||.2;const bad=[],end=intro?F.acted+1.2:F.dur,hA=W.hero&&W.hero.A,acts=W.A.concat(hA?[hA]:[],F.gear||[]),add=s=>{if(bad.length<60)bad.push(s)};
+   const cof=A=>F.cues.find(c=>c.A===A),offd=(A,t)=>{const c=cof(A);return c&&c.off&&t>=c.offT-.12};
+   let tt0=0;const skip=(a,b)=>CW.FLAT.test(a.k)||CW.FLAT.test(b.k)||a.sup===b&&!offd(a,tt0)||b.sup===a&&!offd(b,tt0)||!!a.sup&&a.sup===b.sup&&!offd(a,tt0)&&!offd(b,tt0);
+   const slb=A=>{const g=A.I.g;if(A.gear&&!g.visible)return[];return CW.slabsOf(A.I).map((q,k)=>q?Object.assign(CW.obbR(q,g.position.x,g.position.z,g.rotation.y,0,g.position.y),{k}):null).filter(Boolean)};
+   // anyone going somewhere goes head first (an animal is built looking +x, a person +z): no crab-walking, no moonwalking
+   const PV=new Map();
+   for(let tt=0;tt<=end+1e-6;tt+=step){evalAt(tt);tt0=tt;const at=" @"+tt.toFixed(1),cp=cam.position;
+    acts.forEach(A=>{if(!A.per&&!A.ani)return;const g=A.I.g,cur={x:g.position.x,z:g.position.z,r:g.rotation.y,t:tt},h=PV.get(A)||[];h.push(cur);while(h.length&&tt-h[0].t>.61)h.shift();PV.set(A,h);
+     cur.y=g.position.y-(A.y||0);const o=h[0];if(!o||tt-o.t<.55||A.sup||h.some(q=>q.y>.3))return;const dx=cur.x-o.x,dz=cur.z-o.z,d=Math.hypot(dx,dz);if(d<1)return;let dr=cur.r-o.r;dr=Math.atan2(Math.sin(dr),Math.cos(dr));if(Math.abs(dr)>.5)return;
+     const r=o.r+dr/2,fx=A.per?Math.sin(r):Math.cos(r),fz=A.per?Math.cos(r):-Math.sin(r),c=(fx*dx+fz*dz)/d;
+     if(c<.5)add((A===hA?"hero":A.k)+(c<-.5?" moves backwards":" moves sideways")+" "+c.toFixed(2)+at)});
+    if(!isFinite(cp.x+cp.y+cp.z))add("camera NaN"+at);if(cp.y<.3)add("camera under the floor"+at);
+    const S=new Map();acts.forEach(A=>S.set(A,slb(A)));
+    for(const A of acts){if(!isFinite(A.I.g.position.x+A.I.g.position.y+A.I.g.position.z))add("NaN "+A.k+at);if(A.per&&A.I.g.position.y<-.03)add("under the floor "+A.k+at);
+     for(const q of S.get(A))if(q.y0<cp.y&&cp.y<q.y1&&W.cdist(q,cp.x,cp.z)<-.02){add("camera inside "+A.k+at);break}}
+    for(let i=0;i<acts.length;i++)for(let j=i+1;j<acts.length;j++){const a=acts[i],b=acts[j];if(skip(a,b))continue;
+     if(a.gear||b.gear){const G=a.gear?a:b,o=a.gear?b:a,c=cof(G);if(!G.I.g.visible||o===hA&&(G.board||c.eng&&tt>=c.eng[0]&&tt<=c.eng[1]))continue}   // (he is on it)
+     if(a===hA||b===hA){const o=a===hA?b:a,hy=hA.I.g.position.y;if(hy>.05&&!o.per&&W.cdist(W.box(o),hA.I.g.position.x,hA.I.g.position.z)<.3)continue}
+     const sa=S.get(a),sb=S.get(b),fl=x=>x.length>0&&x.every(q=>q.y1<=.16);if(fl(sa)||fl(sb))continue;   // (flat on the floor: stepped on)
+     const m=W.sepA(null,null,0,0,sa,sb),tol=a.per||b.per||a.ani||b.ani?.1:.06;if(m&&m.o>tol)add((a===hA?"hero":a.k)+" inside "+(b===hA?"hero":b.k)+" "+m.o.toFixed(2)+at)}
+    ITM.forEach(x=>{if(!x.g.visible)return;const k=CF.stepAt(x.it.keys,tt);if(!k||k.m!=="at")return;const q=x.g.position;
+     for(const A of W.A)for(const s of S.get(A))if(q.y>s.y0+.12&&q.y<s.y1-.12&&W.cdist(s,q.x,q.z)<-.25){add("item inside "+A.k+at);break}})}
+   if(!intro){(F.ops||[]).forEach(o=>{if(CF.VB[o.k]&&CF.VB[o.k].m==="proj"&&!/^(throw|shoot|roll|kick)$/.test(o.k))add("throw without a throw verb: "+o.k)})}
+   evalAt(t);return[...new Set(bad)]},
+  dispose(){if(disposed)return;disposed=true;try{W.dispose()}catch(e){}ITM.forEach(x=>scene.remove(x.g));patches.forEach(q=>scene.remove(q.g));if(W.hero)scene.remove(W.hero.A.I.g);GL.forEach(g=>scene.remove(g));fx.dispose();own.forEach(o=>o&&o.dispose&&o.dispose());
+   scene.traverse(o=>{if(o.isMesh&&o.geometry&&!o.geometry.userData.keep)o.geometry.dispose()})}};
+ evalAt(0);return api}
+/* stretch or squeeze a compiled film in time (it must last 10–50 s) */
+function rescale(F,k){const s=x=>x>1e8?x:x*k;F.cues.forEach(c=>{c.P.forEach(p=>p.t=s(p.t));c.Y.forEach(y=>{y.t=s(y.t);y.d*=Math.min(1,k)});c.Q.forEach(q=>q.t=s(q.t));c.S.forEach(q=>{q.t=s(q.t)});if(c.on)c.on=c.on.map(s);if(c.eng)c.eng=c.eng.map(s)});
+ (F.items||[]).forEach(it=>it.keys.forEach(q=>{q.t=s(q.t);if(q.t1!=null)q.t1=s(q.t1)}));F.fx.forEach(e=>{e.t0=s(e.t0);e.t1=s(e.t1)});F.shots.forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1);if(q.len)q.len*=k});
+ F.caps.forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1)});F.pops.forEach(q=>q.t=s(q.t));F.bubs.forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1)});(F.tags||[]).forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1)});
+ F.meter.forEach(q=>q[0]=s(q[0]));F.sfx.forEach(q=>q.t=s(q.t));F.slow.forEach(q=>{q[0]=s(q[0]);q[1]=s(q[1])});(F.dim||[]).forEach(q=>q[0]=s(q[0]));F.flash.forEach(q=>q[0]=s(q[0]));F.shk.forEach(q=>q[0]=s(q[0]));
+ (F.patches||[]).forEach(q=>q.t=s(q.t));(F.wob||[]).forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1)});if(F.stamp)F.stamp.t=s(F.stamp.t);if(F.clap)F.clap=[0,F.clap[1]];if(F.patchEnd)F.patchEnd=s(F.patchEnd);
+ F.hit=s(F.hit);F.acted=s(F.acted);F.dur=s(F.dur)}
