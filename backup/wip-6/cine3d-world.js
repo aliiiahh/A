@@ -265,13 +265,15 @@ function spot(W,A,o){const L=spots(W,A,Object.assign({},o,{n:1}));if(L.length)re
 /* every good place to stand next to an actor, best first (in front first: the camera sees the hero's face) */
 /* how well a place is seen from out front: the share of the camera's usual directions from which somebody standing there is not hidden
    (his waist and his feet) by whoever stands between him and us */
-function seen(W,x,z,ign){let n=0;const L=[];for(const A of W.A){if(FLAT.test(A.k)||ign&&ign.includes(A))continue;const B=obb(A,A.x,A.z,A.yaw,0),r=Math.hypot(B.hx,B.hz);if(B.z+r<z+.3||Math.abs(B.x-x)>r+4)continue;L.push(slabs(A))}
- if(!L.length)return 1;for(const d of[-26,-9,9,26]){const a=d*Math.PI/180,sx=Math.sin(a),cz=Math.cos(a);
+function seen(W,x,z,ign,dirs){let n=0;dirs=dirs||[-26,-9,9,26];const L=[];for(const A of W.A){if(FLAT.test(A.k)||ign&&ign.includes(A))continue;const B=obb(A,A.x,A.z,A.yaw,0),r=Math.hypot(B.hx,B.hz);if(B.z+r<z+.3||Math.abs(B.x-x)>r+4)continue;L.push(slabs(A))}
+ if(!L.length)return 1;for(const d of dirs){const a=d*Math.PI/180,sx=Math.sin(a),cz=Math.cos(a);
   for(const [y0,w] of[[1.5,.6],[.45,.4]]){let ok=true;for(let r=.7;r<6.6&&ok;r+=.45){const px=x+sx*r,pz=z+cz*r,h=y0+r*.25;for(const S of L){for(const s of S)if(s.y0<h&&s.y1>h&&cdist(s,px,pz)<.12){ok=false;break}if(!ok)break}}if(ok)n+=w}}
- return n/4}
+ return n/dirs.length}
 function spots(W,A,o){o=o||{};const B=body(A),d=o.d==null?.55:o.d,from=o.from,ign=o.ign||[],av=o.avoid||[],n=o.n||12,out=[];const C=[];
  for(let k=0;k<24;k++){const a=k/24*Math.PI*2,dx=Math.sin(a),dz=Math.cos(a),e=ext(B,dx,dz)+ST.r+d,x=B.x+dx*e,z=B.z+dz*e;
-  let sc=Math.abs(dz-.42)*2.2+(o.side?-o.side*dx:0);if(from)sc+=Math.hypot(from.x-x,from.z-z)*.25;if(z>3.4)sc+=4;sc+=(1-seen(W,x,z,[A].concat(A.riders||[])))*3;C.push({x,z,sc,yaw:Math.atan2(-dx,-dz)})}
+  // (beside it, a touch behind if it is low: he works on it with his face to us, and it hides nothing of him)
+  let sc=Math.abs(dz-(B.y1<1.35?-.3:-.02))*2+(dz<-.6&&B.y1>1.35?1.5:0)+(dz>.7?.8:0)+(o.side?-o.side*dx:0);if(from)sc+=Math.hypot(from.x-x,from.z-z)*.25;if(z>3.4)sc+=4;// (seen from where the lens will stand: on the side he looks to)
+  const dl=Math.max(-38,Math.min(38,Math.atan2(-dx,-dz)*180/Math.PI*.42));sc+=(1-seen(W,x,z,[A].concat(A.riders||[]),[dl-14,dl-5,dl+5,dl+14]))*4.5;C.push({x,z,sc,yaw:Math.atan2(-dx,-dz)})}
  // also clear of anyone who is somewhere else by then (o.avoid: points with a radius)
  C.sort((p,q)=>p.sc-q.sc);for(const c of C){if(out.length>=n)break;if(free(W,c.x,c.z,ST.r,ign)&&av.every(q=>Math.hypot(c.x-q.x,c.z-q.z)>=q.r+ST.r)&&(!from||path(W,from,c,ign)))out.push(c)}
  return out}
