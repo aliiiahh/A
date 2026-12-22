@@ -41,6 +41,21 @@ function walks(c){const P=c.P,Q=c.Q,key=P.length+"|"+P[P.length-1].t+"|"+Q.lengt
   // the foot on the side he turns to first goes first
   const y0=yawAt(c,g.t0),y1=yawAt(c,g.t0+.25),d=angL(y0,y1,1)-y0;g.first=d>.06?1:d<-.06?-1:((Math.round(g.t0*10)&1)?1:-1)}
  return c.gs=out}
+/* an animal's walk: how far it has come along its real path, how far it goes, and at(d, x, z): where the point (x, z) of its body was (in its
+   own frame now) when it had come that far. animals3d.js plants each foot there; null while it stands */
+const TROT={s:0,S:1,run:0,v:0,at:null},TTN={tn:1,u:0,a0:0,a1:0};
+function trot(c,t){const P=c.P,key=P.length+"|"+P[P.length-1].t+"|"+c.Y.length;if(!c.ga||c.ga.key!==key){const out=[];out.key=key;let g=null;
+  for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1],d=Math.hypot(b.x-a.x,b.z-a.z),dt=b.t-a.t;if(b.arc||!onFloor(a)||!onFloor(b)){g=null;continue}if(d<.02){if(dt>.06)g=null;continue}
+   if(!g){g={t0:a.t,t1:b.t,K:[],S:0};out.push(g)}g.K.push({t0:a.t,t1:b.t,a,b,s0:g.S,s1:g.S+d});g.S+=d;g.t1=b.t}
+  out.forEach(g=>{g.run=g.S/Math.max(.05,g.t1-g.t0)>2.1*Math.sqrt(c.A.I.R.sc||1)?1:0});c.ga=out}
+ const sc=(c.A.I.g.scale.x||1)*(c.A.I.R.sc||1),g=c.ga.find(q=>t>=q.t0&&t<q.t1);
+ if(g){const K=g.K,k=K.find(q=>t<q.t1)||K[K.length-1],u=cl((t-k.t0)/((k.t1-k.t0)||1),0,1),e=k.b.ez?ease(u):k.b.eo?1-(1-u)*(1-u):u,px=lerp(k.a.x,k.b.x,e),pz=lerp(k.a.z,k.b.z,e),yw=yawAt(c,t),cs=Math.cos(yw),sn=Math.sin(yw);
+  TROT.s=lerp(k.s0,k.s1,e)/sc;TROT.S=g.S/sc;TROT.run=g.run;TROT.v=(k.s1-k.s0)/((k.t1-k.t0)||1)/sc;const o={x:0,z:0};
+  TROT.at=(d,x,z)=>{d*=sc;let q=K[0];for(const w of K){q=w;if(d<=w.s1+1e-9)break}const w=cl((d-q.s0)/((q.s1-q.s0)||1),0,1),tt=q.t0+(q.t1-q.t0)*(q.b.ez?unease(w):q.b.eo?1-Math.sqrt(Math.max(0,1-w)):w),ya=yawAt(c,d<=0?g.t0:d>=g.S?g.t1:tt),ca=Math.cos(ya),sa=Math.sin(ya);
+   const wx=lerp(q.a.x,q.b.x,w)+(x*ca+z*sa)*sc-px,wz=lerp(q.a.z,q.b.z,w)+(-x*sa+z*ca)*sc-pz;o.x=(wx*cs-wz*sn)/sc;o.z=(wx*sn+wz*cs)/sc;return o};
+  return TROT}
+ const Y=c.Y;let i=Y.length-1;while(i>0&&Y[i].t>t)i--;const k=Y[i];if(i>0&&k.d>0&&t<k.t+k.d){const v0=k.f!=null?k.f:Y[i-1].v,D=Math.abs(k.v-v0);if(D>.2&&onFloor(posAt(c,t))){const yw=yawAt(c,t);TTN.tn=D>1.7?2:1;TTN.u=ease((t-k.t)/k.d);TTN.a0=v0-yw;TTN.a1=k.v-yw;return TTN}}
+ return null}
 const GAIT={s:0,n:1,l:1,run:0,first:1,v:0,at:null},GAITB={s:0,n:1,l:1,run:0,first:1,v:0,at:null},TURN={tn:1,u:0,a0:0,a1:0},TURNB={tn:1,u:0,a0:0,a1:0};
 /* what the rig needs to know at time t: his steps (or his turn on the spot), in his own frame and units; null when his feet stand still or he is in the air */
 function gait(c,t,B){const W=walks(c),sc=W.sc;let g=null;for(const q of W)if(t>=q.t0&&t<q.t1){g=q;break}
@@ -685,4 +700,4 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
     const sl=W.stateSl(c.A,sk.v).concat(sk.md>0&&c.S.indexOf(sk)>0?W.morphSl(c.A,c.S[c.S.indexOf(sk)-1].v,sk.v):[]).filter(Boolean).map(b=>W.obbR(b,p.x,p.z,a,0,p.y||0));
     if(sl.some(o=>q[1]>o.y0-.1&&q[1]<o.y1+.1&&W.cdist(o,q[0],q[2])<.2)){L.splice(i+1,0,{t:sk.t,m:"poof"});F.addFx("puff1",sk.t,sk.t+.9,{a:"world",p:q},{col:0xffffff,s:.5,d:.8});break}}}});
  return legalize(F,W)}
-return{intro,fix,readPlan,legalize,mkCheck,FALL,VB,SAY,OUT,cue,posAt,yawAt,stepAt,walks,gait,aim,fitD,blocked,goodShot,nature,hsh}})();
+return{intro,fix,readPlan,legalize,mkCheck,FALL,VB,SAY,OUT,cue,posAt,yawAt,stepAt,walks,gait,trot,aim,fitD,blocked,goodShot,nature,hsh}})();

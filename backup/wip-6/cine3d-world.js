@@ -87,7 +87,7 @@ function morphSl(A,s0,s1){const I=A.I,m=I.model,key=s0+">"+s1;A.mc=A.mc||new Map
  for(const f of[.2,.4,.6,.8]){const e=1-Math.pow(1-f,3);m.position.lerpVectors(p0,p1,e);m.quaternion.slerpQuaternions(q0,q1,e);m.scale.lerpVectors(k0,k1,e);if(MD3.ground)MD3.ground(I);sl=uniS(sl,slabsOf(I))}
  I.ctx=c;I.set(keep);I.t0=t0;I.g.rotation.y=y;I.g.position.copy(pos);A.mc.set(key,sl);return sl}
 /* an object's box in a state (measured with no effects running) */
-function stateBox(I,st){const y=I.g.rotation.y,c=I.ctx,pos=I.g.position.clone(),mood=I.mood;I.mood=null;I.g.rotation.y=0;I.g.position.set(0,0,0);I.ctx=Object.assign({},c,{fx:null});I.set(st);
+function stateBox(I,st){const y=I.g.rotation.y,c=I.ctx,pos=I.g.position.clone(),mood=I.mood,ani=I.fam==="animal";I.mood=null;if(ani){I.R.meas=1;I.R.G=null}I.g.rotation.y=0;I.g.position.set(0,0,0);I.ctx=Object.assign({},c,{fx:null});I.set(st);
  // states that move on their own (spin, shake, a growing puddle...) are measured over a few moments
  // (a thing that flies, floats, spins or roams follows several cycles at once: its pattern does not repeat for a long time, so it is
  //  measured across the longest film there is)
@@ -95,7 +95,7 @@ function stateBox(I,st){const y=I.g.rotation.y,c=I.ctx,pos=I.g.position.clone(),
  let b=null,sl=null;for(const tt of roam?TS4:TS3){if(tt)MD3.upd(I,I.t0+tt);b=uni(b,lb(boxOf(I)));sl=uniS(sl,slabsOf(I));
   // (a thing that spins on the spot sweeps a full circle: its farthest corner, all the way round)
   if(an.spinY&&!tt){const q=sl.map(s=>s&&Math.max(Math.hypot(s.x0,s.z0),Math.hypot(s.x1,s.z0),Math.hypot(s.x0,s.z1),Math.hypot(s.x1,s.z1)));sl=sl.map((s,k)=>s&&Object.assign({},s,{x0:-q[k],x1:q[k],z0:-q[k],z1:q[k]}));const r=Math.max(...q.filter(Boolean));b=Object.assign({},b,{x0:-r,x1:r,z0:-r,z1:r})}}
- I.ctx=c;I.mood=mood;I.g.rotation.y=y;I.g.position.copy(pos);
+ I.ctx=c;I.mood=mood;I.g.rotation.y=y;I.g.position.copy(pos);if(ani)I.R.meas=0;
  return{all:b,sl}}
 /* ---- oriented boxes in the floor plane ---- */
 // local x axis in the world = (cos a, -sin a), local z axis = (sin a, cos a)  (three.js rotation about y)

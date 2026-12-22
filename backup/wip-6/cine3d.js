@@ -301,7 +301,7 @@ function cine(T,plan,sc,opt){
     if(qi>0&&t-q.t<.32&&t>=q.t){c._sn=c._sn||{};let sn=c._sn[qi];if(!sn){rig(q.t-.001);R._ps=nm(Q[qi-1].v);R._bf=null;MD3.pose(R,nm(Q[qi-1].v),q.t,I.ph);sn=c._sn[qi]=R._lp}R._ps=nm(q.v);R._bf=sn;R._bt=q.t+I.ph;R._bfs=nm(Q[qi-1].v)}
     else{R._ps=nm(q.v);R._bf=null}
     rig(t)}
-   else if(A.ani){const q=CF.stepAt(c.Q,t);I.mood=q?q.v:I.st}
+   else if(A.ani){const q=CF.stepAt(c.Q,t);I.mood=q?q.v:I.st;I.R.G=CF.trot(c,t)}
    if(!A.per&&!A.ani)premorph(c);MD3.upd(I,t);if(!A.per&&!A.ani)morph(c,t)}
   wobAt(t);
   if(hcue){const R=W.hero.A.I.R;if(R.phone&&ITM.some(x=>x.g.visible))R.phone.visible=false;if(R.box)R.box.visible=false}
