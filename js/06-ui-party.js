@@ -31,9 +31,10 @@ function qr(el,text){try{const q=qrcode(0,"M");q.addData(text);q.make();const n=
 /* the round's 3D scene (packed by the host into g.z once the AI director answered, or the verified bank scene) */
 function curZ(){const g=N.lastG;return g&&g.zr===g.r&&g.z?SSPEC.unpack(g.z):null}
 function intro(){show(2);const sc=D.sc[G.sc],tok=++stageTok;{const PI={"شارع":"🛣️","مكتب":"💼","مجلس":"🛋️","حفلة":"🎉","مول":"🛍️","ورشة":"🔧","كشتة":"⛺","مطبخ":"🍳"},pl=PLC[envOf(sc)]||"",g0=N.gl||N.lastG||{},r=g0.r?Rules.rn(g0):0;$("#shp").textContent=(PI[pl]||"📍")+" "+pl;$("#shr").textContent=!r?"":g0.daily?"تحدي اليوم · "+r+"/"+Rules.DAILY:"الجولة "+r;twCard($("#twc"),1);$("#sh2").classList.remove("go");void $("#sh2").offsetWidth;$("#sh2").classList.add("go")}if(N.irdy!==(N.gl&&N.gl.r))gateOff("#skip");if(curV3){curV3.dispose();curV3=null}
- V3.load().then(ok=>{if(tok!==stageTok)return;const S=V3.stub(),z=curZ(),v=ok?V3.make(S,{summary:"",props:[],timeline:[]},sc,{intro:1,spec:z}):null;N.zOn=z?N.lastG.z:"";let t=0;
+ V3.load().then(ok=>{if(tok!==stageTok)return;const S=V3.stub(),z=curZ(),v=ok?V3.make(S,{summary:"",props:[],timeline:[]},sc,{intro:1,spec:z}):null;let t=0;
   if(!v){const sk={f:0};Eng.start($("#c1"),dt=>{t+=dt;if(t>2.6)gateOn("#skip")},c=>introDraw(c,t,sc,sk));return}
-  curV3=v;const sk={f:0};Eng.start($("#c1"),dt=>{t+=dt*(v.rate?v.rate():1);S.t=t;S.mood=v.hit&&v.hit()!=null&&t>v.hit()?"panic":"idle";if(v.acted&&v.acted())gateOn("#skip")},c=>{v.draw(c);introOverlay(c,t,sc,sk,v)})})}
+  curV3=v;const sk={f:0},cv=$("#c1");
+  Eng.start(cv,dt=>{if(v.tick)v.tick(dt);else t+=dt;t=v.time?v.time():t;S.t=t;S.mood=v.hit&&v.hit()!=null&&t>v.hit()?"panic":"idle";if(v.acted&&v.acted())gateOn("#skip")},c=>{v.draw(c);introOverlay(c,t,sc,sk,v)})})}
 /* the game never moves on by itself after the disaster or a fix: the host presses «التالي» once it has been SEEN (guests see who they wait for) */
 const GATE={"#skip":["شوف الكارثة…","التالي ←"],"#hnx4":["استنّى النتيجة…","التالي ←"]};
 function gateOff(q){const b=$(q);if(!b)return;b.disabled=true;b.classList.remove("rdy");b.textContent=GATE[q][0]}
@@ -70,9 +71,16 @@ function startTimer(){clearInterval(N.tk);N.late=0;N.nonce=Math.random().toStrin
 let stageTok=0;
 function stage(){const tok=++stageTok,sc=D.sc[G.sc],S=Stage(N.plan,sc);if(curV3){curV3.dispose();curV3=null}
  const rdy=()=>{if(S.res&&S.res.a>1.1)gateOn("#hnx4")};
- const run=v=>{if(tok!==stageTok)return;if(v){curV3=v;Eng.start($("#c2"),dt=>{S.update(dt*(v.rate?v.rate():1));rdy()},c=>v.draw(c))}else Eng.start($("#c2"),dt=>{S.update(dt);rdy()},c=>S.draw(c))};
- // real 3D (Three.js voxel scene). If WebGL is unavailable the 2D pixel stage is used so the round is never lost.
- Promise.resolve().then(()=>V3.load()).then(ok=>ok?V3.make(S,N.plan,sc,{spec:curZ()}):null).catch(e=>{console.warn("3D stage failed:",e&&e.message);return null}).then(run)}
+ const run=v=>{if(tok!==stageTok)return;const cv=$("#c2");cv.onclick=null;
+  if(v){curV3=v;cv.onclick=()=>{if(curV3===v&&!v.done())v.skip()};
+   Eng.start(cv,dt=>{v.tick(dt);if(v.done())gateOn("#hnx4")},c=>v.draw(c));
+   // safety net (only unlocks the button, never moves on): this film's own length, and a bit
+   const g=N.gl,r=g&&g.r,k=g&&g.k;clearTimeout(N.tm);N.tm=setTimeout(()=>{const q=N.gl;if(q&&q.ph==="play"&&q.r===r&&(q.k||0)===(k||0))gateOn("#hnx4")},(v.dur()+6)*1000)}
+  else Eng.start(cv,dt=>{S.update(dt);rdy()},c=>S.draw(c))};
+ // real 3D. If WebGL is unavailable the 2D pixel stage is used so the round is never lost. The film plays in the round's own scene.
+ // The hero wears the player's own colour and carries their name.
+ const pr=N.vdp&&N.vdp.presence||{},who=pr.n||"",fc=AVC[Number.isInteger(pr.fc)?pr.fc:Prof.d.c],col=fc&&fc!=="#ffffff"?parseInt(fc.slice(1),16):0;
+ Promise.resolve().then(()=>V3.load()).then(ok=>ok?V3.make(S,N.plan,sc,{spec:curZ(),skip:1,who,col}):null).catch(e=>{console.warn("3D stage failed:",e&&e.message);return null}).then(run)}
 
 const QB=()=>(/^https?:/.test(location.origin)?location.origin+location.pathname.replace(/index\.html$/,""):location.href.split("#")[0])+"#";
 async function openRoom(role,code,snap){return peerRoom(code,role==="host",Object.assign({now:1},snap?{resume:1,key:snap.k}:{}))}
@@ -130,9 +138,11 @@ async function startRound(){if(N.busy)return;N.busy=1;const bs=[$("#start"),$("#
   if(!sk){sk="p"+(Math.random()*ISS.length*128|0);Pick.reset(N)}
   /* a new game (someone won, a solo run ended, the daily challenge is done): scores, streaks, stats and jokers start again; the round number keeps counting (it keys the scenario) */
   const fresh=nw?{t:{},st:{},gs:{},r0:g.r||0,gid:Rules.gid(),over:0,tw:"",daily:dly||0,dg:"",hp:g.solo&&!dly?Rules.HP:null,rb:null,rp:null}:{},g2=Object.assign({},g,fresh),tw=Rules.pickTw(g2,r),sc0=D.sc[matSc({sk,ai,pre,r})];
-  setG(Object.assign({ph:"intro",sk,ai,pre,r,k:0,o:[],z:"",zr:0,tw,gi:tw==="gold"?Rules.pickGold(sc0):""},fresh));
-  // the AI directs this round's 3D scene in the background; every player gets the same packed spec
-  {const sc=D.sc[matSc(N.gl)];Z3.get(sc).then(sp=>{if(N.gl&&N.gl.r===r)setG({z:SSPEC.pack(sp),zr:r})}).catch(()=>{if(N.gl&&N.gl.r===r)setG({z:SSPEC.pack(SSPEC.forScenario(sc)),zr:r})})}}finally{N.busy=0;[$("#start"),$("#hnx")].forEach(b=>b&&(b.disabled=false))}}
+  // the round's 3D scene is settled BEFORE anyone sees it, and never changes after: the AI's staging if it is ready within a moment
+  // (or cached), else the bank's. Every player gets it in the very message that starts the round, and the fix films replay in it.
+  // (a late AI answer is not wasted: it is cached for the next time this scenario comes up)
+  let z="";{const bank=()=>SSPEC.pack(SSPEC.forScenario(sc0));try{const sp=await Promise.race([Z3.get(sc0).catch(()=>null),new Promise(res=>setTimeout(()=>res(null),1400))]);z=sp?SSPEC.pack(sp):bank()}catch(e){try{z=bank()}catch(e2){z=""}}}
+  setG(Object.assign({ph:"intro",sk,ai,pre,r,k:0,o:[],z,zr:z?r:0,tw,gi:tw==="gold"?Rules.pickGold(sc0):""},fresh))}finally{N.busy=0;[$("#start"),$("#hnx")].forEach(b=>b&&(b.disabled=false))}}
 function goPlay(){const g=N.gl;if(!g||g.ph!=="plan")return;const A=N.arr&&N.arr.r===g.r?N.arr.o:[],ix=id=>{const i=A.indexOf(id);return i<0?1e3:i},o=subs(g,peers()).map(p=>p.peer).sort((a,b)=>ix(a)-ix(b));if(!o.length){err("ما وصلت أي خطة بعد");return}setG({ph:"play",o,k:0})}
 let WIN=24;const PLACES_ALL=["مجلس","شارع","مكتب","حفلة","مول","ورشة","كشتة","مطبخ"];
 /* scoring lives in Rules.score (05d-rules.js): outcome, hard/golden/fastest bonuses, votes, streaks, jokers, twists; every line is kept so the scoreboard can show it */
@@ -259,7 +269,6 @@ function hset(){const b=$("#hset");if(!b)return;b.hidden=!N.host;if(!N.host)retu
  mk("#hs-tw",[[1,"شغّالة"],[0,"مسكّرة"]],k=>(c.tw!==false)===!!k,k=>{c.tw=!!k;Sess.save()});
  $("#tvlk").textContent=QB().replace(/#$/,"")+"?tv=1#"+N.code}
 function live(g,ps){
- if(g.ph==="intro"&&g.zr===g.r&&g.z&&N.zOn!==g.z&&curV3&&curV3.setSpec&&document.querySelector("#s2.on")){N.zOn=g.z;const sp=SSPEC.unpack(g.z);if(sp)curV3.setSpec(sp)}
 const pn=n=>n===1?"لاعب واحد":n===2?"لاعبان":n<=10?n+" لاعبين":n+" لاعباً";
  {const dk=$("#pdock");if(N.code&&ps.length){dk.hidden=false;{const s=$("#pdsum"),t="اللاعبين ("+ps.length+") ▾";if(s.dataset.v!==t){s.dataset.v=t;s.textContent=t}}const L=ps.slice().sort((a,b)=>(b.presence.host?1:0)-(a.presence.host?1:0)),sg=L.map(pk).join(",");if(sg!==N.dsg){N.dsg=sg;fill($("#pdl"),L,playerRow)}}else{dk.hidden=true;N.dsg=""}}
  if(g.ph==="lobby"){const L=ps.slice().sort((a,b)=>(b.presence.host?1:0)-(a.presence.host?1:0)),sg=L.map(p=>pk(p)+(p.isMe?1:0)).join(",");if(sg!==N.psg){N.psg=sg;fill($("#pl"),L,playerRow)}

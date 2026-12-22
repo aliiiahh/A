@@ -21,7 +21,7 @@ const AI={
   const props=items.map(i=>({id:i.id,label:i.n,icon:i.sp||i.id,at:LEX.item(text,i,low)}));   // «بالمناديل» names «علبة مناديل»
   for(const k in KW){if(props.length>=5)break;const at=low.indexOf(nz(k));if(at>=0&&!props.some(p=>p.icon===KW[k]))props.push({id:"k"+props.length,label:k,icon:KW[k],at})}
   if(!props.length)props.push({id:"k0",label:"خطتك",icon:"bulb",at:-1});
-  const h=this.hash(text||items.map(i=>i.id).join()),P=x=>x[h%x.length],si=D.sc.indexOf(sc),fxa=sc.fx||FX[si];
+  const h=this.hash(text||items.map(i=>i.id).join()),P=x=>x[h%x.length];
   const md=sc.mode||"two",gd=sc.good||[],pkd=items.map(i=>i.id),gN=pkd.filter(x=>fits(sc,x)).length,oth=pkd.length-gN,bdN=pkd.filter(x=>(sc.bad||[]).includes(x)).length,kwN=Math.min(2,(sc.kw||[]).filter(k=>low.includes(nz(k))).length),wk=WACKY.some(k=>low.includes(nz(k)))||items.some(i=>i.z);
   const late=typeof N!=="undefined"&&N.late,R=(this.hash(text+"|"+pkd.join()+"|"+(typeof N!=="undefined"&&N.nonce||""))%1000)/1000,fl=bdN?"backfire":"chaotic_fail";let oc;
   if(late)oc=gN>=2&&R<.35?"absurd_win":fl;
@@ -35,8 +35,9 @@ const AI={
   const hits=LEX.acts(text,low);   // every action word, in order: {k (the action), t (its 3D move), at}
   const top=/فوق|سقف|سما|اعلى|أعلى/.test(low),bot=/تحت|ارض|أرض/.test(low),rt=/يمين/.test(low),lf=/يسار/.test(low);
   // the action for an item: the last one said before it (أرميها بالمناديل), else the next one after it (المناديل أرميها), else in turn
+  // no verb at all: the item's natural use (a phone calls, a sandwich is eaten, a rope ties). Never a throw nobody asked for.
   const pk=(p,i)=>{let v=p.at>=0&&(hits.filter(x=>x.at<=p.at).pop()||hits.find(x=>x.at>p.at));if(!v&&hits.length)v=hits[i%hits.length];if(v)return v;
-   const it=items.find(x=>x.id===p.id),t=it&&(sc.good||[]).includes(it.id)&&CL[fxa]?fxa:(it&&it.z)?"spin":"launch";return{t,k:null}};
+   const it=items.find(x=>x.id===p.id),k=LEX.afford(it||p.label),a=LEX.byK[k];return a?{t:a.t,k}:{t:"attach",k:null}};
   const CL={launch:["طيّر!","خذها!","وش رايك!","على راسك!"],attach:["زززق!","ثبّتناها!","لزّق يا ولد!"],pull:["هيلا هوب!","شدّ!","شدّ حيلك!"],jump:["هوب!","نطّة!","طير يا شاطر!"],spray:["ششش!","رشّة!","بخّ بخّ!"],spin:["ززززز!","هوّي!","دوّر!"]};
   const tl=[],X=590,Y=top?220:bot?320:290;
   const dirv=(h>>>3)%4;props.forEach((p,i)=>{const rx=130+i*115,ry=330-(i%2)*35;tl.push({type:"enter",prop:p.id,x:rx,y:ry,fx:top?rx:rt?W+90:lf?-90:dirv===0?(i%2?-90:rx):dirv===1?W+90:dirv===2?rx:-90,fy:top?-90:bot?540:rt||lf?ry:dirv===0?(i%2?ry:-90):dirv===2?-90:ry,dur:.6})});

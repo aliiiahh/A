@@ -682,7 +682,43 @@ def pray(c):
     c.poly([(8, 1.4), (11.6, 8), (11, 14), (5, 14), (4.4, 8)], "l"); c.shade(); c.line(8, 2.4, 8, 13.6, "e", .9)
     c.dots("e", [(6, 11), (10, 11)]); c.rect(3, 13, 13, 15, "C"); c.dots("y", [(2, 2), (14, 2), (1, 5), (15, 5), (3, 8), (13, 8)]); c.outline()
 
-ORDER = ["x","tick","band","rope","spring","splash","swirl","hmm","blank","sqg","sqy","sqr","sqk","dawn","dance","shake","heart","heartk","heartb","fire","trophy","bolt","bulb","crown","laugh","boom","cal","star","sparkle","check","target","clover","dice","skull","search","cycle","lock","timer","zip","mask","hourglass","save","tv","art","scream","clap","face","party","tornado","gift","mega","medal","bag","clapper","ballot","signal","sat","gem","game","book","brain","puzzle","share","hundred","pin","shuffle","wrench","monkey","facepalm","pen","bow","boomer","ladder","sofa","road","case","shop","tent","pan","chick","ext","hero","volcano","flag","bricks","turtle","hat","shirt","frame","tag","joker","fist","foot","ball","shield","stop","box","hook","hammer","pick","hands","chain","palm","arm","door","broom","runner","jug","sponge","bubbles","snow","wind","lemon","bucket","plug","scissors","spoon","phone","note","pray"]
+# ---------- the everyday actions (eat, drink, use, film, distract, sit, sleep, rise) ----------
+@icon
+def yum(c):
+    faceb(c); c.dots("k", [(3, 6), (4, 5), (5, 5), (6, 6), (9, 6), (10, 5), (11, 5), (12, 6)])
+    c.dots("k", [(3, 9), (4, 10), (5, 11), (6, 11), (7, 11), (8, 11), (9, 11), (10, 10), (11, 9)]); c.dots("i", [(2, 8), (13, 8)])
+    c.rect(8, 10, 10, 12, "r"); c.dots("i", [(9, 11)]); c.dots("R", [(8, 13), (9, 13), (10, 13)]); c.outline()
+@icon
+def cup(c):
+    c.poly([(3, 5), (13, 5), (11.6, 15), (4.4, 15)], "r"); c.shade(); c.rect(2, 4, 13, 5, "w"); c.dots("s", [(12, 5), (13, 5), (13, 4)])
+    c.path([(9.5, 3.6), (10.5, .6), (13, .6)], "c", 1.3); c.rect(5, 8, 10, 11, "w"); c.dots("r", [(6, 9), (7, 9), (8, 9), (9, 9), (7, 10), (8, 10)]); c.outline()
+@icon
+def tools(c):
+    c.line(3.4, 12.8, 9.6, 6.6, "n", 2.2); c.poly([(6.6, 4.4), (9.4, 1.6), (13.6, 5.8), (10.8, 8.6)], "S"); c.shade()
+    layer(c, lambda t: (t.line(5.6, 5.6, 12.6, 12.6, "c", 2.1), t.ring(3.8, 3.8, 1.2, 2.9, "c"), t.rect(1, 1, 3, 3, None), t.circle(12.4, 12.4, 1.9, "c")))
+    c.outline()
+@icon
+def cam(c):
+    c.rrect(1, 5, 14, 13, "d"); c.rect(5, 3, 9, 5, "d"); c.shade(); c.rect(1, 7, 14, 7, "D"); c.circle(7.6, 9.4, 3.4, "s"); c.circle(7.6, 9.4, 2.4, "b"); c.dots("a", [(6, 8), (7, 8), (6, 9)])
+    c.dots("r", [(2, 6)]); c.outline(); c.poly([(12, 0), (13, 2.4), (15.8, 2.6), (13.6, 4.2), (14.2, 6.6), (12, 5), (9.8, 6.4), (10.6, 4), (8.4, 2.6), (11, 2.4)], "y"); c.dots("w", [(12, 2), (12, 3), (11, 3)])
+@icon
+def juggle(c):
+    c.path([(2.6, 11), (4.4, 13.4), (6.4, 13.4)], "l", 2.2); c.path([(13.4, 11), (11.6, 13.4), (9.6, 13.4)], "l", 2.2); c.shade()
+    for cx, cy, q in ((3, 6.6, "r"), (8, 3, "y"), (13, 6.6, "c")): c.circle(cx, cy, 2.3, q)
+    c.shade(only="ryc"); c.dots("w", [(2, 5), (7, 2), (12, 5)]); c.outline(); c.dots("S", [(5, 3), (11, 3), (8, 7), (8, 9)])
+@icon
+def chair(c):
+    c.rrect(3, 1, 5, 9, "n"); c.rect(3, 9, 12, 10, "n"); c.rect(3, 11, 4, 14, "n"); c.rect(11, 11, 12, 14, "n"); c.shade(); c.rrect(5, 7, 13, 9, "r"); c.dots("i", [(6, 7), (7, 7), (8, 7), (9, 7)]); c.dots("R", [(6, 9), (7, 9), (8, 9), (9, 9), (10, 9), (11, 9), (12, 9)]); c.outline()
+@icon
+def zzz(c):
+    c.circle(6, 10, 5.4, "y"); c.shade(); c.dots("k", [(2, 9), (3, 10), (4, 9), (7, 9), (8, 10), (9, 9)]); c.circle(6, 12.6, 1.2, "O"); c.dots("i", [(1, 11), (10, 11)]); c.outline()
+    layer(c, lambda t: t.art(["ccccc", "   c ", "  c  ", " c   ", "ccccc"], 10, 1), light=False)
+@icon
+def rise(c):
+    for y in (0, 6): c.poly([(8, 1.2 + y), (14.4, 7.6 + y), (11.8, 9.4 + y), (8, 5.6 + y), (4.2, 9.4 + y), (1.6, 7.6 + y)], "g")
+    c.shade(); c.outline()
+
+ORDER = ["x","tick","band","rope","spring","splash","swirl","hmm","blank","sqg","sqy","sqr","sqk","dawn","dance","shake","heart","heartk","heartb","fire","trophy","bolt","bulb","crown","laugh","boom","cal","star","sparkle","check","target","clover","dice","skull","search","cycle","lock","timer","zip","mask","hourglass","save","tv","art","scream","clap","face","party","tornado","gift","mega","medal","bag","clapper","ballot","signal","sat","gem","game","book","brain","puzzle","share","hundred","pin","shuffle","wrench","monkey","facepalm","pen","bow","boomer","ladder","sofa","road","case","shop","tent","pan","chick","ext","hero","volcano","flag","bricks","turtle","hat","shirt","frame","tag","joker","fist","foot","ball","shield","stop","box","hook","hammer","pick","hands","chain","palm","arm","door","broom","runner","jug","sponge","bubbles","snow","wind","lemon","bucket","plug","scissors","spoon","phone","note","pray","yum","cup","tools","cam","juggle","chair","zzz","rise"]
 
 def build():
     out = {}

@@ -7,7 +7,7 @@ if (a === "patch" || a === "minor") { const [x, y, z] = pj.version.split(".").ma
 else if (a) { if (!/^\d+\.\d+\.\d+$/.test(process.argv[2])) throw new Error("version must be x.y.z"); pj.version = process.argv[2]; fs.writeFileSync(path.join(root, "package.json"), JSON.stringify(pj, null, 2) + "\n"); }
 const f = path.join(root, "js/01-data.js"); let h = fs.readFileSync(f, "utf8");
 h = h.replace(/const VERSION="[^"]*";/, `const VERSION="${pj.version}";`); fs.writeFileSync(f, h); console.log("version", pj.version);
-// cache-bust the stylesheet link so a new version never shows an old app.css/fonts from the browser cache
-{ const ix = path.join(root, "index.html"); let s = fs.readFileSync(ix, "utf8"); const n = s.replace(/app\.css(\?v=[^"]*)?"/, `app.css?v=${pj.version}"`); if (n !== s) fs.writeFileSync(ix, n); }
+// cache-bust the stylesheet link and the scripts: a new version never runs with an old app.css or an old script from the browser cache
+{ const ix = path.join(root, "index.html"); let s = fs.readFileSync(ix, "utf8"); const n = s.replace(/app\.css(\?v=[^"]*)?"/, `app.css?v=${pj.version}"`).replace(/(<script defer src=")((?:js\/)?[a-z0-9-]+\.js)(?:\?v=[^"]*)?"/g, `$1$2?v=${pj.version}"`); if (n !== s) fs.writeFileSync(ix, n); }
 // rebuild the English dictionary too, so new changelog lines in scripts/i18n/*.tsv ship with the version
 await import("./build-i18n.mjs");

@@ -666,6 +666,9 @@ html.en .insp .ib p,html.en .clog,html.en #vl .vx{text-align:left}
 #npanel{visibility:visible;transition:grid-template-rows .5s cubic-bezier(.22,1,.36,1),opacity .35s ease,transform .5s cubic-bezier(.22,1,.36,1),visibility 0s}
 #nav.off #npanel{visibility:hidden;transition:grid-template-rows .5s cubic-bezier(.22,1,.36,1),opacity .35s ease,transform .5s cubic-bezier(.22,1,.36,1),visibility 0s .5s}
 @media (prefers-reduced-motion:reduce){#npanel,#ninner,.scr{transition:none !important}}
+/* the drop-in bounce overshoots below the row: the scrolling tab strip clips at its padding box, so give it room above and below (negative margins keep the layout) */
+#ninner{padding-bottom:12px}#nav.off #ninner{padding-bottom:0}#nav:not(.off) #ninner{overflow:visible}
+#ninner #tabs{overflow-y:hidden;padding-block:20px;margin-block:-20px;padding-inline:2px;pointer-events:none}#ninner #tabs>*{pointer-events:auto}
 /* intro header: where it's happening + the round, with a live pulse */
 .sh2{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:2px auto 8px;font-family:var(--px)}
 .sh2 .live{display:inline-flex;align-items:center;gap:6px;background:#e8404f;color:#fff;border:2px solid #000;border-radius:99px;padding:3px 11px 3px 9px;font-weight:900;font-size:14px;box-shadow:0 3px 0 rgba(0,0,0,.5)}

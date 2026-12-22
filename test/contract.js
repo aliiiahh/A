@@ -7,7 +7,7 @@ const groq = (url, opt) => { const b = JSON.parse(opt.body), isScene = /"items"/
 (async () => {
   const realFetch = global.fetch; global.fetch = (u, o) => String(u).includes("api.groq.com") ? groq(u, o) : realFetch(u, o);
   const { default: worker } = await import("../worker/ai-worker.mjs");
-  const srv = http.createServer((q, s) => { try { s.end(fs.readFileSync(path.join(root, q.url.split("?")[0] === "/" ? "index.html" : q.url.slice(1)))); } catch (e) { s.statusCode = 404; s.end(); } });
+  const srv = http.createServer((q, s) => { try { s.end(fs.readFileSync(path.join(root, q.url.split("?")[0] === "/" ? "index.html" : q.url.slice(1).split("?")[0]))); } catch (e) { s.statusCode = 404; s.end(); } });
   await new Promise(r => srv.listen(0, r)); const base = "http://127.0.0.1:" + srv.address().port + "/";
   const b = await chromium.launch(), pg = await (await b.newContext({ reducedMotion: "reduce" })).newPage(), seen = [], errs = [];
   pg.on("pageerror", e => errs.push(String(e)));

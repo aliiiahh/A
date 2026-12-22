@@ -136,7 +136,7 @@ function repair(raw,ctx){ctx=ctx||{};const fixes=[];let j=raw;
  if(objects.length>14){objects.length=14;fixes.push("max 14 objects")}
  const focus=num(j.focus,0,objects.length-1,0)|0;
  const spec={v:2,place,time,weather,objects,focus};
- // optional level beats: a little script the director plays once the disaster has happened (see dir3d.js for the language)
+ // optional level beats: a little script acted once the disaster has happened: "guest dance; & boss facepalm; man run suv" (see cine3d-film.js, intro)
  const bt=j&&(typeof j.beats==="string"?j.beats:Array.isArray(j.beats)?j.beats.filter(x=>typeof x==="string").join("; "):"");if(bt)spec.beats=bt.replace(/[<>\u0000-\u0009\u000b-\u001f]/g,"").slice(0,600);
  return{spec,fixes}}
 /* Coverage check used to accept or override a live AI scene: core = ["pickup/sedan/suv@stuck", "boy@cry/panic", "vehicle@stuck"] */
@@ -148,7 +148,12 @@ function parseLine(line){const seg=String(line).split("|").map(s=>s.trim()),h=(s
    if(key==="fx")o.fx=v.split("+");else if(key==="n")o.n=v.replace(/_/g," ");else if(key==="c")o.c=v;
    else if(key==="parts")o.parts=v.split("/").map(p=>{const q=p.split(":");return{g:q[0],s:q[1].split(",").map(Number),p:q[2].split(",").map(Number),c:q[3]}});else o[key]=isNaN(+v)?v:+v}});
   objects.push(o)});
- const r=repair({place:h[0],time:h[1],weather:h[2],focus:0,objects},{});if(!r)return null;r.spec.core=seg[2]?seg[2].split(/\s+/).filter(Boolean):[];if(seg[3])r.spec.beats=seg[3];return r}
+ const r=repair({place:h[0],time:h[1],weather:h[2],focus:0,objects},{});if(!r)return null;const sp=r.spec,C=sp.core=seg[2]?seg[2].split(/\s+/).filter(Boolean):[];if(seg[3])sp.beats=seg[3];
+ // what it is all about is what the core names (the jammed printer), not whatever is listed first (the desk under it): a thing in trouble
+ // before one that is fine, anything before a flat spill
+ const hit=(o,c)=>{const [ks,ss]=c.split("@"),K=ks.split("/");return(K.includes(o.k)||K.includes(FAMOF[o.k]))&&(!ss||ss.split("/").includes(o.st))};
+ if(C.length&&!C.some(c=>hit(sp.objects[0],c))){let bs=0;sp.objects.forEach((o,i)=>{if(!C.some(c=>hit(o,c)))return;const live=/^(person|animal)$/.test(FAMOF[o.k]),bad=o.st&&!/^(idle|on|moving|stand)$/.test(o.st),s=/^(carpet|puddle|manhole)$/.test(o.k)?.5:live?(bad?2.5:1):o.st==="flying"?1.8:bad?4:2.6;if(s>bs){bs=s;sp.focus=i}})}
+ return r}
 /* Situation line -> bystanders (the third party of each scenario: "والشرطي يقترب", "والكل يصوّر"...) */
 const BY=[[/الشرطي|الشرطة|المرور/,"police","point"],[/الأمن|حارس/,"security","point"],[/المدير/,"boss","angry"],[/العريس/,"groom","shocked"],[/العروس/,"bride","shocked"],[/الجدة|جدتك|الجدّة/,"grandma","point"],
  [/المقاول|العامل|المفتش|السباك|عاملة/,"worker","stand"],[/الدي جي/,"dj","shocked"],[/المصوّر|الكاميرا|تصوّر|يصوّر|يصور|تصور|ستوري|يسجّل|يلقط/,"woman","film"],[/يضحك|يضحكون|ضحكة|ما يبطل ضحك/,"guest","laugh"],
