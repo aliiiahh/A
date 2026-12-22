@@ -34,8 +34,10 @@ function walks(c){const P=c.P,Q=c.Q,key=P.length+"|"+P[P.length-1].t+"|"+Q.lengt
   if(d<.02){if(dt>.06)g=null;continue}
   if(!g){g={t0:a.t,t1:b.t,K:[],n:0};out.push(g)}
   const q=stepAt(Q,(a.t+b.t)/2),run=q&&q.v==="run"?1:0,sp=d/Math.max(.05,dt),l=run?cl(.82+sp*.16,1.3,1.62):cl(.62+sp*.18,.5,1.12);
-  const s0=g.n;g.n+=d/(l*sc);g.K.push({t0:a.t,t1:b.t,a,b,s0,s1:g.n,run});g.t1=b.t}
- for(const g of out){const n=Math.max(1,Math.round(g.n)),k=n/g.n;g.K.forEach(q=>{q.s0*=k;q.s1*=k});g.n=n;
+  const s0=g.n;g.n+=d/(l*sc);g.K.push({t0:a.t,t1:b.t,a,b,s0,s1:g.n,run,h:Math.atan2(b.x-a.x,b.z-a.z)});g.t1=b.t}
+ for(const g of out){// (whole steps between one sharp corner and the next: a foot is planted right in the corner)
+  let i=0,n=0;const K=g.K;while(i<K.length){let j=i;while(j+1<K.length&&Math.abs(angL(K[j].h,K[j+1].h,1)-K[j].h)<.6)j++;const a=K[i].s0,L=K[j].s1-a,m=L<.35&&(i||j+1<K.length)?L:Math.max(1,Math.round(L)),k=m/L;for(let q=i;q<=j;q++){const o=K[q],u0=(o.s0-a)*k+n,u1=(o.s1-a)*k+n;o._0=u0;o._1=u1}n+=m;i=j+1}
+  const N=Math.max(1,Math.round(n)),k=N/n;K.forEach(q=>{q.s0=q._0*k;q.s1=q._1*k});g.n=N;
   // the foot on the side he turns to first goes first
   const y0=yawAt(c,g.t0),y1=yawAt(c,g.t0+.25),d=angL(y0,y1,1)-y0;g.first=d>.06?1:d<-.06?-1:((Math.round(g.t0*10)&1)?1:-1)}
  return c.gs=out}
@@ -83,6 +85,14 @@ function walk(c,t,pts,sp,gait,slow){if(!pts||!pts.length){holdP(c,t);return t}
  // arms down first: a pose changed a moment ago is still blending out (an arm held out swings round with him if he turns now)
  if(c.A.per){const Q=c.Q,i=Q.length-1;if(i>0&&Q[i].t<=t&&t-Q[i].t<.32&&!/^(walk|run|stand)$/.test(Q[i-1].v)&&Q[i-1].v!==Q[i].v)t=Q[i].t+.32}
  holdP(c,t);let tt=t;const p0=lastP(c);let px=p0.x,pz=p0.z;
+ // running takes more room than walking (arms and legs reach a metre ahead and behind, and swing wide in the corners): no room for it, no running
+ if(c.A.per&&gait==="run"&&WW){const RS=WW.poseSl(c.A.I,"run"),RC=RS.map(b=>b&&b.y1<1.6?Object.assign({},b,{x0:Math.min(b.x0,-1.12),x1:Math.max(b.x1,1.12)}):b),ig=[c.A].concat(c.A.sup?[c.A.sup]:[]);let ok=true,qx=px,qz=pz,a0=null;
+  for(const q of pts){const d=Math.hypot(q.x-qx,q.z-qz);if(d<.05)continue;const a=Math.atan2(q.x-qx,q.z-qz);
+   // (round a corner the next foot lands far out to the side)
+   if(a0!=null)for(let k=-2;k<=6&&ok;k++){const u=Math.max(0,k/6),v=k<0?-1:1;ok=WW.posedFree(v>0?qx+(q.x-qx)/d*u*.9:qx-Math.sin(a0)*.2*-k,v>0?qz+(q.z-qz)/d*u*.9:qz-Math.cos(a0)*.2*-k,angL(a0,a,u),Math.abs(angL(a0,a,1)-a0)>.5?RC:RS,ig)}
+   for(let s=a0==null?.6:.3;s<d-.2&&ok;s+=.3)ok=WW.posedFree(qx+(q.x-qx)*s/d,qz+(q.z-qz)*s/d,a,RS,ig);
+   if(!ok)break;a0=a;qx=q.x;qz=q.z}
+  if(!ok){gait="walk";sp=Math.min(sp,3)}}
  // a run eases into a walk for its last metres (arms swinging a metre ahead must not arrive at the target)
  if(slow&&gait==="run"){let rem=0,qx=px,qz=pz;const P2=[];for(const q of pts)rem+=Math.hypot(q.x-qx,q.z-qz),qx=q.x,qz=q.z;
   qx=px;qz=pz;let acc=0;for(let i=0;i<pts.length;i++){const q=pts[i],d=Math.hypot(q.x-qx,q.z-qz);if(acc<rem-slow&&acc+d>rem-slow&&d>.05){const u=(rem-slow-acc)/d;P2.push({x:qx+(q.x-qx)*u,z:qz+(q.z-qz)*u,sw:1})}P2.push(q);acc+=d;qx=q.x;qz=q.z}
@@ -119,7 +129,8 @@ function walk(c,t,pts,sp,gait,slow){if(!pts||!pts.length){holdP(c,t);return t}
     if(arc){pose(c,t,gait||"run");const v=Math.min(sp,2.4);let ta=t;for(const k of arc){ta+=.25/v;c.P.push({t:ta,x:k.x,z:k.z,y:0});const y0=yawAt(c,ta-.25/v);c.Y.push({t:ta-.25/v,v:angL(y0,k.h+FW(A),1),d:.25/v,f:y0})}
      const np=WW.path({x:arc[arc.length-1].x,z:arc[arc.length-1].z},end,[A]);t=ta;tt=t;px=arc[arc.length-1].x;pz=arc[arc.length-1].z;if(np)pts=np}}}}}
  pose(c,t,gait||"walk");const n=pts.length;
- for(let i=0;i<n;i++){const q=pts[i],d=Math.hypot(q.x-px,q.z-pz);if(d<.02)continue;const dt=d/sp;face(c,tt,Math.atan2(q.x-px,q.z-pz),Math.min(.22,dt*.8));
+ for(let i=0;i<n;i++){const q=pts[i],d=Math.hypot(q.x-px,q.z-pz);if(d<.02)continue;const dt=d/sp,early=i&&c.A.per&&tt-t>.3?.12:0;face(c,tt-early,Math.atan2(q.x-px,q.z-pz),Math.min(.24,early+dt*.8));   // (into a corner he turns as he comes to it, not after it)
+
   if(i===n-1&&d>.5){const u=(d-.4)/d,mx=px+(q.x-px)*u,mz=pz+(q.z-pz)*u;tt+=dt*u;c.P.push({t:tt,x:mx,z:mz,y:0});pose(c,tt,"stand");tt+=.4/sp*1.8;c.P.push({t:tt,x:q.x,z:q.z,y:0,eo:1})}
   else{tt+=dt;c.P.push({t:tt,x:q.x,z:q.z,y:0})}px=q.x;pz=q.z;if(q.sw){pose(c,tt,"walk");sp=Math.min(sp,2.6)}}
  return tt}
@@ -375,6 +386,7 @@ function placeGear(W,G,HI,T,f,from,op,vr){const sit=op==="sit",lad=G.gk==="ladde
    if(!W.free(s.x,s.z,.6,[])||!W.posedFree(s.x,s.z,ya,PUT)||W.cdist(W.box(G),s.x,s.z)<.5)continue;
    // (it grows: he steps back from it first, to where he has room to turn; to the front of a seat he goes round its corner, never across it)
    const l=Math.hypot(s.x-c.x,s.z-c.z)||1,k=W.ST.r-.5,b={x:s.x+(s.x-c.x)/l*k,z:s.z+(s.z-c.z)/l*k};if(!W.free(b.x,b.z,W.ST.r,[])||q&&!W.free(q.x,q.z,W.ST.r,[]))continue;
+   if(sit){let air=true;for(const u of[.25,.5,.75,.92])air=air&&W.posedFree(c.x,q.z+(on.z-q.z)*u,0,SPS[1],[],Math.max(0,on.y-dy)*u+4*(on.y-dy<.4?.42:.2)*u*(1-u));if(!air)continue}   // (the little jump back onto it)
    if(!sit){const y2=Math.atan2(b.x-on.x,b.z-on.z),h=lad?.35:.5+on.y*.4;let air=true;for(let k=1;k<4&&air;k++)air=W.posedFree(on.x,on.z,y2*k/3,ST0,[],on.y);
     for(let k=1;k<=7&&air;k++){const u=k/7;air=W.posedFree(on.x+(b.x-on.x)*u,on.z+(b.z-on.z)*u,y2,HP,[],on.y*(1-u)+4*h*u*(1-u))}if(!air)continue}
    if(Math.hypot(from.x-s.x,from.z-s.z)>.05&&!W.path(from,s,[]))continue;if(tried(vr,c.x,c.z,sd))break;
@@ -382,11 +394,11 @@ function placeGear(W,G,HI,T,f,from,op,vr){const sit=op==="sit",lad=G.gk==="ladde
  return null}
 /* a place to take off from near the target: on foot, hopping, and at every height on the way up in the flying pose (with the board under
    him); and how far the flight can go: right over the problem and back if nothing up there is in the way */
-function placeFlight(W,HI,T,f,from,P,B,vr){const SL=W.actSl(HI,P),HOP=W.actSl(HI,"hop"),HP=W.blendSl(HI,"hop",P),bs=B?B.sl:[],dy=B?B.I.h:0,up=(x,z,a,y)=>W.posedFree(x,z,a,SL,[],y)&&(!B||W.posedFree(x,z,a,bs,[],Math.max(0,y-dy)));
+function placeFlight(W,HI,T,f,from,P,B,vr){const SL=W.actSl(HI,P),HOP=W.actSl(HI,"hop"),HP=W.blendSl(HI,"hop",P),bs=B?B.sl:[],bt=bs.map(q=>q&&Object.assign({},q,{y0:q.y0-.26,y1:q.y1+.26})),dy=B?B.I.h:0,up=(x,z,a,y)=>W.posedFree(x,z,a,SL,[],y)&&(!B||W.posedFree(x,z,a,y-dy>.5?bt:bs,[],Math.max(0,y-dy)));   // (in the air the board is tilted toward us)
  const lane=[];for(let k=0;k<30;k++)lane.push({x:cl(W.box(T).x+(k%2?-1:1)*(1.4+(k>>1)*.6),-8.6,8.6),z:W.ST.lane-(k%3)*.5});let alt=null;
  for(const c of W.spots(T,{d:.8,from,n:24}).concat(T!==f?W.spots(f,{d:1.2,from,n:24}):[],lane)){const a=cl(Math.atan2(T.x-c.x,T.z-c.z)*.35,-.6,.6);
   if(!W.posedFree(c.x,c.z,a,HOP)||!W.posedFree(c.x,c.z,a,HP)||Math.hypot(from.x-c.x,from.z-c.z)>.05&&!W.path(from,c,[]))continue;let ok=true;for(const y of[dy,.6,1,1.4,1.8])if(!up(c.x,c.z,a,y)){ok=false;break}if(!ok)continue;
-  const tb=W.box(T),Y=Math.max(1.8,tb.y1+.3+dy);let over=null;
+  const tb=W.box(T),Y=Math.max(1.8,(T.riders||[]).reduce((m,r)=>Math.max(m,W.box(r).y1),tb.y1)+.42+dy);let over=null;   // (over it and over whatever stands on it)
   // (he looks where he is flying: there, round in the air above it, and back)
   if(Y<=3.9){const a1=Math.atan2(tb.x-c.x,tb.z-c.z);over={x:tb.x,z:tb.z,y:Y,a1};for(let y=1.8;y<Y&&over;y+=.3)if(!up(c.x,c.z,a,y))over=null;for(let k=0;k<=10&&over;k++)for(const q of[a1,a1+PI])if(!up(c.x+(tb.x-c.x)*k/10,c.z+(tb.z-c.z)*k/10,q,Y)){over=null;break}
    for(let k=1;k<8&&over;k++)if(!up(tb.x,tb.z,a1+PI*k/8,Y)||!up(c.x,c.z,a1+PI*k/4,Y))over=null}

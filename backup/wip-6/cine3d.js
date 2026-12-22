@@ -251,7 +251,7 @@ function cine(T,plan,sc,opt){
       if(dm<dS-.3){if(!G.main.size){if(cv>.25)return 5}                                   //  a wide shot is about everybody: only a big one
        else if(cv>.3)return 5;                                                             //  a big one in front
        else if(!lv&&cv>(a.per?.1:.16)){const n=subj();if(n){let ov=0;for(let k=0;k<144;k++)if(GR[k]&&SG[k])ov++;if(ov>Math.max(3,n*.3))return 5}}}}  //  hiding a third of the subject
-     if(a.A.per&&cv>.5)return 8;
+     if(a.A.per&&cv>(lv>1?.5:.42))return 8;
      if(!lv&&a.A.per&&!G.main.has(a.A)&&cv>.07){const u=P.c(a.top[0],a.top[1],a.top[2]),X=u[0]/(u[2]*P.th),Y=u[1]/(u[2]*P.tv);if(u[2]<.5||Math.abs(X)>1.02||Y>TOPY+.1||Y<BOTY+.12)return 10}}}                                                         // one person filling the picture
    for(const a of keys){const k=P.c(a.key[0],a.key[1],a.key[2]);if(k[2]<.5)return 6;const X=k[0]/(k[2]*P.th),Y=k[1]/(k[2]*P.tv);
     if(a.top){const u=P.c(a.top[0],a.top[1],a.top[2]);if(u[2]<.5||u[1]/(u[2]*P.tv)>TOPY-.04||Math.abs(X)>.92||Y<BOTY+.05)return 6}  // a subject's whole head in the picture (clear of the bars)
