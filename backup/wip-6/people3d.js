@@ -216,6 +216,8 @@ const CLOTH={
  bisht:{seg:34,a0:PI/2+.36,a1:PI*2.5-.36,top:[[1.04,.25,.23],[.98,.5,.35],[.88,.66,.42],[.66,.755,.47],[.4,.765,.49],[.12,.755,.5]],low:[[.1,.755,.51],[.32,.755,.525],[.56,.76,.54],[.8,.77,.555],[1.02,.785,.57],[1.16,.795,.58],[1.22,.8,.585]],fold:[9,.045],dmax:1.55,gap:.1,side:1},
  apron:{seg:18,a0:PI*.1,a1:PI*.9,top:[[.14,.485,.4],[.04,.49,.41]],low:[[.06,.5,.42],[.2,.505,.43],[.36,.51,.44],[.52,.515,.45],[.66,.52,.455],[.72,.52,.456],[.725,.521,.457,1],[.8,.525,.46,1]],fold:[8,.03],dmax:1.15,gap:.05,side:1},
  cape:{seg:22,a0:PI+.05,a1:PI*2-.05,top:[[1.03,.27,.25],[.95,.46,.35],[.78,.56,.42],[.5,.585,.45],[.2,.6,.475]],low:[[.06,.615,.5],[.24,.64,.52],[.42,.665,.55],[.58,.69,.58],[.67,.698,.592],[.677,.699,.593,1],[.76,.705,.605,1]],fold:[7,.07],dmax:1.5,gap:.1,side:1,cape:1}};
+/* a blanket round somebody's shoulders hangs like a short bisht; over a bisht it is that much wider */
+CLOTH.wrap=Object.assign({},CLOTH.bisht,{a0:PI/2+.5,a1:PI*2.5-.5,low:[[.1,.76,.515],[.3,.765,.53],[.5,.775,.545],[.62,.785,.555],[.63,.786,.556,1],[.74,.8,.565,1]],fold:[8,.06]});CLOTH.wrapb=Object.assign({},CLOTH.wrap,{top:CLOTH.wrap.top.map(q=>[q[0]+.02,q[1]*1.08,q[2]*1.12]),low:CLOTH.wrap.low.map(q=>[q[0],q[1]*1.08,q[2]*1.12].concat(q.slice(3)))});
 const F0=()=>({s:-1,a:0,b:0,u:0,M:[0,0,0],N:[0,-1,0],e1:[1,0,0],e2:[0,0,1]});
 /* kind: which CLOTH; c its colour, tr the hem's trim, ed the colour of the two front edges of an open one */
 function mkCloth(par,kind,c,tr,ed,v){const D=CLOTH[kind],open=D.a0!=null,AU=j=>open?(j<3?[0,.021,.0215][j]:j>D.seg-3?1-[0,.021,.0215][D.seg-j]:.0215+(j-2)/(D.seg-4)*.957):j/D.seg,
@@ -513,7 +515,7 @@ function pose(R,st,t,ph){t+=ph||0;
  /* cloth: from the legs now and a moment ago */
  if(R.cl.length){const cz=cos(P.rz),sz=sin(P.rz),cx=cos(P.rx),sx=sin(P.rx),up=R._up||(R._up=[0,1,0]),now=R._now||(R._now=[new Float64Array(9),new Float64Array(9)]);up[0]=cx*sz;up[1]=cx*cz;up[2]=-sx;legPts(P.gL,1,now[0]);legPts(P.gR,-1,now[1]);
   if(!M.meas){const old=R._old||(R._old=[new Float64Array(9),new Float64Array(9)]),P0=solve(R,st,t-LAG,R.G2);legPts(P0.gL,1,old[0]);legPts(P0.gR,-1,old[1]);
-   const fl=(P.ly||0)+(R.seat||0)*(1-P.lap)*(1-P.gr)+P.air;for(const c of R.cl)drape(R,c,P,now,old,up,fl,t,c.D.cape?.05+v*.95:0)}}
+   const fl=(P.ly||0)+(R.seat||0)*(1-P.lap)*(1-P.gr)+P.air;for(const c of R.cl)if(c.m.visible)drape(R,c,P,now,old,up,fl,t,c.D.cape?.05+v*.95:0)}}
  R._P=P;
  // the cane: only in the hand of someone standing (and not while still getting up from the floor), and only while that arm is down
  if(R.cane)R.cane.visible=!NOCANE.test(st)&&!(R._bf&&NOCANE.test(R._bfs||""))&&A(L[1])<=.5&&L[0]<=.45&&P.eL<=.7;
@@ -524,7 +526,9 @@ function pose(R,st,t,ph){t+=ph||0;
  if(!M.meas)face(R,P.ex[0],P.ex[1],P.ex[2],t);R.fx=P.fx;return P}
 /* the boxes a person is made of, for the checks: f(node's matrix, [x0,x1,y0,y1,z0,z1]) */
 function boxes(R,f){for(const q of R.px)if(!q.v||q.v.visible)f(q.o.matrixWorld,q.b);
- if(R._bP!==R._P){R._bP=R._P;R.skn=0;for(const c of R.cl)R.skn+=clothBoxes(R._P,c,R._now,R._up,R.skb,R.skn)}for(let i=0;i<R.skn;i++)f(R.body.matrixWorld,R.skb[i])}
-return Object.assign(M,{person,pose,face,LOOK,POSE,CLOTH,boxes,Bake,loft,mantle,label,vmat,lookOf,footAt,HY})})();
+ if(R._bP!==R._P){R._bP=R._P;R.skn=0;for(const c of R.cl)if(c.m.visible)R.skn+=clothBoxes(R._P,c,R._now,R._up,R.skb,R.skn)}for(let i=0;i<R.skn;i++)f(R.body.matrixWorld,R.skb[i])}
+/* a blanket (or whatever he is covered with) laid round his shoulders; it is there but not seen until it is put on him */
+function shawl(R,col){if(R.cape||R.shawl)return null;const c=mkCloth(R.body,R.bisht?"wrapb":"wrap",col,mixC(col,0xffffff,.45),shade(col,-.2));c.m.visible=false;R.cl.push(c);return R.shawl=c.m}
+return Object.assign(M,{shawl,person,pose,face,LOOK,POSE,CLOTH,boxes,Bake,loft,mantle,label,vmat,lookOf,footAt,HY})})();
 MD3.people(PPL);
 if(typeof module!=="undefined")module.exports=PPL;

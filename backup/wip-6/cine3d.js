@@ -127,13 +127,8 @@ function cine(T,plan,sc,opt){
  F.shots.sort((a,b)=>a.t0-b.t0);F.sfx.sort((a,b)=>a.t-b.t);
  const ITM=(F.items||[]).map(it=>{const id=icOf(it.p)||"bulb",g=voxel(id,.78);g.visible=false;scene.add(g);it.p.c=avg(id);return{it,g,id,last:new T.Vector3(),k:null}});
  /* ---- tape / rope / covers left on the target ---- */
- const PM={tape:MD3.std({color:0xd9d2c0,roughness:.6}),rope:MD3.std({color:0x9a6a3a,roughness:.9}),cover:MD3.std({color:0x8e1b1b,roughness:.95})};own.push(PM.tape,PM.rope,PM.cover);
- const patches=(F.patches||[]).map(p=>{const g=new T.Group(),B=W.box(p.A),n=new T.Vector3(p.n?p.n[0]:0,0,p.n?p.n[2]:1);if(n.lengthSq()<1e-6)n.set(0,0,1);n.normalize();
-  if(p.kind==="tape"){[.7,-.7].forEach(a=>{const m=new T.Mesh(BOXG,PM.tape);m.scale.set(.85,.16,.04);m.rotation.z=a;g.add(m)});g.position.set(p.p[0]+n.x*.04,p.p[1],p.p[2]+n.z*.04);g.rotation.y=Math.atan2(n.x,n.z)}
-  else if(p.kind==="wrap"){const geo=new T.TorusGeometry(1,.07,6,28);own.push(geo);const m=new T.Mesh(geo,PM.rope);m.rotation.x=Math.PI/2;m.scale.set(B.hx+.08,B.hz+.08,1);g.add(m);g.position.set(B.x,p.p[1],B.z);g.rotation.y=Math.atan2(B.s,B.c)}
-  else{const m=new T.Mesh(BOXG,PM.cover);m.scale.set(B.hx*2+.25,.06,B.hz*2+.25);g.add(m);const ys=p.p[1]+.04;g.position.set(B.x,ys,B.z);g.rotation.y=Math.atan2(B.s,B.c);
-   [-1,1].forEach(s=>{const d=new T.Mesh(BOXG,PM.cover);d.scale.set(.06,Math.min(1.1,ys),B.hz*2+.25);d.position.set(s*(B.hx+.12),-Math.min(1.1,ys)/2,0);g.add(d)})}
-  g.visible=false;scene.add(g);return{p,g}});
+ // (each is made on the real shape of the thing, as it stands at that moment, and fastened to it: patch3d.js; the film is compiled by now)
+ const patches=(F.patches||[]).map(p=>({p,g:null}));
  /* ---- state changes are morphs, never jumps: the model glides from how it was to how it is (a car sinks, a dallah tips over) ---- */
  const V=()=>new T.Vector3(),TV=V(),TV2=V(),TQ=new T.Quaternion();
  function applyState(c,k,t){const I=c.A.I,m=I.model,p0=m.position.clone(),q0=m.quaternion.clone(),s0=m.scale.clone();I.set(k.v);I.t0=k.t;
@@ -199,8 +194,8 @@ function cine(T,plan,sc,opt){
   const sample=i=>{if(SM[i])return SM[i];const t=i*GD,acts=[];
    for(const c of F.cues){const A=c.A;if(W.FLAT.test(A.k))continue;const sl=CK.at(c,t);if(!sl||!sl.length)continue;
     let y0=1e9,y1=-1e9,x=0,z=0;for(const q of sl){y0=Math.min(y0,q.y0);y1=Math.max(y1,q.y1);x+=q.x;z+=q.z}x/=sl.length;z/=sl.length;
-    let key,alt=null,top=null;if(A.per){const p=CF.posAt(c,t),h=A.I.h*A.I.g.scale.x,ty=Math.min(y1,(p.y||0)+h*1.03+lift(c,t));key=[p.x,ty-.4,p.z];top=[p.x,ty+.06,p.z]}else{key=[x,(y0+y1)/2,z];alt=[x,y1-.06,z]}
-    acts.push({A,S:sl,key,alt,top,per:!!A.per||!!A.ani})}
+    let key,alt=null,top=null,foot=null;if(A.per){const p=CF.posAt(c,t),h=A.I.h*A.I.g.scale.x,ty=Math.min(y1,(p.y||0)+h*1.03+lift(c,t));key=[p.x,ty-.4,p.z];top=[p.x,ty+.06,p.z];foot=[p.x,y0,p.z]}else{key=[x,(y0+y1)/2,z];alt=[x,y1-.06,z]}
+    acts.push({A,S:sl,key,alt,top,foot,per:!!A.per||!!A.ani})}
    return SM[i]={acts}};
   // how high a pose throws the whole body by itself (a hop bounces a metre, a cheer a quarter), also while it blends out
   const LIFT={hop:.95,cheer:.24},lift=(c,t)=>{let cur=null,prv=null;for(const q of c.Q){if(q.t>t)break;if(cur&&cur.v!==q.v)prv=cur;cur=q}
@@ -252,7 +247,11 @@ function cine(T,plan,sc,opt){
        else if(cv>.3)return 5;                                                             //  a big one in front
        else if(!lv&&cv>(a.per?.1:.16)){const n=subj();if(n){let ov=0;for(let k=0;k<144;k++)if(GR[k]&&SG[k])ov++;if(ov>Math.max(3,n*.3))return 5}}}}  //  hiding a third of the subject
      if(a.A.per&&cv>(lv>1?.5:.42))return 8;
-     if(!lv&&a.A.per&&!G.main.has(a.A)&&cv>.07){const u=P.c(a.top[0],a.top[1],a.top[2]),X=u[0]/(u[2]*P.th),Y=u[1]/(u[2]*P.tv);if(u[2]<.5||Math.abs(X)>1.02||Y>TOPY+.1||Y<BOTY+.12)return 10}}}                                                         // one person filling the picture
+     if(!lv&&a.A.per&&!G.main.has(a.A)&&cv>.07){const u=P.c(a.top[0],a.top[1],a.top[2]),X=u[0]/(u[2]*P.th),Y=u[1]/(u[2]*P.tv);if(u[2]<.5||Math.abs(X)>1.02||Y>TOPY+.1||Y<BOTY+.12)return 10}}                                                         // one person filling the picture
+    // nobody is shown as a body without a head, however far behind he stands: if two of his feet, knees, hips and chest are in
+    // the picture, so is his whole head (a tiny figure far off may be cut in the last resort)
+    if(lv<2&&a.top&&!G.main.has(a.A)){const u=P.c(a.top[0],a.top[1],a.top[2]),f=P.c(a.foot[0],a.foot[1],a.foot[2]);if(u[2]>.5&&f[2]>.5){const ux=u[0]/(u[2]*P.th),uy=u[1]/(u[2]*P.tv),wx=f[0]/(f[2]*P.th),wy=f[1]/(f[2]*P.tv);
+      if(Math.abs(ux-wx)+uy-wy>(lv?.6:.26)){let n=0;for(const k of[.1,.35,.6,.8])if(Math.abs(wx+(ux-wx)*k)<.97&&Math.abs(wy+(uy-wy)*k)<TOPY+.03)n++;if(n>1&&(Math.abs(ux)>1||uy>TOPY+.05))return 10}}}}
    for(const a of keys){const k=P.c(a.key[0],a.key[1],a.key[2]);if(k[2]<.5)return 6;const X=k[0]/(k[2]*P.th),Y=k[1]/(k[2]*P.tv);
     if(a.top){const u=P.c(a.top[0],a.top[1],a.top[2]);if(u[2]<.5||u[1]/(u[2]*P.tv)>TOPY-.04||Math.abs(X)>.92||Y<BOTY+.05)return 6}  // a subject's whole head in the picture (clear of the bars)
     else if(Math.abs(X)>.9||Y>TOPY-.05||Y<BOTY+.05)return 6}                                 // a thing's middle in it
@@ -288,8 +287,9 @@ function cine(T,plan,sc,opt){
  /* ---- the whole world at time t ---- */
  const hcue=W.hero?F.cueOf(W.hero.A):null;
  function wobAt(t){(F.wob||[]).forEach(w=>{if(t<w.t0||t>w.t1)return;const m=w.A.I.model,a=Math.sin(t*26)*.035;if(w.k==="lift")m.position.y+=Math.max(0,Math.sin((t-w.t0)*3))*.12;else m.rotation.z+=a;m.position.x+=w.k==="pull"?Math.sin(t*18)*.03:0})}
- function evalAt(t){
-  for(const c of F.cues){const A=c.A,I=A.I,p=CF.posAt(c,t);I.g.position.set(p.x,p.y,p.z);I.g.rotation.y=CF.yawAt(c,t);
+ const RID=F.cues.filter(c=>c.A.sup),YUP=new T.Vector3(0,1,0),QA=new T.Quaternion(),QB=new T.Quaternion();
+ function actAt(t){
+  for(const c of F.cues){const A=c.A,I=A.I,p=CF.posAt(c,t);I.g.position.set(p.x,p.y,p.z);if(A.sup)I.g.rotation.set(0,CF.yawAt(c,t),0);else I.g.rotation.y=CF.yawAt(c,t);
    if(c.on){const a=(t-c.on[0])/.34,b=(c.on[1]-t)/.2,g=I.g;g.visible=a>0&&b>0;if(!g.visible)continue;
     const k=Math.min(a<1?1+2.7*Math.pow(a-1,3)+1.7*Math.pow(a-1,2):1,b<1?b*b*(3-2*b):1);g.scale.setScalar(A.s0*Math.max(.02,k));
     if(A.board){const up=Math.max(0,Math.min(1,(p.y-.05)/.8));I.model.rotation.set(-Math.PI/2+up*.24,0,Math.sin(t*2.4)*.05*up)}}   // (in the air it tips toward us: we see what he is standing on)
@@ -303,11 +303,16 @@ function cine(T,plan,sc,opt){
     rig(t)}
    else if(A.ani){const q=CF.stepAt(c.Q,t);I.mood=q?q.v:I.st;I.R.G=CF.trot(c,t)}
    if(!A.per&&!A.ani)premorph(c);MD3.upd(I,t);if(!A.per&&!A.ani)morph(c,t)}
-  wobAt(t);
+  // whoever is up on something that rocks or skids goes with it, tilt and all (the man on the slipping ladder)
+  for(const c of RID){const A=c.A,S=A.sup,a=S.I.anim;if(!a||!(a.slip||a.shake)||c.off&&t>=c.offT)continue;const m=S.I.model,g=A.I.g,sg=S.I.g,ya=g.rotation.y,sy=sg.rotation.y;
+   TV.copy(g.position).sub(sg.position).applyAxisAngle(YUP,-sy).applyEuler(m.rotation).add(m.position).applyAxisAngle(YUP,sy).add(sg.position);g.position.copy(TV);
+   QA.setFromAxisAngle(YUP,sy).multiply(QB.setFromEuler(m.rotation)).multiply(QB.setFromAxisAngle(YUP,ya-sy));g.quaternion.copy(QA)}
+  wobAt(t)}
+ function evalAt(t){actAt(t);
   if(hcue){const R=W.hero.A.I.R;if(R.phone&&ITM.some(x=>x.g.visible))R.phone.visible=false;if(R.box)R.box.visible=false}
   camAt(t);
   ITM.forEach(x=>itemAt(x,t));
-  patches.forEach(q=>{q.g.visible=t>=q.p.t&&!(F.patchEnd&&t>=F.patchEnd)});
+  patches.forEach(q=>{if(q.g)q.g.visible=t>=q.p.t&&!(F.patchEnd&&t>=F.patchEnd)});
   fxAt(t);
   if(F.dim&&F.dim.length&&W.env.dim){let k=F.dim[0][1];for(let i=0;i<F.dim.length;i++){const a=F.dim[i],b=F.dim[i+1];if(t>=a[0]){k=b&&t<b[0]?a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]):a[1]}}W.env.dim(k)}
   W.env.update(t);fx.update(t)}
@@ -387,8 +392,11 @@ function cine(T,plan,sc,opt){
      for(const A of W.A)for(const s of S.get(A))if(q.y>s.y0+.12&&q.y<s.y1-.12&&W.cdist(s,q.x,q.z)<-.25){add("item inside "+A.k+at);break}})}
    if(!intro){(F.ops||[]).forEach(o=>{if(CF.VB[o.k]&&CF.VB[o.k].m==="proj"&&!/^(throw|shoot|roll|kick)$/.test(o.k))add("throw without a throw verb: "+o.k)})}
    evalAt(t);return[...new Set(bad)]},
-  dispose(){if(disposed)return;disposed=true;try{W.dispose()}catch(e){}ITM.forEach(x=>scene.remove(x.g));patches.forEach(q=>scene.remove(q.g));if(W.hero){scene.remove(W.hero.A.I.g);if(W.hero.A.I.R.dispose)W.hero.A.I.R.dispose()}GL.forEach(g=>scene.remove(g));fx.dispose();own.forEach(o=>o&&o.dispose&&o.dispose());
+  dispose(){if(disposed)return;disposed=true;try{W.dispose()}catch(e){}ITM.forEach(x=>scene.remove(x.g));patches.forEach(q=>{if(q.g&&q.g.parent)q.g.parent.remove(q.g)});if(W.hero){scene.remove(W.hero.A.I.g);if(W.hero.A.I.R.dispose)W.hero.A.I.R.dispose()}GL.forEach(g=>scene.remove(g));fx.dispose();own.forEach(o=>o&&o.dispose&&o.dispose());
    scene.traverse(o=>{if(o.isMesh&&o.geometry&&!o.geometry.userData.keep)o.geometry.dispose()})}};
+ if(patches.length){patches.sort((a,b)=>a.p.t-b.p.t);patches.forEach(q=>{try{const p=q.p,it=ITM.find(x=>x.it.p.id===p.id),c=F.cueOf(p.A);actAt(p.t+(p.md||0)+.02);
+   const col=it&&it.it.p.c!=null?it.it.p.c:null;p.col=p.kind==="tape"?(col!=null?BK3.mixC(col,0xaab4c8,.6):0xaab4c8):p.kind==="cover"?(col!=null?col:0xa83232):col!=null&&!/rope/.test(it.id)?BK3.mixC(col,0xb88a4c,.25):0xa8743c;
+   q.g=PATCH.make(p,p.A,CF.yawAt(c,p.t),own);if(q.g)q.g.visible=false}catch(e){console.warn("patch: "+e.message)}})}
  evalAt(0);return api}
 /* stretch or squeeze a compiled film in time (it must last 10–50 s) */
 function rescale(F,k){const s=x=>x>1e8?x:x*k;F.cues.forEach(c=>{c.P.forEach(p=>p.t=s(p.t));c.Y.forEach(y=>{y.t=s(y.t);y.d*=Math.min(1,k)});c.Q.forEach(q=>q.t=s(q.t));c.S.forEach(q=>{q.t=s(q.t)});if(c.on)c.on=c.on.map(s);if(c.eng)c.eng=c.eng.map(s)});

@@ -218,7 +218,7 @@ function fitD(P,yaw,pitch,fov){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;
  const tv=Math.tan(fov*PI/360),th=tv*16/9;return{c,d:Math.max(hw/th,hh/tv*1.08)+dp+.6}}
 /* what a wide shot has to hold: the disaster, what belongs to it, and everybody (where they have moved to, if they have); any other thing
    only as long as it does not push the camera away, so the story fills the picture and not the tent beside it */
-function castPts(W,more,moves){const f=W.focus,main=A=>A===f||A.core||A.per||A.ani||A.sup===f,fb=W.box(f);let P=(more||[]).slice();
+function castPts(W,more,moves){const f=W.focus,main=A=>A===f||A.core||A.per||A.ani||A.sup===f||(W.RES.calm[A.st0]||A.st0)!==A.st0,fb=W.box(f);let P=(more||[]).slice();
  W.A.filter(main).forEach(A=>{const m=(moves||[]).find(q=>q.A===A),dx=m?m.x-A.x:0,dz=m?m.z-A.z:0;pts3(W,A).forEach(p=>P.push([p[0]+dx,p[1],p[2]+dz]))});
  let d=fitD(P,0,20,34).d;W.A.filter(A=>!main(A)).sort((a,b)=>W.cdist(W.box(a),fb.x,fb.z)-W.cdist(W.box(b),fb.x,fb.z)).forEach(A=>{const Q=P.concat(pts3(W,A)),e=fitD(Q,0,20,34).d;if(e<=d*1.08){P=Q;d=e}});return P}
 /* a shot must see its subject: the eye stands in no actor and nothing tall stands between it and what it looks at */
@@ -437,6 +437,7 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
  /* ---- the cast: everyone as they are after the disaster ---- */
  W.A.forEach(A=>{const st=A.st0,c=cue(A,A.x,A.z,A.yaw,A.per?(A.sup?(st==="sitf"?"sitf":"sit"):st==="sit"?"sitf":st):A.ani?st:st,A.y);if(!A.per&&!A.ani)state(c,0,st,0);else if(A.per&&st==="stuck")state(c,0,"stuck",0);F.cues.push(c)});
  const hc=cue(H,-11,ST.lane,PI/2,"stand",0);F.cues.push(hc);if(W.dark)F.dim=[[0,1]];
+ const cur=A=>{const S=F.cueOf(A).S;return S.length?S[S.length-1].v:A.st0};   // (the state a thing is in by now)
  const fp=W.box(f),fC=[fp.x,cl(fp.y1*.55,.6,2.6),fp.z],ppl=W.A.filter(A=>A.per&&A!==f),all=[];W.A.forEach(A=>pts3(W,A).forEach(p=>all.push(p)));
  const yaw0=((h0%11)-5)*1.4,IN_=[[-6,0,ST.lane],[-6,3.4,ST.lane]],fit0=fitD(all.concat(IN_),yaw0,20,34),fitAll=fitD(castPts(W,IN_),yaw0,20,34);
  let t=0,m=9;F.meter.push([0,m]);
@@ -592,7 +593,10 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
    else if(X==="pour"){F.addFx("arc",ta+.3,te,hand,{to:[cp[0],top+.05,cp[2]],h:.4,col:0x6fc3ff,s:1});F.addFx("splash1",ta+.6,ta+1.9,{a:"world",p:[cp[0],top,cp[2]]},{s:.7})}
    else if(X==="blow"){F.addFx("wave1",ta+.2,ta+1.5,{a:"head",c:hc},{s:.8});F.addFx("puff1",ta+.5,ta+2.1,{a:"world",p:cp},{col:0xffffff,s:.8})}
    else if(X==="whirl"){F.addFx("whirl",ta+.4,te,hand,{to:cp,s:1})}
-   else if(X==="tape"||X==="wrap"){F.patches.push({t:ta+u*.6,kind:X,A:T,p:cp,n:[sp.x-cx,0,sp.z-cz],id:it&&it.id});if(it){ik(it.id,ta+u*.75,{m:"poof"});held=null}F.addFx("sparkle",ta+u*.6,ta+u*.6+1.2,{a:"world",p:cp},{s:.6});F.snd(ta+u*.6,"snap")}
+   else if(X==="tape"||X==="wrap"){const tp=ta+u*.6,pc={t:tp,kind:X,A:T,p:cp,n:[sp.x-cx,0,sp.z-cz],id:it&&it.id};F.patches.push(pc);
+    // something in pieces, or torn, is pulled together by it (if the plan fails in the end it comes apart again)
+    const tcu=T&&!T.per&&!T.ani&&F.cueOf(T);if(tcu&&/^(broken|exploded|torn)$/.test(cur(T))){const n0=tcu.S.length,CK=mkCheck(F,W);state(tcu,tp,"idle",.4);pc.md=.42;let bad=false;for(let tt=tp;tt<te+.05&&!bad;tt+=.08)bad=CK.clash(hc,tt,CK.at(hc,tt));if(bad){tcu.S.length=n0;pc.md=0}}
+   if(it){ik(it.id,ta+u*.75,{m:"poof"});held=null}F.addFx("sparkle",ta+u*.6,ta+u*.6+1.2,{a:"world",p:cp},{s:.6});F.snd(ta+u*.6,"snap")}
    else if(X==="cover"){F.patches.push({t:ta+u*.55,kind:"cover",A:T,p:[cx,top,cz],id:it&&it.id});if(it){ik(it.id,ta+u*.55,{m:"poof"});held=null}F.addFx("puff1",ta+u*.55,ta+u*.55+1.6,{a:"world",p:[cx,top,cz]},{col:0xffffff,s:.7})}
    else if((X==="plug"||X==="top"||X==="bury")&&T&&(T.per||X==="top"&&T.riders&&T.riders.some(r=>r.per))){// on a person (or on a thing somebody sits on): it lands on his head
     const wc=F.cueOf(T.per?T:T.riders.find(r=>r.per));if(it){ik(it.id,ta+u*.6,{m:"head",c:wc});held=null}F.addFx("sparkle",ta+u*.6,ta+u*.6+1.2,{a:"head",c:wc},{s:.6})}
@@ -675,17 +679,17 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
    c.P=bk.P.slice();c.Q=bk.Q.slice();c.Y=bk.Y.slice();c.off=0}});
  const things=W.A.filter(A=>!A.per&&!A.ani&&(A===f||!/^(idle|on|open)$/.test(A.st0)));
  if(win){if(oc==="absurd_win"){pose(hc,tc-.45,"oops");F.pop(tc-.4,"؟!",{a:"head",c:hc,dy:.9},"#ffd23a");F.snd(tc-.4,"snap")}
-  things.forEach(A=>{const s=okSt(A);if(s!==A.st0)state(F.cueOf(A),tc,s,.8)});
+  things.forEach(A=>{const s=okSt(A);if(s!==cur(A))state(F.cueOf(A),tc,s,.8)});
   W.A.filter(A=>A.per||A.ani).forEach((A,i)=>{const c=F.cueOf(A);if(A.sup&&!c.off)return;if(A.sup)return;pose(c,tc+.15+i*.12,A.per?okSt(A):(A.st0==="angry"||A.st0==="run"?(i%2?"sit":"happy"):A.st0));if(A.per&&A.st0==="stuck")state(c,tc,"stand",.6)});
   F.addFx("sparkle",tc,tc+1.2,{a:"world",p:fC},{s:1.6});F.addFx(W.env.indoor||W.spec.time!=="night"?"confetti":"fireworks",tc+.3,tc+6,{a:"world",p:[fp.x,4.6,fp.z]},{s:1});F.addFx("burst",tc,tc+.7,{a:"world",p:fC},{col:0x3ddc84,s:1.2});
   pose(hc,tc+.1,"cheer");F.snd(tc,"win");m=0}
  else if(oc==="backfire"){const hp=posAt(hc,tc);
-  things.forEach(A=>{const s=badSt(A);if(s!==A.st0&&A===f)state(F.cueOf(A),tc,s,.7)});
+  things.forEach(A=>{const s=badSt(A);if(s!==cur(A)&&A===f)state(F.cueOf(A),tc,s,.7)});
   F.addFx(/spill|leak|flood/.test(f.st0)?"splash1":/burn|smok|hot/.test(f.st0)?"puff1":/off|elec|broken/.test(f.st0)?"zap1":"debris",tc,tc+1.5,{a:"world",p:[hp.x,1.2,hp.z]},{s:1,col:0x3a3a3a});
   pose(hc,tc,"oops");pose(hc,tc+.45,"sitf");F.addFx("stars",tc+.5,tc+6,{a:"head",c:hc},{s:1});F.addFx("gloom",tc+.9,tc+6,{a:"head",c:hc,dy:1.9},{s:.9});
   if(held){ik(held,tc+.1,{m:"drop",from:null,to:[hp.x+.9,0,hp.z+.4],t1:tc+.6});held=null}
   W.A.filter(A=>A.per&&!A.sup&&!/^(sit|sitf|faint|sleep)$/.test(A.st0)).forEach((A,i)=>pose(F.cueOf(A),tc+.25+i*.12,"laugh"));F.snd(tc,"boom");F.snd(tc+.6,"fail");m=12}
- else{things.forEach((A,i)=>{const s=badSt(A);if(s!==A.st0)state(F.cueOf(A),tc+(A===f?0:.2+i*.1),s,.7)});
+ else{things.forEach((A,i)=>{const s=badSt(A);if(s!==cur(A))state(F.cueOf(A),tc+(A===f?0:.2+i*.1),s,.7)});
   nature(badSt(f)).forEach(([k,d,o])=>F.addFx(k,tc,tc+d,{a:"world",p:fC},Object.assign({s:1.3},o||{})));
   W.A.filter(A=>A.per&&!A.sup&&!/^(sit|sitf|faint|sleep)$/.test(A.st0)).forEach((A,i)=>{pose(F.cueOf(A),tc+.2+i*.12,i%3===1?"film":"panic")});pose(hc,tc,"oops");pose(hc,tc+.7,"panic");F.snd(tc,"boom");F.snd(tc+.7,"fail");m=12}
  // things riding on something that changed go up or down with it; tape and covers on a failed fix fall off

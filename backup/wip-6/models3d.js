@@ -238,14 +238,14 @@ function setState(I,st){clearLayer(I);const R=I.R,m=I.model,h=I.h,w=I.w,bs=I.bs|
   case"fallen":if(!isV(I)&&I.h>1.2&&I.wz<Math.min(I.wx,I.h)*.45)faceDown(I);else if(isV(I)||I.wx>I.h*1.25)flipOver(I);else lyingRot(I);em(I,"dust",[0,0,0],{col:0xcfc4b0,s:.6});if(isV(I)&&R.wheels)anim.spin=9;break;
   case"spill":{lyingRot(I,-1.62);const p=puddle(I,I.liq,.4,w*.55,.2);anim.grow={m:p,to:Math.max(1.1,w*.9)};em(I,"drip",[w*.45,h*.35,0],{col:I.liq,h:.3,spread:.15});break}
   case"broken":m.rotation.z=.18;m.rotation.x=.08;for(let i=0;i<7;i++)add(I.layer,GEO.box(.16+rnd(i)*.2,.08+rnd(i+1)*.12,.14+rnd(i+2)*.2),R.c||0x8a8f98,R.cv||"",[(rnd(i*3)-.5)*w*1.4,.06,(rnd(i*5)-.5)*1.4+.4],[rnd(i)*3,rnd(i*2)*3,rnd(i*4)*3]);if(I.elec){em(I,"sparks",[0,h*.6,.3],{s:.8});em(I,"smoke",[0,h*.8,0],{s:.35})}break;
-  case"burning":{const L=new T.PointLight(0xff8a2a,2.2,9,1.6);L.position.set(0,h*.8+.6,.5);I.layer.add(L);anim.flick=L;em(I,"fire",[0,h*.75,0],{s:Math.max(.9,Math.min(2.2,w*.45))});em(I,"smoke",[0,h+1.2,0],{s:Math.max(.8,Math.min(1.8,w*.35))});break}
+  case"burning":{const L=new T.PointLight(0xffa83e,1.9,9,1.6);L.position.set(0,h*.8+.6,.5);I.layer.add(L);anim.flick=L;em(I,"fire",[0,h*.75,0],{s:Math.max(.9,Math.min(2.2,w*.45))});em(I,"smoke",[0,h+1.2,0],{s:Math.max(.8,Math.min(1.8,w*.35))});break}
   case"smoking":em(I,"smoke",[0,h*.9,0],{s:Math.max(.7,Math.min(1.6,w*.35))});anim.rock=.015;break;
   case"leaking":{const p=puddle(I,I.liq,.3,0,.5);anim.grow={m:p,to:Math.max(.9,w*.6)};em(I,"drip",[0,h*.75,.5],{col:I.liq,h:h*.75,spread:Math.min(.8,w*.4)});break}
   case"flooded":{const wv=add(I.layer,GEO.box(Math.max(3,w*1.6),1,Math.max(2.4,I.wz*1.6+1)),I.liq&&I.liq!==0x6fc3ff&&I.liq!==0x9fd8ff?I.liq:0x3a8fd8,"w",[0,0,0]);wv.castShadow=false;anim.flood={m:wv,to:Math.max(.6,h*.45)};em(I,"bubbles",[0,.2,0],{s:1.2});break}
   case"frozen":{const ice=add(I.layer,GEO.rbox(I.wx*1.15+.3,h*1.1+.2,I.wz*1.15+.3,.12),0xbfe8ff,"i",[0,(h*1.1+.2)/2,0]);ice.castShadow=false;em(I,"breath",[0,h+.2,0],{s:2});break}
   case"floating":anim.float=1;break;
   case"flying":anim.fly=1;break;
-  case"shaking":anim.shake=1;break;
+  case"shaking":if(R.slip){anim.slip=1;em(I,"dust",[0,.05,.2],{col:0xcfc4b0,s:.45})}else anim.shake=1;break;
   case"spinning":anim.spinY=1;break;
   case"moving":anim.move=1;anim.spin=10;break;
   case"open":if(R.open)R.open(1);else m.rotation.x=-.25;break;
@@ -284,6 +284,8 @@ function upd(I,t){const R=I.R,a=I.anim||{},m=I.model,u=t+I.ph;
  if(a.float){const r=ramp(.8);m.position.y=r*(1+Math.sin(v*2)*.35);m.rotation.z=r*Math.sin(v*1.3)*.15}
  if(a.fly){const r=ramp(1.2);m.position.set(Math.sin(v*.9)*1.2,.5*r+(1-Math.cos(v*.7))*1.7,Math.sin(v*.6)*.3);m.rotation.set(Math.sin(v*1.3)*.8*r,v*.7,Math.sin(v)*.6*r)}
  if(a.shake){m.position.x=(rnd(Math.floor(u*40))-.5)*.12*a.shake;m.rotation.z=Math.sin(u*40)*.04*a.shake}
+ // (a ladder that is slipping: it rocks from foot to foot and skids a little to the side with each jerk)
+ if(a.slip){const r=ramp(.4),w=Math.sin(v*2.7),j=Math.sin(v*2.7-.9);m.position.x=r*(j*.17+Math.sin(v*21)*.012);m.rotation.z=r*(-w*.085+Math.sin(v*31)*.006)}
  if(a.spinY)m.rotation.y=v*5;
  if(a.move){m.position.x=Math.sin(v*.8)*1.4;if(R.wheels)R.wheels.forEach(w=>w.rotation.z=-m.position.x/.42)}
  if(a.boom&&I.parts){const k=Math.min(1,(t-I.t0)*2.5),e=1-Math.pow(1-k,3);if(!GV)GV=new T.Vector3();I.g.updateWorldMatrix(true,false);const fy=I.g.matrixWorld.elements[13]+.04;
