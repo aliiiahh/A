@@ -622,7 +622,7 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
   const seeR=reactors.filter(A=>A!==T&&!(T&&A.sup===T)&&Math.hypot(A.x-act.x,A.z-act.z)>2.3);
   const who=seeR.length&&(oi%2===0||!good)?seeR[rIx++%seeR.length]:null;
   if(who&&who!==T){const rc=F.cueOf(who),B=W.box(who),hy2=faceY(who);const low=who.sup||/^(sit|sitf|faint|sleep)$/.test(who.st0);if(!low)pose(rc,t,good?"clap":"shocked");F.bub(t+.1,t+1.62,who,(good?SAY.good:SAY.bad)[(h0>>>(oi+2))%5]);
-   const rs=goodShot(W,[B.x,hy2,B.z],cl((B.x-fp.x)*3,-30,30),6,5.6,30,[who]);F.shots.push({t0:t,t1:t+1.6,who:[who],a:rs,b:goodShot(W,rs.l,Math.atan2(rs.e[0]-rs.l[0],rs.e[2]-rs.l[2])*180/PI,6,5.1,30,[who])});t+=1.6;if(!low)pose(rc,t+.2,who.st0==="sit"?"sitf":who.st0)}
+   const rs=goodShot(W,[B.x,hy2,B.z],cl((B.x-fp.x)*3,-30,30),6,5.6,30,[who]);F.shots.push({t0:t,t1:t+1.6,ins:1,who:[who],a:rs,b:goodShot(W,rs.l,Math.atan2(rs.e[0]-rs.l[0],rs.e[2]-rs.l[2])*180/PI,6,5.1,30,[who])});t+=1.6;if(!low)pose(rc,t+.2,who.st0==="sit"?"sitf":who.st0)}
   // off the top of whatever he climbed; out of a close step-in
   if(onTop){const s2=onTop.sp,h=onTop.h||.5,d=.6+h*.12;
    if(onTop.sit){pose(hc,t,"stand");hop(hc,t+.05,.5,s2.x,s2.z,0,onTop.y<.7?.3:.12);t+=.6}

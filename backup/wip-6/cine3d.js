@@ -247,7 +247,7 @@ function cine(T,plan,sc,opt){
     if(dm<1.8&&cover(P,a.S)>0)return 4;                                                   // right in front of the lens
     if(dm<dS+1.5){const cv=cover(P,a.S);
      if(!G.all.has(a.A)){                                                                 // somebody else taking the picture:
-      if(a.per&&cv>.42)return 5;                                                           //  somebody else filling half of it (a bus behind him is only the background)
+      if(a.per&&cv>(lv>1?.42:.3))return 5;                                                           //  somebody else filling half of it (a bus behind him is only the background)
       if(dm<dS-.3){if(!G.main.size){if(cv>.25)return 5}                                   //  a wide shot is about everybody: only a big one
        else if(cv>.3)return 5;                                                             //  a big one in front
        else if(!lv&&cv>(a.per?.1:.16)){const n=subj();if(n){let ov=0;for(let k=0;k<144;k++)if(GR[k]&&SG[k])ov++;if(ov>Math.max(3,n*.3))return 5}}}}  //  hiding a third of the subject
@@ -264,14 +264,19 @@ function cine(T,plan,sc,opt){
     if(ks.every(hid))return 7}                                                            // hidden behind somebody
    return 0};
   const groups=new Map();for(let i=0;i<GN;i++){const r=raw(i);if(!r)continue;if(!groups.has(r.s))groups.set(r.s,[]);groups.get(r.s).push(i)}
-  for(const [sh,idx] of groups){const fails=idx.filter(i=>bad(i,null,sh,0));if(!fails.length)continue;
+  const plan=(sh,idx)=>{const G=subjOf(sh),one=G.main.size===1&&!(sh.fol||sh.a.fol)?[...G.main][0]:null,oc=one&&one.per&&F.cueOf(one);
+   // (how far round from his face the lens is, in the middle of the shot)
+   const im=idx[idx.length>>1],r=raw(im),p=oc&&CF.posAt(oc,im*GD),yw=oc?CF.yawAt(oc,im*GD):0,away=tf=>{if(!oc)return 0;const E=xf(r.E,r.L,tf),dx=E[0]-p.x,dz=E[2]-p.z,dl=Math.hypot(dx,dz)||1;return Math.acos(Math.max(-1,Math.min(1,(dx*Math.sin(yw)+dz*Math.cos(yw))/dl)))};
+   const fails=idx.filter(i=>bad(i,null,sh,0));if(!fails.length&&!(sh.ins&&away(null)>1.75))return null;
    const order=fails.concat(idx.filter(i=>!fails.includes(i)));let pick=null,cams=CAMS;
-   const G=subjOf(sh),one=G.main.size===1&&!(sh.fol||sh.a.fol)?[...G.main][0]:null,oc=one&&one.per&&F.cueOf(one);
-   if(oc){const im=idx[idx.length>>1],r=raw(im),p=CF.posAt(oc,im*GD),yw=CF.yawAt(oc,im*GD),fx=Math.sin(yw),fz=Math.cos(yw);
-    cams=CAMS.map(tf=>{if(tf.fr)return[tf,tf.c];const E=xf(r.E,r.L,tf),dx=E[0]-p.x,dz=E[2]-p.z,dl=Math.hypot(dx,dz)||1,cs=(dx*fx+dz*fz)/dl,df=Math.acos(Math.max(-1,Math.min(1,cs)));
-     return[tf,tf.c+df/Math.PI*.8+(df>1.75?2.5:0)]}).sort((a,b)=>a[1]-b[1]).map(q=>q[0])}
+   if(oc)cams=CAMS.map(tf=>{if(tf.fr)return[tf,tf.c];const df=away(tf);return[tf,tf.c+df/Math.PI*.8+(df>1.75?2.5:0)]}).sort((a,b)=>a[1]-b[1]).map(q=>q[0]);
    for(const lv of[0,1,2]){for(const tf of cams){let ok=true;for(const i of order)if(bad(i,tf,sh,lv)){ok=false;break}if(ok){pick=lv?Object.assign({lv},tf):tf;break}}if(pick)break}
    if(!pick){let bn=1e9;for(let j=0;j<cams.length;j+=3){const tf=cams[j];let n=0;for(const i of idx){if(bad(i,tf,sh,2))n++;if(n>=bn)break}if(n<bn){bn=n;pick=Object.assign({n},tf)}}}  // (nothing passes: the least bad)
+   if(sh.ins&&(pick.n||away(pick)>1.75))pick.drop=1;
+   return pick};
+  for(const [sh,idx] of groups){const pick=plan(sh,idx);if(!pick)continue;
+   // a cutaway to a face that cannot be shown from the front is no cutaway at all: the shot before it simply goes on
+   if(pick.drop){const j=F.shots.indexOf(sh),pv=F.shots[j-1],pi=groups.get(pv);if(pi){F.shots.splice(j,1);pv.t1=sh.t1;pi.push(...idx);for(const i of pi)RW[i]=null;GFX.delete(pv);const p2=plan(pv,pi);if(p2)GFX.set(pv,p2);continue}}
    GFX.set(sh,pick)}
   return{sample,bad,raw,subjOf}})();
  function camAt(t){const r=camRaw(t);if(!r)return;const{L,s,e}=r,E=xf(r.E,L,GFX.get(s));
