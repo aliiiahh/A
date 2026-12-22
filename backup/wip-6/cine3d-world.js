@@ -128,8 +128,8 @@ function build(scene,spec,sc,fx,opt){T=MD3.T;opt=opt||{};
  const SCT=String(sc&&sc.t||"")+" "+String(sc&&sc.s||""),
   LQ=/الماء|ماء|مويه|موية|المطر|ماطر|غرق|المغسلة|الأنبوب|يقطر|السيل/.test(SCT)?0x6fc3ff:/الحليب|حليب/.test(SCT)?0xf4f4ee:/الشاي|شاي|كرك/.test(SCT)?0x9a3c12:/القهوة|قهوة|الدلة/.test(SCT)?0x6b3e1a:/عصير/.test(SCT)?0xff9a2a:/الزيت|زيت/.test(SCT)?0xe8b830:null;
  const dark=(spec.objects||[]).some((o,i)=>i===(spec.focus|0)&&o.st==="off"&&/chandelier|lamp|lamp_post|fuse_box/.test(o.k));
- const env=MD3.env(scene,spec.place||"desert",spec.time||"day",spec.weather||"clear",fx,false);
- const ctx={fx,sand:env.sand,soft:spec.place==="desert"||spec.place==="beach",liq:LQ};
+ const env=MD3.env(scene,spec.place||"desert",spec.time||"day",spec.weather||"clear",fx,false,new Set((spec.objects||[]).map(o=>o.k)));
+ const ctx={fx,sand:env.sand,dust:env.dust||env.sand,soft:spec.place==="desert"||spec.place==="beach",liq:LQ};
  const W={env,ctx,A:[],all:[],spec,dark,ST,RES,scene,focus:null,hero:null};
  const fam=k=>SSPEC.FAMOF[k]||"misc";
  // every model's look and rhythm (skin, wool, shreds, its animation phase) seeded by the scene itself: the same on every build and device

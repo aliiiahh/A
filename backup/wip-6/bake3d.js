@@ -147,5 +147,12 @@ function mantle(tab,o){need();o=o||{};const edge=o.edge?w=>o.edge(w)*PI/180:()=>
  for(let j=0;j<=nc;j++)for(let k=0;k<nr;k++){const w=k/(nr-1),f0=edge(w),f=mix(f0,2*PI-f0,j/nc),g=f>PI?f-2*PI:f,C=col(g,g>=0?1:-1),fo=(o.fold||0)*w*(.5+.5*cos((o.nf||11)*f+w*1.5)),r=C[k][0]*(1+fo);P.push(sin(g)*r*(o.sx||1),C[k][1],cos(g)*r*(o.sz||1)+(o.cz||0));U.push(j/nc*(o.uu||4),w*(o.vv||2))}
  for(let j=0;j<nc;j++)for(let k=0;k<nr-1;k++){const a=j*nr+k,b=a+1,c=a+nr,d=c+1;I.push(a,b,c,b,d,c)}
  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(P,3));g.setAttribute("uv",new T.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();return g}
-/* writing on a thing (a patch, a shirt number): the browser shapes the Arabic */
-return{lc,Bake,Loose,vmat,omat,part,lit,scr,lump,leaf,sheet,raw,kind,decal,write,label,prof,tube,rbox,loft,mantle,mixC,gy,ez,mix,cl,two}})();
+/* a dune: a sharp crest winding up from the front, one long slope the wind climbs, one steep side the sand slides down (1 wide each way, 1 high) */
+const duneLine=seed=>{const q=seed*1.7;return v=>.2*sin(2.7*v+q)+.12*sin(5.1*v+q*2.3)*(1-v*v)+.08*v};
+/* its colours: the side the sun is on, and the side in the shade */
+const duneC=(seed,a,b)=>{const cr=duneLine(seed);return(x,y,z)=>{const s=x-cr(z)*(1-x*x-z*z);return mixC(a,b,cl(s*9+.5,0,1)*cl(y*5,.25,1))}};
+function dune(seed){need();const k="d"+seed;if(GS[k])return GS[k];const N=34,M=22,P=[],I=[],q=seed*1.7,cr=duneLine(seed);
+ for(let j=0;j<=M;j++)for(let i=0;i<=N;i++){const a=-1+2*i/N,b=-1+2*j/M,x=a*Math.sqrt(1-b*b/2),z=b*Math.sqrt(1-a*a/2),r=x*x+z*z,e=Math.pow(max(0,1-r),.85),s=x-cr(z)*(1-r),h=e*(s<0?1-.42*Math.pow(-s,1.5):max(.04,1-1.55*Math.pow(s,.85)));P.push(x,h+.03*sin(z*19+x*5+q)*e*(s<0?1:.2)-.015,z)}
+ for(let j=0;j<M;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;I.push(a,b,a+1,a+1,b,b+1)}
+ const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();g.userData.keep=1;return GS[k]=g}
+return{lc,Bake,Loose,vmat,omat,part,lit,scr,lump,leaf,sheet,raw,kind,decal,write,label,prof,tube,rbox,loft,mantle,dune,duneC,mixC,gy,ez,mix,cl,two}})();

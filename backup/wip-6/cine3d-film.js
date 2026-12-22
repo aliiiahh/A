@@ -604,13 +604,13 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
    else if(X==="film"){F.flash.push([ta+.6,.25]);F.addFx("flare",ta+.55,ta+1.7,hand,{s:.5})}
    else if(X==="notes"||X==="play"){F.addFx("notes",ta+.2,te,X==="play"?hand:{a:"head",c:hc},{s:.8});if(X==="play")F.pop(ta+u*.4,"بيب بوب!",{a:"hand",c:hc},"#7ff0ff")}
    else if(X==="pray")F.addFx("sparkle",ta+.4,ta+1.6,{a:"head",c:hc},{s:1});
-   else if(X==="shout"||X==="scare"||X==="distract"){F.addFx("wave1",ta+.2,ta+1.5,{a:"head",c:hc},{s:1});F.pop(ta+.3,X==="scare"?"بخ!":X==="shout"?"هييي!":"يووو!",{a:"head",c:hc,dy:.8},"#ff8ad8");if(T&&(T.per||T.ani)&&!T.sup){const tc=F.cueOf(T);if(tc)pose(tc,ta+.6,T.per?"shocked":"angry")}}
+   else if(X==="shout"||X==="scare"||X==="distract"){F.addFx("wave1",ta+.2,ta+1.5,{a:"head",c:hc},{s:1});F.pop(ta+.3,X==="scare"?"بخ!":X==="shout"?"هييي!":"يووو!",{a:"head",c:hc,dy:.8},"#ff8ad8");if(T&&(T.per||T.ani)&&!T.sup){const tc=F.cueOf(T);if(tc)pose(tc,ta+.6,T.per?"shocked":X==="distract"?"idle":"scared")}}
    else if(X==="jump"){F.addFx("puff1",ta+.1,ta+1.7,{a:"feet",c:hc},{s:.5,col:0xe8e0d0})}
    else if(X==="zzz"){F.addFx("zzz",ta+.4,te,{a:"head",c:hc},{s:.8})}
    else if(X==="heat"){F.addFx("heat",ta+.2,te,{a:"world",p:cp},{s:.8});F.addFx("steam",ta+.6,te+.6,{a:"world",p:cp},{s:.6})}
    else if(X==="wipe"||X==="wash"){F.addFx(X==="wash"?"foam":"sparkle",ta+.3,ta+1.5,{a:"world",p:cp},{s:.6})}
    else if(X==="drip"){F.addFx("drip",ta+.3,te,hand,{col:0x6fc3ff,h:1.2,spread:.1})}
-   else if(X==="dig"||X==="dust"){F.addFx("dust",ta+.2,te,{a:"feet",c:hc},{col:W.ctx.sand||0xd2b07a,s:.8})}
+   else if(X==="dig"||X==="dust"){F.addFx("dust",ta+.2,te,{a:"feet",c:hc},{col:W.ctx.dust||W.ctx.sand||0xd2b07a,s:.8})}
    else if(X==="switch"||X==="zap"){F.addFx(X==="zap"?"zap1":"spark1",ta+u*.5,ta+u*.5+1,{a:"world",p:cp},{s:.5});F.snd(ta+u*.5,"snap")}
    else if(X==="stir"){F.addFx("steam",ta+.3,te+.4,{a:"world",p:[cx,top,cz]},{s:.6});F.addFx("bubbles",ta+.3,te,{a:"world",p:[cx,top,cz]},{s:.5})}
    else if(X==="cut"){F.addFx("spark1",ta+u*.5,ta+u*.5+.7,{a:"world",p:cp},{s:.4});F.snd(ta+u*.5,"snap")}
@@ -671,7 +671,7 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
  const things=W.A.filter(A=>!A.per&&!A.ani&&(A===f||!/^(idle|on|open)$/.test(A.st0)));
  if(win){if(oc==="absurd_win"){pose(hc,tc-.45,"oops");F.pop(tc-.4,"؟!",{a:"head",c:hc,dy:.9},"#ffd23a");F.snd(tc-.4,"snap")}
   things.forEach(A=>{const s=okSt(A);if(s!==A.st0)state(F.cueOf(A),tc,s,.8)});
-  W.A.filter(A=>A.per||A.ani).forEach((A,i)=>{const c=F.cueOf(A);if(A.sup&&!c.off)return;if(A.sup)return;pose(c,tc+.15+i*.12,A.per?okSt(A):(A.st0==="angry"||A.st0==="run"?"idle":A.st0));if(A.per&&A.st0==="stuck")state(c,tc,"stand",.6)});
+  W.A.filter(A=>A.per||A.ani).forEach((A,i)=>{const c=F.cueOf(A);if(A.sup&&!c.off)return;if(A.sup)return;pose(c,tc+.15+i*.12,A.per?okSt(A):(A.st0==="angry"||A.st0==="run"?(i%2?"sit":"happy"):A.st0));if(A.per&&A.st0==="stuck")state(c,tc,"stand",.6)});
   F.addFx("sparkle",tc,tc+1.2,{a:"world",p:fC},{s:1.6});F.addFx(W.env.indoor||W.spec.time!=="night"?"confetti":"fireworks",tc+.3,tc+6,{a:"world",p:[fp.x,4.6,fp.z]},{s:1});F.addFx("burst",tc,tc+.7,{a:"world",p:fC},{col:0x3ddc84,s:1.2});
   pose(hc,tc+.1,"cheer");F.snd(tc,"win");m=0}
  else if(oc==="backfire"){const hp=posAt(hc,tc);

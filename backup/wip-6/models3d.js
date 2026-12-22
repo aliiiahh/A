@@ -126,7 +126,7 @@ function FXSys(scene){const ico=n=>{const q=new T.IcosahedronGeometry(1,n),a=q.a
   bubbles:(o,t,x,y,z,s,i)=>{for(let k=0;k<12;k++){const u=(t*.35+k/12)%1;put("w",x+(rnd(k+i)-.5)*1.2*s+Math.sin(t*3+k)*.12,y+u*1.8*s,z+(rnd(k*3+i)-.5)*.8*s,(.05+rnd(k)*.08)*s*(u<.9?1:(1-u)*10),0xd8f2ff)}},
   foam:(o,t,x,y,z,s,i)=>{for(let k=0;k<18;k++){const u=(t*.25+k/18)%1,a=rnd(k+i)*6.28,r=rnd(k*3+i)*.8*s;put("w",x+Math.cos(a)*r,y+u*.5*s+rnd(k*9)*.2,z+Math.sin(a)*r*.7,(.12+rnd(k)*.12)*s*Math.sin(u*Math.PI),0xffffff)}},
   confetti:(o,t,x,y,z,s,i)=>{const CC=[0xff4b5c,0xffd23a,0x3ddc84,0x3a86ff,0xb38bff,0xff8ad8];for(let k=0;k<40;k++){const u=(t*.22+rnd(k+i))%1;put("g",x+(rnd(k*3+i)-.5)*7*s+Math.sin(t*2+k)*.3,y+4.5*s-u*4.8*s,z+(rnd(k*5+i)-.5)*4*s,.09*s,CC[k%6],t*4+k,t*3+k,1.6,.25,1)}},
-  zzz:(o,t,x,y,z,s,i)=>{for(let k=0;k<3;k++){const u=(t*.4+k/3)%1,q=s*(.08+u*.12);const bx=x+u*.6+Math.sin(u*6)*.1,by=y+u*1.2;put("g",bx,by+q*.9,z,q,0x9fd0ff,0,0,1.6,.3,.3);put("g",bx,by-q*.9,z,q,0x9fd0ff,0,0,1.6,.3,.3);put("g",bx,by,z,q,0x9fd0ff,0,0,.3,1.8,.3,)}},
+  zzz:(o,t,x,y,z,s,i)=>{for(let k=0;k<3;k++){const u=(t*.4+k/3)%1,q=s*(.08+u*.12);const bx=x+u*.6+Math.sin(u*6)*.1,by=y+u*1.2,c=u<.5?0x1de9ff:0x99bcff,e=u>.85?(1-u)/.15:1;put("g",bx,by+q*.9*e,z,q*e,c,0,0,1.7,.36,.36);put("g",bx,by-q*.9*e,z,q*e,c,0,0,1.7,.36,.36);for(let j=-1;j<=1;j++)put("g",bx+j*q*.42*e,by+j*q*.46*e,z,q*e,c,0,0,.5,.46,.36)}},
   notes:(o,t,x,y,z,s,i)=>{const CC=[0xff8ad8,0x7ff0ff,0xffe14d];for(let k=0;k<5;k++){const u=(t*.5+k/5)%1,px=x+(rnd(k+i)-.5)*1.2+Math.sin(t*3+k)*.2,py=y+u*1.6;put("g",px,py,z,.09*s*(1-u*.3),CC[k%3]);put("g",px+.07*s,py+.14*s,z,.03*s,CC[k%3],0,0,1,6,1)}},
   paper:(o,t,x,y,z,s,i)=>{for(let k=0;k<12;k++){const u=(t*.3+rnd(k+i))%1;put("g",x+(rnd(k*3+i)-.5)*2*s+u*1.5*s*(o.wind||0),y+Math.sin(u*Math.PI)*2*s+.2,z+(rnd(k*5)-.5)*1.5*s,.2*s,0xf7f7f2,t*2+k,t*3+k,1.4,.05,1)}},
   heat:(o,t,x,y,z,s,i)=>{for(let k=0;k<8;k++){const u=(t*.6+k/8)%1;put("g",x+(rnd(k+i)-.5)*1*s+Math.sin(t*5+k)*.1,y+u*1.5*s,z,.05*s*(1-u),0xff6a2a,0,0,1,3,1)}},
@@ -222,7 +222,7 @@ function lyingRot(I,a){// rotate the model onto its side and lift it so its lowe
 const isP=I=>I.fam==="person",isA=I=>I.fam==="animal",isV=I=>I.fam==="vehicle";
 function setState(I,st){clearLayer(I);const R=I.R,m=I.model,h=I.h,w=I.w,bs=I.bs||1;I.st=st;m.position.set(0,0,0);m.rotation.set(0,0,0,"XYZ");m.scale.setScalar(bs);
  if(I.R.root)I.R.root.position.set(0,0,0);
- if(R.open)R.open(0);if(R.power)R.power(I.k==="lamp_post"||I.k==="traffic_light"||I.k==="screen"||I.k==="tv"||I.k==="monitor"||I.k==="laptop"||I.k==="phone"||I.k==="atm"?1:0);
+ if(R.open)R.open(0);if(R.power)R.power(I.k==="lamp_post"||I.k==="traffic_light"||I.k==="screen"||I.k==="tv"||I.k==="monitor"||I.k==="laptop"||I.k==="phone"||I.k==="atm"||I.k==="cashier"||I.k==="stove"?1:0);
  if(R.wheels)R.wheels.forEach(wv=>wv.scale.set(1,1,1));
  if(I.parts){I.parts.forEach(p=>{p.c.position.copy(p.p);p.c.rotation.copy(p.r)});I.parts=null}
  if(I.xm){m.remove(I.xm.g);I.xm.hid.forEach(c=>c.visible=true);I.xm=null}
