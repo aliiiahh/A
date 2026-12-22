@@ -36,44 +36,50 @@ const STROKE={hit:1/1.9,hammer:1/3.6,kick:1/1.4,dig:1/2.2},TSP=p=>STROKE[p]?TS.c
  TSB=(a,b)=>STROKE[a]||STROKE[b]?Array.from({length:16},(_,i)=>i*(STROKE[a]||STROKE[b])/16).concat(TS2):TS2;
 const TS4=Array.from({length:110},(_,i)=>i*.4813+(i%3)*.071);
 const vis=(o,stop)=>{for(let q=o;q&&q!==stop;q=q.parent)if(q.visible===false)return false;return true};
-/* the model's box in a frame that has the wrapper's position and turn removed but keeps its scale (so it is in world units) */
-function boxOf(I){if(!T)T=MD3.T;const g=I.g,b=new T.Box3(),tb=new T.Box3(),M=new T.Matrix4();g.updateMatrixWorld(true);
- const F=new T.Matrix4().makeRotationY(g.rotation.y).setPosition(g.position).invert();
- const take=root=>root.traverse(o=>{if(!o.isMesh||!o.geometry||!vis(o,g)||o.userData.nb)return;const ge=o.geometry;if(!ge.boundingBox)ge.computeBoundingBox();tb.copy(ge.boundingBox).applyMatrix4(M.multiplyMatrices(F,o.matrixWorld));if(isFinite(tb.min.x))b.union(tb)});
- take(I.model);if(I.st==="frozen")take(I.layer);
+/* what an actor is made of, as boxes: f(matrix, [x0,x1,y0,y1,z0,z1]). A person is a short list of boxes on his joints and round his cloth
+   (people3d), anything else the box of each of its meshes */
+function eachBox(I,f){const g=I.g,take=root=>root.traverse(o=>{if(!o.isMesh||!o.geometry||!vis(o,g)||o.userData.nb)return;const ge=o.geometry;let q=ge.userData.bx;
+  if(!q){if(!ge.boundingBox)ge.computeBoundingBox();const b=ge.boundingBox;q=[b.min.x,b.max.x,b.min.y,b.max.y,b.min.z,b.max.z];ge.userData.bx=q}if(isFinite(q[0]))f(o.matrixWorld,q)});
+ g.updateMatrixWorld(true);if(I.R&&I.R.px)PPL.boxes(I.R,f);else take(I.model);if(I.st==="frozen"&&I.layer)take(I.layer)}
+/* its box in a frame that has the wrapper's position and turn removed but keeps its scale (so it is in world units) */
+function boxOf(I){if(!T)T=MD3.T;const g=I.g,b=new T.Box3(),M=new T.Matrix4(),v=new T.Vector3(),F=new T.Matrix4().makeRotationY(g.rotation.y).setPosition(g.position).invert();
+ eachBox(I,(m,q)=>{M.multiplyMatrices(F,m);for(let i=0;i<8;i++)b.expandByPoint(v.set(q[i&1],q[i&2?3:2],q[i&4?5:4]).applyMatrix4(M))});
  if(b.isEmpty())b.set(new T.Vector3(-.4,0,-.4),new T.Vector3(.4,1,.4));return b}
 const lb=b=>({x0:b.min.x,x1:b.max.x,z0:b.min.z,z1:b.max.z,y0:b.min.y,y1:b.max.y});
 /* footprints are measured in three height bands (feet/legs, body/hands, raised arms/heads/tops): a person's raised arms never
    block a low sofa next to them, but a table top at hand height does */
-const BANDS=[0,.5,1,1.5,2,2.5,3,3.5,99],NB=BANDS.length-1;
-function slabsOf(I){if(!T)T=MD3.T;const g=I.g,M=new T.Matrix4(),v=new T.Vector3(),P=[];g.updateMatrixWorld(true);
+// (the first is for what hangs below the wrapper: the shins of somebody sitting on something)
+const BANDS=[-9,0,.5,1,1.5,2,2.5,3,3.5,99],NB=BANDS.length-1;
+function slabsOf(I){if(!T)T=MD3.T;const g=I.g,M=new T.Matrix4(),v=new T.Vector3(),P=[];
  const F=new T.Matrix4().makeRotationY(g.rotation.y).setPosition(g.position).invert(),S=new Array(NB).fill(null);
  const add=(k,x,y,z)=>{const s=S[k];if(!s)S[k]={x0:x,x1:x,z0:z,z1:z,y0:y,y1:y};else{if(x<s.x0)s.x0=x;if(x>s.x1)s.x1=x;if(z<s.z0)s.z0=z;if(z>s.z1)s.z1=z;if(y<s.y0)s.y0=y;if(y>s.y1)s.y1=y}};
  // each mesh's box, turned as it really is, cut exactly by each band (its corners inside the band + where its edges cross the band's planes);
  // a mere sliver (under 5 cm) of a mesh in a band does not count, unless the whole mesh is that thin
- const take=root=>root.traverse(o=>{if(!o.isMesh||!o.geometry||!vis(o,g)||o.userData.nb)return;const ge=o.geometry;if(!ge.boundingBox)ge.computeBoundingBox();const bb=ge.boundingBox;if(!isFinite(bb.min.x))return;
-  M.multiplyMatrices(F,o.matrixWorld);let my0=1e9,my1=-1e9;for(let i=0;i<8;i++){v.set(i&1?bb.max.x:bb.min.x,i&2?bb.max.y:bb.min.y,i&4?bb.max.z:bb.min.z).applyMatrix4(M);P[i]=[v.x,v.y,v.z];my0=Math.min(my0,v.y);my1=Math.max(my1,v.y)}
+ eachBox(I,(m,bb)=>{M.multiplyMatrices(F,m);let my0=1e9,my1=-1e9;for(let i=0;i<8;i++){v.set(bb[i&1],bb[i&2?3:2],bb[i&4?5:4]).applyMatrix4(M);P[i]=[v.x,v.y,v.z];my0=Math.min(my0,v.y);my1=Math.max(my1,v.y)}
   const thin=my1-my0<.05;
   for(let k=0;k<NB;k++){const y0=BANDS[k],y1=BANDS[k+1],ov=Math.min(my1,y1)-Math.max(my0,y0);if(thin?!((my0+my1)/2>=y0&&(my0+my1)/2<y1):ov<.05)continue;
    for(let i=0;i<8;i++){const q=P[i];if(q[1]>=y0&&q[1]<=y1)add(k,q[0],q[1],q[2])}
    for(let i=0;i<8;i++)for(const bit of[1,2,4]){if(i&bit)continue;const a=P[i],b=P[i|bit];for(const yy of[y0,y1]){if((a[1]-yy)*(b[1]-yy)<0){const u=(yy-a[1])/(b[1]-a[1]);add(k,a[0]+(b[0]-a[0])*u,yy,a[2]+(b[2]-a[2])*u)}}}
    if(thin){const s=S[k];if(s){s.y1=Math.max(s.y1,s.y0+.05)}}}});
- take(I.model);if(I.st==="frozen"&&I.layer)take(I.layer);
- if(S.every(q=>!q))S[0]={x0:-.4,x1:.4,z0:-.4,z1:.4,y0:0,y1:.5};return S}
+ if(S.every(q=>!q))S[1]={x0:-.4,x1:.4,z0:-.4,z1:.4,y0:0,y1:.5};return S}
 const uniS=(a,b)=>a?a.map((s,k)=>s&&b[k]?uni(s,b[k]):s||(b[k]&&Object.assign({},b[k]))):b.map(s=>s&&Object.assign({},s));
 const uni=(a,b)=>a?{x0:Math.min(a.x0,b.x0),x1:Math.max(a.x1,b.x1),z0:Math.min(a.z0,b.z0),z1:Math.max(a.z1,b.z1),y0:Math.min(a.y0,b.y0),y1:Math.max(a.y1,b.y1)}:b;
 /* a person's box while holding a pose (the real rig, posed without blending) */
-function poseBox(I,p){const R=I.R,k=I.k+"|"+(I.g.scale.x).toFixed(2)+"|"+p;if(PB.has(k))return PB.get(k);const y=I.g.rotation.y,pos=I.g.position.clone();I.g.rotation.y=0;I.g.position.set(0,0,0);
- const s={ps:R._ps,lp:R._lp,bf:R._bf,bt:R._bt,bfs:R._bfs};let all=null,sl=null;
+/* (someone sitting on something: how high it is decides where his feet are) */
+const sitH=(I,p)=>p==="sit"?Math.round((I.R.seat||0)*20)/20:/(^|>)sit(>|$)/.test(p)?Math.round((I.R.seat||0)*5)/5:0,
+ pkey=(I,p)=>I.R.mk+"|"+(I.g.scale.x*I.bs).toFixed(2)+"|"+sitH(I,p)+"|"+p,
+ meas=(I,p,f)=>{const R=I.R,g=I.g,y=g.rotation.y,x0=g.position.x,y0=g.position.y,z0=g.position.z,s=[R._ps,R._lp,R._bf,R._bt,R._bfs,R.G,R.G2,R.seat];R.seat=sitH(I,p);g.rotation.y=0;g.position.set(0,0,0);R.G=R.G2=null;PPL.meas=1;
+  try{return f(R)}finally{PPL.meas=0;[R._ps,R._lp,R._bf,R._bt,R._bfs,R.G,R.G2,R.seat]=s;g.rotation.y=y;g.position.set(x0,y0,z0)}};
+function poseBox(I,p){const k=pkey(I,p);if(PB.has(k))return PB.get(k);return meas(I,p,R=>{let all=null,sl=null;
  // a pose moves: measure it over its whole cycle
- for(const tt of TSP(p)){R._ps=p;R._bf=null;MD3.pose(R,p,tt,0);all=uni(all,lb(boxOf(I)));sl=uniS(sl,slabsOf(I))}
- R._ps=s.ps;R._lp=s.lp;R._bf=s.bf;R._bt=s.bt;R._bfs=s.bfs;I.g.rotation.y=y;I.g.position.copy(pos);const b={all,sl};PB.set(k,b);return b}
+ for(const tt of TSP(p)){R._ps=p;R._bf=null;PPL.pose(R,p,tt,0);all=uni(all,lb(boxOf(I)));sl=uniS(sl,slabsOf(I))}
+ const b={all,sl};PB.set(k,b);return b})}
 /* the rig on its way from pose a to pose b: everywhere its arms, legs and props pass through during the .32 s blend (one envelope) */
-function blendSl(I,a,b){const R=I.R,key=I.k+"|"+(I.g.scale.x).toFixed(2)+"|"+a+">"+b;if(PB.has(key))return PB.get(key);const y=I.g.rotation.y,pos=I.g.position.clone();I.g.rotation.y=0;I.g.position.set(0,0,0);
- const s={ps:R._ps,lp:R._lp,bf:R._bf,bt:R._bt,bfs:R._bfs};let sl=null;
+function blendSl(I,a,b){const key=pkey(I,a+">"+b);if(PB.has(key))return PB.get(key);return meas(I,a+">"+b,R=>{let sl=null;
  // (densely: a hand crosses a half-metre band in a few hundredths of a second of the blend)
- for(const k of BK)for(const tt of TSB(a,b)){R._ps=a;R._bf=null;MD3.pose(R,a,tt,0);const snap=R._lp;R._ps=b;R._bf=k<1?snap:null;R._bfs=a;R._bt=tt-k*.32;MD3.pose(R,b,tt,0);sl=uniS(sl,slabsOf(I))}
- R._ps=s.ps;R._lp=s.lp;R._bf=s.bf;R._bt=s.bt;R._bfs=s.bfs;I.g.rotation.y=y;I.g.position.copy(pos);PB.set(key,sl);return sl}
+ const TB=TSB(a,b),SN=TB.map(tt=>{R._ps=a;R._bf=null;PPL.pose(R,a,tt,0);return R._lp});
+ for(const k of BK)for(let i=0;i<TB.length;i++){const tt=TB[i];R._ps=b;R._bf=k<1?SN[i]:null;R._bfs=a;R._bt=tt-k*.32;PPL.pose(R,b,tt,0);sl=uniS(sl,slabsOf(I))}
+ PB.set(key,sl);return sl})}
 /* a thing on its way from state s0 to s1: the film glides its model between the two (a cupboard falling sweeps an arc) */
 function morphSl(A,s0,s1){const I=A.I,m=I.model,key=s0+">"+s1;A.mc=A.mc||new Map();if(A.mc.has(key))return A.mc.get(key);
  const y=I.g.rotation.y,pos=I.g.position.clone(),c=I.ctx,keep=I.st,t0=I.t0;I.g.rotation.y=0;I.g.position.set(0,0,0);I.ctx=Object.assign({},c,{fx:null});
@@ -142,6 +148,8 @@ function build(scene,spec,sc,fx,opt){T=MD3.T;opt=opt||{};
  W.faceYaw=(A,x,z)=>{if(+A.o.rot)return(+A.o.rot)*Math.PI/180;const f=A.to||W.focus;if(f===A||A.sup)return 0;let dx=f.x-x,dz=f.z-z;const d=Math.hypot(dx,dz)||1;dx=dx/d*.55;dz=dz/d*.55+.45;return Math.atan2(dx,dz)};
  W.A.slice().sort((a,b)=>(a.per?1:0)-(b.per?1:0)).forEach(A=>{const r=(+A.o.rot||0)*Math.PI/180;if(!A.per){A.yaw=A.ani&&!r?(A.x<W.focus.x?0:Math.PI):r;return}
   if(A.sup&&SEAT.test(A.sup.k)){A.yaw=A.sup.yaw;return}if(r){A.yaw=r;return}A.yaw=W.faceYaw(A,A.x,A.z)});
+ // how high each sitter's seat is (on the real model, where he will sit): his legs are measured, and shown, for that height
+ W.A.forEach(A=>{if(!A.per||!A.sup)return;const S=A.sup,g=S.I.g;g.position.set(S.x,0,S.z);g.rotation.y=S.yaw;const x=A.x,z=A.z;A.x=S.x+A.dx;A.z=S.z+A.dz;A.I.R.seat=seatOf(A,rideY(W,A));A.x=x;A.z=z});
  /* measure every footprint over all the states/poses this round can show */
  W.A.forEach(A=>{const I=A.I,st=A.st0;let fp=null;
   let sl=null;
@@ -158,16 +166,18 @@ function build(scene,spec,sc,fx,opt){T=MD3.T;opt=opt||{};
  solve(W);
  W.A.forEach(A=>{A.I.g.position.set(A.x,A.y,A.z);A.I.g.rotation.y=A.yaw});
  W.A.forEach(A=>{if(A.sup)A.y=rideY(W,A)});W.A.forEach(A=>A.I.g.position.y=A.y);
- W.CLIMB=CLIMB;W.SEAT=SEAT;W.FLAT=FLAT;W.box=(A,pad)=>box(A,pad);W.body=(A,pad)=>body(A,pad);W.slabs=(A,pad,x,z,a)=>slabs(A,pad,x,z,a);W.sepA=sepA;W.surf=surf;W.approach=(T,sp,psl,gap,ign)=>approach(W,T,sp,psl,gap,ign);W.poseSl=(I,p)=>poseBox(I,p).sl;W.blendSl=blendSl;
+ W.CLIMB=CLIMB;W.SEAT=SEAT;W.FLAT=FLAT;W.box=(A,pad)=>box(A,pad);W.body=(A,pad)=>body(A,pad);W.slabs=(A,pad,x,z,a)=>slabs(A,pad,x,z,a);W.sepA=sepA;W.surf=surf;W.seatOf=seatOf;W.approach=(T,sp,psl,gap,ign)=>approach(W,T,sp,psl,gap,ign);W.poseSl=(I,p)=>poseBox(I,p).sl;W.blendSl=blendSl;
  // a pose as the hero gets into it: the pose itself and the way there from standing (and back)
  W.actSl=(I,p)=>p==="stand"?poseBox(I,p).sl:uniS(uniS(poseBox(I,p).sl,blendSl(I,"stand",p)),blendSl(I,p,"stand"));W.obbR=obbR;
  W.stateSl=(A,st)=>{A.stc=A.stc||new Map();if(!A.stc.has(st)){const keep=A.I.st,t0=A.I.t0;A.stc.set(st,stateBox(A.I,st).sl);A.I.set(keep);A.I.t0=t0}return A.stc.get(st)};W.topAt=topAt;W.rideY=A=>rideY(W,A);W.sep=sep;W.cdist=cdist;W.ext=ext;W.obb=obb;
  W.nav=null;W.grid=ign=>grid(W,ign);W.path=(a,b,ign)=>path(W,a,b,ign);W.free=(x,z,r,ign)=>free(W,x,z,r,ign);W.spot=(A,o)=>spot(W,A,o);W.spots=(A,o)=>spots(W,A,o);W.seen=(x,z,ign)=>seen(W,x,z,ign);W.standOn=(T,psl,a,ign,sit)=>standOn(W,T,psl,a,ign,sit);W.morphSl=(A,a,b)=>morphSl(A,a,b);W.posedFree=(x,z,a,psl,ign,y)=>posedFree(W,x,z,a,psl,ign,y);W.clear=(x0,z0,x1,z1,r,ign)=>segClear(W,x0,z0,x1,z1,r,ign);
- W.dispose=()=>{W.all.forEach(A=>scene.remove(A.I.g));env.dispose()};
+ W.dispose=()=>{W.all.forEach(A=>{scene.remove(A.I.g);if(A.I.R&&A.I.R.dispose)A.I.R.dispose()});env.dispose()};
  return W}
 /* where a rider's wrapper goes: on top of its support's real surface (a person sits with the hips on it) */
 function rideY(W,A){const S=A.sup;if(!S)return 0;const top=topAt(S,A.x,A.z);if(!A.per)return Math.max(0,top-.01);
- const p=A.pose||A.st0;return Math.max(0,top-(p==="sitf"?.16:p==="sit"?.38:p==="sleep"||p==="faint"?.05:0))}
+ const p=A.pose||A.st0,k=A.I.bs*A.I.g.scale.y;return Math.max(0,top-k*(p==="sitf"?.03:p==="sit"?.38:p==="sleep"||p==="faint"?.05:0))}
+/* the seat's height above the floor, in the sitter's own units (his feet reach down for it) */
+const seatOf=(A,y)=>Math.max(0,y)/(A.I.bs*A.I.g.scale.y||1);
 /* ---- the layout solver ---- */
 function solve(W){const L=W.A,roots=()=>L.filter(A=>!A.sup&&!A.out);
  const place=()=>L.forEach(A=>{if(A.sup){A.x=A.sup.x+A.dx;A.z=A.sup.z+A.dz}});
@@ -271,8 +281,14 @@ function standOn(W,T,psl,a,ign,sitting){T.I.g.updateMatrixWorld(true);const B=bo
   if(!posedFree(W,x,z,a,psl,[T].concat(ign||[]),top))continue;
   const sc=Math.hypot(lx,lz)*.3-(B.s*lx*0+(-lx*B.s+lz*B.c)*0)-(z-B.z)*.6;if(!best||sc<best.sc)best={x,z,y:top,sc}}
  return best}
+/* the same for a person: the boxes he is made of, in his own pose */
+function surfP(A,x,y,z){const I=A.I,p=A.st0==="sit"&&!A.sup?"sitf":A.st0,g=I.g,L=Math.hypot(A.x-x,A.z-z)||1,dx=(A.x-x)/L,dz=(A.z-z)/L,s=[I.R._ps,I.R._lp,I.R._bf,I.R.G,I.R.G2];let best=1e9;
+ I.R._ps=p;I.R._bf=I.R.G=I.R.G2=null;PPL.meas=1;PPL.pose(I.R,p,.2,0);PPL.meas=0;[I.R._ps,I.R._lp,I.R._bf,I.R.G,I.R.G2]=s;g.position.set(A.x,A.y||0,A.z);g.rotation.y=A.yaw;
+ const N=new T.Matrix4(),o=new T.Vector3(),d=new T.Vector3();eachBox(I,(m,q)=>{N.copy(m).invert();o.set(x,y,z).applyMatrix4(N);d.set(x+dx,y,z+dz).applyMatrix4(N).sub(o);let a=-1e9,b=1e9;
+  for(const[k,i]of[["x",0],["y",2],["z",4]]){if(Math.abs(d[k])<1e-9){if(o[k]<q[i]||o[k]>q[i+1])return;continue}let u=(q[i]-o[k])/d[k],v=(q[i+1]-o[k])/d[k];if(u>v)[u,v]=[v,u];a=Math.max(a,u);b=Math.min(b,v)}
+  if(a<=b&&b>0&&a<best)best=Math.max(0,a)});return best<L+3?{d:best,p:[x+dx*best,y,z+dz*best]}:null}
 /* the real surface of an actor seen from a point, along the line to its centre at height y (a ray onto its meshes) */
-function surf(A,x,y,z){if(!RC.r){RC.r=new T.Raycaster();RC.o=new T.Vector3();RC.d=new T.Vector3(0,-1,0)}A.I.g.updateMatrixWorld(true);const dx=A.x-x,dz=A.z-z,L=Math.hypot(dx,dz)||1,d=new T.Vector3(dx/L,0,dz/L);
+function surf(A,x,y,z){if(A.per)return surfP(A,x,y,z);if(!RC.r){RC.r=new T.Raycaster();RC.o=new T.Vector3();RC.d=new T.Vector3(0,-1,0)}A.I.g.updateMatrixWorld(true);const dx=A.x-x,dz=A.z-z,L=Math.hypot(dx,dz)||1,d=new T.Vector3(dx/L,0,dz/L);
  RC.o.set(x,y,z);RC.r.set(RC.o,d);RC.r.far=L+3;const h=RC.r.intersectObject(A.I.model,true).find(q=>q.object.isMesh&&vis(q.object,A.I.g)&&!q.object.userData.nb);RC.r.far=Infinity;
  return h?{d:h.distance,p:[h.point.x,h.point.y,h.point.z]}:null}
 return{build,ST,RES,UPR,POSES,SEAT,CLIMB,SWAY,FLAT,BANDS,boxOf,slabsOf,poseBox,stateBox,sep,sepA,cdist,ext,obbR,approach,reset:()=>{PB=new Map()}}})();

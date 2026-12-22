@@ -21,13 +21,50 @@ function posAt(c,t){const P=c.P;if(t<=P[0].t)return P[0];let i=P.length-1;while(
  const u=(t-a.t)/((b.t-a.t)||1),e=b.ez?ease(u):b.eo?1-(1-u)*(1-u):u;return{x:lerp(a.x,b.x,e),z:lerp(a.z,b.z,e),y:lerp(a.y,b.y,e)+(b.arc?4*b.arc*u*(1-u):0)}}
 function yawAt(c,t){const Y=c.Y;let i=Y.length-1;while(i>0&&Y[i].t>t)i--;const k=Y[i],v0=k.f!=null?k.f:i?Y[i-1].v:k.v;return k.d>0?v0+(k.v-v0)*ease((t-k.t)/k.d):k.v}   // (f: the way he faced as the turn began, perhaps in the middle of another; the turn goes the way it was planned, short or long)
 const stepAt=(L,t)=>{let r=null;for(const k of L){if(k.t<=t)r=k;else break}return r};
+/* ---------- the steps under a walk ----------
+   A walk is cut into whole steps, from the moment he sets off to the moment he stands: every step has its own place on the real
+   path (where his body passes over it, facing the way he faces then), and the foot that lands there stays there until it is lifted.
+   So feet never slide, whatever the speed, the curve or the slowing down. Turning on the spot is done in small steps too.
+   c.gs: the walks of a track, worked out once: {t0,t1,n (steps),K:[{t0,t1,a,b,s0,s1}] (its straight pieces, with the steps done by then)} */
+const onFloor=p=>!(p.y>.06);
+function walks(c){const P=c.P,Q=c.Q,key=P.length+"|"+P[P.length-1].t+"|"+Q.length+"|"+c.Y.length;if(c.gs&&c.gs.key===key)return c.gs;
+ const I=c.A.I,sc=(I.g.scale.x||1)*(I.R&&I.R.root?I.R.root.scale.x:1),out=[];out.key=key;out.sc=sc;let g=null;
+ for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1],d=Math.hypot(b.x-a.x,b.z-a.z),dt=b.t-a.t;
+  if(b.arc||!onFloor(a)||!onFloor(b)){g=null;continue}
+  if(d<.02){if(dt>.06)g=null;continue}
+  if(!g){g={t0:a.t,t1:b.t,K:[],n:0};out.push(g)}
+  const q=stepAt(Q,(a.t+b.t)/2),run=q&&q.v==="run"?1:0,sp=d/Math.max(.05,dt),l=run?cl(.82+sp*.16,1.3,1.62):cl(.62+sp*.18,.5,1.12);
+  const s0=g.n;g.n+=d/(l*sc);g.K.push({t0:a.t,t1:b.t,a,b,s0,s1:g.n,run});g.t1=b.t}
+ for(const g of out){const n=Math.max(1,Math.round(g.n)),k=n/g.n;g.K.forEach(q=>{q.s0*=k;q.s1*=k});g.n=n;
+  // the foot on the side he turns to first goes first
+  const y0=yawAt(c,g.t0),y1=yawAt(c,g.t0+.25),d=angL(y0,y1,1)-y0;g.first=d>.06?1:d<-.06?-1:((Math.round(g.t0*10)&1)?1:-1)}
+ return c.gs=out}
+const GAIT={s:0,n:1,l:1,run:0,first:1,v:0,at:null},GAITB={s:0,n:1,l:1,run:0,first:1,v:0,at:null},TURN={tn:1,u:0,a0:0,a1:0},TURNB={tn:1,u:0,a0:0,a1:0};
+/* what the rig needs to know at time t: his steps (or his turn on the spot), in his own frame and units; null when his feet stand still or he is in the air */
+function gait(c,t,B){const W=walks(c),sc=W.sc;let g=null;for(const q of W)if(t>=q.t0&&t<q.t1){g=q;break}
+ if(g){const K=g.K,k=K.find(q=>t<q.t1)||K[K.length-1],u=cl((t-k.t0)/((k.t1-k.t0)||1),0,1),b=k.b,e=b.ez?ease(u):b.eo?1-(1-u)*(1-u):u,de=b.ez?6*u*(1-u):b.eo?2*(1-u):1,G=B?GAITB:GAIT,
+   px=lerp(k.a.x,b.x,e),pz=lerp(k.a.z,b.z,e),yw=yawAt(c,t),cs=Math.cos(yw),sn=Math.sin(yw),L=Math.hypot(b.x-k.a.x,b.z-k.a.z);
+  const runAt=tt=>{let r=0;for(const o of[-.16,-.08,0,.08,.16]){const q=stepAt(c.Q,tt+o);r+=q&&q.v==="run"?.2:0}return r};
+  G.s=lerp(k.s0,k.s1,e);G.n=g.n;G.first=g.first;G.run=runAt(t);G.v=L/((k.t1-k.t0)||1)*de/sc;G.l=L/((k.s1-k.s0)||1)/sc;
+  const o={x:0,z:0,yaw:0};G.at=(i,side)=>{let q=K[0];for(const w of K){q=w;if(i<=w.s1+1e-9)break}
+   const w=cl((i-q.s0)/((q.s1-q.s0)||1),0,1),qb=q.b,tt=q.t0+(q.t1-q.t0)*(qb.ez?unease(w):qb.eo?1-Math.sqrt(Math.max(0,1-w)):w),ya=i<=0?yawAt(c,g.t0):i>=g.n?yawAt(c,g.t1):yawAt(c,tt),end=i<=0||i>=g.n,
+    ox=side*(end?.2:lerp(.13,.1,runAt(tt)))*sc,oz=end?side*.03*sc:0,ca=Math.cos(ya),sa=Math.sin(ya),
+    wx=lerp(q.a.x,qb.x,w)+ox*ca+oz*sa-px,wz=lerp(q.a.z,qb.z,w)-ox*sa+oz*ca-pz;
+   o.x=(wx*cs-wz*sn)/sc;o.z=(wx*sn+wz*cs)/sc;o.yaw=angL(yw,ya,1)-yw;return o};
+  return G}
+ // on the spot: turning round
+ const Y=c.Y;let i=Y.length-1;while(i>0&&Y[i].t>t)i--;const k=Y[i];if(i>0&&k.d>0&&t<k.t+k.d){const v0=k.f!=null?k.f:Y[i-1].v,D=Math.abs(k.v-v0);
+  if(D>.35&&onFloor(posAt(c,t))){const G=B?TURNB:TURN,yw=yawAt(c,t);G.tn=D>1.7?2:1;G.u=ease((t-k.t)/k.d);G.a0=v0-yw;G.a1=k.v-yw;return G}}
+ return null}
+// (the time at which an eased move has covered the share w of its way)
+function unease(w){let a=0,b=1;for(let i=0;i<14;i++){const m=(a+b)/2;if(ease(m)<w)a=m;else b=m}return(a+b)/2}
 // a heading is where one goes or looks (atan2(dx,dz)); people are built looking +z, animals +x (their yaw is a quarter turn less)
 const FW=A=>A&&A.ani?-PI/2:0;
 // a person turning round sweeps their arms (and hat) through whatever is beside them: which way round is clear?
 // the short way, else the long way, else null (both touch something)
 // (against everything where it stands AND everyone as they are at that moment: somebody clapping or cowering next to him too)
 // (his arms as they really are then: still coming down out of the last pose, if he has only just changed it)
-function bodySl(c,t){const A=c.A,Q=c.Q,n=v=>/^(walk|run)$/.test(v)?"stand":v==="sit"&&!A.sup?"sitf":v;let i=-1;for(let j=0;j<Q.length;j++){if(Q[j].t<=t)i=j;else break}
+function bodySl(c,t){const A=c.A,Q=c.Q;if(A.per)A.I.R.seat=WW.seatOf(A,posAt(c,t).y);const n=v=>/^(walk|run)$/.test(v)?"stand":v==="sit"&&!A.sup?"sitf":v;let i=-1;for(let j=0;j<Q.length;j++){if(Q[j].t<=t)i=j;else break}
  const v=n(i>=0?Q[i].v:"stand");if(i>0&&t-Q[i].t<.32&&n(Q[i-1].v)!==v)return WW.blendSl(A.I,n(Q[i-1].v),v);return WW.poseSl(A.I,v)}
 function turnWay(c,t,cur,to,p0){if(!WW||!c.A.per)return to;const p=p0||posAt(c,t),A=c.A,
   SL=bodySl(c,t),ign=[A].concat(A.sup?[A.sup]:[]),CK=FF?mkCheck(FF,WW):null,
@@ -179,7 +216,7 @@ function mkCheck(F,W){const H=W.hero&&W.hero.A,cues=F.cues,nm=(A,v,y)=>v==="sit"
  // where an actor is at t, as slabs: a person in its pose (or on the way between two poses), a thing in its state
  const at=(c,t,v,from,f)=>{if(c.on&&(t<c.on[0]||t>c.on[1]))return[];const A=c.A,p=posAt(c,t),a=yawAt(c,t);if(A.ani){const q=stepAt(c.Q,t);return place(W.stateSl(A,q?q.v:A.st0),p,a)}
   if(A.per){if(v==null){const Q=c.Q;let i=0;for(let j=0;j<Q.length;j++){if(Q[j].t<=t)i=j;else break}const q=Q[i];v=q.v;if(i>0&&t-q.t<.32){from=Q[i-1].v;f=(t-q.t)/.32}}
-   v=nm(A,v,p.y);const sl=from!=null&&f!=null&&f<1?W.blendSl(A.I,nm(A,from,p.y),v):W.poseSl(A.I,v);return place(sl,p,a)}
+   A.I.R.seat=W.seatOf(A,p.y);v=nm(A,v,p.y);const sl=from!=null&&f!=null&&f<1?W.blendSl(A.I,nm(A,from,p.y),v):W.poseSl(A.I,v);return place(sl,p,a)}
   const S=c.S;let si=-1;for(let j=0;j<S.length;j++){if(S[j].t<=t)si=j;else break}const st=si>=0?S[si].v:A.st0;
   if(si>0&&S[si].md>0&&t-S[si].t<S[si].md+.1&&S[si-1].v!==st)return place(W.morphSl(A,S[si-1].v,st),p,a).concat(place(W.stateSl(A,st),p,a),place(W.stateSl(A,S[si-1].v),p,a));
   return place(W.stateSl(A,st),p,a)};
@@ -326,8 +363,8 @@ const FLOATS=/بالون|مظل|شمسي|balloon|umbrella/i;
 /* a place for the thing near what it is for, him on it (pose pz), and beside it, on foot, the place he sets it down from
    (to sit down he walks round to its front, turns to us and sits back onto it) */
 const tried=(vr,x,z,sd)=>vr.some(q=>Math.hypot(q.x-x,q.z-z)<(q.sd===sd?.75:.2));
-function placeGear(W,G,HI,T,f,from,op,vr){const sit=op==="sit",lad=G.gk==="ladder",pz=sit?(G.top<.72?"sitf":"sit"):lad?"wave":"cheer",dy=sit?(pz==="sit"?.38:.16):0,oz=G.gk==="chair"?.1:G.gk==="cushion"?.16:0;
- if(G.top>(sit?1.5:2.6))return null;
+function placeGear(W,G,HI,T,f,from,op,vr){const sit=op==="sit",lad=G.gk==="ladder",pz=sit?(G.top<.72?"sitf":"sit"):lad?"wave":"cheer",dy=sit?(pz==="sit"?.38:.03):0,oz=G.gk==="chair"?.1:G.gk==="cushion"?.16:0;
+ if(G.top>(sit?1.5:2.6))return null;HI.R.seat=Math.max(0,G.top-dy);
  const from0=sit?"stand":"hop",SPS=[W.poseSl(HI,pz),W.blendSl(HI,from0,pz),W.blendSl(HI,pz,from0)],PUT=W.actSl(HI,"put"),HP=W.actSl(HI,"hop"),ST0=W.poseSl(HI,"stand"),near=(A,d)=>W.spots(A,{d,from,n:24}),R=Math.hypot(G.fp.x1-G.fp.x0,G.fp.z1-G.fp.z0)/2,at=(x,z,a)=>{G.x=x;G.z=z;G.yaw=a};
  const lane=[];for(let k=0;k<30;k++)lane.push({x:cl(W.box(T).x+(k%2?-1:1)*(1.4+(k>>1)*.6),-8.6,8.6),z:W.ST.lane-.4-(k%3)*.5});
  for(const c of near(T,Math.max(.5,R-.2)).concat(T!==f?near(f,Math.max(.5,R-.2)):[],lane))for(const sd of from.x<=c.x?[-1,1]:[1,-1]){
@@ -429,7 +466,7 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
   let onSpot=null;
   if(gp){sp={x:gp.s.x,z:gp.s.z,yaw:gp.s.yaw};act={x:sp.x,z:sp.z,yaw:gp.s.yaw}}
   else if(fl){sp={x:fl.x,z:fl.z,yaw:fl.a};act={x:fl.x,z:fl.z,yaw:fl.a}}
-  else if(T&&V.m==="on"){const sit=op.k==="sit",pz=sit?"sit":V.p==="climb"?"cheer":V.p;const sa=sit&&W.SEAT.test(T.k)&&Math.abs(angL(0,T.yaw,1))<1.3?angL(0,T.yaw,1):0;onSpot=W.standOn(T,W.poseSl(HI,pz),sa,[],sit);if(onSpot)onSpot.a=sa;if(onSpot){onSpot.p=pz;sp=W.spot(T,{d:.1,from})}else{T=null}}
+  else if(T&&V.m==="on"){const sit=op.k==="sit",pz=sit?"sit":V.p==="climb"?"cheer":V.p;const sa=sit&&W.SEAT.test(T.k)&&Math.abs(angL(0,T.yaw,1))<1.3?angL(0,T.yaw,1):0;if(sit)HI.R.seat=Math.max(0,W.topAt(T,T.x,T.z)-.38);onSpot=W.standOn(T,W.poseSl(HI,pz),sa,[],sit);if(onSpot)onSpot.a=sa;if(onSpot){onSpot.p=pz;sp=W.spot(T,{d:.1,from})}else{T=null}}
   else if(T&&!onSpot&&!gp&&!fl){// every place around the target, every pose from the verb's own down to a plain one: the first that fits without touching anything
    const d0=V.m==="proj"?V.d:V.m==="touch"||V.m==="give"?.5:Math.max(.5,V.d-.3),cands=W.spots(T,{d:d0,from}).concat(V.m==="proj"?W.spots(T,{d:Math.max(1.4,V.d-.8),from}):[]);
    const tries=V.m==="proj"?[["windup",V.p],["windup","put"]]:V.m==="touch"||V.m==="give"||V.m==="near"?[[V.p],["give"],["put"]]:[[V.p],["give"],["stand"]];
@@ -636,4 +673,4 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
     const sl=W.stateSl(c.A,sk.v).concat(sk.md>0&&c.S.indexOf(sk)>0?W.morphSl(c.A,c.S[c.S.indexOf(sk)-1].v,sk.v):[]).filter(Boolean).map(b=>W.obbR(b,p.x,p.z,a,0,p.y||0));
     if(sl.some(o=>q[1]>o.y0-.1&&q[1]<o.y1+.1&&W.cdist(o,q[0],q[2])<.2)){L.splice(i+1,0,{t:sk.t,m:"poof"});F.addFx("puff1",sk.t,sk.t+.9,{a:"world",p:q},{col:0xffffff,s:.5,d:.8});break}}}});
  return legalize(F,W)}
-return{intro,fix,readPlan,legalize,mkCheck,FALL,VB,SAY,OUT,cue,posAt,yawAt,stepAt,aim,fitD,blocked,goodShot,nature,hsh}})();
+return{intro,fix,readPlan,legalize,mkCheck,FALL,VB,SAY,OUT,cue,posAt,yawAt,stepAt,walks,gait,aim,fitD,blocked,goodShot,nature,hsh}})();

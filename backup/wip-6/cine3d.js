@@ -4,11 +4,16 @@
    the disaster, or the 10–50 s movie of a plan) and plays it as a pure function of time: draw(c) renders the frame at the
    current time, tick(dt) moves time on (slow motion included). Arabic text stays in the crisp 2D layer (correct RTL shaping). */
 /* ===== PIXEL-ART PIPELINE =====
-   The 3D scene is rendered small (≈320-400 px wide, an exact integer fraction of the screen canvas), then one post pass turns it
+   The 3D scene is rendered small (≈600 px wide, an exact integer fraction of the screen canvas), then one post pass turns it
    into pixel art: tone curve + cool-shadow/warm-light grade, dark ink outlines from depth edges, 4x4 ordered dithering, and every
    pixel snapped to a fixed palette (taken from the neon street reference: navy/purple shadows, teal, warm lamp yellows, reds…).
    The low-res frame is then blown up with nearest-neighbour (crisp square pixels, all the same size). */
 const PIXPAL=[0x1d1659,0x081a3c,0x798ba8,0x543399,0x06062d,0x392d52,0x265a83,0x99bcff,0x763fb4,0x682f40,0x993333,0x53688c,0x6888c5,0x337599,0x3a0505,0x082b37,0x0d2759,0x2a1122,0xaf4ce5,0x3b2f83,0xffa500,0x6c6c6c,0xe4e54c,0x590d4b,0x59270d,0x7075a4,0xab0ec5,0xc50e0e,0xffff99,0xff9999,0x993358,0x0d482f,0x05b4a1,0x3e1650,0xe5af4c,0x851728,0xfff200,0x682f58,0x1f2a69,0xab7183,0x321769,0x3e2728,0x4b5465,0x3b6499,0xed1c24,0x2f193a,0x41112a,0x877bb7,0xab791f,0x889ae5,0x46537f,0x00ffc7,0xe6e6e6,0xd4c226,0xf4efe4,0xd8d2c4,0xa9a2b8,0xe9b98a,0xc98d5e,0x8e5a3a,0x5a3424,0xf0d08a,0xd9a55a,0xa8733a,0x6b4423,0xffffff,0x2e7d32,0x8bc34a,0xff6f3c,0x3ddc84,0x1de9ff,0xff4b9b,0xb0bec5,0x37474f,0xfbe3b8,0x8a5a7a,0xb98a8a,0x6a4a6a,0xf0c8a8,0xd89a7a,0xc8b0c8,0x9a7ab0,0x4a2a4a,0xe8d8c8,0x7a6a8a,0x3d8f4a,0x6fbf4a,0xa0d060,0xf0a070,0xe08850,0xffc890,0xc06a3a];
+/* for every colour (32 steps of red, green, blue) the palette's nearest one, as the eye sees it */
+function palLut(){const P=PIXPAL.map(h=>[(h>>16&255)/255,(h>>8&255)/255,(h&255)/255]),D=new Uint8Array(1024*32*4);
+ for(let b=0;b<32;b++)for(let g=0;g<32;g++)for(let r=0;r<32;r++){const R=r/31,G=g/31,B=b/31;let bd=1e9,k=P[0];for(const p of P){const x=R-p[0],y=G-p[1],z=B-p[2],m=(R+p[0])/2,d=(2+m)*x*x+4*y*y+(3-m)*z*z;if(d<bd){bd=d;k=p}}
+  const i=(g*1024+b*32+r)*4;D[i]=Math.round(k[0]*255);D[i+1]=Math.round(k[1]*255);D[i+2]=Math.round(k[2]*255);D[i+3]=255}
+ return D}
 /* the camera's ways out of a bad picture, smallest first: a turn round the subject (dy°), a rise (dp°), a step back or in (k ×);
    last, the same subject seen from out front, beyond the stage */
 const CAMS=(()=>{const L=[];for(const dy of[0,12,-12,24,-24,36,-36,50,-50,65,-65,80,-80])for(const dp of[0,10,20,32,-7])for(const k of[1,1.15,1.3,1.5,1.75,.86,.74]){
@@ -16,7 +21,7 @@ const CAMS=(()=>{const L=[];for(const dy of[0,12,-12,24,-24,36,-36,50,-50,65,-65
  L.sort((a,b)=>a.c-b.c);[[.75,3.4,9.6],[.55,5.6,11.6],[.4,7.6,13.6]].forEach((fr,j)=>L.push({fr,c:90+j}));return L})();
 const PIXVS="varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}";
 const PIXFS=`precision highp float;
-uniform sampler2D tC;uniform sampler2D tD;uniform vec2 uRes;uniform float uN,uF,uMos,uDith,uExp,uFlash,uVig,uSat,uInk,uEdge;uniform vec4 uTint;uniform vec3 uPal[96];uniform int uPN;
+uniform sampler2D tC;uniform sampler2D tD;uniform vec2 uRes;uniform float uN,uF,uMos,uDith,uExp,uFlash,uVig,uSat,uInk,uEdge;uniform vec4 uTint;uniform sampler2D uLut;
 varying vec2 vUv;
 float ld(vec2 p){p=clamp(p,vec2(0.),uRes-1.);float d=texture2D(tD,(p+.5)/uRes).r;float z=d*2.-1.;return 2.*uN*uF/(uF+uN-z*(uF-uN));}
 float b2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
@@ -40,8 +45,8 @@ void main(){
   e=max(e,step(th,ld(p+vec2(1.,0.))-d));e=max(e,step(th,ld(p-vec2(1.,0.))-d));e=max(e,step(th,ld(p+vec2(0.,1.))-d));e=max(e,step(th,ld(p-vec2(0.,1.))-d));
   c=mix(c,c*.22+vec3(.025,.02,.09),e*uInk);}
  c=clamp(c+(b4(p)-.5)*uDith,0.,1.);
- vec3 best=uPal[0];float bd=1e9;
- for(int i=0;i<96;i++){if(i>=uPN)break;vec3 k=uPal[i];vec3 dd=c-k;float r=(c.r+k.r)*.5;float dist=(2.+r)*dd.r*dd.r+4.*dd.g*dd.g+(3.-r)*dd.b*dd.b;if(dist<bd){bd=dist;best=k;}}
+ // the nearest colour of the palette, looked up in a 32×32×32 table worked out once (not searched for again at every pixel)
+ vec3 g=floor(c*31.+.5);vec3 best=texture2D(uLut,vec2((g.b*32.+g.r+.5)/1024.,(g.g+.5)/32.)).rgb;
  gl_FragColor=vec4(best,1.);
 }`;
 const V3={T:null,p:null,R:null,gl:null,P:null,
@@ -51,17 +56,23 @@ const V3={T:null,p:null,R:null,gl:null,P:null,
   r.setPixelRatio(1);r.setSize(320,180,false);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.NoToneMapping;
   r.setClearColor(0x07070b,1);this.gl=cv;this.R=r;this.pixInit();return r}catch(e){return null}},
  pixInit(){const T=this.T,r=this.R,half=!!(r.capabilities.isWebGL2&&r.extensions.has("EXT_color_buffer_float"));
-  const pal=PIXPAL.map(h=>new T.Vector3((h>>16&255)/255,(h>>8&255)/255,(h&255)/255));while(pal.length<96)pal.push(pal[0].clone());
-  const mat=new T.ShaderMaterial({vertexShader:PIXVS,fragmentShader:PIXFS,depthTest:false,depthWrite:false,uniforms:{tC:{value:null},tD:{value:null},uRes:{value:new T.Vector2(320,180)},uN:{value:.1},uF:{value:220},uMos:{value:1},uDith:{value:.035},uExp:{value:.8},uFlash:{value:0},uVig:{value:0},uSat:{value:1.22},uInk:{value:1},uEdge:{value:.045},uTint:{value:new T.Vector4(0,0,0,0)},uPal:{value:pal},uPN:{value:PIXPAL.length}}});
+  const lut=new T.DataTexture(palLut(),1024,32,T.RGBAFormat,T.UnsignedByteType);lut.minFilter=lut.magFilter=T.NearestFilter;lut.generateMipmaps=false;lut.needsUpdate=true;
+  const mat=new T.ShaderMaterial({vertexShader:PIXVS,fragmentShader:PIXFS,depthTest:false,depthWrite:false,uniforms:{tC:{value:null},tD:{value:null},uRes:{value:new T.Vector2(320,180)},uN:{value:.1},uF:{value:220},uMos:{value:1},uDith:{value:.035},uExp:{value:.8},uFlash:{value:0},uVig:{value:0},uSat:{value:1.22},uInk:{value:1},uEdge:{value:.045},uTint:{value:new T.Vector4(0,0,0,0)},uLut:{value:lut}}});
   const scn=new T.Scene(),q=new T.Mesh(new T.PlaneGeometry(2,2),mat);q.frustumCulled=false;scn.add(q);
   this.P={mat,u:mat.uniforms,scn,cam:new T.OrthographicCamera(-1,1,1,-1,0,1),rt:null,w:0,h:0,type:half?T.HalfFloatType:T.UnsignedByteType}},
- /* size of the low-res frame for a target canvas: integer scale k, ≈336 px wide */
- fit(cw){const k=Math.max(1,Math.round(cw/336)),w=Math.max(160,Math.floor(cw/k)),h=Math.round(w*9/16);return{k:cw<336?cw/w:k,w,h}},
+ /* size of the low-res frame for a target canvas: integer scale k, ≈600 px wide (fewer when the machine cannot keep up: ql) */
+ ql:0,QW:[600,460,340],
+ fit(cw){const Q=this.QW[this.ql],k=Math.max(1,Math.round(cw/Q)),w=Math.max(160,Math.floor(cw/k)),h=Math.round(w*9/16);return{k,w,h}},
+ /* how many pixels the screen canvas gets for a place pw real pixels wide: exactly those, if an even number of them makes one of
+    our pixels of the right size; else twice our picture, which the browser fits to the place */
+ back(pw){const k=Math.max(1,Math.round(pw/600)),w=Math.floor(pw/k);return w>=500&&w<=760?w*k:1200},
+ /* a machine that cannot keep up gets a coarser picture (once per step down, and it stays so) */
+ pace(){const n=performance.now(),d=n-(this.ft||n);this.ft=n;if(d<=0||d>400||document.hidden)return;this.fa=(this.fa==null?d:this.fa*.96+d*.04);this.fn=(this.fn||0)+1;if(this.fn>70&&this.fa>36&&this.ql<2){this.ql++;this.fn=0;this.fa=null}},
  resize(w,h){const T=this.T,P=this.P;if(P.w===w&&P.h===h)return;if(P.rt){P.rt.depthTexture&&P.rt.depthTexture.dispose();P.rt.dispose()}
   const rt=new T.WebGLRenderTarget(w,h,{type:P.type,minFilter:T.NearestFilter,magFilter:T.NearestFilter,generateMipmaps:false,depthBuffer:true});rt.depthTexture=new T.DepthTexture(w,h);rt.depthTexture.type=T.UnsignedIntType;
   P.rt=rt;P.w=w;P.h=h;P.u.uRes.value.set(w,h);P.u.tC.value=rt.texture;P.u.tD.value=rt.depthTexture;this.R.setSize(w,h,false)},
  /* render the scene through the pixel pass into the GL canvas, then nearest-blow it up onto the 2D canvas c */
- frame(scene,cam,c,o){const R=this.R,P=this.P,cv=c.canvas,f=this.fit(cv.width);this.resize(f.w,f.h);
+ frame(scene,cam,c,o){this.pace();const R=this.R,P=this.P,cv=c.canvas,f=this.fit(cv.width);this.resize(f.w,f.h);
   P.u.uN.value=cam.near;P.u.uF.value=cam.far;P.u.uMos.value=o.mos||1;P.u.uFlash.value=o.flash||0;P.u.uExp.value=o.exp||.8;P.u.uTint.value.copy(o.tint||P.u.uTint.value.set(0,0,0,0));
   R.setRenderTarget(P.rt);R.render(scene,cam);R.setRenderTarget(null);R.render(P.scn,P.cam);
   const dw=Math.round(f.w*f.k),dh=Math.round(f.h*f.k),ox=Math.floor((cv.width-dw)/2),oy=Math.floor((cv.height-dh)/2);
@@ -110,7 +121,7 @@ function cine(T,plan,sc,opt){
  if(intro)F=CF.intro(W,sc,opt);
  else{// the fix starts where the disaster left everyone (the intro is compiled, never played, to know where that is)
   try{const pre=CF.intro(W,sc,{});(pre.moves||[]).forEach(m=>{m.A.x=m.x;m.A.z=m.z;m.A.yaw=m.yaw;m.A.I.g.position.set(m.x,m.A.y,m.z)})}catch(e){}
-  const I=MD3.inst({k:"man",st:"stand",x:0,z:0,seed:1},W.ctx);I.ph=0;scene.add(I.g);W.hero={A:{I,k:"man",per:true,ani:false,fam:"person",y:0,riders:[],x:-11,z:W.ST.lane,yaw:0,st0:"stand",o:{k:"man"}}};
+  const I=MD3.inst({k:"man",st:"stand",x:0,z:0,seed:1,hero:opt.col||0x2f7fd6},W.ctx);I.ph=0;scene.add(I.g);W.hero={A:{I,k:"man",per:true,ani:false,fam:"person",y:0,riders:[],x:-11,z:W.ST.lane,yaw:0,st0:"stand",o:{k:"man"}}};
   F=CF.fix(W,plan||{},sc,Object.assign({},opt,{gear}))}
  const DUR=F.dur;if(!intro&&DUR>50)rescale(F,50/DUR);else if(!intro&&DUR<10)rescale(F,10/DUR);
  F.shots.sort((a,b)=>a.t0-b.t0);F.sfx.sort((a,b)=>a.t-b.t);
@@ -280,8 +291,11 @@ function cine(T,plan,sc,opt){
    const sk=CF.stepAt(c.S,t);if(sk&&sk!==c._sk){c._sk=sk;if(A.per||A.ani){if(I.st!==sk.v)I.set(sk.v)}else applyState(c,sk,t)}
    if(A.per){// the pose (and the blend into it from the pose before) is a pure function of time: seeking shows the same frame as playing
     const Q=c.Q;let qi=0;for(let i=0;i<Q.length;i++){if(Q[i].t<=t)qi=i;else break}const q=Q[qi],R=I.R,nm=v=>v==="sit"&&I.sitF?"sitf":v;I.mood=q.v;
-    if(qi>0&&t-q.t<.32&&t>=q.t){c._sn=c._sn||{};let sn=c._sn[qi];if(!sn){R._ps=nm(Q[qi-1].v);R._bf=null;MD3.pose(R,nm(Q[qi-1].v),q.t,I.ph);sn=c._sn[qi]=R._lp}R._ps=nm(q.v);R._bf=sn;R._bt=q.t+I.ph;R._bfs=nm(Q[qi-1].v)}
-    else{R._ps=nm(q.v);R._bf=null}}
+    // (what the rig is told: how high above the floor he is, and his steps, now and a moment ago: his clothes follow his legs)
+    const rig=tt=>{R.seat=W.seatOf(A,CF.posAt(c,tt).y);R.G=CF.gait(c,tt);R.G2=CF.gait(c,tt-.085,1)};
+    if(qi>0&&t-q.t<.32&&t>=q.t){c._sn=c._sn||{};let sn=c._sn[qi];if(!sn){rig(q.t-.001);R._ps=nm(Q[qi-1].v);R._bf=null;MD3.pose(R,nm(Q[qi-1].v),q.t,I.ph);sn=c._sn[qi]=R._lp}R._ps=nm(q.v);R._bf=sn;R._bt=q.t+I.ph;R._bfs=nm(Q[qi-1].v)}
+    else{R._ps=nm(q.v);R._bf=null}
+    rig(t)}
    else if(A.ani){const q=CF.stepAt(c.Q,t);I.mood=q?q.v:I.st}
    if(!A.per&&!A.ani)premorph(c);MD3.upd(I,t);if(!A.per&&!A.ani)morph(c,t)}
   wobAt(t);
@@ -365,7 +379,7 @@ function cine(T,plan,sc,opt){
      for(const A of W.A)for(const s of S.get(A))if(q.y>s.y0+.12&&q.y<s.y1-.12&&W.cdist(s,q.x,q.z)<-.25){add("item inside "+A.k+at);break}})}
    if(!intro){(F.ops||[]).forEach(o=>{if(CF.VB[o.k]&&CF.VB[o.k].m==="proj"&&!/^(throw|shoot|roll|kick)$/.test(o.k))add("throw without a throw verb: "+o.k)})}
    evalAt(t);return[...new Set(bad)]},
-  dispose(){if(disposed)return;disposed=true;try{W.dispose()}catch(e){}ITM.forEach(x=>scene.remove(x.g));patches.forEach(q=>scene.remove(q.g));if(W.hero)scene.remove(W.hero.A.I.g);GL.forEach(g=>scene.remove(g));fx.dispose();own.forEach(o=>o&&o.dispose&&o.dispose());
+  dispose(){if(disposed)return;disposed=true;try{W.dispose()}catch(e){}ITM.forEach(x=>scene.remove(x.g));patches.forEach(q=>scene.remove(q.g));if(W.hero){scene.remove(W.hero.A.I.g);if(W.hero.A.I.R.dispose)W.hero.A.I.R.dispose()}GL.forEach(g=>scene.remove(g));fx.dispose();own.forEach(o=>o&&o.dispose&&o.dispose());
    scene.traverse(o=>{if(o.isMesh&&o.geometry&&!o.geometry.userData.keep)o.geometry.dispose()})}};
  evalAt(0);return api}
 /* stretch or squeeze a compiled film in time (it must last 10–50 s) */
