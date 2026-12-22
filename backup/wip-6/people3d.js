@@ -8,61 +8,12 @@
      AND where they were a moment ago, so the front follows the knee, the back trails the heel, the hem swings, and no leg comes through;
    - every pose stands on its own feet (IK), and poses blend joint by joint;
    - for the checks (who touches whom) a person is a short list of boxes on his joints (R.px, R.skb), not his hundreds of parts.
-   Everything is a pure function of time. Kinds and their looks: LOOK. The rest of the models live in models3d*.js. */
+   Everything is a pure function of time. Kinds and their looks: LOOK. The parts are baked by bake3d.js; things live in the kinds files. */
 const PPL=(()=>{
 const H=MD3.H,{GEO,grp,shade,rnd,hex}=H,PI=Math.PI,sin=Math.sin,cos=Math.cos,abs=Math.abs,hyp=Math.hypot,max=Math.max,min=Math.min;
-let T=null;
-const cl=(v,a,b)=>v<a?a:v>b?b:v,ez=u=>u<=0?0:u>=1?1:u*u*(3-2*u),mix=(a,b,k)=>a+(b-a)*k;
-const mixC=(a,b,k)=>{a=hex(a);b=hex(b);const f=s=>Math.round(mix(a>>s&255,b>>s&255,k));return f(16)<<16|f(8)<<8|f(0)};
+const{Bake,loft,mantle,label,vmat,lc,mixC,ez,mix,cl,two}=BK3;let T=null;
 /* the bones: half the hips' width, their height, thigh, shin, ankle above the sole; ball of the foot and heel from the ankle */
 const HX=.2,HY=1.5,TH=.72,SH=.70,AN=.08,BALL=.2,HEEL=.11,TOE=.34;
-/* =====================================================================================
-   BAKING: many small parts, each with its own colour, become one mesh
-   ===================================================================================== */
-const VM={},LC={};
-const lc=h=>LC[h]||(LC[h]=(()=>{const c=new T.Color(h);return[c.r,c.g,c.b]})());
-/* materials for baked parts: "" matte, "s" shiny, "d" seen from both sides (cloth), "e" its own light */
-function vmat(v){if(!VM[v]){const m=v==="e"?new T.MeshBasicMaterial({vertexColors:true,toneMapped:false}):MD3.std({color:0xffffff,vertexColors:true,roughness:/s/.test(v)?.2:.8});if(/d/.test(v))m.side=T.DoubleSide;if(v!=="e"){// (people keep a little light of their own: a face turned from the sun, or in a power cut, is still a face)
-  m.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*.11;")};m.customProgramCacheKey=()=>"ppl"}
- m.userData.keep=1;VM[v]=m}return VM[v]}
-let bM,bN,bQ,bE,bP,bS,bV;
-class Bake{
- constructor(){this.v={}}
- /* g: any geometry; c: a colour, or a function of the finished point (x,y,z) */
- add(g,c,p,r,s,v){v=v||"";if(!bM){bM=new T.Matrix4();bN=new T.Matrix3();bQ=new T.Quaternion();bE=new T.Euler();bP=new T.Vector3();bS=new T.Vector3();bV=new T.Vector3()}
-  const B=this.v[v]||(this.v[v]={p:[],n:[],c:[],i:[]});bE.set(r?r[0]||0:0,r?r[1]||0:0,r?r[2]||0:0,r&&r[3]||"XYZ");bQ.setFromEuler(bE);bP.set(p?p[0]:0,p?p[1]:0,p?p[2]:0);
-  if(s==null)bS.set(1,1,1);else if(typeof s==="number")bS.set(s,s,s);else bS.set(s[0],s[1],s[2]);bM.compose(bP,bQ,bS);bN.getNormalMatrix(bM);
-  const a=g.attributes.position,n=g.attributes.normal,o=B.p.length/3,fn=typeof c==="function"?c:null,k=fn?null:lc(c),flip=bM.determinant()<0;
-  for(let i=0;i<a.count;i++){bV.fromBufferAttribute(a,i).applyMatrix4(bM);B.p.push(bV.x,bV.y,bV.z);const q=k||lc(fn(bV.x,bV.y,bV.z));B.c.push(q[0],q[1],q[2]);bV.fromBufferAttribute(n,i).applyMatrix3(bN).normalize();B.n.push(bV.x,bV.y,bV.z)}
-  const I=g.index,m=I?I.count:a.count,at=i=>o+(I?I.getX(i):i);for(let i=0;i<m;i+=3)flip?B.i.push(at(i),at(i+2),at(i+1)):B.i.push(at(i),at(i+1),at(i+2));return this}
- bx(w,h,d,c,p,r,v){return this.add(GEO.box(w,h,d),c,p,r,null,v)}
- rb(w,h,d,q,c,p,r,v){return this.add(GEO.rbox(w,h,d,q),c,p,r,null,v)}
- cy(a,b,h,c,p,r,v,n){return this.add(GEO.cyl(a,b,h,n||12),c,p,r,null,v)}
- sp(q,c,p,s,v,r){return this.add(GEO.sph(1,q>.2?18:q>.07?12:8,q>.2?12:q>.07?8:6),c,p,r,s?[q*s[0],q*s[1],q*s[2]]:q,v)}
- cp(q,l,c,p,r,v){return this.add(GEO.cap(q,l),c,p,r,null,v)}
- cn(q,h,c,p,r,v,n){return this.add(GEO.cone(q,h,n||12),c,p,r,null,v)}
- to(R,q,c,p,r,arc,v,s){return this.add(GEO.tor(R,q,arc,6,18),c,p,r,s,v)}
- lo(rings,seg,c,o,p,r,v){const g=loft(rings,seg,o);this.add(g,c,p,r,null,v);g.dispose();return this}
- geos(){const out={};for(const v in this.v){const B=this.v[v],g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(B.p,3));g.setAttribute("normal",new T.Float32BufferAttribute(B.n,3));g.setAttribute("color",new T.Float32BufferAttribute(B.c,3));g.setIndex(B.i);g.computeBoundingBox();g.computeBoundingSphere();g.userData.keep=1;out[v]=g}return out}}
-const two=f=>{f(1);f(-1)};
-/* a skin over a stack of ellipses: rings [y, rx, rz, cx, cz] from the bottom up (or from the top down), all round or from angle a0 to a1
-   (0 = +x, π/2 = +z), with folds (fold(angle, u) pushes a point out by that share of its radius) and a hem that dips (dy) */
-function loft(rings,seg,o){o=o||{};const a0=o.a0||0,a1=o.a1==null?a0+PI*2:o.a1,open=a1-a0<PI*2-1e-4,nc=open||o.uv?seg+1:seg,P=[],U=[],I=[],n=rings.length;
- rings.forEach((q,i)=>{const u=i/(n-1);for(let j=0;j<nc;j++){const a=a0+(a1-a0)*j/seg,k=1+(o.fold?o.fold(a,u):0);P.push((q[3]||0)+cos(a)*q[1]*k,q[0]+(o.dy?o.dy(a,u):0),(q[4]||0)+sin(a)*q[2]*k);if(o.uv)U.push(j/seg*o.uv[0],u*o.uv[1])}});
- const up=rings[n-1][0]>rings[0][0];for(let i=0;i<n-1;i++)for(let j=0;j<seg;j++){const a=i*nc+j,b=i*nc+(j+1)%nc,c=a+nc,d=b+nc;up?I.push(a,c,b,b,c,d):I.push(a,b,c,b,d,c)}
- const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(P,3));if(o.uv)g.setAttribute("uv",new T.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();return g}
-/* cloth laid over the head and shoulders: columns [degrees from the front, [[radius, height], ...]] from the crown down, the same on both sides
-   (one: only that column's side), smooth between the columns, from phi0 round the back to phi0 on the other side */
-function mantle(tab,o){o=o||{};const edge=o.edge?w=>o.edge(w)*PI/180:()=>(o.phi0||0)*PI/180,nc=o.cols||40,nr=tab[0][1].length,P=[],U=[],I=[],D=tab.map(q=>q[0]*PI/180);
- const col=(f,sd)=>{const a=abs(f);let i=0;while(i<D.length-2&&D[i+1]<a)i++;const u=ez((a-D[i])/(D[i+1]-D[i])),A=tab[i][1],B=tab[i+1][1];return A.map((q,k)=>{let r=mix(q[0],B[k][0],u),y=mix(q[1],B[k][1],u);if(o.mod){const m=o.mod(sd,a,k/(nr-1),r,y);r=m[0];y=m[1]}return[r,y]})};
- for(let j=0;j<=nc;j++)for(let k=0;k<nr;k++){const w=k/(nr-1),f0=edge(w),f=mix(f0,2*PI-f0,j/nc),g=f>PI?f-2*PI:f,C=col(g,g>=0?1:-1),fo=(o.fold||0)*w*(.5+.5*cos((o.nf||11)*f+w*1.5)),r=C[k][0]*(1+fo);P.push(sin(g)*r*(o.sx||1),C[k][1],cos(g)*r*(o.sz||1)+(o.cz||0));U.push(j/nc*(o.uu||4),w*(o.vv||2))}
- for(let j=0;j<nc;j++)for(let k=0;k<nr-1;k++){const a=j*nr+k,b=a+1,c=a+nr,d=c+1;I.push(a,b,c,b,d,c)}
- const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(P,3));g.setAttribute("uv",new T.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();return g}
-/* writing on a thing (a patch, a shirt number): the browser shapes the Arabic */
-const LB={};
-function label(par,s,w,h,bg,fg,p,r){const k=[s,bg,fg,w/h].join("|");if(!LB[k]){const c=document.createElement("canvas");c.width=128;c.height=max(16,Math.round(128*h/w));const x=c.getContext("2d");if(bg){x.fillStyle=bg;x.fillRect(0,0,c.width,c.height)}x.fillStyle=fg;x.textAlign="center";x.textBaseline="middle";let z=c.height*.8;x.font="900 "+z+"px sans-serif";while(z>8&&x.measureText(s).width>116){z-=2;x.font="900 "+z+"px sans-serif"}x.fillText(s,64,c.height*.54);
-  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const m=MD3.std({color:0xffffff,map:t,transparent:!bg,alphaTest:bg?0:.4});m.userData.keep=1;LB[k]=m}
- const q=new T.Mesh(GEO.plane(w,h),LB[k]);q.position.set(p[0],p[1],p[2]);if(r)q.rotation.set(r[0],r[1],r[2]);q.receiveShadow=true;par.add(q);return q}
 /* =====================================================================================
    WHO THEY ARE
    ===================================================================================== */

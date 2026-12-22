@@ -37,8 +37,8 @@ const STROKE={hit:1/1.9,hammer:1/3.6,kick:1/1.4,dig:1/2.2},TSP=p=>STROKE[p]?TS.c
 const TS4=Array.from({length:110},(_,i)=>i*.4813+(i%3)*.071);
 const vis=(o,stop)=>{for(let q=o;q&&q!==stop;q=q.parent)if(q.visible===false)return false;return true};
 /* what an actor is made of, as boxes: f(matrix, [x0,x1,y0,y1,z0,z1]). A person is a short list of boxes on his joints and round his cloth
-   (people3d), anything else the box of each of its meshes */
-function eachBox(I,f){const g=I.g,take=root=>root.traverse(o=>{if(!o.isMesh||!o.geometry||!vis(o,g)||o.userData.nb)return;const ge=o.geometry;let q=ge.userData.bx;
+   (people3d), anything else the box of each of its parts (a baked mesh remembers them) */
+function eachBox(I,f){const g=I.g,take=root=>root.traverse(o=>{if(!o.isMesh||!o.geometry||!vis(o,g)||o.userData.nb)return;const ge=o.geometry;if(ge.userData.pb){for(const q of ge.userData.pb)f(o.matrixWorld,q);return}let q=ge.userData.bx;
   if(!q){if(!ge.boundingBox)ge.computeBoundingBox();const b=ge.boundingBox;q=[b.min.x,b.max.x,b.min.y,b.max.y,b.min.z,b.max.z];ge.userData.bx=q}if(isFinite(q[0]))f(o.matrixWorld,q)});
  g.updateMatrixWorld(true);if(I.R&&I.R.px)PPL.boxes(I.R,f);else take(I.model);if(I.st==="frozen"&&I.layer)take(I.layer)}
 /* its box in a frame that has the wrapper's position and turn removed but keeps its scale (so it is in world units) */

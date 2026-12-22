@@ -251,12 +251,14 @@ function inst(o,ctx){ctx=ctx||{};const sd=o.seed!=null?o.seed|0:++SEED;// a call
  catch(e){R=KB.crate(H,{});model=R.g;I.err=String(e&&e.message||e)}
  I.R=R;I.model=model;I.bs=model.scale.x||1;wrap.add(model);// (its own size: a child is .64 of a man, a sparrow half a falcon)
  // measure
- const bb=new T.Box3().setFromObject(model),sz=new T.Vector3();bb.getSize(sz);
+ const bb=isP(I)||isA(I)?new T.Box3().setFromObject(model):mbox(model),sz=new T.Vector3();bb.getSize(sz);I.opt=opt;
  I.h=R.h||sz.y;I.top=R.top!=null?R.top:sz.y;I.w=R.w||Math.max(sz.x,sz.z);I.wx=sz.x;I.wz=sz.z;I.bb=bb;
  I.layer=grp(wrap);I.liq=hex(o.c&&(k==="paint_can")?o.c:ctx&&ctx.liq&&!/^(paint_can|gas_cylinder|trash|manhole|barrel)$/.test(k)&&/^(spill|leaking|flooded)$/.test(o.st||"")?ctx.liq:LIQ[k]||0x6fc3ff);I.elec=ELEC.has(k);
- if(!isP(I)&&!isA(I)){I.cor=[];model.updateMatrixWorld(true);const hb=new T.Box3();model.traverse(o=>{if(!o.isMesh||!o.geometry||I.cor.length>720)return;const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();hb.copy(g.boundingBox);
-  for(let i=0;i<8;i++)I.cor.push(new T.Vector3(i&1?hb.max.x:hb.min.x,i&2?hb.max.y:hb.min.y,i&4?hb.max.z:hb.min.z).applyMatrix4(o.matrixWorld))})}
+ if(!isP(I)&&!isA(I)){I.cor=[];model.updateMatrixWorld(true);eachPart(model,(o,q)=>{if(I.cor.length<1200)for(let i=0;i<8;i++)I.cor.push(new T.Vector3(q[i&1],q[i&2?3:2],q[i&4?5:4]).applyMatrix4(o.matrixWorld))})}
  I.ctx=ctx;I.set=st=>setState(I,st);setState(I,o.st);return I}
+/* the parts of a model, as boxes: f(mesh, [x0,x1,y0,y1,z0,z1]) (a baked mesh remembers the box of each of its parts), and the box of it all, turned as it is */
+function eachPart(root,f){root.traverse(o=>{if(!o.isMesh||!o.geometry||o.userData.nb)return;const g=o.geometry,L=g.userData.pb;if(L){for(const q of L)f(o,q);return}if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox;f(o,[b.min.x,b.max.x,b.min.y,b.max.y,b.min.z,b.max.z])})}
+function mbox(m,b){b=(b||new T.Box3()).makeEmpty();const v=new T.Vector3();m.updateMatrixWorld(true);eachPart(m,(o,q)=>{for(let i=0;i<8;i++)b.expandByPoint(v.set(q[i&1],q[i&2?3:2],q[i&4?5:4]).applyMatrix4(o.matrixWorld))});return b}
 /* objects: whatever a state does to the model (tilts, shakes, tips open, breaks, falls), it never goes INTO the floor or the table it stands on */
 const NOGROUND=/^(stuck|exploded)$/;let GV=null;
 function ground(I){if(isP(I)||isA(I)||!I.cor||NOGROUND.test(I.st))return;const m=I.model;if(!GV)GV=new T.Vector3();m.updateMatrix();let mn=1e9;for(const c of I.cor){GV.copy(c).applyMatrix4(m.matrix);if(GV.y<mn)mn=GV.y}if(mn<-.002){m.position.y-=mn;m.updateMatrix()}}
@@ -265,22 +267,23 @@ function em(I,kind,off,opt){if(!I.ctx.fx)return null;const e=I.ctx.fx.emit(kind,
 function mound(I,col,r,h){const m=add(I.layer,GEO.sph(1,20,10,0,Math.PI*2,0,Math.PI/2),col,"",[0,0,0],null,[r,h,r*.75]);m.castShadow=false;return m}
 function puddle(I,col,r,x,z){const m=add(I.layer,GEO.cyl(1,1,.03,26),col,col===0xf4f4ee?"s":"w",[x||0,.02,z||0],null);m.scale.set(r,1,r*.7);m.castShadow=false;return m}
 function qmark(I,col){const q=grp(I.layer);add(q,GEO.tor(.28,.08,Math.PI*1.4),col,"e",[0,.45,0],[0,0,-Math.PI*.3]);add(q,GEO.cyl(.08,.08,.25,8),col,"e",[0,.05,0]);add(q,GEO.sph(.09,8,6),col,"e",[0,-.25,0]);q.position.y=I.h+.9;return q}
-function flipOver(I){const m=I.model,par=m.parent;if(par)par.remove(m);m.rotation.set(Math.PI,0,.05);m.position.set(0,0,0);m.updateMatrixWorld(true);const b=new T.Box3().setFromObject(m);m.position.set(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);if(par)par.add(m)}
+function flipOver(I){const m=I.model,par=m.parent;if(par)par.remove(m);m.rotation.set(Math.PI,0,.05);m.position.set(0,0,0);const b=mbox(m);m.position.set(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);if(par)par.add(m)}
 /* a tall flat thing (curtain, door, wardrobe, shelf) falls FORWARD onto its face, toward whoever is in front of it, and comes to rest leaning on them (about 75 deg) */
 function faceDown(I){const m=I.model;m.rotation.set(1.3,0,0);m.position.set(0,0,0);ground(I)}
 function lyingRot(I,a){// rotate the model onto its side and lift it so its lowest point stays on the floor (measured detached, in model space)
  // it settles the way a real one would: of four turns about its own axis it takes the one that lies LOWEST (a dallah rests on its belly, not on the tip of its spout)
  const m=I.model,par=m.parent;if(par)par.remove(m);const z=a==null?-Math.PI/2*.97:a,b=new T.Box3();let best=0,bh=1e9;
- [0,Math.PI/2,-Math.PI/2,Math.PI].forEach((y,i)=>{m.rotation.set(0,y,z,"ZYX");m.position.set(0,0,0);m.updateMatrixWorld(true);b.setFromObject(m);const hh=b.isEmpty()?0:(b.max.y-b.min.y)*(i?1.12:1);if(hh<bh-1e-6){bh=hh;best=y}});
- m.rotation.set(0,0,0);m.position.set(0,0,0);m.updateMatrixWorld(true);b.setFromObject(m);const h0=b.isEmpty()?0:b.max.y-b.min.y;
+ [0,Math.PI/2,-Math.PI/2,Math.PI].forEach((y,i)=>{m.rotation.set(0,y,z,"ZYX");m.position.set(0,0,0);mbox(m,b);const hh=b.isEmpty()?0:(b.max.y-b.min.y)*(i?1.12:1);if(hh<bh-1e-6){bh=hh;best=y}});
+ m.rotation.set(0,0,0);m.position.set(0,0,0);mbox(m,b);const h0=b.isEmpty()?0:b.max.y-b.min.y;
  const flat=h0>0&&bh>h0*1.05;   // a plate, a tray, a sheet of papers is already lying down: it spills where it is, only tilted, never stood on its rim
- m.rotation.set(0,flat?0:best,flat?Math.sign(z)*.09:z,"ZYX");m.position.set(0,0,0);m.updateMatrixWorld(true);b.setFromObject(m);if(!b.isEmpty()&&isFinite(b.min.y))m.position.set(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);if(par)par.add(m)}
+ m.rotation.set(0,flat?0:best,flat?Math.sign(z)*.09:z,"ZYX");m.position.set(0,0,0);mbox(m,b);if(!b.isEmpty()&&isFinite(b.min.y))m.position.set(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);if(par)par.add(m)}
 const isP=I=>I.fam==="person",isA=I=>I.fam==="animal",isV=I=>I.fam==="vehicle";
 function setState(I,st){clearLayer(I);const R=I.R,m=I.model,h=I.h,w=I.w,bs=I.bs||1;I.st=st;m.position.set(0,0,0);m.rotation.set(0,0,0,"XYZ");m.scale.setScalar(bs);
  if(I.R.root)I.R.root.position.set(0,0,0);
  if(R.open)R.open(0);if(R.power)R.power(I.k==="lamp_post"||I.k==="traffic_light"||I.k==="screen"||I.k==="tv"||I.k==="monitor"||I.k==="laptop"||I.k==="phone"||I.k==="atm"?1:0);
  if(R.wheels)R.wheels.forEach(wv=>wv.scale.set(1,1,1));
  if(I.parts){I.parts.forEach(p=>{p.c.position.copy(p.p);p.c.rotation.copy(p.r)});I.parts=null}
+ if(I.xm){m.remove(I.xm.g);I.xm.hid.forEach(c=>c.visible=true);I.xm=null}
  if(isP(I)||isA(I)){const S=I.ctx.sand||0xd2b07a;
   if(st==="stuck"&&I.ctx.soft){mound(I,S,1.1,.5)}
   ofx(I);return}
@@ -310,7 +313,10 @@ function setState(I,st){clearLayer(I);const R=I.R,m=I.model,h=I.h,w=I.w,bs=I.bs|
   case"off":if(R.power)R.power(0);break;
   case"on":if(R.power)R.power(1);break;
   case"jammed":anim.shake=.5;qmark(I,0xff4b5c);em(I,"smoke",[0,h,0],{s:.4});break;
-  case"exploded":{m.visible=true;const kids=[];m.traverse(c=>{if(c.isMesh)kids.push(c)});I.parts=kids.map((c,i)=>({c,p:c.position.clone(),r:c.rotation.clone(),d:new T.Vector3(rnd(i)-.5,rnd(i+9)*.8+.2,rnd(i+17)-.5).normalize().multiplyScalar(.8+rnd(i*3)*1.6)}));anim.boom=1;em(I,"smoke",[0,h*.5,0],{s:1.2});em(I,"fire",[0,.2,0],{s:.8});em(I,"sparks",[0,h*.5,0],{s:1});break}
+  case"exploded":{m.visible=true;const kids=[];
+   // (a thing baked into one mesh is built once more in loose pieces, and those fly)
+   let X=null;if(typeof BK3!=="undefined"&&KB[I.k])try{X=BK3.raw(()=>KB[I.k](H,I.opt))}catch(e){}if(X&&X.g){I.xm={g:X.g,hid:m.children.filter(c=>c.visible)};I.xm.hid.forEach(c=>c.visible=false);m.add(X.g)}
+   (I.xm?I.xm.g:m).traverse(c=>{if(c.isMesh)kids.push(c)});I.parts=kids.map((c,i)=>({c,p:c.position.clone(),r:c.rotation.clone(),d:new T.Vector3(rnd(i)-.5,rnd(i+9)*.8+.2,rnd(i+17)-.5).normalize().multiplyScalar(.8+rnd(i*3)*1.6)}));anim.boom=1;em(I,"smoke",[0,h*.5,0],{s:1.2});em(I,"fire",[0,.2,0],{s:.8});em(I,"sparks",[0,h*.5,0],{s:1});break}
   case"melted":m.scale.set(1.25*bs,.42*bs,1.25*bs);puddle(I,R.c||0x8a8f98,w*.6,0,0);em(I,"steam",[0,h*.4,0],{s:.6});break;
   default:break}
  ground(I);ofx(I)}
@@ -340,5 +346,5 @@ function upd(I,t){const R=I.R,a=I.anim||{},m=I.model,u=t+I.ph;
   I.parts.forEach(p=>{p.c.position.set(p.p.x+p.d.x*e,p.p.y+p.d.y*e*1.2-(k>.5?(k-.5)*.4:0),p.p.z+p.d.z*e);p.c.rotation.set(p.r.x+p.d.x*e*2,p.r.y+p.d.z*e*2,p.r.z+p.d.y*e*2);
    if(p.c.parent){p.c.updateWorldMatrix(true,false);GV.setFromMatrixPosition(p.c.matrixWorld);if(GV.y<fy){GV.y=fy;p.c.parent.worldToLocal(GV);p.c.position.copy(GV)}}})}
  if(R.tick)R.tick(u,I.st);ground(I)}
-return{init(t){T=t},get T(){return T},ground,std,H,def(k,f){KB[k]=f},defEnv(k,f){ENVB[k]=f},KB,ENVB,people,person,quad,bird,pose,face,animalPose,FXSys,inst,setState,upd,tex,mat,rnd,shade,hex,QD}})();
+return{init(t){T=t},get T(){return T},ground,mbox,eachPart,std,H,def(k,f){KB[k]=f},defEnv(k,f){ENVB[k]=f},KB,ENVB,people,person,quad,bird,pose,face,animalPose,FXSys,inst,setState,upd,tex,mat,rnd,shade,hex,QD}})();
 if(typeof module!=="undefined")module.exports=MD3;
