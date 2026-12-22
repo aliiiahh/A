@@ -252,7 +252,7 @@ function cine(T,plan,sc,opt){
     if(dm<1.8&&cover(P,a.S)>0)return 4;                                                   // right in front of the lens
     if(lv<3&&dm<dS+1.5){const cv=cover(P,a.S);
      if(!G.all.has(a.A)){                                                                 // somebody else taking the picture:
-      if(a.per&&cv>(lv>1?.42:sh.cu&&dm>dS?.45:.3))return 5;                                                           //  somebody else filling half of it (a bus behind him is only the background)
+      if(a.per&&cv>(lv>1?.42:sh.cu&&dm>dS?lv?.45:.24:.3))return 5;                                                           //  somebody else filling half of it (a bus behind him is only the background)
       if(dm<dS-.3){if(!G.main.size){if(cv>.25)return 5}                                   //  a wide shot is about everybody: only a big one
        else if(cv>.3||!lv&&sh.ins&&cv>.13)return 5;                                                             //  a big one in front
        else if(!lv&&cv>(a.per?.1:.16)){const n=subj();if(n){let ov=0;for(let k=0;k<144;k++)if(GR[k]&&SG[k])ov++;if(ov>Math.max(3,n*.3))return 5}}}}  //  hiding a third of the subject
@@ -272,9 +272,12 @@ function cine(T,plan,sc,opt){
    if(lv<3)for(const a of keys){if(lv>=2&&a.A!==G.first)continue;const own=new Set([a.A].concat(a.A.riders||[]));if(a.A.sup)own.add(a.A.sup);
     const hid=K=>{for(const b of sm.acts){if(own.has(b.A)||G.all.has(b.A)&&!G.main.has(b.A)&&!G.co.has(b.A))continue;for(const q of b.S)if(segHit(q,E,K))return true}return false};
     const ks=[a.key];if(a.alt)ks.push(a.alt);(a.A.riders||[]).forEach(r=>{const ra=sm.acts.find(x=>x.A===r);if(ra)ks.push(ra.key)});
-    if(ks.every(hid))return 7}                                                            // hidden behind somebody
+    if(ks.every(hid))return 7                                                             // hidden behind somebody
+    // (the last picture of the film is about him, all of him: not a face over somebody's shoulder)
+    if(sh.full&&a.A===G.first&&a.foot&&!a.lie){const hx2=L[2]-E[2],hz2=E[0]-L[0],hl=Math.hypot(hx2,hz2)||1,sx=hx2/hl*.26,sz=hz2/hl*.26,y0=a.foot[1],hh=a.top[1]-y0;let n=0;
+     for(const [h,w] of FULL)if(hid([a.key[0]+sx*w,y0+hh*h,a.key[2]+sz*w]))n++;if(n>(lv>1?5:lv?3:2))return 7}}
    return 0};
-  const SOFT=new Set([5,7,8,10]),NONE={},groups=new Map();for(let i=0;i<GN;i++){const r=raw(i);if(!r)continue;if(!groups.has(r.s))groups.set(r.s,[]);groups.get(r.s).push(i)}
+  const FULL=[[.76,-1],[.76,1],[.6,0],[.46,-1],[.46,1],[.3,0],[.16,0]],SOFT=new Set([5,7,8,10]),NONE={},groups=new Map();for(let i=0;i<GN;i++){const r=raw(i);if(!r)continue;if(!groups.has(r.s))groups.set(r.s,[]);groups.get(r.s).push(i)}
   const plan=(sh,idx)=>{const G=subjOf(sh),one=G.main.size===1&&!(sh.fol||sh.a.fol)?[...G.main][0]:null,oc=one&&one.per&&F.cueOf(one);
    // (how far round from his face the lens is, in the middle of the shot)
    const im=idx[idx.length>>1],r=raw(im),p=oc&&CF.posAt(oc,im*GD),yw=oc?CF.yawAt(oc,im*GD):0,away=tf=>{if(!oc)return 0;const E=xf(r.E,r.L,tf),dx=E[0]-p.x,dz=E[2]-p.z,dl=Math.hypot(dx,dz)||1;return Math.acos(Math.max(-1,Math.min(1,(dx*Math.sin(yw)+dz*Math.cos(yw))/dl)))};

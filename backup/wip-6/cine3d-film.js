@@ -255,7 +255,7 @@ function actShot(F,W,c,T,t,P,yw,low){const CK=mkCheck(F,W),A=c.A,p=posAt(c,t),hy
  return best}
 /* the shot of one face: from where it is looking, as long as nobody stands in the picture in front of it (the hero least of all: O is
    everyone else, where they are then); he turns a little toward us for it, if he has the room (turn) */
-function faceShot(F,W,A,t,O,ly,dist,pitch,turn){const c=F.cueOf(A),p=posAt(c,t),a=angL(0,yawAt(c,t),1),a1=cl(a*180/PI,-90,90),L=[p.x,ly,p.z];let best=null,bc=1e9,by=0,bd=dist,bf=30;
+function faceShot(F,W,A,t,O,ly,dist,pitch,turn,lead){const c=F.cueOf(A),p=posAt(c,t),a=angL(0,yawAt(c,t),1),a1=cl(a*180/PI,-90,90),L=[p.x,ly,p.z];let best=null,bc=1e9,by=0,bd=dist,bf=30;
  // (from close by with a wider lens too: the same picture, taken from between him and whoever stands in front of him)
  for(const [ds,fv,far] of[[dist,30,0],[dist*.8,37,.14],[dist*.66,44,.32]]){const th=Math.tan(fv*PI/360)*16/9;for(let j=-6;j<=6;j++){const yy=j*12,s=aim(L,yy,pitch,ds,fv),fx=-Math.sin(yy*PI/180),fz=-Math.cos(yy*PI/180);let k=far+Math.abs(yy-a1*.6)*.012+Math.abs(yy)*.003;if(blocked(W,s,[A]))k+=9;
   for(const B of W.A){if(B===A||B.per||B.ani)continue;const d=W.cdist(W.box(B),s.e[0],s.e[2]);if(d<1.9&&W.box(B).y1>ly-1.6)k+=(1.9-d)*1.5}
@@ -263,7 +263,7 @@ function faceShot(F,W,A,t,O,ly,dist,pitch,turn){const c=F.cueOf(A),p=posAt(c,t),
   for(const o of O){if(o.x===p.x&&o.z===p.z)continue;const dx=o.x-s.e[0],dz=o.z-s.e[2],d=dx*fx+dz*fz,l=dx*fz-dz*fx,h=d*th;if(Math.hypot(dx,dz)<1.5){k+=5;continue}if(d<.3)continue;
    const c2=Math.max(0,Math.min(h,l+.85)-Math.max(-h,l-.85))/(2*h);k+=c2*(d<ds-.4?d<2.8?9:5:1)}
   if(k<bc){bc=k;best=s;by=yy;bd=ds;bf=fv}}}
- if(turn)gaze(c,t,angL(0,by*PI/180+cl(angL(0,a-by*PI/180,1),-turn,turn),1),.34);
+ if(turn)gaze(c,t-(lead||0),angL(0,by*PI/180+cl(angL(0,a-by*PI/180,1),-turn,turn),1),.34);   // (lead: he turns before the cut to him, not after it)
  return{s:best,e:aim(L,by,pitch,bd*.92,bf),y:by,k:bc,w:Math.abs(angL(0,yawAt(c,t+.4)-by*PI/180,1))}}
 /* ============ every pose checked at its moment ============
    A pose that would put an arm or a leg into somebody or something at that moment (where everyone really is then, in the pose
@@ -716,7 +716,7 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
   F.shots.push({t0:ts,t1:tE,key:[ta+.1,Math.min(tE,te+.3)],a:sa,b:sb,who:[H].concat(T&&T!==H?[T]:[]),co});
   t=tE;let tIns=0;
   if(who){const rc=F.cueOf(who),B=W.box(who),hy2=faceY(who);const low=who.sup||/^(sit|sitf|faint|sleep)$/.test(who.st0);if(!low)pose(rc,t,good?"clap":"shocked");F.bub(t+.1,t+1.62,who,(good?SAY.good:SAY.bad)[(h0>>>(oi+2))%5]);
-   const rs=faceShot(F,W,who,t,[posAt(hc,t)].concat(W.A.filter(A=>A!==who&&(A.per||A.ani)).map(A=>posAt(F.cueOf(A),t))),hy2,5.6,6,low?0:.45);F.shots.push({t0:t,t1:t+1.6,ins:1,cu:1,who:[who],a:rs.s,b:rs.e});t+=1.6;tIns=t;if(!low)pose(rc,t+.2,who.st0==="sit"?"sitf":who.st0)}
+   const rs=faceShot(F,W,who,t,[posAt(hc,t)].concat(W.A.filter(A=>A!==who&&(A.per||A.ani)).map(A=>posAt(F.cueOf(A),t))),hy2,5.6,6,low?0:.45,.3);F.shots.push({t0:t,t1:t+1.6,ins:1,cu:1,who:[who],a:rs.s,b:rs.e});t+=1.6;tIns=t;if(!low)pose(rc,t+.2,who.st0==="sit"?"sitf":who.st0)}
   // off the top of whatever he climbed; out of a close step-in
   if(onTop){const s2=onTop.sp,h=onTop.h||.5,d=.6+h*.12;
    if(onTop.sit){pose(hc,t,"stand");hop(hc,t+.05,.5,s2.x,s2.z,0,onTop.y<.7?.3:.12);t+=.6}
@@ -783,7 +783,7 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
  const te=tc+1.3,hp2=posAt(hc,te),endPts=castPts(W,[[hp2.x,0,hp2.z],[hp2.x,3.4,hp2.z]]),fe=fitD(endPts,yaw0,18,34);
  const ea=goodShot(W,[fe.c[0],fe.c[1]*.6,fe.c[2]],yaw0-4,16,fe.d*.95,34,own),eb=goodShot(W,[fe.c[0],fe.c[1]*.6,fe.c[2]],yaw0+4,22,fe.d*1.12,34,own);
  // (everybody is in it, and nobody hides him)
- F.shots.push({t0:te,t1:1e9,a:dwn(ea,.3),b:dwn(eb,.26),len:3.6,who:[H],co:W.A.filter(A=>A.per||A.ani||A===f)});
+ F.shots.push({t0:te,t1:1e9,a:dwn(ea,.3),b:dwn(eb,.26),len:3.6,full:1,who:[H],co:W.A.filter(A=>A.per||A.ani||A===f)});
  // (a step back that takes less than a moment is not a shot of its own: the next one, which is his too, starts with it)
  for(let i=F.shots.length-2;i>0;i--){const s=F.shots[i],n=F.shots[i+1];if(s.back&&s.t1-s.t0<1.25&&(n.who||[]).includes(H)){n.t0=s.t0;F.shots.splice(i,1)}}
  F.stamp={t:tc+.7,txt:OUT[oc][0],col:OUT[oc][1],bg:OUT[oc][2]};
