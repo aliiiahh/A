@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>فزعة</title>
+<meta name="description" content="لعبة حفلات عربية كوميدية اسمها فزعة. يواجه اللاعبون كوارث مضحكة ويحلونها بأغراض من حقيبة بأسلوب ريزدنت إيفل أو بخطة نصية، ثم يشاهدون مشهدا ثلاثي الأبعاد متحركا بأسلوب البكسل آرت ويصوتون على أضحك فزعة.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%230a0a0f%27/%3E%3Cpath d=%27M36 6 18 36h12l-4 22 20-32H33z%27 fill=%27%23ffe14d%27 stroke=%27%231de9ff%27 stroke-width=%273%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<meta name="theme-color" content="#07070b">
+<script>/* WebKit (Safari and every iOS browser) does not join the pixel font's Arabic letters: there Arabic falls back to Tajawal, Latin stays pixel */
+/* test lab (tools/lab): when this page runs inside the lab, the lab dresses it as the emulated device first. A no-op anywhere else. */
+try{if(window.parent!==window&&parent.LAB&&parent.LAB.attach)parent.LAB.attach(window)}catch(e){}
+(function(){var u=navigator.userAgent,d=document.documentElement;if(/AppleWebKit/.test(u)&&!/(Chrome|Chromium|Edg|OPR)\//.test(u)||/iP(hone|ad|od)/.test(u)||navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)d.classList.add("wk");try{if(localStorage.getItem("fz_lang")==="en"){d.lang="en";d.dir="ltr";d.classList.add("en")}}catch(e){}})();</script>
+<link rel="preload" href="fonts/fz-pixel.woff2?v=5" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://0.peerjs.com"><link rel="preconnect" href="https://ai-faz3ah.ihavetobeali.workers.dev" crossorigin>
+<link rel="stylesheet" href="app.css?v=6.0.0"><script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
+<script defer src="js/i18n-en.js?v=6.0.0"></script><script defer src="js/00-i18n.js?v=6.0.0"></script><script defer src="js/01b-pxi.js?v=6.0.0"></script><script defer src="js/01c-fit.js?v=6.0.0"></script>
+<script defer src="scenarios.js?v=6.0.0"></script>
+<script defer src="icongrid.js?v=6.0.0"></script>
+<script defer src="icons.js?v=6.0.0"></script>
+<script defer src="scenebank3d.js?v=6.0.0"></script>
+<script defer src="scenespec.js?v=6.0.0"></script>
+<script defer src="models3d.js?v=6.0.0"></script>
+<script defer src="bake3d.js?v=6.0.0"></script>
+<script defer src="people3d.js?v=6.0.0"></script>
+<script defer src="animals3d.js?v=6.0.0"></script>
+<script defer src="kinds3d-out.js?v=6.0.0"></script>
+<script defer src="kinds3d-home.js?v=6.0.0"></script>
+<script defer src="kinds3d-tools.js?v=6.0.0"></script>
+<script defer src="patch3d.js?v=6.0.0"></script>
+<script defer src="cast3d.js?v=6.0.0"></script>
+<script defer src="env3d.js?v=6.0.0"></script>
+<script defer src="cine3d-world.js?v=6.0.0"></script>
+<script defer src="cine3d-film.js?v=6.0.0"></script>
+<script defer src="cine3d.js?v=6.0.0"></script>
+<script defer src="vendor/peerjs.min.js" integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR"></script>
+</head><body>
+
+<div id="boot" role="status" aria-live="polite"><div class="bl"><i></i><i></i><i></i></div><p>لحظة… نجهّز الكارثة</p></div>
+<nav id="nav" aria-label="التنقل"><button id="ntg" type="button" aria-expanded="true" aria-controls="tabs" aria-label="إخفاء القائمة العلوية">▲</button><div id="npanel"><div id="ninner">
+ <div id="tabs" role="tablist"><button id="nhome" type="button" title="القائمة الرئيسية" aria-label="القائمة الرئيسية"><i aria-hidden="true">⌂</i><span>القائمة الرئيسية</span></button><button type="button" role="tab" data-tab="play" class="on">العب</button><button type="button" role="tab" data-tab="ach">🏆 إنجازاتي</button><button type="button" role="tab" data-tab="set">الإعدادات</button><button type="button" role="tab" data-tab="dbg" id="tdbg" style="display:none">تشخيص</button><button type="button" role="tab" data-tab="dev" id="tdev" hidden>المطوّر</button></div><span class="cn on" id="cn" role="status" aria-live="polite" title="حالة الاتصال"><i></i><b id="cnt2">متصل</b></span><span class="ver" id="ver"></span></div></div></nav>
+<details id="pdock" hidden><summary id="pdsum"></summary><div class="pdl" id="pdl"></div></details>
+
+<section class="scr on" id="s1">
+ <h1 data-notr><span class="lar">فزعة</span><span class="len" dir="ltr">faz3ah</span></h1><p class="sub">كارثة عشوائية، شنطة، وخطة بسطر واحد. العبوا مع الشباب والربع بالجوال.</p>
+ <button class="btn big" id="host"> افتح حفلة</button>
+ <button class="btn big" id="join" style="display:none"> ادخل الحفلة</button>
+ <button class="btn g" id="jback" type="button">ارجع للبداية</button>
+ <div class="row solo2"><button class="btn g" id="solo">❤️ العب لحالك</button><button class="btn g" id="daily" type="button">🗓 تحدي اليوم<small class="dnew" id="dnew"></small></button></div>
+ <div class="hst" id="hst" aria-label="أرقامك"></div>
+ <div class="gj"><input type="text" id="gcode" maxlength="12" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="اكتب الكود" aria-label="كود الحفلة"><button class="btn" id="gjoin" disabled>ادخل بالكود</button></div><div class="row"><button class="btn g" id="gtv" type="button">📺 افتحها كشاشة ديوانية (تلفزيون)</button></div>
+ <div class="pcard" id="pcard"><div class="sub">شخصيتك</div><div class="pv" id="pv" role="button" tabindex="0" aria-label="افتح استوديو الشخصية"></div><input type="text" id="nm" maxlength="14" placeholder="وش اسمك؟" aria-label="اسمك في الحفلة"><div class="pcb"><button class="btn st-open" id="sopen" type="button">🎨 استوديو الشخصية</button><button class="btn g" id="rnd" type="button">🎲 عشوائي</button></div></div>
+ <div class="row"><button class="btn g" id="snd">الصوت: شغّال</button></div>
+ <p class="note" id="msg"></p><button class="btn" id="retry" style="display:none">جرّب مرة ثانية</button>
+</section>
+
+<section class="scr" id="s2">
+ <div class="sh2" id="sh2" role="heading" aria-level="2"><span class="live"><i></i>تحصل الحين</span><b id="shp"></b><em id="shr"></em></div><canvas id="c1" width="1600" height="900"></canvas><div class="twc" id="twc" hidden></div>
+ <div class="row gate"><button class="btn g" id="rep2">↻ عيد المشهد</button><button class="btn big ho nxt" id="skip" disabled>شوف الكارثة…</button><span class="gu hw">ننتظر المضيف يضغط «التالي»<i></i></span></div>
+</section>
+
+<section class="scr" id="s3">
+ <div class="who" id="who"></div><p class="hud3" id="hud3" hidden></p><h2 id="ctt"></h2><div class="twc twb" id="twb" hidden></div>
+ <div class="case" id="case"></div>
+ <div class="row"><span class="mbd" id="mbd"></span><span class="note" id="cnt"></span><button class="btn g" id="clr">شيل الاختيار</button></div>
+ <div class="jkr" id="jkr" role="group" aria-label="الجوكرات"></div>
+ <div class="insp" id="insp">اضغط على غرض وشوف وش يسوي. تقدر تختار غرضين.</div>
+ <div class="plw"><input type="text" id="plan" maxlength="90" placeholder="خطتك بسطر واحد… حتى لو مو في الحقيبة" aria-describedby="pmsg"><b class="wcnt" id="wcnt" hidden></b></div>
+ <p class="note warn" id="pmsg" role="alert"></p>
+ <div class="pread" id="pread" aria-live="polite" hidden></div>
+ <button class="btn big" id="run" disabled>نفّذ الفزعة</button>
+</section>
+
+<section class="scr" id="s4">
+ <div class="rhd" id="rhd"></div><div class="cvw"><canvas id="c2" width="1600" height="900"></canvas><div class="rxl" id="rxl" aria-hidden="true"></div></div><div class="rxb" id="rxb" role="group" aria-label="تفاعل" hidden></div>
+ <div class="row gate"><button class="btn g" id="rep">↻ عيد المشهد</button><button class="btn big ho nxt" id="hnx4" disabled>استنّى النتيجة…</button><span class="gu hw">ننتظر المضيف يضغط «التالي»<i></i></span></div>
+ <div class="vdc" id="vdc" aria-live="polite" hidden></div>
+</section>
+<section class="scr" id="s5"><h2>الحفلة </h2><p class="sub" id="pm">امسح الكود بجوالك وادخل</p><span class="netp" id="netp" hidden></span><canvas id="qr"></canvas>
+ <div class="gcode" id="gc" dir="ltr" aria-label="كود الحفلة"></div>
+ <div class="row"><button class="btn" id="gshare" type="button">مشاركة</button></div>
+ <p class="sub" dir="ltr" id="lk" style="word-break:break-all"></p><div class="vote" id="pl"></div>
+ <details id="hset" class="hset" hidden><summary>إعدادات المضيف</summary><p class="sub">النقاط للفوز</p><div class="chips" id="hs-win"></div><p class="sub">أنواع الجولات</p><div class="chips" id="hs-modes"></div><p class="sub">الأماكن</p><div class="chips" id="hs-places"></div><p class="sub">مفاجآت الجولات 🎲</p><div class="chips" id="hs-tw"></div><p class="sub">📺 شاشة الديوانية: افتح هذا الرابط على التلفزيون<br><bdi dir="ltr" id="tvlk" style="word-break:break-all"></bdi></p></details>
+ <button class="btn big ho" id="start">ابدأ</button><button class="btn g" id="leave5">مغادرة المجموعة</button></section>
+<section class="scr" id="s6"><h2>تمّ يا بعدي!</h2><p class="sub" id="wt"></p><div class="wav" id="wav"></div><p class="sub">طالع الشاشة… الفزعات جايّة</p><p class="tip" id="tip"></p><p class="note" id="aist"></p><span class="srcb" id="srcb"></span>
+ <button class="btn ho" id="hgo"> ابدأ العرض الآن</button></section>
+<section class="scr" id="s7"><h2 id="vt"></h2><div class="grid" id="vl"></div><button class="btn ho" id="hfin">وريني النتيجة</button></section>
+<section class="scr" id="s8"><div class="cf" id="cf" aria-hidden="true"></div><h2 id="wn"></h2><p class="sub" id="wsub"></p><div class="pod" id="pod" aria-hidden="true"></div><div class="rec" id="rec" hidden></div><div class="mvp" id="mvp" hidden></div><div class="vote" id="sb"></div><div class="awd" id="awd" hidden></div><button class="btn" id="dshare" type="button" hidden>📤 شارك نتيجتك</button>
+ <button class="btn big ho" id="hnx">كارثة جديدة</button><span class="gu hw">ننتظر المضيف يبدأ الكارثة الجاية<i></i></span>
+ 
+ </section>
+
+
+
+<section class="scr tab" id="tg"><h2>المجموعة</h2><p class="sub" id="tgs"></p><span class="netp" id="netp2" hidden></span>
+ <div class="gempty" id="gempty"><div class="gav" id="gav" aria-hidden="true"></div><div class="row"><button class="btn" id="ghost2" type="button">افتح حفلة</button><button class="btn g" id="gjoin3" type="button">ادخل بكود</button></div></div>
+ <div class="gcode" id="gc2" dir="ltr"></div><canvas id="qr2"></canvas>
+ <div class="row"><button class="btn" id="gshare2" type="button">مشاركة</button></div>
+ <div class="vote" id="pl2"></div><button class="btn g" id="leave2">مغادرة المجموعة</button></section>
+<section class="scr tab" id="ta"><h2>🏆 إنجازاتي</h2><div class="ahd" id="ahd"></div><div class="ast" id="ast"></div><div class="agr" id="agr"></div></section>
+<section class="scr tab" id="ts"><h2>الإعدادات</h2><div class="row"><button class="btn g" id="snd2">الصوت: شغّال</button></div><div class="row lang" data-notr><span class="lgl">اللغة · Language</span><button class="btn g" type="button" data-lang="ar" lang="ar">العربية</button><button class="btn g" type="button" data-lang="en" lang="en">English 🇺🇸</button></div><div class="row"><button class="btn g" id="dbgsw">وضع الاختبار (Debug): مقفل</button></div>
+ <p class="sub">الإصدار <b dir="ltr" id="sver"></b></p><button class="btn g" id="leave3">مغادرة الحفلة والرجوع للبداية</button>
+ <details class="how" id="how"><summary>📖 طريقة اللعب والنقاط</summary><div id="howb"></div></details>
+ <h3 class="clh">سجل التحديثات</h3><div class="clog" id="clog"></div></section>
+<section class="scr tab" id="td"><h2>تشخيص</h2><div id="dgpanel"><div class="row"><button class="btn" id="dgrun">فحص شامل</button><button class="btn g" id="dgcopy">نسخ التقرير</button></div><div id="dgs" role="status"></div><div id="dgr"></div></div><pre id="dbgp" dir="ltr" style="white-space:pre-wrap;word-break:break-all;font-size:12px"></pre></section>
+<section class="scr tab" id="tdv"><h2 class="dvh"><span class="dvbadge">DEV</span> لوحة المطوّر</h2>
+ <div class="dvgrid">
+  <div class="dvc live"><div class="dvl"><i></i>أونلاين الحين</div><b id="dvn" class="dvnum">—</b><div class="dvsub"><span>غرف شغّالة: <b id="dvr">—</b></span><span>داخل جولة: <b id="dvp">—</b></span><span>في غرفتك: <b id="dvm">0</b></span></div><small id="dvst" class="dvst"></small></div>
+  <div class="dvc"><h3>قدرات خاصة</h3>
+   <div class="dvrow"><span>نتيجة خطتي</span><div class="seg" id="dvfo"><button type="button" data-v="">تلقائي</button><button type="button" data-v="saved">نجاة</button><button type="button" data-v="absurd_win">حظ</button><button type="button" data-v="chaotic_fail">كارثة</button><button type="button" data-v="backfire">ارتدّت</button></div></div>
+   <label class="dvsw"><input type="checkbox" id="dvit"><i></i><span>شنطة مفتوحة: لين ٦ أغراض</span></label>
+   <label class="dvsw"><input type="checkbox" id="dvpk"><i></i><span>اكشف الأغراض الصح في الجولات الصعبة</span></label>
+   <label class="dvsw"><input type="checkbox" id="dvtm"><i></i><span>تجميد المؤقّت في جولات الوقت</span></label>
+   <label class="dvsw"><input type="checkbox" id="dvdg"><i></i><span>أدوات التشخيص في القائمة</span></label>
+   <div class="row"><button type="button" class="btn" id="dvnew">مصيبة جديدة الحين</button></div><small class="dvst" id="dvnewm"></small>
+  </div>
+  <div class="dvc say" id="dvsay"><h3><span class="pxi pxi-mega" aria-hidden="true"></span> إعلان لكل اللاعبين</h3>
+   <p class="dvst">اكتب أي شي ويطلع فوق على شاشة كل واحد فاتح اللعبة، بنفس اللحظة.</p>
+   <div class="dvsayin"><input type="text" id="dvsm" dir="auto" maxlength="140" placeholder="اكتب إعلانك…" aria-label="نص الإعلان" autocomplete="off" enterkeyhint="send"><small id="dvsc" dir="ltr">0/140</small></div>
+   <div class="dvsq" id="dvsq"></div>
+   <div class="dvrow"><span>لمين؟</span><div class="seg" id="dvsto"><button type="button" data-v="all">كل اللاعبين</button><button type="button" data-v="room">حفلتي بس</button></div></div>
+   <div class="dvrow"><span>مؤثر</span><div class="seg" id="dvsfx"><button type="button" data-v="0">بدون</button><button type="button" data-v="1">قصاصات</button><button type="button" data-v="2">هزّة</button><button type="button" data-v="3">ديسكو</button></div></div>
+   <div class="row"><button type="button" class="btn dvsgo" id="dvsgo">أرسل الإعلان</button></div><small class="dvst" id="dvss" role="status"></small>
+  </div>
+ </div>
+ <div class="row"><button type="button" class="btn g" id="dvout">اطلع من وضع المطوّر</button></div>
+</section>
+<div id="studio" class="studio" role="dialog" aria-modal="true" aria-labelledby="sttl" hidden>
+ <div class="st-top"><button type="button" class="st-x" id="sclose" aria-label="إغلاق الاستوديو">✕</button><h2 id="sttl">استوديو الشخصية</h2><button type="button" class="st-dv" id="sdev" hidden aria-pressed="false">👑 قائمة المطوّر</button></div>
+ <div class="st-stage"><div class="st-spot" aria-hidden="true"></div><div class="pv st-pv" id="spv" aria-hidden="true"></div>
+  <input type="text" id="snm" maxlength="14" placeholder="وش اسمك؟" aria-label="اسمك في الحفلة">
+  <div class="st-acts"><button type="button" class="btn g" id="sundo" disabled>↶ تراجع</button><button type="button" class="btn g" id="srnd">🎲 عشوائي</button><button type="button" class="btn" id="sdone">تم ✓</button></div>
+  <p class="st-stat" id="sstat"></p></div>
+ <div class="st-panel"><div class="st-rail" id="srail" role="tablist" aria-label="أقسام التخصيص"></div><div class="st-body" id="sbody">
+  <section class="st-sec dvz" data-c="d-aura" hidden><h3>هالة حصرية</h3><p class="dvst">ما يقدر أحد غيرك يختارها. يشوفونها عليك في الغرفة.</p><div class="dvau" id="dvau"></div><label class="dvsw"><input type="checkbox" id="dvtg"><i></i><span>شارة DEV جنب اسمك</span></label></section>
+ </div></div>
+</div>
+<dialog id="dvgate" class="dvgate"><form method="dialog" id="dvform"><h3>🔒</h3><input type="password" id="dvpw" autocomplete="off" dir="ltr" aria-label="password" data-notr><small id="dvmsg"></small><div class="row"><button class="btn" id="dvok" value="ok">دخول</button><button class="btn g" value="cancel" formnovalidate>إلغاء</button></div></form></dialog>
+<div id="toast" role="status" aria-live="polite"></div><div id="achT" class="achT" role="status" aria-live="polite"></div>
+<div id="err" style="position:fixed;inset:auto 8px 8px 8px;background:#e8404f;color:#fff;border:3px solid #000;border-radius:10px;padding:8px;display:none;z-index:9;font-weight:800"></div>
+<script defer src="js/01-data.js?v=6.0.0"></script><script defer src="js/02a-lex.js?v=6.0.0"></script>
+<script defer src="js/02b-who.js?v=6.0.0"></script><script defer src="js/02-ai-schema.js?v=6.0.0"></script><script defer src="js/03-scene.js?v=6.0.0"></script><script defer src="js/04-engine.js?v=6.0.0"></script><script defer src="js/05-case-ai.js?v=6.0.0"></script><script defer src="js/05b-look.js?v=6.0.0"></script><script defer src="js/05c-net.js?v=6.0.0"></script><script defer src="js/05d-rules.js?v=6.0.0"></script><script defer src="js/06-ui-party.js?v=6.0.0"></script><script defer src="js/06b-studio.js?v=6.0.0"></script>
+<script defer src="js/06c-meta.js?v=6.0.0"></script>
+<script defer src="js/06d-verdict.js?v=6.0.0"></script><script defer src="js/07-diag.js?v=6.0.0"></script><script defer src="js/08-dev.js?v=6.0.0"></script><script defer src="js/08b-say.js?v=6.0.0"></script></body></html>

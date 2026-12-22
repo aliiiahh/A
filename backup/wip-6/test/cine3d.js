@@ -1,0 +1,103 @@
+// Run: node test/cine3d.js [part…]   (parts: intro fix verbs1 verbs2 looks; all of them, side by side, when none is named)
+// The 3D films, watched by a machine. Every disaster of the bank is played as an intro, every one gets a fix film, and every action a plan can
+// name is acted at least once. A film fails when: anything goes through anything, somebody walks or floats through the scenery, an item flies
+// although the plan never said throw, an action or an item of the plan is not shown, the film is shorter than 10 s or longer than 50 s,
+// the camera sits inside something or cuts off the head of the person it is about, or a thobe does not follow the legs under it.
+const { chromium } = require("playwright"); const http = require("http"), fs = require("fs"), path = require("path");
+const root = path.join(__dirname, "..");
+const TYPE = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html" };
+const srv = http.createServer((q, s) => { const f = q.url.split("?")[0] === "/" ? "index.html" : q.url.slice(1).split("?")[0]; try { const b = fs.readFileSync(path.join(root, f)); s.setHeader("content-type", TYPE[path.extname(f)] || "application/octet-stream"); s.end(b); } catch (e) { s.statusCode = 404; s.end(); } });
+const PARTS = ["intro", "fix", "verbs1", "verbs2", "looks"], want = process.argv.slice(2).filter(a => PARTS.includes(a)), RUN = want.length ? want : PARTS;
+
+/* runs in the page */
+async function watch(part) {
+  await V3.load();
+  const titles = Object.keys(SCENES3D), bad = [], T = MD3.T, cat = Object.keys(IC.cat).map(k => getItem("c" + k)).filter(Boolean), OC = ["saved", "chaotic_fail", "backfire", "absurd_win"];
+  const find = re => { const it = cat.find(i => re.test(i.n)); if (!it) throw new Error("no item " + re); return { id: it.id, label: it.n, icon: it.sp }; };
+  const scene = t => Object.assign({}, D.sc[0], { t, s: "" }); let n = 0;
+  const film = (t, plan, opt) => { n++; try { const v = V3.make(V3.stub(), plan, scene(t), opt || {}); if (!v) bad.push(t + ": no film"); return v; } catch (e) { bad.push(t + ": " + e.message); return null; } };
+  const box = new T.Box3(), p = new T.Vector3();
+  // the camera, four times a second: never in or against anything, never past the head of the person the shot is about
+  const camera = v => {
+    const F = v.film, W = v.W, cam = v.cam, all = W.A.slice(); if (W.hero && !all.includes(W.hero.A)) all.push(W.hero.A);
+    for (let t = 0; t < F.dur; t += .25) {
+      v.at(t); v.scene.updateMatrixWorld(true); cam.aspect = 16 / 9; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      const sh = F.shots.filter(s => s.t0 <= t).pop() || F.shots[0], who = new Set(sh.who || []), fol = sh.fol || sh.a.fol; if (fol) who.add(fol.A);
+      const tv = Math.tan(cam.fov * Math.PI / 360), th = tv * 16 / 9;
+      for (const A of all) {
+        if (W.FLAT.test(A.k)) continue; let near = 9;
+        A.I.g.traverseVisible(o => { if (!o.isMesh) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); near = Math.min(near, box.distanceToPoint(cam.position)); });
+        if (near < .12) return "the camera is inside " + A.k + " at " + t.toFixed(1);
+        if (who.has(A) && A.per && A.I.R && A.I.R.head) { A.I.R.head.getWorldPosition(p); p.y += .75; p.applyMatrix4(cam.matrixWorldInverse); const y = p.z < -.1 ? p.y / (-p.z * tv) : 9, x = p.z < -.1 ? p.x / (-p.z * th) : 9; if (y > .9 || Math.abs(x) > 1.02) return "the head of " + A.k + " is cut off at " + t.toFixed(1); }
+      }
+    } return ""; };
+  const THROW = /^(throw|shoot|roll|kick)$/;
+  // one fix film, everything about it
+  const check = (t, plan, o) => {
+    const v = film(t, plan); if (!v) return; const F = v.film, name = "«" + plan.text + "» on «" + t + "» [" + plan.outcome + "]: ", ks = F.ops.map(x => x.k), out = v.audit(.25);
+    if (F.dur < 10 || F.dur > 50) out.push(F.dur.toFixed(1) + " s long");
+    if ((F.items || []).some(x => x.keys.some(k => k.m === "fly")) && !ks.some(k => THROW.test(k))) out.push("an item is thrown, nobody said throw");
+    (o && o.verbs || []).forEach(k => { if (!ks.includes(k)) out.push("the action " + k + " is not acted (" + ks.join(",") + ")"); });
+    plan.props.forEach(q => { if (!(F.items || []).some(x => x.p.id === q.id)) out.push("the item " + q.label + " is not shown"); });
+    if (o && o.cam) { const c = camera(v); if (c) out.push(c); }
+    if (out.length) bad.push(name + out.slice(0, 3).join("; ")); v.dispose(); };
+
+  if (part === "intro") for (const t of titles) {
+    const v = film(t, null, { intro: 1 }); if (!v) continue; const a = v.audit(.25); if (v.W.lost && v.W.lost.length) a.push("left out: " + v.W.lost.join(",")); if (a.length) bad.push("the intro of «" + t + "»: " + a.slice(0, 3).join("; ")); v.dispose(); }
+
+  if (part === "fix") {
+    // the plan of the bug report, word for word
+    const REPORT = { props: [find(/^جوال/), find(/^يد ألعاب/), find(/^سندويتش/)], text: "الارتفاع بأستعمال الجوال ويد الالعاب وكل السنودويتش" };
+    const PL = [{ props: [find(/^لزق/), find(/قارورة ماء/)], text: "لزقته باللزق ثم رشيت عليه ماء" }, { props: [find(/^مطرقة/), find(/^كرة/)], text: "ضربته بالمطرقة وبعدين رميت عليه الكرة" }, { props: [find(/^حبل/), find(/^مظلة/)], text: "" }, { props: [find(/^سلّم/)], text: "صعدت على السلم وصلحته" }];
+    titles.forEach((t, i) => { const q = PL[i % 4]; check(t, Object.assign({ outcome: OC[(i >> 2) % 4] }, q), { cam: i % 5 === 0 }); if (i % 4 === 0) check(t, Object.assign({ outcome: OC[(i >> 2) % 4] }, REPORT), { verbs: ["rise", "eat"], cam: i % 8 === 0 }); });
+  }
+
+  if (part === "verbs1" || part === "verbs2") {
+    const acts = Object.keys(LEX.byK), half = part === "verbs1" ? 0 : 1;
+    acts.forEach((k, i) => { if (i % 2 !== half) return; const a = LEX.byK[k], it = cat.find((x, j) => LEX.afford(x.id) === k && j % 3 === i % 3) || cat[(i * 37) % cat.length];
+      check(titles[(i * 7 + 5) % titles.length], { outcome: OC[i % 4], props: [{ id: it.id, label: it.n, icon: it.sp }], text: a.x[0] + " " + it.n }, { verbs: k === "use" ? [] : [k], cam: 1 }); });
+  }
+
+  if (part === "looks") {
+    // every person, walking and running: the thobe (or gown) swings with the stride and holds both legs. And nothing of anybody is missing or broken.
+    const sc = new T.Scene(), fx = MD3.FXSys(sc), v3 = new T.Vector3();
+    for (const k of Object.keys(PPL.LOOK)) {
+      n++; const I = MD3.inst({ k, st: "stand", x: 0, z: 0, seed: 3 }, { scene: sc, fx }); sc.add(I.g); const R = I.R; if (!R.skirt) { sc.remove(I.g); continue; }
+      for (const run of [0, 1]) {
+        const l = run ? 1.5 : 1.08, hem = [[1e9, -1e9], [1e9, -1e9]]; let out = 0, at = 0;
+        const G = tt => { const s = 1 + tt * 2.4, o = {}; return { s, n: 1e6, l, run, first: 1, v: l * 2.4, at: (i, sd) => { o.x = sd * (run ? .1 : .13); o.z = (i - s) * l; o.yaw = 0; return o; } }; };
+        for (let q = 0; q < 24; q++) {
+          const t = q * .035 + .2; R.G = G(t); R.G2 = G(t - .085); R._ps = run ? "run" : "walk"; PPL.pose(R, R._ps, t, 0); I.g.updateMatrixWorld(true);
+          // the lower half of the cloth, seen in the world: how far it reaches forward and back
+          const m = R.skirt.isMesh ? R.skirt : R.skirt.m || R.skirt.mesh, pos = m.geometry.attributes.position; let y0 = 1e9, z0 = 1e9, z1 = -1e9;
+          for (let i = 0; i < pos.count; i++) { v3.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld); if (v3.y < y0) y0 = v3.y; }
+          for (let i = 0; i < pos.count; i++) { v3.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld); if (v3.y < y0 + .3) { z0 = Math.min(z0, v3.z); z1 = Math.max(z1, v3.z); } }
+          hem[0] = [Math.min(hem[0][0], z0), Math.max(hem[0][1], z0)]; hem[1] = [Math.min(hem[1][0], z1), Math.max(hem[1][1], z1)];
+          if (!isFinite(z0) || !isFinite(z1)) { out = 9; at = t; }
+        }
+        const swing = Math.max(hem[0][1] - hem[0][0], hem[1][1] - hem[1][0]); if (out || !(swing > .12)) bad.push(k + (run ? " running" : " walking") + ": the cloth stands still (" + swing.toFixed(2) + ")" + (out ? " and is broken at " + at.toFixed(2) : ""));
+      }
+      sc.remove(I.g);
+    }
+    // every object of the game can be built in every state it can be in, and stands on the ground
+    for (const k of SSPEC.KINDS) { n++; try { const I = MD3.inst({ k, st: "idle", x: 0, z: 0, seed: 5 }, { scene: sc, fx }); sc.add(I.g); I.g.updateMatrixWorld(true); box.setFromObject(I.g); if (box.isEmpty() || !isFinite(box.max.y)) bad.push(k + ": nothing to see"); sc.remove(I.g); } catch (e) { bad.push(k + ": " + e.message); } }
+    // every place at every time of day
+    for (const place of SSPEC.PLACES || ["majlis", "home", "street", "office", "party", "mall", "workshop", "desert", "kitchen", "park", "beach", "school", "farm", "parking"]) for (const time of ["day", "sunset", "night"]) { n++; try { const E = MD3.env(sc, place, time, "clear", fx, false); E.update(1); E.dim(1); E.dim(0); E.dispose(); } catch (e) { bad.push(place + " " + time + ": " + e.message); } }
+  }
+  return { n, bad };
+}
+
+(async () => {
+  await new Promise(r => srv.listen(0, r)); const base = "http://127.0.0.1:" + srv.address().port + "/", t0 = Date.now();
+  const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }); let fail = 0;
+  const one = async part => {
+    const pg = await (await b.newContext()).newPage(), errs = [];
+    pg.on("pageerror", e => errs.push(e.message)); pg.on("console", m => { if (/cine3d:|3D/.test(m.text()) && /warn|error/.test(m.type())) errs.push(m.text().slice(0, 300)); });
+    await pg.route(/cdn\.jsdelivr|fonts\.g|vendor\/peerjs|workers\.dev/, r => r.fulfill({ status: 200, contentType: "text/javascript", body: "" }));
+    await pg.goto(base, { waitUntil: "load" }); await pg.waitForFunction(() => typeof V3 !== "undefined" && typeof LEX !== "undefined");
+    const r = await pg.evaluate("(" + watch.toString() + ")(" + JSON.stringify(part) + ")"); r.bad.push(...errs); if (r.bad.length) fail = 1;
+    console.log((r.bad.length ? "FAIL  " : "ok    ") + part + ": " + r.n + " checked, " + r.bad.length + " wrong (" + Math.round((Date.now() - t0) / 1000) + " s)"); r.bad.slice(0, 20).forEach(x => console.log("      " + x)); await pg.close(); };
+  // four at a time
+  const q = RUN.slice(); await Promise.all([0, 1, 2, 3].map(async () => { while (q.length) await one(q.shift()); }));
+  await b.close(); srv.close(); console.log(fail ? "CINE3D FAIL" : "CINE3D OK"); process.exit(fail);
+})().catch(e => { console.error(e); process.exit(1); });
