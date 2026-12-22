@@ -471,8 +471,8 @@ const POSE={
  surf(P,t){const k=S(t*2.4);P.L=[1.3+k*.16,.15,0];P.Rr=[1.3-k*.16,.15,0];P.eL=P.eR=.2;P.hL=P.hR="o";P.sp=[.12,0,k*.1];P.hd[0]=-.1;P.px=-k*.05;feet(P,.25,.26,.25,-.24,-.18+k*.03);P.ex=["h","grin","up"]},
  float(P,t){const k=S(t*2);P.gr=0;P.Rr=[.1,3+k*.04,0];P.eR=.06;P.hR="f";P.L=[.7+k*.2,.2,0];P.eL=.3;P.hL="o";P.sp=[-.04,0,k*.08];P.hd[0]=-.15;legA(P,1,.35+k*.18,.05,.5+k*.1,.6);legA(P,-1,-.05+k*.18,.05,.75-k*.1,.6);P.ex=["h","grin","up"]},
  oops(P,t){const q=S(t*10);arms(P,"temple","o");P.sp=[.12,0,q*.02];P.hd=[.14,S(t*5)*.1,0];P.toe=0;feet(P,.18,.03,.18,-.03,-.09-A(q)*.02);P.ex=["w","o","sad"];P.fx="sweat"}};
-/* walking and running: the arms swing against the legs, the shoulders turn against the hips */
-function gaitPose(P,G,t){const q=gaitLegs(P,G),a=q.a,r=G.run||0,k=mix(.5,1.05,r);P.L=[mix(.1,.16,r*q.w),.02-a*k+r*.12*q.w,r*.2*q.w];P.Rr=[mix(.1,.16,r*q.w),.02+a*k+r*.12*q.w,r*.2*q.w];P.eL=mix(.18,mix(.3-a*.18,1.5,r),q.w);P.eR=mix(.18,mix(.3+a*.18,1.5,r),q.w);
+/* walking and running: the arms swing against the legs (as far as the steps are long: a little shuffle hardly moves them), the shoulders turn against the hips */
+function gaitPose(P,G,t){const q=gaitLegs(P,G),r=G.run||0,a=q.a*mix(min(1,G.l*G.l*1.9),1,r),k=mix(.5,1.05,r);P.L=[mix(.1,.16,r*q.w),.02-a*k+r*.12*q.w,r*.2*q.w];P.Rr=[mix(.1,.16,r*q.w),.02+a*k+r*.12*q.w,r*.2*q.w];P.eL=mix(.18,mix(.3-a*.18,1.5,r),q.w);P.eR=mix(.18,mix(.3+a*.18,1.5,r),q.w);
  P.sp=[mix(.0,mix(.045,.26,r),q.w),a*mix(.2,.32,r)-P.pw,-P.pr*1.2];P.hd=[mix(0,-.12,r*q.w),-a*mix(.09,.12,r),0];if(r>.5){P.hL=P.hR="f";P.ex=["w","o","up"];P.fx="sweat"}else P.ex=["o","smile","n"]}
 const STAND=/^(stand|walk|run)$/;
 /* everything a pose says at time t, before it is blended and stood on the floor */

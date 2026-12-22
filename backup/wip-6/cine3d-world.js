@@ -74,9 +74,10 @@ function poseBox(I,p){const k=pkey(I,p);if(PB.has(k))return PB.get(k);return mea
  // a pose moves: measure it over its whole cycle
  for(const tt of TSP(p)){R._ps=p;R._bf=null;PPL.pose(R,p,tt,0);all=uni(all,lb(boxOf(I)));sl=uniS(sl,slabsOf(I))}
  const b={all,sl};PB.set(k,b);return b})}
-/* how high a person's face is in a pose (the middle of the head on the real rig, over the pose's whole cycle) */
+/* where a person's face is in a pose (the middle of the head on the real rig, over the pose's whole cycle, in his own frame) */
 const HY=new Map();
-function headY(I,p){const k=pkey(I,p);if(HY.has(k))return HY.get(k);const y=meas(I,p,R=>{let s=0,n=0;const v=new T.Vector3();for(const tt of TSP(p)){R._ps=p;R._bf=null;PPL.pose(R,p,tt,0);I.g.updateMatrixWorld(true);v.set(0,.5,0);R.head.localToWorld(v);s+=v.y;n++}return s/n});HY.set(k,y);return y}
+function headP(I,p){const k=pkey(I,p);if(HY.has(k))return HY.get(k);const y=meas(I,p,R=>{const s=[0,0,0];let n=0;const v=new T.Vector3();for(const tt of TSP(p)){R._ps=p;R._bf=null;PPL.pose(R,p,tt,0);I.g.updateMatrixWorld(true);v.set(0,.5,0);R.head.localToWorld(v);s[0]+=v.x;s[1]+=v.y;s[2]+=v.z;n++}return s.map(q=>q/n)});HY.set(k,y);return y}
+const headY=(I,p)=>headP(I,p)[1];
 /* the rig on its way from pose a to pose b: everywhere its arms, legs and props pass through during the .32 s blend (one envelope) */
 function blendSl(I,a,b){const key=pkey(I,a+">"+b);if(PB.has(key))return PB.get(key);return meas(I,a+">"+b,R=>{let sl=null;
  // (densely: a hand crosses a half-metre band in a few hundredths of a second of the blend)
@@ -195,7 +196,7 @@ function build(scene,spec,sc,fx,opt){T=MD3.T;opt=opt||{};
   if(W.lie!==best.q||W.A!==best.A){W.lie=best.q;W.A=best.A;W.lost=best.lost;all.forEach((A,i)=>{[A.x,A.z,A.yaw,A.riders,A.out]=best.at[i];A.I.g.visible=!A.out})}}
  W.A.forEach(A=>{A.I.g.position.set(A.x,A.y,A.z);A.I.g.rotation.y=A.yaw});
  W.A.forEach(A=>{if(A.sup)A.y=rideY(W,A)});W.A.forEach(A=>A.I.g.position.y=A.y);
- W.CLIMB=CLIMB;W.SEAT=SEAT;W.FLAT=FLAT;W.box=(A,pad)=>box(A,pad);W.body=(A,pad)=>body(A,pad);W.slabs=(A,pad,x,z,a)=>slabs(A,pad,x,z,a);W.sepA=sepA;W.surf=surf;W.pressOn=(A,cp,nx,nz,hw)=>pressOn(A,cp,nx,nz,hw||.28);W.restOn=(A,hw,y)=>restOn(W,A,hw||.33,y==null?2.6:y);W.seatOf=seatOf;W.approach=(T,sp,psl,gap,ign)=>approach(W,T,sp,psl,gap,ign);W.poseSl=(I,p)=>poseBox(I,p).sl;W.headY=(A,p)=>(A.y||0)+headY(A.I,p==='sit'&&!A.sup?'sitf':p);W.blendSl=blendSl;
+ W.CLIMB=CLIMB;W.SEAT=SEAT;W.FLAT=FLAT;W.box=(A,pad)=>box(A,pad);W.body=(A,pad)=>body(A,pad);W.slabs=(A,pad,x,z,a)=>slabs(A,pad,x,z,a);W.sepA=sepA;W.surf=surf;W.pressOn=(A,cp,nx,nz,hw)=>pressOn(A,cp,nx,nz,hw||.28);W.restOn=(A,hw,y)=>restOn(W,A,hw||.33,y==null?2.6:y);W.seatOf=seatOf;W.approach=(T,sp,psl,gap,ign)=>approach(W,T,sp,psl,gap,ign);W.poseSl=(I,p)=>poseBox(I,p).sl;W.headP=(A,p)=>headP(A.I,p);W.LYING=LYING;W.headY=(A,p)=>(A.y||0)+headY(A.I,p==='sit'&&!A.sup?'sitf':p);W.blendSl=blendSl;
  // a pose as the hero gets into it: the pose itself and the way there from standing (and back)
  W.actSl=(I,p)=>p==="stand"?poseBox(I,p).sl:uniS(uniS(poseBox(I,p).sl,blendSl(I,"stand",p)),blendSl(I,p,"stand"));W.obbR=obbR;
  W.stateSl=(A,st)=>{A.stc=A.stc||new Map();if(!A.stc.has(st)){const keep=A.I.st,t0=A.I.t0;A.stc.set(st,stateBox(A.I,st).sl);A.I.set(keep);A.I.t0=t0}return A.stc.get(st)};W.topAt=topAt;W.rideY=A=>rideY(W,A);W.sep=sep;W.cdist=cdist;W.ext=ext;W.obb=obb;

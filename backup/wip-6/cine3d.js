@@ -200,8 +200,12 @@ function cine(T,plan,sc,opt){
   const sample=i=>{if(SM[i])return SM[i];const t=i*GD,acts=[];
    for(const c of F.cues){const A=c.A;if(W.FLAT.test(A.k))continue;const sl=CK.at(c,t);if(!sl||!sl.length)continue;
     let y0=1e9,y1=-1e9,x=0,z=0;for(const q of sl){y0=Math.min(y0,q.y0);y1=Math.max(y1,q.y1);x+=q.x;z+=q.z}x/=sl.length;z/=sl.length;
-    let key,alt=null,top=null,foot=null;if(A.per){const p=CF.posAt(c,t),h=A.I.h*A.I.g.scale.x,ty=Math.min(y1,(p.y||0)+h*1.03+lift(c,t));key=[p.x,ty-.4,p.z];top=[p.x,ty+.06,p.z];foot=[p.x,y0,p.z]}else{key=[x,(y0+y1)/2,z];alt=[x,y1-.06,z]}
-    acts.push({A,S:sl,key,alt,top,foot,per:!!A.per||!!A.ani})}
+    let key,alt=null,top=null,foot=null,lie=0;const st=A.per&&(CF.stepAt(c.Q,t)||{}).v;
+    // (somebody lying on the floor: his head is where it lies, at the end of him)
+    if(A.per&&W.LYING.test(st)){const p=CF.posAt(c,t),h=W.headP(A,st),a=CF.yawAt(c,t),ca=Math.cos(a),sa=Math.sin(a),hx=p.x+h[0]*ca+h[2]*sa,hz=p.z-h[0]*sa+h[2]*ca,dx=hx-x,dz=hz-z,dl=Math.hypot(dx,dz)||1,y=(p.y||0)+h[1];lie=1;
+     key=[hx,y,hz];top=[hx+dx/dl*.5,y+.25,hz+dz/dl*.5];foot=[x-dx/dl*1.6,y,z-dz/dl*1.6]}
+    else if(A.per){const p=CF.posAt(c,t),h=A.I.h*A.I.g.scale.x,ty=Math.min(y1,(p.y||0)+h*1.03+lift(c,t));key=[p.x,ty-.4,p.z];top=[p.x,ty+.06,p.z];foot=[p.x,y0,p.z]}else{key=[x,(y0+y1)/2,z];alt=[x,y1-.06,z]}
+    acts.push({A,S:sl,key,alt,top,foot,lie,per:!!A.per||!!A.ani})}
    return SM[i]={acts}};
   // how high a pose throws the whole body by itself (a hop bounces a metre, a cheer a quarter), also while it blends out
   const LIFT={hop:.95,cheer:.24},lift=(c,t)=>{let cur=null,prv=null;for(const q of c.Q){if(q.t>t)break;if(cur&&cur.v!==q.v)prv=cur;cur=q}
@@ -258,8 +262,8 @@ function cine(T,plan,sc,opt){
     // the picture, so is his whole head (a tiny figure far off may be cut in the last resort)
     if(lv<2&&a.top&&!G.main.has(a.A)){const u=P.c(a.top[0],a.top[1],a.top[2]),f=P.c(a.foot[0],a.foot[1],a.foot[2]);if(u[2]>.5&&f[2]>.5){const ux=u[0]/(u[2]*P.th),uy=u[1]/(u[2]*P.tv),wx=f[0]/(f[2]*P.th),wy=f[1]/(f[2]*P.tv);
       // (nor as a head poking up from the bottom of the picture, in front of what it is about)
-      if(dm<dS&&Math.abs(ux)<1.04&&uy>BOTY+.06&&uy<TOPY&&wy+(uy-wy)*.5<BOTY-.02)return 10;
-      if(Math.abs(ux-wx)+uy-wy>(lv?.6:.26)){let n=0;for(const k of[.1,.35,.6,.8])if(Math.abs(wx+(ux-wx)*k)<.97&&Math.abs(wy+(uy-wy)*k)<TOPY+.03)n++;if(n>1&&(Math.abs(ux)>1||uy>TOPY+.05))return 10}}}}
+      if(!a.lie&&dm<dS&&Math.abs(ux)<1.04&&uy>BOTY+.06&&uy<TOPY&&wy+(uy-wy)*.5<BOTY-.02)return 10;
+      if(Math.abs(ux-wx)+Math.abs(uy-wy)>(lv?.6:.26)){let n=0;for(const k of[.1,.35,.6,.8])if(Math.abs(wx+(ux-wx)*k)<.97&&Math.abs(wy+(uy-wy)*k)<TOPY+.03)n++;if(n>1&&(Math.abs(ux)>(lv?1:.95)||uy>TOPY+.05||a.lie&&uy<BOTY-.04))return 10}}}}
    for(const a of keys){const k=P.c(a.key[0],a.key[1],a.key[2]);if(k[2]<.5)return 6;const X=k[0]/(k[2]*P.th),Y=k[1]/(k[2]*P.tv);
     if(a.top){const u=P.c(a.top[0],a.top[1],a.top[2]);if(u[2]<.5||u[1]/(u[2]*P.tv)>TOPY-.04||Math.abs(X)>.92||Y<BOTY+.05)return 6}  // a subject's whole head in the picture (clear of the bars)
     else if(Math.abs(X)>.9||Y>TOPY-.05||Y<BOTY+.05)return 6}                                 // a thing's middle in it
@@ -276,21 +280,22 @@ function cine(T,plan,sc,opt){
    const im=idx[idx.length>>1],r=raw(im),p=oc&&CF.posAt(oc,im*GD),yw=oc?CF.yawAt(oc,im*GD):0,away=tf=>{if(!oc)return 0;const E=xf(r.E,r.L,tf),dx=E[0]-p.x,dz=E[2]-p.z,dl=Math.hypot(dx,dz)||1;return Math.acos(Math.max(-1,Math.min(1,(dx*Math.sin(yw)+dz*Math.cos(yw))/dl)))};
    const fails=idx.filter(i=>bad(i,null,sh,0));if(!fails.length&&!(sh.cu&&away(null)>1.05))return null;
    const order=fails.concat(idx.filter(i=>!fails.includes(i)));let pick=null,cams=CAMS.map(tf=>[tf,tf.c]);
-   if(oc)cams=CAMS.map(tf=>{if(tf.fr)return[tf,tf.c];const df=away(tf);return[tf,tf.c+df/Math.PI*.8+(df>1.75?2.5:0)]}).sort((a,b)=>a[1]-b[1]);
+   const back=tf=>{const df=oc?away(tf):0;return df/Math.PI*.8+(df>1.75?2.5:0)};                        // (what it costs not to see his face)
+   if(oc)cams=CAMS.map(tf=>[tf,tf.c+(tf.fr?0:back(tf))]).sort((a,b)=>a[1]-b[1]);
    // the moment the shot is there for (sh.key) must be in plain sight from first to last; on the way to it (and for a blink in any other shot)
    // somebody may pass in front of him or be cut at the edge: that is only life, and better than watching it all from a bad place
    const inKey=i=>sh.key?i*GD>=sh.key[0]-.06&&i*GD<=sh.key[1]+.06:false,most=sh.key?.5:.1,
-    rate=(tf,lv,top)=>{let s=0;for(const i of order){const b=bad(i,tf,sh,lv);if(!b)continue;if(!SOFT.has(b)||inKey(i)||bad(i,tf,sh,3))return 1e9;s++;if(s>idx.length*most||s/idx.length*2.4>=top)return 1e9}return s/idx.length*2.4};
-   for(const lv of[0,1,2]){let bc=1e9;if(!lv){const c=rate(null,0,1e9);if(c<1e9){bc=c;pick=NONE}}
+    rate=(tf,lv,top)=>{let s=0,n=0;for(const i of order){const b=bad(i,tf,sh,lv);if(!b)continue;if(!SOFT.has(b)||inKey(i)||bad(i,tf,sh,3))return 1e9;n++;s+=b===10?4:2.4;if(n>idx.length*most||s/idx.length>=top)return 1e9}return s/idx.length};
+   for(const lv of[0,1,2]){let bc=1e9;if(!lv){const c=rate(null,0,1e9)+back(null);if(c<1e9){bc=c;pick=NONE}}
     for(const [tf,c0] of cams){if(c0>=bc)break;const c=c0+rate(tf,lv,bc-c0);if(c<bc){bc=c;pick=Object.assign(lv?{lv}:{},tf)}}if(pick)break}
-   if(pick===NONE)return null;
+   if(pick===NONE){if(sh.cu&&away(null)>1.25)return{drop:1};return null}
    if(!pick){let bn=1e9;for(let j=0;j<cams.length;j+=3){const tf=cams[j][0];let n=0;for(const i of idx){if(bad(i,tf,sh,2))n++;if(n>=bn)break}if(n<bn){bn=n;pick=Object.assign({n},tf)}}}  // (nothing passes: the least bad)
    if(sh.cu&&(pick.n||away(pick)>1.25))pick.drop=1;
    return pick};
   for(const [sh,idx] of groups){const pick=plan(sh,idx);if(!pick)continue;
    // a cutaway to a face that cannot be shown from the front is no cutaway at all: the shot before it simply goes on
    if(pick.drop){const j=F.shots.indexOf(sh),pv=F.shots[j-1],pi=groups.get(pv);if(pi){F.shots.splice(j,1);pv.t1=sh.t1;pi.push(...idx);for(const i of pi)RW[i]=null;GFX.delete(pv);const p2=plan(pv,pi);if(p2)GFX.set(pv,p2);continue}}
-   GFX.set(sh,pick)}
+   if(pick.k||pick.fr)GFX.set(sh,pick)}
   return{sample,bad,raw,subjOf}})();
  function camAt(t){const r=camRaw(t);if(!r)return;const{L,s,e}=r,E=xf(r.E,L,GFX.get(s));
   let sh=0;for(const k of F.shk){const v=t-k[0];if(v>=0&&v<k[2])sh+=k[1]*(1-v/k[2])}

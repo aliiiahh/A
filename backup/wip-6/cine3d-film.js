@@ -277,10 +277,12 @@ const FALL={give:["stand"],sitf:["oops","stand"],faint:["sitf","stand"],sleep:["
 const FLAT0=sl=>sl.length>0&&sl.every(q=>q.y1<=.16);
 function mkCheck(F,W){const H=W.hero&&W.hero.A,cues=F.cues,nm=(A,v,y)=>v==="sit"&&!A.sup&&!(y>.05)?"sitf":v;
  const place=(sl,p,a)=>sl.map((b,k)=>b?Object.assign(W.obbR(b,p.x,p.z,a,0,p.y),{k}):null).filter(Boolean);
+ // (somebody up on a ladder that is slipping rocks sideways with it, the higher the more)
+ const rocks=(c,t,y)=>{const S=c.A.sup;if(!S||c.off&&t>=c.offT-.3)return 0;const q=cues.find(d=>d.A===S),k=q&&stepAt(q.S,t);return(k?k.v:S.st0)==="shaking"?S.I.R&&S.I.R.slip?.14+y*.075:.08:0};
  // where an actor is at t, as slabs: a person in its pose (or on the way between two poses), a thing in its state
  const at=(c,t,v,from,f)=>{if(c.on&&(t<c.on[0]||t>c.on[1]))return[];const A=c.A,p=posAt(c,t),a=yawAt(c,t);if(A.ani){const q=stepAt(c.Q,t);return place(W.stateSl(A,q?q.v:A.st0),p,a)}
   if(A.per){if(v==null){const Q=c.Q;let i=0;for(let j=0;j<Q.length;j++){if(Q[j].t<=t)i=j;else break}const q=Q[i];v=q.v;if(i>0&&t-q.t<.32){from=Q[i-1].v;f=(t-q.t)/.32}}
-   A.I.R.seat=W.seatOf(A,p.y);v=nm(A,v,p.y);const sl=from!=null&&f!=null&&f<1?W.blendSl(A.I,nm(A,from,p.y),v):W.poseSl(A.I,v);return place(sl,p,a)}
+   A.I.R.seat=W.seatOf(A,p.y);v=nm(A,v,p.y);const sl=from!=null&&f!=null&&f<1?W.blendSl(A.I,nm(A,from,p.y),v):W.poseSl(A.I,v);const r=A.sup?rocks(c,t,p.y):0,o=place(sl,p,a);if(r){const ax=Math.abs(Math.cos(a-A.sup.yaw))>.7;o.forEach(q=>{if(ax){q.hx+=r;q.hz+=.05}else{q.hz+=r;q.hx+=.05}})}return o}
   const S=c.S;let si=-1;for(let j=0;j<S.length;j++){if(S[j].t<=t)si=j;else break}const st=si>=0?S[si].v:A.st0;
   if(si>0&&S[si].md>0&&t-S[si].t<S[si].md+.1&&S[si-1].v!==st)return place(W.morphSl(A,S[si-1].v,st),p,a).concat(place(W.stateSl(A,st),p,a),place(W.stateSl(A,S[si-1].v),p,a));
   return place(W.stateSl(A,st),p,a)};
@@ -451,7 +453,7 @@ function placeGear(W,G,HI,T,f,from,op,vr){const sit=op==="sit",lad=G.gk==="ladde
  for(const c of near(T,Math.max(.5,R-.2)).concat(T!==f?near(f,Math.max(.5,R-.2)):[],lane))for(const sd of from.x<=c.x?[-1,1]:[1,-1]){
   const a=lad?sd*PI/2:0;at(c.x,c.z,a);if(!W.posedFree(c.x,c.z,a,G.sl))continue;
   const on={x:c.x,z:c.z+oz,y:G.top};if(!SPS.every(sl=>W.posedFree(on.x,on.z,0,sl,[],Math.max(0,on.y-dy))))continue;
-  const q=sit?{x:c.x,z:c.z+W.ext(W.box(G),0,1)+W.ST.r+.12}:null;if(q&&!W.posedFree(q.x,q.z,0,ST0))continue;
+  const q=sit?{x:c.x,z:c.z+W.ext(W.box(G),0,1)+W.ST.r+.24}:null;if(q&&!W.posedFree(q.x,q.z,0,ST0))continue;
   const e=W.ext(W.box(G),1,0);for(const dz of sit?[.4,.7,.1]:[0,.4,-.4,.8]){const s={x:c.x+sd*(e+.62),z:c.z+dz},ya=Math.atan2(c.x-s.x,c.z-s.z);
    if(!W.free(s.x,s.z,.6,[])||!W.posedFree(s.x,s.z,ya,PUT)||W.cdist(W.box(G),s.x,s.z)<.5)continue;
    // (it grows: he steps back from it first, to where he has room to turn; to the front of a seat he goes round its corner, never across it)
@@ -702,14 +704,15 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
   // the shot of the act: the hero and the target together (a two-shot that drifts in), then the result on the target
   // (framed on everywhere he is during it: a rise lifts him two metres, a climb puts him on top of the thing)
   const hp=posAt(hc,ta),hh=H.I.h*H.I.g.scale.x,subj=[];let upY=0;const ts=Math.min(ta-.3,tSh+(tSh>tW?.05:0));for(let q=ts;q<=tE;q+=.1){const p=posAt(hc,q);upY=Math.max(upY,p.y||0);subj.push([p.x,p.y||0,p.z],[p.x,(p.y||0)+hh+.2,p.z])}
-  if(T)pts3(W,T).forEach(p=>subj.push(p));if(V.x==="shade")subj.push([hp.x-1.2,5.1,hp.z],[hp.x+1.2,5.1,hp.z]);
+  // (with whoever is up on it, whole: the man on top of the ladder is not a pair of shoes)
+  const upon=T?T.riders.filter(r=>r.per):[];if(T)pts3(W,T).concat(...upon.map(r=>pts3(W,r))).forEach(p=>subj.push(p));const lowY=y=>upon.length?y:Math.min(y,2.2+upY*.8);if(V.x==="shade")subj.push([hp.x-1.2,5.1,hp.z],[hp.x+1.2,5.1,hp.z]);
   // whoever is standing right beside him while he does it is in the picture with him: framed as one group with him (never a
   // stranger blocking the lens), though still never allowed to hide him or what he is working on
   const co=W.A.filter(A=>(A.per||A.ani)&&A!==T&&!A.sup&&!(T&&A.sup===T)&&(()=>{const c=F.cueOf(A),p=c?posAt(c,ta):A;return Math.hypot(p.x-A.x,p.z-A.z)<.3?W.cdist(W.box(A),hp.x,hp.z)<2.1:Math.hypot(p.x-hp.x,p.z-hp.z)<2.6})());
   co.forEach(A=>pts3(W,A).forEach(p=>subj.push(p)));
   // (the lens stands on the side he is looking to, so it is his face we see and not the back of his shmagh)
-  const side=hp.x<cx?-1:1,hy=angL(0,yawAt(hc,ta+.1),1)*180/PI,yw0=T&&T!==H?cl(Math.abs(hy)>165?-side*34:hy*.42,-38,38):cl(-side*18+yaw0*.4,-40,40),AS=actShot(F,W,hc,T,ta+u*.55,subj,yw0,y=>Math.min(y,2.2+upY*.8)),yw=AS.y,fd=AS.fd;view=AS.q;
-  const sa=AS.s,sb=aim([fd.c[0],Math.min(fd.c[1],2.1+upY*.8),fd.c[2]],yw+side*5,AS.pt-2,Math.max(5,fd.d),32);
+  const side=hp.x<cx?-1:1,hy=angL(0,yawAt(hc,ta+.1),1)*180/PI,yw0=T&&T!==H?cl(Math.abs(hy)>165?-side*34:hy*.42,-38,38):cl(-side*18+yaw0*.4,-40,40),AS=actShot(F,W,hc,T,ta+u*.55,subj,yw0,lowY),yw=AS.y,fd=AS.fd;view=AS.q;
+  const sa=AS.s,sb=aim([fd.c[0],lowY(fd.c[1])-(upon.length?0:.1),fd.c[2]],yw+side*5,AS.pt-2,Math.max(5,fd.d),32);
   F.shots.push({t0:ts,t1:tE,key:[ta+.1,Math.min(tE,te+.3)],a:sa,b:sb,who:[H].concat(T&&T!==H?[T]:[]),co});
   t=tE;let tIns=0;
   if(who){const rc=F.cueOf(who),B=W.box(who),hy2=faceY(who);const low=who.sup||/^(sit|sitf|faint|sleep)$/.test(who.st0);if(!low)pose(rc,t,good?"clap":"shocked");F.bub(t+.1,t+1.62,who,(good?SAY.good:SAY.bad)[(h0>>>(oi+2))%5]);
