@@ -460,6 +460,8 @@ const POSE={
  give(P,t){P.L=[.08,1.15,.16,1.1];P.Rr=[.08,1.15,.16,1.1];P.eL=P.eR=.42;P.hL=P.hR="o";P.sp[0]=.16;P.hd[0]=.04;feet(P,.2,.16,.2,-.12,-.05);P.ex=["h","smile","up"]},
  put(P,t){P.Rr=[.1,.95,.05];P.L=[.1,.9,.05];P.eL=P.eR=.3;P.hL=P.hR="o";P.sp[0]=.72;P.hd[0]=-.16;P.pz=-.3;feet(P,.25,.12,.25,-.04,-.44,0,0,0,.25);P.ex=["o","n","n"]},
  cheer(P,t){const q=A(S(t*9));P.L=[.5,2.75,0,.8];P.Rr=[.5,2.75,0,.8];P.eL=P.eR=.2+(1-q)*.35;P.hL=P.hR="f";P.air=q*.24;const c=1-q;P.sp[0]=c*.08;const k=ez(q/.5);feet(P,.21,.03,.21,-.03,-.04-c*c*.16);if(k>0){const a=[P.gL,P.gR].map(g=>g.slice());legA(P,1,.3,.1,.62,.5);legA(P,-1,.16,.1,.7,.6);P.gL=legMix(a[0],P.gL,k);P.gR=legMix(a[1],P.gR,k)}P.ex=["h","grin","up"]},
+ /* an umbrella held high over his head, the other hand out to see if it still rains */
+ shade(P,t){const k=S(t*1.7);P.Rr=[.3,2.35+k*.03,.25];P.eR=.75;P.hR="f";P.L=[.55,1.0+k*.06,0,.6];P.eL=.55;P.hL="o";P.sp=[-.03,0,k*.025];P.hd=[-.1,S(t*.9)*.14,0];P.px=k*.02;feet(P,.21,.05,.21,-.05,-.03);P.ex=["h","smile","up"]},
  /* carried by something: at the controls (a pad in both hands before his chest) · balancing on what flies him · hanging from it by one hand */
  steer(P,t){const k=S(t*2.6);arms(P,"pad","f");P.L[1]+=k*.05;P.Rr[1]-=k*.05;P.sp=[.1,0,k*.07];P.hd=[.05,k*.12,0];P.px=-k*.04;feet(P,.26,.18,.26,-.16,-.12+k*.02);P.ex=["h","grin","up"]},
  surf(P,t){const k=S(t*2.4);P.L=[1.3+k*.16,.15,0];P.Rr=[1.3-k*.16,.15,0];P.eL=P.eR=.2;P.hL=P.hR="o";P.sp=[.12,0,k*.1];P.hd[0]=-.1;P.px=-k*.05;feet(P,.25,.26,.25,-.24,-.18+k*.03);P.ex=["h","grin","up"]},

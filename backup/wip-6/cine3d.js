@@ -18,7 +18,7 @@ function palLut(){const P=PIXPAL.map(h=>[(h>>16&255)/255,(h>>8&255)/255,(h&255)/
    last, the same subject seen from out front, beyond the stage */
 const CAMS=(()=>{const L=[];for(const dy of[0,12,-12,24,-24,36,-36,50,-50,65,-65,80,-80])for(const dp of[0,10,20,32,-7])for(const k of[1,1.15,1.3,1.5,1.75,.86,.74]){
   if(!dy&&!dp&&k===1)continue;L.push({dy,dp,k,c:Math.abs(dy)/26+Math.abs(dp)/16+(k>=1?(k-1)*2.4:(1-k)*4.5)})}
- L.sort((a,b)=>a.c-b.c);[[.75,3.4,9.6],[.55,5.6,11.6],[.4,7.6,13.6]].forEach((fr,j)=>L.push({fr,c:90+j}));return L})();
+ L.sort((a,b)=>a.c-b.c);[[.75,3.4,9.6],[.55,5.6,11.6],[.4,7.6,13.6]].forEach((fr,j)=>L.push({fr,c:90+j}));return L.map(Object.freeze)})();
 const PIXVS="varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}";
 const PIXFS=`precision highp float;
 uniform sampler2D tC;uniform sampler2D tD;uniform vec2 uRes;uniform float uN,uF,uMos,uDith,uExp,uFlash,uVig,uSat,uInk,uEdge;uniform vec4 uTint;uniform sampler2D uLut;
@@ -149,7 +149,10 @@ function cine(T,plan,sc,opt){
   else if(x.em&&x.em.on)x.em.on=false}}
  /* ---- where an item is at time t ---- */
  function handPos(c,h,out){const R=c.A.I.R;if(h==="L"&&R.handL)return R.handL.getWorldPosition(out);if(h==="B"&&R.handL){R.hand.getWorldPosition(out);R.handL.getWorldPosition(TV2);out.add(TV2).multiplyScalar(.5);return out}return R.hand.getWorldPosition(out)}
- function itemAt(x,t){const k=CF.stepAt(x.it.keys,t),g=x.g;if(!k||k.m==="hide"||k.m==="poof"){g.visible=false;return}
+ const hcA=W.hero?F.cueOf(W.hero.A):null;
+ function itemAt(x,t){const k=CF.stepAt(x.it.keys,t),g=x.g;if(x.br)x.br.visible=false;if(!k||k.m==="hide"||k.m==="poof"){g.visible=false;return}
+  // (the umbrella: folded in his hand, then up over his head and open with a snap, leaning a little over whoever is beside him)
+  if(k.m==="shade"&&x.br&&hcA){handPos(hcA,"R",TV);const u=Math.max(0,Math.min(1,(t-k.t-.28)/.34)),e=1+2.6*Math.pow(u-1,3)+1.6*Math.pow(u-1,2),b=x.br;b.visible=true;g.visible=false;b.position.copy(TV);b.rotation.set(.1+Math.sin(t*2.1)*.02,W.hero.A.I.g.rotation.y,.05+Math.sin(t*1.7)*.025,"YXZ");b.userData.open(Math.max(0,e));x.last.copy(TV);return}
   g.visible=true;let s=1;const hc=W.hero&&F.cueOf(W.hero.A);
   if(k.m==="pop"||k.m==="hand"){const c=k.m==="pop"?hc:k.c;if(!c){g.visible=false;return}handPos(c,k.h,TV);
    if(k.m==="pop"){const u=Math.min(1,(t-k.t)/.28);s=u<1?(1-Math.pow(1-u,3))*1.18:1;if(u>=1)s=1+.18*Math.max(0,1-(t-k.t-.28)/.25)}
@@ -242,11 +245,11 @@ function cine(T,plan,sc,opt){
     if(dm<1.8&&cover(P,a.S)>0)return 4;                                                   // right in front of the lens
     if(dm<dS+1.5){const cv=cover(P,a.S);
      if(!G.all.has(a.A)){                                                                 // somebody else taking the picture:
-      if(a.per&&cv>(lv>1?.42:.3))return 5;                                                           //  somebody else filling half of it (a bus behind him is only the background)
+      if(a.per&&cv>(lv>1?.42:sh.cu&&dm>dS?.45:.3))return 5;                                                           //  somebody else filling half of it (a bus behind him is only the background)
       if(dm<dS-.3){if(!G.main.size){if(cv>.25)return 5}                                   //  a wide shot is about everybody: only a big one
-       else if(cv>.3)return 5;                                                             //  a big one in front
+       else if(cv>.3||!lv&&sh.ins&&cv>.13)return 5;                                                             //  a big one in front
        else if(!lv&&cv>(a.per?.1:.16)){const n=subj();if(n){let ov=0;for(let k=0;k<144;k++)if(GR[k]&&SG[k])ov++;if(ov>Math.max(3,n*.3))return 5}}}}  //  hiding a third of the subject
-     if(a.A.per&&cv>(lv>1?.5:.42))return 8;
+     if(a.A.per&&cv>(sh.cu&&G.main.has(a.A)?.97:lv>1?.5:.42))return 8;                    // (a close-up of a face may: that is what it is for)
      if(!lv&&a.A.per&&!G.main.has(a.A)&&cv>.07){const u=P.c(a.top[0],a.top[1],a.top[2]),X=u[0]/(u[2]*P.th),Y=u[1]/(u[2]*P.tv);if(u[2]<.5||Math.abs(X)>1.02||Y>TOPY+.1||Y<BOTY+.12)return 10}}                                                         // one person filling the picture
     // nobody is shown as a body without a head, however far behind he stands: if two of his feet, knees, hips and chest are in
     // the picture, so is his whole head (a tiny figure far off may be cut in the last resort)
@@ -266,12 +269,12 @@ function cine(T,plan,sc,opt){
   const plan=(sh,idx)=>{const G=subjOf(sh),one=G.main.size===1&&!(sh.fol||sh.a.fol)?[...G.main][0]:null,oc=one&&one.per&&F.cueOf(one);
    // (how far round from his face the lens is, in the middle of the shot)
    const im=idx[idx.length>>1],r=raw(im),p=oc&&CF.posAt(oc,im*GD),yw=oc?CF.yawAt(oc,im*GD):0,away=tf=>{if(!oc)return 0;const E=xf(r.E,r.L,tf),dx=E[0]-p.x,dz=E[2]-p.z,dl=Math.hypot(dx,dz)||1;return Math.acos(Math.max(-1,Math.min(1,(dx*Math.sin(yw)+dz*Math.cos(yw))/dl)))};
-   const fails=idx.filter(i=>bad(i,null,sh,0));if(!fails.length&&!(sh.ins&&away(null)>1.75))return null;
+   const fails=idx.filter(i=>bad(i,null,sh,0));if(!fails.length&&!(sh.cu&&away(null)>1.05))return null;
    const order=fails.concat(idx.filter(i=>!fails.includes(i)));let pick=null,cams=CAMS;
    if(oc)cams=CAMS.map(tf=>{if(tf.fr)return[tf,tf.c];const df=away(tf);return[tf,tf.c+df/Math.PI*.8+(df>1.75?2.5:0)]}).sort((a,b)=>a[1]-b[1]).map(q=>q[0]);
-   for(const lv of[0,1,2]){for(const tf of cams){let ok=true;for(const i of order)if(bad(i,tf,sh,lv)){ok=false;break}if(ok){pick=lv?Object.assign({lv},tf):tf;break}}if(pick)break}
+   for(const lv of[0,1,2]){for(const tf of cams){let ok=true;for(const i of order)if(bad(i,tf,sh,lv)){ok=false;break}if(ok){pick=Object.assign(lv?{lv}:{},tf);break}}if(pick)break}
    if(!pick){let bn=1e9;for(let j=0;j<cams.length;j+=3){const tf=cams[j];let n=0;for(const i of idx){if(bad(i,tf,sh,2))n++;if(n>=bn)break}if(n<bn){bn=n;pick=Object.assign({n},tf)}}}  // (nothing passes: the least bad)
-   if(sh.ins&&(pick.n||away(pick)>1.75))pick.drop=1;
+   if(sh.cu&&(pick.n||away(pick)>1.25))pick.drop=1;
    return pick};
   for(const [sh,idx] of groups){const pick=plan(sh,idx);if(!pick)continue;
    // a cutaway to a face that cannot be shown from the front is no cutaway at all: the shot before it simply goes on
@@ -288,7 +291,8 @@ function cine(T,plan,sc,opt){
  const hcue=W.hero?F.cueOf(W.hero.A):null;
  function wobAt(t){(F.wob||[]).forEach(w=>{if(t<w.t0||t>w.t1)return;const m=w.A.I.model,a=Math.sin(t*26)*.035;if(w.k==="lift")m.position.y+=Math.max(0,Math.sin((t-w.t0)*3))*.12;else m.rotation.z+=a;m.position.x+=w.k==="pull"?Math.sin(t*18)*.03:0})}
  const RID=F.cues.filter(c=>c.A.sup),YUP=new T.Vector3(0,1,0),QA=new T.Quaternion(),QB=new T.Quaternion();
- function actAt(t){
+ const healAt=t=>{const M=F.meter;if(intro||!M.length)return 1;let v=M[0][1],p=v;for(const m of M)if(m[0]<=t){p=v;v=t-m[0]<1.1?p+(m[1]-p)*(k=>k*k*(3-2*k))((t-m[0])/1.1):m[1]}return Math.max(.3,Math.min(1.25,.3+.7*v/9))};
+ function actAt(t){const hl=healAt(t);
   for(const c of F.cues){const A=c.A,I=A.I,p=CF.posAt(c,t);I.g.position.set(p.x,p.y,p.z);if(A.sup)I.g.rotation.set(0,CF.yawAt(c,t),0);else I.g.rotation.y=CF.yawAt(c,t);
    if(c.on){const a=(t-c.on[0])/.34,b=(c.on[1]-t)/.2,g=I.g;g.visible=a>0&&b>0;if(!g.visible)continue;
     const k=Math.min(a<1?1+2.7*Math.pow(a-1,3)+1.7*Math.pow(a-1,2):1,b<1?b*b*(3-2*b):1);g.scale.setScalar(A.s0*Math.max(.02,k));
@@ -302,7 +306,9 @@ function cine(T,plan,sc,opt){
     else{R._ps=nm(q.v);R._bf=null}
     rig(t)}
    else if(A.ani){const q=CF.stepAt(c.Q,t);I.mood=q?q.v:I.st;I.R.G=CF.trot(c,t)}
-   if(!A.per&&!A.ani)premorph(c);MD3.upd(I,t);if(!A.per&&!A.ani)morph(c,t)}
+   if(!A.per&&!A.ani){premorph(c);if(!intro&&!A.gear){// what is wrong with it shows as much as the meter says: right steps make a fire, smoke or a leak die down before our eyes, wrong ones feed it
+     I.heal=hl;for(const e of I.emit){if(!e)continue;if(e.s1==null)e.s1=e.s;e.s=e.s1*hl}}}
+   MD3.upd(I,t);if(!A.per&&!A.ani)morph(c,t);if(I.heal!=null&&I.anim&&I.anim.flick)I.anim.flick.intensity*=hl}
   // whoever is up on something that rocks or skids goes with it, tilt and all (the man on the slipping ladder)
   for(const c of RID){const A=c.A,S=A.sup,a=S.I.anim;if(!a||!(a.slip||a.shake)||c.off&&t>=c.offT)continue;const m=S.I.model,g=A.I.g,sg=S.I.g,ya=g.rotation.y,sy=sg.rotation.y;
    TV.copy(g.position).sub(sg.position).applyAxisAngle(YUP,-sy).applyEuler(m.rotation).add(m.position).applyAxisAngle(YUP,sy).add(sg.position);g.position.copy(TV);
@@ -345,7 +351,7 @@ function cine(T,plan,sc,opt){
   (F.tags||[]).forEach(g=>{if(t<g.t0||t>g.t1)return;const p=atPos({a:g.L?"handL":"hand",c:hcue},t);if(!p||!p.ok)return;const a=Math.min(1,(t-g.t0)/.2,(g.t1-t)/.3);c.save();c.globalAlpha=Math.max(0,a);const y=Math.max(fixm?60:20,p.y-34-Math.min(1,(t-g.t0)/.3)*10);
    const w=Math.min(220,lay(c,g.txt,200,1,16,11).w+26);panel(c,p.x,y,w,28,"rgba(10,10,20,.85)","#ffe14d");txt(c,g.txt,p.x,y,16,"#ffe14d",null,200,1);c.restore()});
   // whose fazaa this is: the name over the hero's head on the way in
-  if(fixm&&opt.who&&F.clap){const a0=F.clap[1]+.15,a1=a0+2.6;if(t>a0&&t<a1&&!F.bubs.some(b=>b.who===W.hero.A&&t>=b.t0-.1&&t<=b.t1+.1)){const p=headOf(W.hero.A,t);if(p&&p.ok){const u=t-a0,a=Math.min(1,u/.2,(a1-t)/.35),nc="#"+("00000"+(opt.col||0xffe14d).toString(16)).slice(-6),w=Math.min(230,lay(c,opt.who,200,1,18,12).w+30),y=Math.max(64,p.y-22-Math.min(1,u/.25)*8);
+  if(fixm&&opt.who&&tag0!=null){const a0=tag0,a1=a0+2.6;if(t>a0&&t<a1&&!F.bubs.some(b=>b.who===W.hero.A&&t>=b.t0-.1&&t<=b.t1+.1)){const p=headOf(W.hero.A,t);if(p&&p.ok){const u=t-a0,a=Math.min(1,u/.2,(a1-t)/.35),nc="#"+("00000"+(opt.col||0xffe14d).toString(16)).slice(-6),w=Math.min(230,lay(c,opt.who,200,1,18,12).w+30),y=Math.max(64,p.y-22-Math.min(1,u/.25)*8);
    c.save();c.globalAlpha=Math.max(0,a);panel(c,Math.max(w/2+6,Math.min(W2-w/2-6,p.x)),y,w,30,"rgba(10,10,20,.88)",nc);txt(c,opt.who,Math.max(w/2+6,Math.min(W2-w/2-6,p.x)),y+1,18,"#fff",null,200,1);c.restore()}}}
   // speech bubbles
   F.bubs.forEach(b=>{if(t<b.t0||t>b.t1)return;const p=headOf(b.who,t);if(!p||!p.ok)return;const a=Math.min(1,(t-b.t0)/.18,(b.t1-t)/.25),L=lay(c,b.txt,190,2,16,11),w=Math.min(220,L.w+24),h=L.Ls.length*L.z*1.3+14,x=Math.max(w/2+6,Math.min(W2-w/2-6,p.x)),y=Math.max(h/2+44,p.y-h/2-8);
@@ -392,11 +398,14 @@ function cine(T,plan,sc,opt){
      for(const A of W.A)for(const s of S.get(A))if(q.y>s.y0+.12&&q.y<s.y1-.12&&W.cdist(s,q.x,q.z)<-.25){add("item inside "+A.k+at);break}})}
    if(!intro){(F.ops||[]).forEach(o=>{if(CF.VB[o.k]&&CF.VB[o.k].m==="proj"&&!/^(throw|shoot|roll|kick)$/.test(o.k))add("throw without a throw verb: "+o.k)})}
    evalAt(t);return[...new Set(bad)]},
-  dispose(){if(disposed)return;disposed=true;try{W.dispose()}catch(e){}ITM.forEach(x=>scene.remove(x.g));patches.forEach(q=>{if(q.g&&q.g.parent)q.g.parent.remove(q.g)});if(W.hero){scene.remove(W.hero.A.I.g);if(W.hero.A.I.R.dispose)W.hero.A.I.R.dispose()}GL.forEach(g=>scene.remove(g));fx.dispose();own.forEach(o=>o&&o.dispose&&o.dispose());
+  dispose(){if(disposed)return;disposed=true;try{W.dispose()}catch(e){}ITM.forEach(x=>{scene.remove(x.g);if(x.br)scene.remove(x.br)});patches.forEach(q=>{if(q.g&&q.g.parent)q.g.parent.remove(q.g)});if(W.hero){scene.remove(W.hero.A.I.g);if(W.hero.A.I.R.dispose)W.hero.A.I.R.dispose()}GL.forEach(g=>scene.remove(g));fx.dispose();own.forEach(o=>o&&o.dispose&&o.dispose());
    scene.traverse(o=>{if(o.isMesh&&o.geometry&&!o.geometry.userData.keep)o.geometry.dispose()})}};
+ if(typeof PATCH!=="undefined")ITM.forEach(x=>{if(!x.it.keys.some(k=>k.m==="shade"))return;try{const c=x.it.p.c;x.br=PATCH.brolly(c&&BK3.gy?BK3.mixC(c,0xd3262b,.45):0xd3262b,own);x.br.visible=false;scene.add(x.br)}catch(e){console.warn("patch: "+e.message)}});
  if(patches.length){patches.sort((a,b)=>a.p.t-b.p.t);patches.forEach(q=>{try{const p=q.p,it=ITM.find(x=>x.it.p.id===p.id),c=F.cueOf(p.A);actAt(p.t+(p.md||0)+.02);
    const col=it&&it.it.p.c!=null?it.it.p.c:null;p.col=p.kind==="tape"?(col!=null?BK3.mixC(col,0xaab4c8,.6):0xaab4c8):p.kind==="cover"?(col!=null?col:0xa83232):col!=null&&!/rope/.test(it.id)?BK3.mixC(col,0xb88a4c,.25):0xa8743c;
    q.g=PATCH.make(p,p.A,CF.yawAt(c,p.t),own);if(q.g)q.g.visible=false}catch(e){console.warn("patch: "+e.message)}})}
+ // (whose fazaa it is: his name goes up over his head the moment he walks into the picture)
+ let tag0=null;if(!intro&&opt.who&&F.clap&&W.hero)for(let q=F.clap[1]+.15;q<F.clap[1]+12;q+=.1){actAt(q);camAt(q);cam.updateMatrixWorld();const p=headOf(W.hero.A,q);if(p&&p.ok&&p.x>46&&p.x<W2-46&&p.y>10&&p.y<H2-70){tag0=q;break}}
  evalAt(0);return api}
 /* stretch or squeeze a compiled film in time (it must last 10–50 s) */
 function rescale(F,k){const s=x=>x>1e8?x:x*k;F.cues.forEach(c=>{c.P.forEach(p=>p.t=s(p.t));c.Y.forEach(y=>{y.t=s(y.t);y.d*=Math.min(1,k)});c.Q.forEach(q=>q.t=s(q.t));c.S.forEach(q=>{q.t=s(q.t)});if(c.on)c.on=c.on.map(s);if(c.eng)c.eng=c.eng.map(s)});

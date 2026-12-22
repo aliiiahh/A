@@ -38,8 +38,10 @@ function town(x,w,h,u,time,sd,o){o=o||{};const C=time==="night"?["#2e2c78","#221
  const M=w*(o.m||.53);F(x,M-2*u,h-2.2*u,4*u,2.2*u,C[1]);O(x,M,h-2.3*u,1.35*u,C[1]);F(x,M-.06*u,h-4.4*u,.14*u,.9*u,C[1]);F(x,M+2.4*u,h-7*u,.62*u,7*u,C[1]);F(x,M+2.2*u,h-5.6*u,1.02*u,.3*u,C[1]);P(x,[[M+2.35*u,h-7*u],[M+2.71*u,h-8.5*u],[M+3.07*u,h-7*u]],C[1]);
  for(let i=0;i<w/(7*u);i++){const a=(i*7+rn(i+sd)*5)*u,b=h-(1.5+rn(i*3)*.9)*u;L(x,[[a,h],[a+.1*u,b]],max(1,.16*u),C[1]);for(let j=0;j<7;j++){const g=-PI*(.05+j*.15);L(x,[[a+.1*u,b],[a+.1*u+cos(g)*.6*u,b+sin(g)*.42*u-.1*u],[a+.1*u+cos(g)*1.05*u,b+sin(g)*.3*u+.25*u]],max(1,.13*u),C[1])}}}
 /* what is seen through a window */
-function outside(x,w,h,time,sd,u){grad(x,h,time==="day"?[[0,"#6aa4f8"],[1,"#a9ccff"]]:SKY[time].slice(1,4).map((q,i)=>[[0,.5,1][i],q[1]]),w);if(time==="night"){for(let i=0;i<26;i++)F(x,rn(i+sd)*w,rn(i*3+sd)*h*.6,2,2,"#fff");O(x,w*.76,h*.2,h*.08,"#f4f0d8")}else for(let i=0;i<2;i++)cloud(x,w*(.26+i*.46+rn(i+sd)*.1),h*(.2+rn(i*3+sd)*.14),h*.085,CLOUD[time]);
- town(x,w,h,u||h/24,time,sd,{k:.2+rn(sd)*.25,q:.62+rn(sd*3)*.2,out:1});if(time!=="night")for(let i=0;i<9;i++)O(x,(i+rn(i+sd))*w/8,h,h*(.06+rn(i*3+sd)*.05),time==="day"?"#5a9a5a":"#5a3a5a")}
+function outside(x,w,h,time,sd,u,we){const bad=BAD[we];grad(x,h,time==="day"&&!bad?[[0,"#6aa4f8"],[1,"#a9ccff"]]:skyOf(time,we).slice(1,4).map((q,i)=>[[0,.5,1][i],q[1]]),w);if(we==="dust");else if(time==="night"&&!bad){for(let i=0;i<26;i++)F(x,rn(i+sd)*w,rn(i*3+sd)*h*.6,2,2,"#fff");O(x,w*.76,h*.2,h*.08,"#f4f0d8")}else for(let i=0;i<(bad?4:2);i++)cloud(x,w*(bad?.12+i*.26:.26+i*.46+rn(i+sd)*.1),h*(.2+rn(i*3+sd)*.14),h*(bad?.12:.085),cloudOf(time,we));
+ town(x,w,h,u||h/24,time,sd,{k:.2+rn(sd)*.25,q:.62+rn(sd*3)*.2,out:1});if(time!=="night")for(let i=0;i<9;i++)O(x,(i+rn(i+sd))*w/8,h,h*(.06+rn(i*3+sd)*.05),time==="day"?"#5a9a5a":"#5a3a5a");if(bad&&we!=="rain"){x.globalAlpha=.42;F(x,0,0,w,h,bad[3]);x.globalAlpha=1}}
+/* drops running down a pane: a small picture that slides */
+let RT=null;const paneTex=T=>{if(RT)return RT;const c=canvas(128,128),x=c.getContext("2d");for(let i=0;i<26;i++){const a=rn(i*3)*128,b=rn(i*7)*128,l=12+rn(i)*18;L(x,[[a,b],[a-3,b+l]],2.2,i%3?"#e6f2ff":"#bcd6ff");if(b+l>128)L(x,[[a,b-128],[a-3,b+l-128]],2.2,i%3?"#e6f2ff":"#bcd6ff")}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.userData.keep=1;return RT=t}
 /* triangles, diamonds and lines in hot colours: the wall painting of the women of Asir */
 function qatt(x,w,h,o){const C=["#d3262b","#f5c518","#2f6fd8","#2f9a5a","#f07a1e","#2a2440"],b=h*.1;F(x,0,0,w,h,"#fbf6ea");[[0,0],[1,b*.9],[5,b*1.7]].forEach((q,i)=>{F(x,0,q[1],w,b*(i?.42:.9),C[[5,0,1][i]]);F(x,0,h-q[1]-b*(i?.42:.9),w,b*(i?.42:.9),C[[5,0,1][i]])});
  const y0=b*2.6,H=h-b*5.2,s=H*1.1,n=round(w/s);for(let i=0;i<n;i++){const a=i*w/n,q=w/n,c=C[i%5],d=C[(i+2)%5],m=a+q/2,y=y0+H/2;if(i%3===0){P(x,[[a,y0+H],[m,y0],[a+q,y0+H]],c);P(x,[[a+q*.25,y0+H],[m,y0+H*.45],[a+q*.75,y0+H]],d)}else if(i%3===1){P(x,[[a+q*.06,y],[m,y0],[a+q*.94,y],[m,y0+H]],c);P(x,[[a+q*.26,y],[m,y0+H*.24],[a+q*.74,y],[m,y0+H*.76]],"#fbf6ea");P(x,[[a+q*.38,y],[m,y0+H*.37],[a+q*.62,y],[m,y0+H*.63]],d)}else for(let j=0;j<4;j++){F(x,a+q*(.12+j*.2),y0,q*.1,H,j%2?d:c);O(x,a+q*(.17+j*.2),y,q*.055,"#2a2440")}}}
@@ -66,11 +68,17 @@ function starS(x,a,b,r,c){const L=[];for(let i=0;i<16;i++){const g=i*PI/8,q=i%2?
 const GT={};
 function floorTex(T,k){if(GT[k])return GT[k];const [u,v,d,f]=FLOOR[k]||FLOOR.sand,c=canvas(round(u*d),round(v*d));f(c.getContext("2d"),c.width,c.height,d);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.userData.keep=1;return GT[k]=t}
 const SK={};
-function skyTex(T,time){if(SK[time])return SK[time];const w=2048,h=1024,c=canvas(w,h),x=c.getContext("2d");grad(x,h,SKY[time],w);
- if(time==="sunset"){const g=x.createRadialGradient(w*.71,h*.49,10,w*.71,h*.49,w*.2);g.addColorStop(0,"rgba(255,236,170,.95)");g.addColorStop(.25,"rgba(255,180,96,.55)");g.addColorStop(1,"rgba(255,120,110,0)");x.fillStyle=g;x.fillRect(0,0,w,h)}
- if(time==="night")for(let i=0;i<420;i++){const s=rn(i*9)<.12?3:1.8;F(x,rn(i)*w,rn(i*3)*h*.46,s,s,["#fff","#bfd0ff","#ffe6c0"][i%3])}
- const n=time==="night"?12:24;for(let i=0;i<n;i++){const a=(i+.2+rn(i*5)*.6)*w/n,q=Math.pow(rn(i*7+2),1.7),y=h*(.468-q*.2),s=h*(.017+q*.024+rn(i)*.009);cloud(x,a,y,s,CLOUD[time]);if(i%3===0)cloud(x,a+s*2.2,y+s*.3,s*.66,CLOUD[time])}
- const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.userData.keep=1;t.wrapS=T.RepeatWrapping;return SK[time]=t}
+/* bad weather has a sky of its own: heavy and grey before rain, brown in a dust storm, white in fog (darker at sunset and at night) */
+const BAD={rain:["#3f4a78","#525f8c","#7480a8","#9aa6c6","#9aa6c6"],dust:["#b07f48","#c8955a","#dcae72","#ecc68c","#ecc68c"],fog:["#8ea2c4","#a8b8d2","#c4d0e2","#d8e2ee","#d8e2ee"]},
+ BADC={rain:["#a9b2cc","#7f89ab","#565f86"],fog:["#eef3f8","#dfe7f0","#c6d2e2"]},HEX=s=>parseInt(s.slice(1),16),
+ skyOf=(time,we)=>BAD[we]?SKY[time].map((q,i)=>[q[0],css(mixC(HEX(q[1]),time==="day"?HEX(BAD[we][i]):mixC(HEX(BAD[we][i]),time==="night"?0x14123c:0x8a3a4a,time==="night"?.72:.4),time==="day"?1:.75))]):SKY[time],
+ cloudOf=(time,we)=>BADC[we]?BADC[we].map((c,i)=>css(time==="day"?HEX(c):mixC(HEX(c),HEX(CLOUD[time][i]),.6))):CLOUD[time];
+function skyTex(T,time,we){we=BAD[we]?we:"";const id=time+we;if(SK[id])return SK[id];const w=2048,h=1024,c=canvas(w,h),x=c.getContext("2d"),CL=cloudOf(time,we);grad(x,h,skyOf(time,we),w);
+ if(we==="dust"){for(let i=0;i<70;i++){x.globalAlpha=.1+rn(i)*.14;const a=rn(i*3)*w,y=h*(.2+rn(i*7)*.3);O(x,a,y,w*(.05+rn(i*5)*.12),i%2?"#f3d6a2":"#a8763e",h*(.006+rn(i*11)*.02))}x.globalAlpha=1}
+ if(time==="sunset"&&we!=="rain"){const g=x.createRadialGradient(w*.71,h*.49,10,w*.71,h*.49,w*.2);g.addColorStop(0,"rgba(255,236,170,.95)");g.addColorStop(.25,"rgba(255,180,96,.55)");g.addColorStop(1,"rgba(255,120,110,0)");x.fillStyle=g;x.fillRect(0,0,w,h)}
+ if(time==="night"&&!we)for(let i=0;i<420;i++){const s=rn(i*9)<.12?3:1.8;F(x,rn(i)*w,rn(i*3)*h*.46,s,s,["#fff","#bfd0ff","#ffe6c0"][i%3])}
+ const n=we==="dust"?0:we==="rain"?46:time==="night"?12:24;for(let i=0;i<n;i++){const a=(i+.2+rn(i*5)*.6)*w/n,q=Math.pow(rn(i*7+2),we==="rain"?.9:1.7),y=h*(.468-q*.2),s=h*(.017+q*.024+rn(i)*.009)*(we==="rain"?1.5:1);cloud(x,a,y,s,CL);if(i%3===0)cloud(x,a+s*2.2,y+s*.3,s*.66,CL)}
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.userData.keep=1;t.wrapS=T.RepeatWrapping;return SK[id]=t}
 /* the horizon, all the way round: [height, draw(x, w, h, u, time)], u dots a metre */
 const FAR={
  town:[21,(x,w,h,u,time)=>town(x,w,h,u,time,3)],
@@ -156,16 +164,16 @@ MD3.env=function(scene,place,time,weather,fx,dark,has){const T=MD3.T,H=MD3.H,own
  const ground=(k,o)=>{o=o||{};const q=FLOOR[k],out=o.out,w=out?150:44,d=out?130:42,t=floorTex(T,k).clone();t.needsUpdate=true;t.repeat.set(w/q[0],d/q[1]);own.push(t);const m=MD3.std({map:t,color:o.c==null?0xffffff:o.c,roughness:o.shiny?.2:.9});own.push(m);const g=mesh(new T.PlaneGeometry(w,d),m,[0,0,out?-10:4],[-PI/2,0,0]);g.receiveShadow=true;return g};
  const strip=(k,w,d,x,y,z,c)=>{const q=FLOOR[k],t=floorTex(T,k).clone();t.needsUpdate=true;t.repeat.set(w/q[0],d/q[1]);own.push(t);const m=MD3.std({map:t,color:c==null?0xffffff:c});own.push(m);const g=mesh(new T.PlaneGeometry(w,d),m,[x,y,z],[-PI/2,0,0]);g.receiveShadow=true;return g};
  /* outside: the sky, its sun or moon, birds, and the horizon */
- const sky=(far)=>{E.indoor=false;const m=new T.MeshBasicMaterial({map:skyTex(T,TI),side:T.BackSide,fog:false,depthWrite:false});own.push(m);const s=mesh(new T.SphereGeometry(95,32,20),m,[0,0,0]);s.renderOrder=-2;E.ticks.push(t=>{s.rotation.y=t*.0016});
+ const sky=(far)=>{E.indoor=false;const m=new T.MeshBasicMaterial({map:skyTex(T,TI,weather),side:T.BackSide,fog:false,depthWrite:false});own.push(m);const s=mesh(new T.SphereGeometry(95,32,20),m,[0,0,0]);s.renderOrder=-2;E.ticks.push(t=>{s.rotation.y=t*.0016});
   const orb=(r,c,p)=>{const m2=new T.MeshBasicMaterial({color:c,fog:false});own.push(m2);mesh(new T.SphereGeometry(r,24,16),m2,p)};
-  if(night){fx.emit("starsky",null,[0,0,0]);orb(2.6,0xf4f0d8,[20,25,-58])}else if(TI==="sunset")orb(4.6,0xffd890,[-26,5.5,-74]);else orb(3,0xfffbe0,[-30,38,-66]);
-  if(far){const q=farTex(T,far,TI),fm=new T.MeshBasicMaterial({map:q.t,side:T.BackSide,transparent:true,alphaTest:.5,fog:weather==="fog"||weather==="dust"});own.push(fm);const f=mesh(new T.CylinderGeometry(72,72,q.h,72,1,true),fm,[0,q.h/2-.4,0]);f.rotation.y=2.2}
-  if(!night&&weather!=="rain"){const bm=new T.MeshBasicMaterial({color:0x3a3658,side:T.DoubleSide});own.push(bm);const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute([0,0,.12,0,0,-.12,-.75,.5,.1,-1.3,.34,.24, 0,0,.12,0,0,-.12,.75,.5,.1,1.3,.34,.24],3));g.setIndex([0,1,2,2,1,3,4,6,5,6,7,5]);const N=5;for(let i=0;i<N;i++){const b=mesh(g,bm);b.scale.setScalar(.62);E.ticks.push(t=>{const u=((t*.022+i*.021+(i>2?.4:0))%1);b.position.set(-34+u*68,13+i%3*1.1+sin(t*.6+i)*.5,-34-i*1.4);b.rotation.y=-PI/2;b.scale.y=.62*(.35+sin(t*7+i*1.9)*.9)})}}};
+  if(night){if(!BAD[weather])fx.emit("starsky",null,[0,0,0]);if(weather!=="rain")orb(2.6,0xf4f0d8,[20,25,-58])}else if(weather==="rain");else if(TI==="sunset")orb(4.6,0xffd890,[-26,5.5,-74]);else orb(3,weather==="dust"?0xfff0c0:0xfffbe0,weather==="dust"?[-20,16,-70]:[-30,38,-66]);
+  if(far){const q=farTex(T,far,TI),fm=new T.MeshBasicMaterial({map:q.t,side:T.BackSide,transparent:true,alphaTest:.5,fog:!!BAD[weather]});own.push(fm);const f=mesh(new T.CylinderGeometry(72,72,q.h,72,1,true),fm,[0,q.h/2-.4,0]);f.rotation.y=2.2}
+  if(!night&&!BAD[weather]){const bm=new T.MeshBasicMaterial({color:0x3a3658,side:T.DoubleSide});own.push(bm);const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute([0,0,.12,0,0,-.12,-.75,.5,.1,-1.3,.34,.24, 0,0,.12,0,0,-.12,.75,.5,.1,1.3,.34,.24],3));g.setIndex([0,1,2,2,1,3,4,6,5,6,7,5]);const N=5;for(let i=0;i<N;i++){const b=mesh(g,bm);b.scale.setScalar(.62);E.ticks.push(t=>{const u=((t*.022+i*.021+(i>2?.4:0))%1);b.position.set(-34+u*68,13+i%3*1.1+sin(t*.6+i)*.5,-34-i*1.4);b.rotation.y=-PI/2;b.scale.y=.62*(.35+sin(t*7+i*1.9)*.9)})}}};
  /* inside: four walls and a ceiling */
  const room=o=>{piece("room",B=>{const c=o.c;B.bx(31,10,.3,o.g||c,[0,5,-7.35],null,o.v);two(s=>B.bx(.3,10,25,c,[s*15.65,5,5],null,"i"));B.bx(31.6,.3,25,o.top||sh(c,-.12),[0,10.1,5],null,"i");const k=o.k;if(k!=null){B.bx(31,.46,.12,k,[0,.23,-7.15]);B.bx(31,.07,.18,mixC(k,0xffffff,.3),[0,.47,-7.13]);two(s=>B.bx(.12,.46,24,sh(k,-.1),[s*15.45,.23,4.8]))}
    if(o.cor!=null){B.bx(31,.3,.34,o.cor,[0,9.78,-7.05]);B.bx(31,.12,.2,mixC(o.cor,0xffffff,.35),[0,9.5,-7.12]);two(s=>B.bx(.34,.3,24,sh(o.cor,-.1),[s*15.35,9.78,4.8]))}});ground(o.f,{shiny:o.shiny,c:o.fc})};
  /* a window in the back wall and what is outside it */
- const win=(n,x,y,w,h,o)=>{o=o||{};const z=o.z==null?-7.17:o.z;pic("view"+n,w,h,(c,W,Q)=>outside(c,W,Q,TI,o.sd||n*3+1,o.u),[x,y,z],null,{e:1,px:44});piece("win"+n,B=>{const c=o.c==null?CREAM:o.c,b=.2;two(s=>B.rb(b,h+.4,.3,.04,c,[s*(w/2+.08),0,.1]));B.rb(w+.52,b,.34,.04,c,[0,h/2+.1,.12]);if(o.sill!==0)B.rb(w+.8,.16,.62,.05,sh(c,.2),[0,-h/2-.1,.24]);else B.rb(w+.52,b,.3,.04,c,[0,-h/2-.1,.1]);const nx=o.nx==null?1:o.nx,ny=o.ny==null?1:o.ny;for(let i=1;i<=nx;i++)B.bx(.08,h,.12,c,[-w/2+i*w/(nx+1),0,.07]);for(let i=1;i<=ny;i++)B.bx(w,.08,.12,c,[0,-h/2+i*h/(ny+1),.07]);if(o.f)o.f(B,w,h)},[x,y,z])};
+ const win=(n,x,y,w,h,o)=>{o=o||{};const z=o.z==null?-7.17:o.z;const bw=BAD[weather]?weather:"";pic("view"+n+bw,w,h,(c,W,Q)=>outside(c,W,Q,TI,o.sd||n*3+1,o.u,weather),[x,y,z],null,{e:1,px:44});if(weather==="rain"){const t=paneTex(T).clone();t.needsUpdate=true;t.repeat.set(w/2.4,h/2.4);own.push(t);const m=new T.MeshBasicMaterial({map:t,transparent:true,opacity:.9,depthWrite:false});own.push(m);mesh(new T.PlaneGeometry(w,h),m,[x,y,z+.025]);const f=n*.37;E.ticks.push(q=>{t.offset.y=(q*1.35+f)%1})}piece("win"+n,B=>{const c=o.c==null?CREAM:o.c,b=.2;two(s=>B.rb(b,h+.4,.3,.04,c,[s*(w/2+.08),0,.1]));B.rb(w+.52,b,.34,.04,c,[0,h/2+.1,.12]);if(o.sill!==0)B.rb(w+.8,.16,.62,.05,sh(c,.2),[0,-h/2-.1,.24]);else B.rb(w+.52,b,.3,.04,c,[0,-h/2-.1,.1]);const nx=o.nx==null?1:o.nx,ny=o.ny==null?1:o.ny;for(let i=1;i<=nx;i++)B.bx(.08,h,.12,c,[-w/2+i*w/(nx+1),0,.07]);for(let i=1;i<=ny;i++)B.bx(w,.08,.12,c,[0,-h/2+i*h/(ny+1),.07]);if(o.f)o.f(B,w,h)},[x,y,z])};
  /* a picture in its frame */
  const frame=(n,x,y,w,h,c,draw,o)=>{o=o||{};piece("fr"+n,B=>{B.rb(w+.24,h+.24,.12,.04,c,[0,0,0]);B.bx(w+.04,h+.04,.02,0xfffdf6,[0,0,.06])},[x,y,-7.12]);pic("pi"+n,w,h,draw,[x,y,-7.03],null,{px:o.px||60,e:o.e})};
  /* the same on a side wall (s: -1 left, 1 right), z along it */
@@ -329,12 +337,15 @@ MD3.env=function(scene,place,time,weather,fx,dark,has){const T=MD3.T,H=MD3.H,own
  const fill=new T.DirectionalLight(0xb4b0e4,ind?.36:.3);fill.position.set(3,5,18);root.add(fill);
  const rim=new T.DirectionalLight(TM.rim,TM.ri);rim.position.set(3,2.6,-14);root.add(rim);
  /* ---------- weather ---------- */
- const fogc={clear:null,rain:0x5a6478,dust:0xc9a06a,fog:0xc8ccd2,wind:null}[weather];
- if(weather==="rain"){fx.emit("rain",null,[0,0,0],{wind:2});wh=.7;ws=.45}
- if(weather==="dust"){fx.emit("sand",null,[0,0,0]);ws=.6}
- if(weather==="wind")fx.emit("leaves",null,[0,0,0]);
+ const fogc={clear:null,rain:0x8f9bbc,dust:0xdcae72,fog:0xccd6e4,wind:null}[weather];
+ // (inside a room the rain stays outside its windows, and dust hangs in the air)
+ if(weather==="rain"){if(!ind){// the ground is wet: darker, with pools that shine
+   root.children.forEach(m=>{if(m.material&&m.material.map&&m.rotation.x<-1.5){m.material.color.multiply(new T.Color(0xc2b8c8));m.material.roughness=.3}});
+   piece("wet",B=>{const c=night?0x3a4a86:0x8fb0d8;[[-7.4,3.6,1.5],[-2.6,4.6,1.1],[3.9,3.9,1.7],[8.6,2.9,1.2],[-10.6,-.8,1.3],[10.9,-2.4,1.5],[-5.2,-4.9,1.2],[2.4,-5.3,1.6],[7.2,-5.0,1.0]].forEach(([x,z,s],k)=>{const P=q=>{const L=[];for(let i=0;i<18;i++){const a=i/18*2*PI,r=s*q*(1+.16*sin(i*1.05+k)+.09*sin(i*2.3+k*2));L.push([cos(a)*r,sin(a)*r*.5])}return L};B.pr(P(1),.006,0,sh(c,-.3),[x,.008,z],[-PI/2,0,0],"s");B.pr(P(.92),.006,0,c,[x,.014,z],[-PI/2,0,0],"s");two(q=>B.pr(P(.2).map(p=>[p[0]*1.7,p[1]*.5]),.004,0,mixC(c,0xffffff,.55),[x+q*s*.36,.02,z-q*s*.14],[-PI/2,0,0],"s"))})});fx.emit("rain",null,[0,0,0],{wind:2});wh=.78;ws=.5}else wh=.9}
+ if(weather==="dust"){fx.emit("sand",null,[0,0,0],{ind:ind?1:0});ws=ind?.85:.72}
+ if(weather==="wind"&&!ind)fx.emit("leaves",null,[0,0,0]);
  let on=1;E.dim=k=>{k=max(0,min(1,k));hemi.intensity=(LB.h+(LD.h-LB.h)*k)*wh;sun.intensity=(LB.s+(LD.s-LB.s)*k)*ws;fill.intensity=(ind?.36:.3)*(1-.45*k);rim.intensity=TM.ri*(1-.5*k);sun.color.copy(LB.c).lerp(LD.c,k);E.lights.forEach(([q,i])=>{q.intensity=i*(1-k)});BK3.IN.value=.36-.33*k;const o=k<.5?1:0;if(o!==on){on=o;E.off=!o;E.sw.forEach(f=>f(o))}};E.dim(dark?1:0);E.dark=!!dark;
- scene.fog=fogc?new T.Fog(fogc,weather==="fog"?13:12,weather==="fog"?46:52):new T.Fog(ind?0x000000:TM.fog,ind?60:48,ind?120:150);
+ scene.fog=fogc&&!(ind&&weather==="rain")?new T.Fog(fogc,ind?9:weather==="fog"?13:12,ind?40:weather==="fog"?46:weather==="rain"?95:58):new T.Fog(ind?0x000000:TM.fog,ind?60:48,ind?120:150);
  E.update=t=>{E.ticks.forEach(f=>f(t))};
  E.dispose=()=>{scene.remove(root);own.forEach(o=>o.dispose&&o.dispose());scene.fog=null};
  return E};

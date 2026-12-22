@@ -94,10 +94,11 @@ let AN=null;const animal=(k,o)=>AN.make(k,o),animalPose=(R,st,t,ph)=>AN.pose(R,s
    ===================================================================================== */
 function FXSys(scene){const ico=n=>{const q=new T.IcosahedronGeometry(1,n),a=q.attributes.position;q.setAttribute("normal",new T.Float32BufferAttribute(Array.from(a.array),3));return q};
  // g: little squares (sparks, fire, notes) · p: chips of stone · w: drops · s: big soft puffs (smoke) · c: small soft puffs (dust, steam, breath)
- const N={g:1400,p:400,w:900,s:420,c:640},geo={g:new T.BoxGeometry(1,1,1),p:new T.IcosahedronGeometry(1,0),w:new T.SphereGeometry(1,8,6),s:ico(2),c:ico(1)};
- const mats={g:new T.MeshBasicMaterial({color:0xffffff,toneMapped:false}),p:std({color:0xffffff,roughness:1,flatShading:true}),w:std({color:0xffffff,roughness:.12,metalness:.1}),s:std({color:0xffffff,roughness:1,metalness:0,emissive:0x26262c}),c:std({color:0xffffff,roughness:1,metalness:0,emissive:0x2c2a2c})};
+ // t: thin threads (rain, sand on the wind) · v: veils of haze; these two leave no depth, so no ink line is drawn round them
+ const N={g:1400,p:400,w:900,s:420,c:640,v:200,t:640},geo={v:new T.SphereGeometry(1,14,10),t:new T.BoxGeometry(1,1,1),g:new T.BoxGeometry(1,1,1),p:new T.IcosahedronGeometry(1,0),w:new T.SphereGeometry(1,8,6),s:ico(2),c:ico(1)};
+ const mats={v:new T.MeshBasicMaterial({color:0xffffff,toneMapped:false,transparent:true,opacity:.2,depthWrite:false}),t:new T.MeshBasicMaterial({color:0xffffff,toneMapped:false,transparent:true,opacity:.92,depthWrite:false}),g:new T.MeshBasicMaterial({color:0xffffff,toneMapped:false}),p:std({color:0xffffff,roughness:1,flatShading:true}),w:std({color:0xffffff,roughness:.12,metalness:.1}),s:std({color:0xffffff,roughness:1,metalness:0,emissive:0x26262c}),c:std({color:0xffffff,roughness:1,metalness:0,emissive:0x2c2a2c})};
  const IM={};for(const k in N){const m=new T.InstancedMesh(geo[k],mats[k],N[k]);m.frustumCulled=false;m.castShadow=false;m.receiveShadow=false;const C=new T.Color(1,1,1);for(let i=0;i<N[k];i++)m.setColorAt(i,C);m.count=0;scene.add(m);IM[k]=m}
- const em=[],M4=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(),VP=new T.Vector3(),VS=new T.Vector3(),C=new T.Color(),W=new T.Vector3();let n={g:0,p:0,w:0,s:0,c:0};
+ const em=[],M4=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(),VP=new T.Vector3(),VS=new T.Vector3(),C=new T.Color(),W=new T.Vector3();let n={g:0,p:0,w:0,s:0,c:0,v:0,t:0};
  const put=(k,x,y,z,s,col,rx,ry,sx,sy,sz)=>{if(n[k]>=N[k]||s<=.001)return;VP.set(x,y,z);E.set(rx||0,ry||0,0);Q.setFromEuler(E);VS.set(s*(sx||1),s*(sy||1),s*(sz||1));M4.compose(VP,Q,VS);IM[k].setMatrixAt(n[k],M4);IM[k].setColorAt(n[k],C.set(col));n[k]++};
  const FIRE=[0xfff3a0,0xffd23a,0xff8a1e,0xff4b1e,0xb8200e],lerpC=(L,u)=>L[Math.min(L.length-1,Math.floor(u*L.length))];
  const D={
@@ -134,8 +135,17 @@ function FXSys(scene){const ico=n=>{const q=new T.IcosahedronGeometry(1,n),a=q.a
   smell:(o,t,x,y,z,s,i)=>{for(let k=0;k<11;k++){const u=(t*.35+k/11)%1;put("c",x+Math.sin(u*8+k)*.32*s,y+u*1.9*s,z+(rnd(k+i)-.5)*.5,s*(.05+u*.13)*Math.pow(1-u,.7),k%2?0x8fc93a:0xb5dc5a,k,u)}},
   bark:(o,t,x,y,z,s,i)=>{for(let k=0;k<3;k++){const u=(t*1.5+k/3)%1;for(let j=0;j<6;j++){const a=-.6+j*.24;put("g",x+Math.cos(a)*u*1.2,y+Math.sin(a)*u*1.2,z,.05*(1-u),0xffffff)}}},
   ring:(o,t,x,y,z,s,i)=>{for(let k=0;k<2;k++){const u=(t*1.2+k/2)%1;for(let j=0;j<10;j++){const a=j/10*6.28;put("g",x+Math.cos(a)*u*1*s,y+Math.sin(a)*u*1*s,z,.05*s*(1-u),0xffe14d)}}},
-  rain:(o,t,x,y,z,s,i)=>{for(let k=0;k<260;k++){const u=(t*1.6+rnd(k))%1;put("g",-13+rnd(k*3)*28+u*1.2*(o.wind||0),15-u*16,-7+rnd(k*7)*14,.035,0xbfe0ff,0,0,1,14,1)}},
-  sand:(o,t,x,y,z,s,i)=>{for(let k=0;k<160;k++){const u=(t*.35+rnd(k))%1;put("p",-14+u*30,.2+rnd(k*3)*6+Math.sin(t*2+k)*.3,-7+rnd(k*7)*14,.06+rnd(k*9)*.08,0xc9a05e,k,u*9)}},
+  // rain: long slanting drops, and where each one lands a little crown of water jumps up
+  rain:(o,t,x,y,z,s,i)=>{const w=o.wind||0;for(let k=0;k<230;k++){const u=(t*1.7+rnd(k))%1,X=-16+rnd(k*3)*31,Z=-7+rnd(k*7)*13.5;put("t",X+u*1.5*w,13-u*13,Z,.034,k%3?0xe6f2ff:0xa9ccff,0,0,1,17+rnd(k*5)*10,1);
+    if(u<.24&&k<150){const v=u/.24,r=.05+v*.22,q=Math.sin(v*Math.PI)*.22;for(let j=0;j<2;j++){const a=j*3.14+k;put("t",X+1.5*w+Math.cos(a)*r,.04+q,Z+Math.sin(a)*r,.06*(1-v*.5),0xf2f8ff,a,0)}}}},
+  /* a dust storm: low clouds of it roll along behind everything, long threads of sand ride the wind, grains hop over the ground.
+     In a room (o.ind) it hangs in the air as motes that sink, with slow clouds along the walls */
+  sand:(o,t,x,y,z,s,i)=>{const C=[0xe2bc84,0xf0d09c,0xcba068];
+   if(o.ind){for(let k=0;k<150;k++){const u=(t*.035*(1+rnd(k))+rnd(k*3))%1;put("t",-12+rnd(k*5)*24+Math.sin(t*.5+k)*.6,7.4-u*7.4,-6.4+rnd(k*7)*9.6+Math.cos(t*.4+k)*.4,.028+rnd(k*11)*.034,k%3?0xf6e2bc:0xd8b27c,t+k,k)}
+    for(let k=0;k<8;k++){const u=(t*.03+k/8+rnd(k)*.05)%1,q=Math.min(1,u*7,(1-u)*7);for(let j=0;j<6;j++){const a=j*1.05+t*.35+k;put("v",-14+u*28+(j-2.5)*.8,.5+rnd(k*5+j)*1.5+Math.sin(a)*.1,-6+rnd(k*7+j)*1.2,(.7+rnd(k*9+j)*.8)*q,C[j%3],a*.3,k,1.7,.72,1)}}return}
+   for(let k=0;k<13;k++){const u=(t*(.055+rnd(k)*.03)+rnd(k*3))%1,X=-21+u*42,Z=-7.6-rnd(k*7)*3.4,q=Math.min(1,u*8,(1-u)*8);for(let j=0;j<6;j++){const a=j*1.05+t*1.1+k;put("v",X+(j-2.5)*1.1+Math.cos(a)*.3,.5+rnd(k*5+j)*2.2+Math.sin(a)*.2,Z+Math.sin(a*1.3)*.4,(1.1+rnd(k*9+j)*1.2)*q,C[(j+k)%3],a*.3,k,1.8,.66,1)}}
+   for(let k=0;k<110;k++){const u=(t*(.5+rnd(k)*.4)+rnd(k*3))%1;put("t",-18+u*36,.12+Math.pow(rnd(k*5),1.5)*6.8+Math.sin(u*8+k)*.25,-7+rnd(k*7)*11,.02+rnd(k*13)*.012,C[k%3],0,0,16+rnd(k*11)*30,1,1)}
+   for(let k=0;k<60;k++){const u=(t*(.42+rnd(k)*.2)+rnd(k*3))%1,b=(u*9+rnd(k*5))%1;put("t",-16+u*32,.04+Math.sin(b*Math.PI)*.28,-5+rnd(k*7)*8.5,.035,C[k%3],k,u*20)}},
   leaves:(o,t,x,y,z,s,i)=>{for(let k=0;k<40;k++){const u=(t*.25+rnd(k))%1;put("g",-14+u*30,.3+rnd(k*3)*5+Math.sin(t*3+k)*.5,-6+rnd(k*7)*12,.1,k%3?0x7a9a3a:0xc9a05e,t*5+k,t*3,1.4,.2,1)}},
   starsky:(o,t,x,y,z,s,i)=>{for(let k=0;k<120;k++){const tw=.6+.4*Math.sin(t*2+k);put("g",-40+rnd(k)*80,9+rnd(k*3)*18,-34+rnd(k*5)*4,.06*tw+.02,0xffffff)}},
   burst:(o,t,x,y,z,s,i)=>{const u=Math.min(1,(t-(o.t0||0))*1.6);if(u>=1){o.done=1;return}if(u<0)return;for(let k=0;k<30;k++){const a=rnd(k+i)*6.28,b=rnd(k*3+i)*1.2,e=1-Math.pow(1-u,2.4);put("c",x+Math.cos(a)*e*1.7*s,y+.2+b*e*1.1*s,z+Math.sin(a)*e*1.05*s,s*(.14+u*.24)*Math.pow(1-u,.8)*(.7+rnd(k*7)*.6),o.col||0xe6dcc8,k,u)}},
@@ -170,10 +180,10 @@ function FXSys(scene){const ico=n=>{const q=new T.IcosahedronGeometry(1,n),a=q.a
   fireworks:(o,t,x,y,z,s,i)=>{const CC=[0xff4b5c,0xffd23a,0x3ddc84,0x7ff0ff,0xff8ad8];for(let b=0;b<3;b++){const u=(t*.45+b/3)%1,cx=x+(rnd(b+Math.floor(t*.45+b/3)*3)-.5)*4,cy=y+3+rnd(b*5)*2;if(u<.25){put("g",cx,y+u/.25*(cy-y),z,.08,0xffffff);continue}const v=(u-.25)/.75;for(let k=0;k<18;k++){const a=k/18*6.28;put("g",cx+Math.cos(a)*v*1.6*s,cy+Math.sin(a)*v*1.6*s-v*v*.8,z,.09*s*(1-v),CC[(k+b)%5])}}}};
  const api={emit(kind,anchor,off,opt){const e=Object.assign({kind,anchor,off:off||[0,0,0],s:1,on:true,i:em.length*13.7},opt||{});em.push(e);return e},
   clear(){em.length=0},
-  update(t){n={g:0,p:0,w:0,s:0,c:0};for(const e of em){if(!e.on||!D[e.kind])continue;if(e.anchor){if(e.anchor.visible===false&&!e.force)continue;e.anchor.updateWorldMatrix(true,false);W.set(e.off[0],e.off[1],e.off[2]).applyMatrix4(e.anchor.matrixWorld)}else W.set(e.off[0],e.off[1],e.off[2]);
+  update(t){n={g:0,p:0,w:0,s:0,c:0,v:0,t:0};for(const e of em){if(!e.on||!D[e.kind])continue;if(e.anchor){if(e.anchor.visible===false&&!e.force)continue;e.anchor.updateWorldMatrix(true,false);W.set(e.off[0],e.off[1],e.off[2]).applyMatrix4(e.anchor.matrixWorld)}else W.set(e.off[0],e.off[1],e.off[2]);
     D[e.kind](e,t,W.x,W.y,W.z,e.s,e.i)}
    if(em.length>160&&em.some(e=>e.done)){for(let j=em.length-1;j>=0;j--)if(em[j].done)em.splice(j,1)}
-   /* draw only the live particles and upload only their slice: the pools hold 3,420 slots, and drawing the empty ones cost ~170k triangles a frame */
+   /* draw only the live particles and upload only their slice: the pools hold some 4,000 slots, and drawing the empty ones cost ~170k triangles a frame */
    for(const k in IM){const m=IM[k],c=n[k];m.count=c;if(!c)continue;const A=m.instanceMatrix;A.updateRange.offset=0;A.updateRange.count=c*16;A.needsUpdate=true;const B=m.instanceColor;if(B){B.updateRange.offset=0;B.updateRange.count=c*3;B.needsUpdate=true}}},
   dispose(){for(const k in IM){scene.remove(IM[k]);IM[k].dispose()}for(const k in geo)geo[k].dispose();for(const k in mats)mats[k].dispose()},
   em,kinds:Object.keys(D)};
@@ -241,7 +251,10 @@ function setState(I,st){clearLayer(I);const R=I.R,m=I.model,h=I.h,w=I.w,bs=I.bs|
   case"burning":{const L=new T.PointLight(0xffa83e,1.9,9,1.6);L.position.set(0,h*.8+.6,.5);I.layer.add(L);anim.flick=L;em(I,"fire",[0,h*.75,0],{s:Math.max(.9,Math.min(2.2,w*.45))});em(I,"smoke",[0,h+1.2,0],{s:Math.max(.8,Math.min(1.8,w*.35))});break}
   case"smoking":em(I,"smoke",[0,h*.9,0],{s:Math.max(.7,Math.min(1.6,w*.35))});anim.rock=.015;break;
   case"leaking":{const p=puddle(I,I.liq,.3,0,.5);anim.grow={m:p,to:Math.max(.9,w*.6)};em(I,"drip",[0,h*.75,.5],{col:I.liq,h:h*.75,spread:Math.min(.8,w*.4)});break}
-  case"flooded":{const wv=add(I.layer,GEO.box(Math.max(3,w*1.6),1,Math.max(2.4,I.wz*1.6+1)),I.liq&&I.liq!==0x6fc3ff&&I.liq!==0x9fd8ff?I.liq:0x3a8fd8,"w",[0,0,0]);wv.castShadow=false;anim.flood={m:wv,to:Math.max(.6,h*.45)};em(I,"bubbles",[0,.2,0],{s:1.2});break}
+  case"flooded":{// water stands round it: a pool with a wavy shore, foam along its edge, and rings that run outward
+   const c=I.liq&&I.liq!==0x6fc3ff&&I.liq!==0x9fd8ff?I.liq:0x3a8fd8,rx=Math.max(1.6,w*.82),rz=Math.max(1.15,I.wz*.8+.45),q=I.ph,sh=k=>{const P=[];for(let i=0;i<30;i++){const a=i/30*6.2832,r=k*(1+.09*Math.sin(a*3+q)+.06*Math.sin(a*5+q*2.3)+.04*Math.sin(a*8+q));P.push([+(Math.cos(a)*r*rx).toFixed(3),+(Math.sin(a)*r*rz).toFixed(3)])}return P};
+   const fg=grp(I.layer),wv=add(fg,GEO.shape(sh(1),1),c,"w",[0,.5,0],[-Math.PI/2,0,0]),fm=add(fg,GEO.shape(sh(1.06),.3),0xe6f4ff,"",[0,.15,0],[-Math.PI/2,0,0]);wv.castShadow=fm.castShadow=false;
+   const rg=[0,1,2].map(i=>{const m=add(I.layer,GEO.tor(1,.022),0xf4faff,"",[0,0,0],[-Math.PI/2,0,0]);m.castShadow=false;return m});anim.flood={m:fg,rg,rx:rx*.86,rz:rz*.86,to:Math.max(.16,Math.min(.95,h*.4))};em(I,"bubbles",[0,.2,0],{s:.9});break}
   case"frozen":{const ice=add(I.layer,GEO.rbox(I.wx*1.15+.3,h*1.1+.2,I.wz*1.15+.3,.12),0xbfe8ff,"i",[0,(h*1.1+.2)/2,0]);ice.castShadow=false;em(I,"breath",[0,h+.2,0],{s:2});break}
   case"floating":anim.float=1;break;
   case"flying":anim.fly=1;break;
@@ -277,7 +290,7 @@ function upd(I,t){const R=I.R,a=I.anim||{},m=I.model,u=t+I.ph;
  if(a.spin&&R.wheels)R.wheels.forEach(w=>w.rotation.z=-u*a.spin);
  if(a.rock){m.rotation.z=(I.st==="stuck"?.06:0)+Math.sin(u*14)*a.rock}
  if(a.grow){const k=Math.min(1,(t-I.t0)/4+.25);a.grow.m.scale.set(a.grow.to*k,1,a.grow.to*k*.7)}
- if(a.flood){const k=Math.min(1,(t-I.t0)/5+.2);a.flood.m.scale.y=Math.max(.01,a.flood.to*k);a.flood.m.position.y=a.flood.to*k/2}
+ if(a.flood){const f=a.flood,k=Math.min(1,(t-I.t0)/5+.2)*(I.heal==null?1:.35+.65*Math.min(1,I.heal)),y=Math.max(.03,f.to*k);f.m.scale.set(.8+.2*k,y,.8+.2*k);f.rg.forEach((m,i)=>{const v=(u*.45+i/3)%1;m.position.y=y+.012;m.scale.set(f.rx*(.25+.7*v)*(.8+.2*k),f.rz*(.25+.7*v)*(.8+.2*k),1);m.visible=v<.94})}
  if(a.flick)a.flick.intensity=2+Math.sin(u*23)*.5+Math.sin(u*37)*.4;
  // self-motion counts from the moment the state began and eases in from rest (no jump when a thing starts to float, fly or drive)
  const v=Math.max(0,t-(I.t0||0)),ramp=d=>{const r=Math.min(1,v/d);return r*r*(3-2*r)};

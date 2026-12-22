@@ -74,6 +74,9 @@ function poseBox(I,p){const k=pkey(I,p);if(PB.has(k))return PB.get(k);return mea
  // a pose moves: measure it over its whole cycle
  for(const tt of TSP(p)){R._ps=p;R._bf=null;PPL.pose(R,p,tt,0);all=uni(all,lb(boxOf(I)));sl=uniS(sl,slabsOf(I))}
  const b={all,sl};PB.set(k,b);return b})}
+/* how high a person's face is in a pose (the middle of the head on the real rig, over the pose's whole cycle) */
+const HY=new Map();
+function headY(I,p){const k=pkey(I,p);if(HY.has(k))return HY.get(k);const y=meas(I,p,R=>{let s=0,n=0;const v=new T.Vector3();for(const tt of TSP(p)){R._ps=p;R._bf=null;PPL.pose(R,p,tt,0);I.g.updateMatrixWorld(true);v.set(0,.5,0);R.head.localToWorld(v);s+=v.y;n++}return s/n});HY.set(k,y);return y}
 /* the rig on its way from pose a to pose b: everywhere its arms, legs and props pass through during the .32 s blend (one envelope) */
 function blendSl(I,a,b){const key=pkey(I,a+">"+b);if(PB.has(key))return PB.get(key);return meas(I,a+">"+b,R=>{let sl=null;
  // (densely: a hand crosses a half-metre band in a few hundredths of a second of the blend)
@@ -147,11 +150,12 @@ function build(scene,spec,sc,fx,opt){T=MD3.T;opt=opt||{};
   if(!S&&A.per&&A.st0==="sit"){let bd=1.9;W.A.forEach(B=>{if(B!==A&&SEAT.test(B.k)&&!B.riders.length){const d=Math.hypot(B.x-A.x,B.z-A.z);if(d<bd){bd=d;S=B}}})}
   if(S&&S!==A&&!S.sup){A.sup=S;S.riders.push(A);A.dx=Math.max(-.6,Math.min(.6,A.x-S.x))*.4;A.dz=Math.max(-.4,Math.min(.4,A.z-S.z))*.3}});
  /* turn: things keep the spec's turn; people face what the scene is about, turned a little toward the camera so we see their faces */
- W.faceYaw=(A,x,z)=>{if(+A.o.rot)return(+A.o.rot)*Math.PI/180;const f=A.to||W.focus;if(f===A||A.sup)return 0;let dx=f.x-x,dz=f.z-z;const d=Math.hypot(dx,dz)||1;if(LYING.test(A.st0))return(dx<0?-1:1)*1.32;/* (whoever lies on the ground lies across the picture: seen from the side, and short of depth) */dx=dx/d*.55;dz=dz/d*.55+.45;return Math.atan2(dx,dz)};
+ W.faceYaw=(A,x,z)=>{if(+A.o.rot)return(+A.o.rot)*Math.PI/180;const f=A.to||W.focus;if(f===A||A.sup)return 0;let dx=f.x-x,dz=f.z-z;const d=Math.hypot(dx,dz)||1;if(LYING.test(A.st0)){const q=W.lie==null?.26:W.lie;return A.st0==="sleep"&&dx<0?Math.PI-q:q}/* (whoever lies on the ground lies across the picture, his feet toward what it is about, his head a little nearer to us; a faint always shows its face) */dx=dx/d*.55;dz=dz/d*.55+.45;return Math.atan2(dx,dz)};
  W.A.slice().sort((a,b)=>(a.per?1:0)-(b.per?1:0)).forEach(A=>{const r=(+A.o.rot||0)*Math.PI/180;if(!A.per){A.yaw=A.ani&&!r?(A.x<W.focus.x?0:Math.PI):r;return}
   if(A.sup&&SEAT.test(A.sup.k)){A.yaw=A.sup.yaw;return}if(r){A.yaw=r;return}A.yaw=W.faceYaw(A,A.x,A.z)});
  // how high each sitter's seat is (on the real model, where he will sit): his legs are measured, and shown, for that height
  W.A.forEach(A=>{if(!A.per||!A.sup)return;const S=A.sup,g=S.I.g;g.position.set(S.x,0,S.z);g.rotation.y=S.yaw;const x=A.x,z=A.z;A.x=S.x+A.dx;A.z=S.z+A.dz;A.I.R.seat=seatOf(A,rideY(W,A));A.x=x;A.z=z});
+ const runs=A=>String(spec.beats||"").split(";").some(b=>{const m=b.replace(/^\s*&\s*/,"").trim().match(/^(\S+)\s+(run|chase)\b\s*(\S*)/);return m&&[m[1],m[2]==="chase"?m[3]:""].some(k=>k&&(k==="focus"?A===W.focus:k===A.k||k===A.fam))});
  /* measure every footprint over all the states/poses this round can show */
  W.A.forEach(A=>{const I=A.I,st=A.st0;let fp=null;
   let sl=null;
@@ -161,18 +165,24 @@ function build(scene,spec,sc,fx,opt){T=MD3.T;opt=opt||{};
    // falling down (or getting up) sweeps the space between standing and lying
    if(LYING.test(st)&&!A.sup){const c0=nm(RES.calm[st]||"stand");sl=uniS(sl,blendSl(I,c0,st));sl=uniS(sl,blendSl(I,st,nm(RES.ok[st]||"stand")))}}
   else{const L=new Set([st,RES.calm[st]||"idle",RES.ok[st]||"idle",RES.bad[st]||st]);if(A.ani)["idle","run","angry"].forEach(x=>L.add(x));L.forEach(s=>{const q=stateBox(I,s);fp=uni(fp,q.all);sl=uniS(sl,q.sl)});
-   if(!A.ani)[[RES.calm[st]||st,st],[st,RES.ok[st]||st],[st,RES.bad[st]||st]].forEach(([a,b])=>{if(a!==b)sl=uniS(sl,morphSl(A,a,b))});I.set(st)}
+   if(!A.ani)[[RES.calm[st]||st,st],[st,RES.ok[st]||st],[st,RES.bad[st]||st]].forEach(([a,b])=>{if(a!==b)sl=uniS(sl,morphSl(A,a,b))});
+   // an animal that is going to run off turns round first: it has the room for that
+   if(A.ani&&!A.sup&&runs(A)){const rd=s=>{const r=Math.max(-s.x0,s.x1,.3);return Object.assign({},s,{z0:Math.min(s.z0,-r),z1:Math.max(s.z1,r)})};sl=sl.map(s=>s&&rd(s));fp=rd(fp)}I.set(st)}
   A.fp=fp;A.sl=sl});
  // a person can never be smaller than a person-sized cylinder; nobody is thinner than a hand
  const fat=b=>{if(!b)return;if(b.x1-b.x0<.3){const c=(b.x0+b.x1)/2;b.x0=c-.15;b.x1=c+.15}if(b.z1-b.z0<.3){const c=(b.z0+b.z1)/2;b.z0=c-.15;b.z1=c+.15}};W.A.forEach(A=>{fat(A.fp);A.sl.forEach(fat)});
- solve(W);
+ // (somebody asleep in front of a tent: if his lying across leaves no room for something, he lies straighter, then feet to us)
+ {const all=W.A.slice(),was=all.map(A=>[A.x,A.z,A.yaw,A.riders.slice()]),lie=all.some(A=>A.per&&!A.sup&&LYING.test(A.st0));let best=null;
+  for(const q of lie?[.26,0,1.32]:[null]){W.lie=q;W.A=all.slice();all.forEach((A,i)=>{[A.x,A.z,A.yaw]=was[i];A.riders=was[i][3].slice();A.out=0;A.I.g.visible=true;if(q!=null&&A.per&&!A.sup&&LYING.test(A.st0)&&!+A.o.rot)A.yaw=W.faceYaw(A,A.x,A.z)});
+   solve(W);if(!best||W.lost.length<best.n)best={n:W.lost.length,q,A:W.A,lost:W.lost,at:all.map(A=>[A.x,A.z,A.yaw,A.riders,A.out])};if(!best.n)break}
+  if(W.lie!==best.q||W.A!==best.A){W.lie=best.q;W.A=best.A;W.lost=best.lost;all.forEach((A,i)=>{[A.x,A.z,A.yaw,A.riders,A.out]=best.at[i];A.I.g.visible=!A.out})}}
  W.A.forEach(A=>{A.I.g.position.set(A.x,A.y,A.z);A.I.g.rotation.y=A.yaw});
  W.A.forEach(A=>{if(A.sup)A.y=rideY(W,A)});W.A.forEach(A=>A.I.g.position.y=A.y);
- W.CLIMB=CLIMB;W.SEAT=SEAT;W.FLAT=FLAT;W.box=(A,pad)=>box(A,pad);W.body=(A,pad)=>body(A,pad);W.slabs=(A,pad,x,z,a)=>slabs(A,pad,x,z,a);W.sepA=sepA;W.surf=surf;W.seatOf=seatOf;W.approach=(T,sp,psl,gap,ign)=>approach(W,T,sp,psl,gap,ign);W.poseSl=(I,p)=>poseBox(I,p).sl;W.blendSl=blendSl;
+ W.CLIMB=CLIMB;W.SEAT=SEAT;W.FLAT=FLAT;W.box=(A,pad)=>box(A,pad);W.body=(A,pad)=>body(A,pad);W.slabs=(A,pad,x,z,a)=>slabs(A,pad,x,z,a);W.sepA=sepA;W.surf=surf;W.seatOf=seatOf;W.approach=(T,sp,psl,gap,ign)=>approach(W,T,sp,psl,gap,ign);W.poseSl=(I,p)=>poseBox(I,p).sl;W.headY=(A,p)=>(A.y||0)+headY(A.I,p==='sit'&&!A.sup?'sitf':p);W.blendSl=blendSl;
  // a pose as the hero gets into it: the pose itself and the way there from standing (and back)
  W.actSl=(I,p)=>p==="stand"?poseBox(I,p).sl:uniS(uniS(poseBox(I,p).sl,blendSl(I,"stand",p)),blendSl(I,p,"stand"));W.obbR=obbR;
  W.stateSl=(A,st)=>{A.stc=A.stc||new Map();if(!A.stc.has(st)){const keep=A.I.st,t0=A.I.t0;A.stc.set(st,stateBox(A.I,st).sl);A.I.set(keep);A.I.t0=t0}return A.stc.get(st)};W.topAt=topAt;W.rideY=A=>rideY(W,A);W.sep=sep;W.cdist=cdist;W.ext=ext;W.obb=obb;
- W.nav=null;W.grid=ign=>grid(W,ign);W.path=(a,b,ign)=>path(W,a,b,ign);W.free=(x,z,r,ign)=>free(W,x,z,r,ign);W.spot=(A,o)=>spot(W,A,o);W.spots=(A,o)=>spots(W,A,o);W.seen=(x,z,ign)=>seen(W,x,z,ign);W.standOn=(T,psl,a,ign,sit)=>standOn(W,T,psl,a,ign,sit);W.morphSl=(A,a,b)=>morphSl(A,a,b);W.posedFree=(x,z,a,psl,ign,y)=>posedFree(W,x,z,a,psl,ign,y);W.clear=(x0,z0,x1,z1,r,ign)=>segClear(W,x0,z0,x1,z1,r,ign);
+ W.nav=null;W.grid=ign=>grid(W,ign);W.path=(a,b,ign,rr)=>path(W,a,b,ign,rr);W.free=(x,z,r,ign)=>free(W,x,z,r,ign);W.spot=(A,o)=>spot(W,A,o);W.spots=(A,o)=>spots(W,A,o);W.seen=(x,z,ign)=>seen(W,x,z,ign);W.standOn=(T,psl,a,ign,sit)=>standOn(W,T,psl,a,ign,sit);W.morphSl=(A,a,b)=>morphSl(A,a,b);W.posedFree=(x,z,a,psl,ign,y)=>posedFree(W,x,z,a,psl,ign,y);W.clear=(x0,z0,x1,z1,r,ign)=>segClear(W,x0,z0,x1,z1,r,ign);
  W.dispose=()=>{W.all.forEach(A=>{scene.remove(A.I.g);if(A.I.R&&A.I.R.dispose)A.I.R.dispose()});env.dispose()};
  return W}
 /* where a rider's wrapper goes: on top of its support's real surface (a person sits with the hips on it) */
@@ -189,9 +199,11 @@ function solve(W){const L=W.A,roots=()=>L.filter(A=>!A.sup&&!A.out);
  const gap=(a,b)=>a.per||b.per||a.ani||b.ani?.2:.12;
  // nobody stands between the audience and the disaster: whoever is right in front of it (his body across its width, up to 4 m
  // towards us) steps aside, a little each round, so the camera always has a clear view of it from the open side of the set
- const FC=W.focus,openView=()=>{let mv=0;if(!FC||FC.out)return 0;const f=body(FC),fx=ext(f,1,0),own=mem(FC);
-  roots().forEach(r=>{if(r===FC||r.fix||!(r.per||r.ani)||own.includes(r))return;const b=body(r),bx=ext(b,1,0),dz=b.z-f.z;if(dz<.35||dz>4)return;
-   const over=Math.min(b.x+bx,f.x+fx)-Math.max(b.x-bx,f.x-fx);if(over<=.05)return;const dir=(b.x-f.x||((r.i&1)?1:-1))>=0?1:-1;r.x+=dir*Math.min(.12,over);mv=1});return mv};
+ // (and nobody is lost behind it: whoever it would hide, seen from there, comes out to the side he is nearer to)
+ const FC=W.focus,topOf=A=>(A.y||0)+(A.per?A.I.h*A.I.g.scale.x*(LYING.test(A.st0)?.36:/^(sit|sitf)$/.test(A.st0)?.8:1):A.sl.reduce((m,q)=>q?Math.max(m,q.y1):m,0)),
+ openView=()=>{let mv=0;if(!FC||FC.out)return 0;const f=body(FC),fx=ext(f,1,0),own=mem(FC),ft=topOf(FC);
+  roots().forEach(r=>{if(r===FC||r.fix||!(r.per||r.ani)||own.includes(r))return;const b=body(r),bx=ext(b,1,0),dz=b.z-f.z,back=dz<-.35&&dz>-5&&topOf(r)-dz*.3<ft+.25;if(!back&&(dz<.35||dz>4))return;
+   const over=Math.min(b.x+bx,f.x+fx)-Math.max(b.x-bx,f.x-fx);if(over<=(back?bx*.5:.05))return;const dir=(b.x-f.x||((r.i&1)?1:-1))>=0?1:-1;r.x+=dir*Math.min(.12,over);mv=1});return mv};
  const run=()=>{let worst=0;for(let it=0;it<160;it++){place();let moved=openView();const R=roots();worst=0;
    for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const a=R[i],b=R[j];if(FLAT.test(a.k)||FLAT.test(b.k))continue;let m=null;
     for(const p of mem(a))for(const q of mem(b)){const g=gap(p,q)/2,s=sepA(p,q,g,g);if(s&&(!m||s.o>m.o))m=s}
@@ -217,7 +229,8 @@ function solve(W){const L=W.A,roots=()=>L.filter(A=>!A.sup&&!A.out);
  // nowhere at all: leave out the least important extras (never the disaster's core), the bulkiest first, until everything fits;
  // then whoever still finds a place comes back in, the smallest first
  const bulk=A=>{const B=box(A);return ext(B,1,0)*ext(B,0,1)},see=(c,o)=>{c.out=o;c.riders.forEach(r=>{r.out=o});c.I.g.visible=!o};
- for(let k=0;w>.02&&k<12;k++){const c=L.filter(A=>!A.core&&!A.out&&!A.sup).sort((a,b)=>(b.o.by?2:0)+(b.per?0:1)-((a.o.by?2:0)+(a.per?0:1))||bulk(b)-bulk(a))[0];if(!c)break;see(c,1);w=run()}
+ // (a gap a few centimetres short of the full one is no reason to lose anything)
+ for(let k=0;w>.07&&k<12;k++){const c=L.filter(A=>!A.core&&!A.out&&!A.sup).sort((a,b)=>(b.o.by?2:0)+(b.per?0:1)-((a.o.by?2:0)+(a.per?0:1))||bulk(b)-bulk(a))[0];if(!c)break;see(c,1);w=run()}
  L.filter(A=>A.out&&!A.sup).sort((a,b)=>bulk(a)-bulk(b)).forEach(c=>{const keep=L.map(A=>[A.x,A.z,A.yaw]),h=home(c);see(c,0);c.x=h.x;c.z=h.z;const f=L.filter(A=>A!==c&&!A.sup&&!A.fix);f.forEach(A=>A.fix=1);if(reseat(c)&&run()<=.02){f.forEach(A=>A.fix=0);w=0;return}f.forEach(A=>A.fix=0);
   L.forEach((A,i)=>{[A.x,A.z,A.yaw]=keep[i]});c.x=h.x;c.z=h.z;if((w=run())<=.02)return;see(c,1);L.forEach((A,i)=>{[A.x,A.z,A.yaw]=keep[i]});w=run()});
  W.A=L.filter(A=>!A.out);W.A.forEach(A=>A.riders=A.riders.filter(r=>!r.out));
@@ -228,14 +241,15 @@ const GC=.25,GX0=-11.4,GZ0=-4.9,GNX=92,GNZ=40;
 // everything a walker (3.6 m tall) can bump into; at shoulder and head height he is still .75 wide (his head top alone is narrow)
 const obst=(W,ign)=>{const B=[];W.A.forEach(A=>{if(FLAT.test(A.k)||ign&&ign.includes(A))return;slabs(A).forEach(s=>{if(s.y0<3.62)B.push(s)})});return B};
 const rOf=(s,r)=>s.y0<3?r:s.y0<3.5?Math.min(r,.78):Math.min(r,.5);
-function grid(W,ign){const r=ST.r+.06,B=obst(W,ign),g=new Uint8Array(GNX*GNZ);
+function grid(W,ign,rr){const r=(rr||ST.r)+.06,B=obst(W,ign),g=new Uint8Array(GNX*GNZ);
  for(let j=0;j<GNZ;j++)for(let i=0;i<GNX;i++){const x=GX0+(i+.5)*GC,z=GZ0+(j+.5)*GC;let b=x<-11.2||x>11.2||z<ST.z0-.3||z>4.6?1:0;if(!b)for(const q of B)if(cdist(q,x,z)<rOf(q,r)){b=1;break}g[j*GNX+i]=b}
  return g}
 const cell=(x,z)=>[Math.max(0,Math.min(GNX-1,Math.floor((x-GX0)/GC))),Math.max(0,Math.min(GNZ-1,Math.floor((z-GZ0)/GC)))];
 function free(W,x,z,r,ign){r=r==null?ST.r:r;if(x<-11.2||x>11.2||z<ST.z0-.3||z>4.6)return false;for(const A of W.A){if(FLAT.test(A.k)||ign&&ign.includes(A))continue;for(const s of slabs(A))if(s.y0<3.62&&cdist(s,x,z)<rOf(s,r))return false}return true}
 function segClear(W,x0,z0,x1,z1,r,ign){const n=Math.max(2,Math.ceil(Math.hypot(x1-x0,z1-z0)/.12));for(let k=0;k<=n;k++){const u=k/n;if(!free(W,x0+(x1-x0)*u,z0+(z1-z0)*u,r,ign))return false}return true}
 /* A* on the grid, then the path is pulled tight (straight lines wherever the walker fits) */
-function path(W,a,b,ign){const key=(ign||[]).map(A=>A.i).sort().join(",")+"|"+(W.gen||0);W.gc=W.gc||new Map();let g0=W.gc.get(key);if(!g0){g0=grid(W,ign);W.gc.set(key,g0)}const g=g0.slice(),[si,sj]=cell(a.x,a.z),[gi,gj]=cell(b.x,b.z),N=GNX*GNZ,s=sj*GNX+si,e=gj*GNX+gi;g[s]=0;g[e]=0;
+// (rr: a slimmer walker, a fox slipping between a tent rope and a plate)
+function path(W,a,b,ign,rr){const key=(ign||[]).map(A=>A.i).sort().join(",")+"|"+(W.gen||0)+(rr?"|"+rr:"");W.gc=W.gc||new Map();let g0=W.gc.get(key);if(!g0){g0=grid(W,ign,rr);W.gc.set(key,g0)}const g=g0.slice(),[si,sj]=cell(a.x,a.z),[gi,gj]=cell(b.x,b.z),N=GNX*GNZ,s=sj*GNX+si,e=gj*GNX+gi;g[s]=0;g[e]=0;
  const G=new Float32Array(N).fill(1e9),P=new Int32Array(N).fill(-1),C=new Uint8Array(N),H=[];G[s]=0;
  const h=n=>{const dx=Math.abs(n%GNX-gi),dz=Math.abs((n/GNX|0)-gj);return Math.max(dx,dz)+.414*Math.min(dx,dz)};
  const push=(n,f)=>{H.push([f,n]);let i=H.length-1;while(i){const p=(i-1)>>1;if(H[p][0]<=H[i][0])break;[H[p],H[i]]=[H[i],H[p]];i=p}};
@@ -245,7 +259,7 @@ function path(W,a,b,ign){const key=(ign||[]).map(A=>A.i).sort().join(",")+"|"+(W
   for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const ni=ci+di,nj=cj+dj;if(ni<0||nj<0||ni>=GNX||nj>=GNZ)continue;const m=nj*GNX+ni;if(g[m]||C[m])continue;if(di&&dj&&(g[cj*GNX+ni]||g[nj*GNX+ci]))continue;
    const c=G[n]+(di&&dj?1.414:1);if(c<G[m]){G[m]=c;P[m]=n;push(m,c+h(m))}}}
  if(!found)return null;const pts=[];for(let n=e;n>=0;n=P[n])pts.push({x:GX0+(n%GNX+.5)*GC,z:GZ0+((n/GNX|0)+.5)*GC});pts.reverse();pts[0]={x:a.x,z:a.z};pts[pts.length-1]={x:b.x,z:b.z};
- const out=[pts[0]];let k=0;while(k<pts.length-1){let j=pts.length-1;for(;j>k+1;j--)if(segClear(W,pts[k].x,pts[k].z,pts[j].x,pts[j].z,ST.r,ign))break;out.push(pts[j]);k=j}return out}
+ const out=[pts[0]];let k=0;while(k<pts.length-1){let j=pts.length-1;for(;j>k+1;j--)if(segClear(W,pts[k].x,pts[k].z,pts[j].x,pts[j].z,rr||ST.r,ign))break;out.push(pts[j]);k=j}return out}
 /* a free spot to stand at, next to an actor, facing it: in front first (the camera sees the hero's face), then its sides */
 function spot(W,A,o){const L=spots(W,A,Object.assign({},o,{n:1}));if(L.length)return L[0];const B=body(A),x=Math.max(-9,Math.min(9,B.x));return{x,z:ST.lane,yaw:Math.atan2(B.x-x,B.z-ST.lane),far:1}}
 /* every good place to stand next to an actor, best first (in front first: the camera sees the hero's face) */

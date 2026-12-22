@@ -115,4 +115,13 @@ function make(p,A,yaw,own){T=MD3.T;let q=p.n?[p.n[0],0,p.n[2]]:[0,0,1],l=hypot(q
  else if(p.kind==="tape")g=tape(A,p.p,q,p.col,own,yaw)||tie(A,p.p[1],q,p.col,own);
  else g=tie(A,p.p[1],q,p.col,own);
  if(!g)return null;par.updateWorldMatrix(true,false);par.attach(g);return g}
-return{make,tris,bounds,cut,hull,field}})();
+/* an umbrella that really opens: eight panels in two colours on their ribs, a shaft and a hooked handle. Its origin is the hand that
+   holds it; open(k): 0 folded, 1 open */
+function brolly(col,own){T=MD3.T;const g=new T.Group(),top=new T.Group(),P=[],C=[],X=[],R=1.34,H=.6,N=8,M=6,K=4,W=1.32,y0=.98,c1=lc(col),c2=lc(mixC(col,0xffffff,.86)),e=lc(mixC(col,0x14102c,.45));
+ const at=(a,u,sc)=>{const r=R*sin(u*W)/sin(W);return[cos(a)*r*sc,H*(cos(u*W)-cos(W))/(1-cos(W)),sin(a)*r*sc]};
+ for(let i=0;i<N;i++){const o=P.length/3;for(let j=0;j<=M;j++)for(let k=0;k<=K;k++){const v=k/K,b=4*v*(1-v),u=j/M,p=at((i+v)/N*PI*2,u,1-.09*u*b);P.push(p[0],p[1]+.13*u*u*b,p[2]);C.push(...(j===M?e:i%2?c2:c1));if(j<M&&k<K){const q=o+j*(K+1)+k;X.push(q,q+1,q+K+1,q+1,q+K+2,q+K+1)}}}
+ top.add(mesh(geo(P,C,X),"d",own));const B=new Bake();for(let i=0;i<N;i++){const a=i/N*PI*2;B.tu([.05,.35,.7,1].map(u=>{const p=at(a,u,.985);return[p[0],p[1]-.02,p[2]]}),.014,0x59607a,null,null,"s",10,5);B.tu([[cos(a)*.03,.12,sin(a)*.03],(p=>[p[0],p[1]-.02,p[2]])(at(a,.55,.985))],.011,0x59607a,null,null,"s",2,5)}
+ let G=B.geos();for(const v in G)top.add(mesh(G[v],v,own));top.position.y=y0;g.add(top);
+ const S=new Bake();S.cy(.026,.026,y0+H+.32,0xb9c0d4,[0,(y0+H)/2-.02,0],null,"s",8);S.cn(.04,.16,0x59607a,[0,y0+H+.2,0],null,"s",8);S.tu([[0,-.12,0],[0,-.3,0],[.05,-.42,0],[.15,-.42,0],[.18,-.32,0]],.042,0x7a4424,null,null,"s",14,8);G=S.geos();for(const v in G)g.add(mesh(G[v],v,own));
+ g.userData.open=k=>{const w=mix(.1,1,k),h=mix(1.9,1,k);top.scale.set(w,h,w);top.position.y=y0+H*(1-h)};return g}
+return{make,tris,bounds,cut,hull,field,brolly}})();
