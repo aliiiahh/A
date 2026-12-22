@@ -189,7 +189,8 @@ const VB={
 /* words people say (Arabic is the source; English comes from scripts/i18n) */
 const SAY={good:["يا سلام!","كفو!","ذيب!","هذا الكلام!","والله إنها فكرة!"],bad:["وش يسوي ذا؟!","لا لا لا!","يا ساتر!","الله يهديك!","هذا وش دخله؟!"],
  saved:["كفو والله!","يا بطل!","فزعة ولا أحلى!","الله يعطيك العافية!"],absurd_win:["صدفة؟!","معقولة؟!","كيف صارت؟!","والله ما فهمت بس كفو!"],
- chaotic_fail:["خربتها!","الحقوا!","يا ويلي!","وش سويت؟!"],backfire:["هههههه!","تستاهل!","ارتدّت عليك!","الله لا يضرّك!"],eat:["بالعافية!","وقت أكل هذا؟!"],call:["ألو؟ تعال بسرعة!","ألو! الحقنا!"]};
+ chaotic_fail:["خربتها!","الحقوا!","يا ويلي!","وش سويت؟!"],backfire:["هههههه!","تستاهل!","ارتدّت عليك!","الله لا يضرّك!"],eat:["بالعافية!","وقت أكل هذا؟!"],call:["ألو؟ تعال بسرعة!","ألو! الحقنا!"],
+ oh:["يا ويلي!","وش صار؟!","يا ساتر!","الحقونا!","لا لا لا!","راحت علينا!"],ohfire:["نار! نار!","الحقوا النار!"],ohwet:["غرقنا!","الموية! الموية!"],ohman:["بسم الله عليك!","وش فيك؟!"],ohlol:["هههههه!"]};
 const OUT={saved:["انحلّت!","#3ddc84","#063d1e"],absurd_win:["انحلّت بالحظ!","#ffd23a","#4a3a06"],chaotic_fail:["خربت!","#ff4b5c","#3d060c"],backfire:["ارتدّت عليه!","#ff9a3a","#3d1c06"]};
 /* the hit of the disaster: what bursts out when it happens */
 function nature(st){return({burning:[["flare",1.15],["burst",.7,{col:0xff8a1e}]],exploded:[["flare",1.15],["burst",.7],["debris",1.5]],smoking:[["puff1",1.6,{col:0x8f8f98}]],
@@ -375,7 +376,10 @@ function intro(W,sc,opt){opt=opt||{};WW=W;const F=(FF=Film(W,"intro")),R=W.RES,f
  {const rest=A=>W.A.filter(B=>B!==A&&(B.per||B.ani)).map(B=>posAt(F.cueOf(B),t)),up=A=>/^(sit|sitf|stuck)$/.test(A.st0)||A.sup?0:.8;let bk=1e9;
   ppl.filter(A=>A.per&&!LIE(A)).slice(0,5).forEach((A,i)=>{const q=faceShot(F,W,A,t,rest(A),faceY(A),5.6,8,0),k=q.k+(q.w>1?(up(A)?.5:2):0)+i*.25;if(k<bk){bk=k;r0=A;fs=q}});
   if(fs&&fs.w>1&&up(r0))fs=faceShot(F,W,r0,t-.2,rest(r0),faceY(r0),5.6,8,up(r0))}
- if(r0){const B=W.box(r0),lo=LIE(r0),hy=lo?.5:r0.per?faceY(r0):B.y1*.7,pi=lo?30:8,s=fs?fs.s:goodShot(W,[B.x,hy,B.z],Math.atan2(B.x-fp.x,8)*30/PI*.4,pi,lo?6.6:5.6,30,[r0]);F.shots.push({t0:t,t1:t+1.5,cu:fs?1:0,a:s,b:fs?fs.e:goodShot(W,s.l,(Math.atan2(s.e[0]-s.l[0],s.e[2]-s.l[2])*180/PI),pi,lo?6:5.1,30,[r0]),who:[r0]});t+=1.5}
+ if(r0){const B=W.box(r0),lo=LIE(r0),hy=lo?.5:r0.per?faceY(r0):B.y1*.7,pi=lo?30:8,s=fs?fs.s:goodShot(W,[B.x,hy,B.z],Math.atan2(B.x-fp.x,8)*30/PI*.4,pi,lo?6.6:5.6,30,[r0]);F.shots.push({t0:t,t1:t+1.5,cu:fs?1:0,a:s,b:fs?fs.e:goodShot(W,s.l,(Math.atan2(s.e[0]-s.l[0],s.e[2]-s.l[2])*180/PI),pi,lo?6:5.1,30,[r0]),who:[r0]});
+  // (and he says what everybody is thinking)
+  if(r0.per&&!lo&&r0!==f){const md=(stepAt(F.cueOf(r0).Q,t+.6)||{}).v,st=/^(laugh|clap|cheer|dance)$/.test(md)?"lol":f.per?"man":/^(burning|hot)$/.test(f.st0)?"fire":/^(flooded|leaking)$/.test(f.st0)?"wet":"",L=SAY["oh"+st]||SAY.oh;F.bub(t+.12,t+1.42,r0,L[(h0>>>4)%L.length])}
+  t+=1.5}
  const w0=goodShot(W,[fin.c[0],fin.c[1]*.7,fin.c[2]],yaw0+4,22,fin.d*1.04,34,own);F.shots.push({t0:t,t1:1e9,a:w0,b:w0,drift:{c:[fin.c[0],fin.c[1]*.7,fin.c[2]],yaw:yaw0,p:20,d:fin.d*1.04,f:34}});
  F.dur=1e9;F.meter=[[0,3],[hit,9]];W.FLAT=CW.FLAT;return legalize(F,W)}
 /* ============ THE FIX (the mini movie of the plan) ============ */
@@ -401,7 +405,9 @@ function readPlan(plan,W,props){const text=String(plan&&plan.text||"").slice(0,2
  const ops=[];let lastV=null;const named=its.some(x=>x.w>=0);
  if(!named&&its.length&&acts.length){its.forEach((x,i)=>{let k=acts[i%acts.length].k;if(k==="use")k=nat(x.p);ops.push({k,it:x.p,tgt:obs.length?obs[obs.length-1].A:null,cap:words(acts[i%acts.length].w,C[cw[acts[i%acts.length].w]].e)})});
   acts.slice(its.length).forEach(a=>ops.push({k:a.k,it:null,tgt:null,cap:words(a.w,C[cw[a.w]].e)}));return ops.filter(o=>VB[o.k]&&!(o.k==="use"&&!o.it)).slice(0,7)}
- C.forEach(q=>{const v=q.a[0]?q.a[0].k:null;const tgt=q.o.length?q.o[q.o.length-1].A:null;
+ // «غطيت العامل وربطته»: «ـه» is whoever (or whatever) he named last
+ const REF=/^(علي|ل|في|مع|من|جنب|فوق|تحت|حول|قدام|ورا|عند)(ه|ها|هم)$|^(him|her|it|them)$/,refs=q=>{const k=cw.indexOf(q.k);for(let i=k;i<=q.e;i++)if(REF.test(ws[i].w)||q.a.some(a=>a.w===i)&&/.{3}(ه|ها|هم)$/.test(ws[i].w))return true;return false};let lastT=null;
+ C.forEach((q,ck)=>{q.k=ck;const v=q.a[0]?q.a[0].k:null;const tgt=q.o.length?q.o[q.o.length-1].A:lastT&&q.e>=0&&refs(q)?lastT:null;if(q.o.length)lastT=tgt;
   if(q.inst){ops.push({k:v,it:q.i[0].p,it2:q.i[1]?q.i[1].p:null,tgt,cap:words(q.span[0],q.span[1])});q.i.slice(2).forEach((x,j)=>{let k=nat(x.p);ops.push({k,it:x.p,tgt,cap:words(x.w,j+3<q.i.length?q.i[j+3].w-1:q.e,x.p)})})}
   else if(q.i.length){q.i.forEach((x,j)=>{let k=v||lastV||nat(x.p);if(k==="use")k=nat(x.p);const vb=j===0&&q.a[0];ops.push({k,it:x.p,tgt,cap:words(vb?Math.min(vb.w,x.w):x.w,j+1<q.i.length?q.i[j+1].w-1:q.e,vb&&vb.w<=x.w?null:x.p)})});
    q.a.slice(1).forEach(a=>ops.push({k:a.k,it:null,tgt,cap:words(a.w,q.e)}))}

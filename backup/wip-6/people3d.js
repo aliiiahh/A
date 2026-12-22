@@ -117,7 +117,8 @@ function head(B,L){const sk=L.sk,sd=shade(sk,-.12),hw=L.head,b=L.beard,bt=L.bt||
  // the mouth keeps its own patch of skin and lips: a beard never swallows it
  B.sp(.1,mixC(sk,0xb5433a,L.lash?.55:.2),[0,.238,.37],[L.lash?.95:1,.46,.5]);
  if(b&&bt!=="none"){
-  if(bt==="stubble"){B.add(GEO.sph(1,18,8,0,PI*2,PI*.6,PI*.4),mixC(sk,b,.35),[0,.4,.0],null,[.427,.44,.427]);B.sp(.3,mixC(sk,b,.35),[0,.195,.092],[1.015,.735,.965])}
+  // (a shell clear of the skin: one that hugs it any closer pokes in and out of it in patches)
+  if(bt==="stubble"){const c=mixC(sk,b,.3);B.add(GEO.sph(1,20,8,0,PI*2,PI*.6,PI*.4),c,[0,.4,.0],null,[.438,.45,.43]);B.sp(.3,c,[0,.18,.095],[1.035,.775,.985])}
   if(bt==="full"||bt==="long"){B.add(GEO.sph(1,20,8,0,PI*2,PI*.585,PI*.415),b,[0,.4,.0],null,[.44,.45,.43]);B.sp(.3,b,[0,.18,.095],[1.04,.78,.99])}
   if(bt==="goatee"||bt==="curl"){B.sp(.13,b,[0,.1,.33],[1.05,.95,.62]);two(s=>B.sp(.05,b,[s*.125,.215,.375],[.62,1.5,.6]))}
   if(bt==="long"){B.lo([[-.32,.03,.03,0,.36],[-.22,.11,.09,0,.34],[-.05,.2,.15,0,.27],[.1,.26,.2,0,.2]],14,b,{fold:(a,u)=>.06*cos(a*7)*(1-u)})}
@@ -218,6 +219,8 @@ const CLOTH={
  cape:{seg:22,a0:PI+.05,a1:PI*2-.05,top:[[1.03,.27,.25],[.95,.46,.35],[.78,.56,.42],[.5,.585,.45],[.2,.6,.475]],low:[[.06,.615,.5],[.24,.64,.52],[.42,.665,.55],[.58,.69,.58],[.67,.698,.592],[.677,.699,.593,1],[.76,.705,.605,1]],fold:[7,.07],dmax:1.5,gap:.1,side:1,cape:1}};
 /* a blanket round somebody's shoulders hangs like a short bisht; over a bisht it is that much wider */
 CLOTH.wrap=Object.assign({},CLOTH.bisht,{a0:PI/2+.5,a1:PI*2.5-.5,low:[[.1,.76,.515],[.3,.765,.53],[.5,.775,.545],[.62,.785,.555],[.63,.786,.556,1],[.74,.8,.565,1]],fold:[8,.06]});CLOTH.wrapb=Object.assign({},CLOTH.wrap,{top:CLOTH.wrap.top.map(q=>[q[0]+.02,q[1]*1.08,q[2]*1.12]),low:CLOTH.wrap.low.map(q=>[q[0],q[1]*1.08,q[2]*1.12].concat(q.slice(3)))});
+// (held close round his legs where something stands right beside him)
+CLOTH.wraps=Object.assign({},CLOTH.wrap,{low:[[.1,.71,.5],[.3,.66,.485],[.5,.61,.465],[.62,.59,.455],[.63,.589,.455,1],[.74,.57,.445,1]],dmax:1.3});
 const F0=()=>({s:-1,a:0,b:0,u:0,M:[0,0,0],N:[0,-1,0],e1:[1,0,0],e2:[0,0,1]});
 /* kind: which CLOTH; c its colour, tr the hem's trim, ed the colour of the two front edges of an open one */
 function mkCloth(par,kind,c,tr,ed,v){const D=CLOTH[kind],open=D.a0!=null,AU=j=>open?(j<3?[0,.021,.0215][j]:j>D.seg-3?1-[0,.021,.0215][D.seg-j]:.0215+(j-2)/(D.seg-4)*.957):j/D.seg,
@@ -530,7 +533,7 @@ function pose(R,st,t,ph){t+=ph||0;
 function boxes(R,f){for(const q of R.px)if(!q.v||q.v.visible)f(q.o.matrixWorld,q.b);
  if(R._bP!==R._P){R._bP=R._P;R.skn=0;for(const c of R.cl)if(c.m.visible)R.skn+=clothBoxes(R._P,c,R._now,R._up,R.skb,R.skn)}for(let i=0;i<R.skn;i++)f(R.body.matrixWorld,R.skb[i])}
 /* a blanket (or whatever he is covered with) laid round his shoulders; it is there but not seen until it is put on him */
-function shawl(R,col){if(R.cape||R.shawl)return null;const c=mkCloth(R.body,R.bisht?"wrapb":"wrap",col,mixC(col,0xffffff,.45),shade(col,-.2));c.m.visible=false;R.cl.push(c);return R.shawl=c.m}
+function shawl(R,col,slim){if(R.cape||R.shawl)return null;const c=mkCloth(R.body,R.bisht?"wrapb":slim?"wraps":"wrap",col,mixC(col,0xffffff,.45),shade(col,-.2));c.m.visible=false;R.cl.push(c);return R.shawl=c.m}
 return Object.assign(M,{shawl,person,pose,face,LOOK,POSE,CLOTH,boxes,Bake,loft,mantle,label,vmat,lookOf,footAt,HY})})();
 MD3.people(PPL);
 if(typeof module!=="undefined")module.exports=PPL;

@@ -15,7 +15,9 @@ function tris(A){T=MD3.T;const I=A.I,v=new T.Vector3(),L=[];I.g.updateMatrixWorl
   const P=o.geometry.attributes.position,X=o.geometry.index,n=X?X.count:P.count,W=new Float32Array(P.count*3),t=new Float32Array(n*3);
   for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);W[i*3]=v.x;W[i*3+1]=v.y;W[i*3+2]=v.z}
   for(let i=0;i<n;i++){const k=(X?X.getX(i):i)*3;t[i*3]=W[k];t[i*3+1]=W[k+1];t[i*3+2]=W[k+2]}L.push(t)};
- if(A.per){I.R.spine.children.forEach(one);I.R.cl.forEach(c=>one(c.m))}else I.model.traverse(o=>{if(!o.userData.nb)one(o)});return L}
+ if(A.per){I.R.spine.children.forEach(one);I.R.cl.forEach(c=>one(c.m))}else I.model.traverse(o=>{if(!o.userData.nb)one(o)});
+ // (what he already put on it counts too: a rope goes round the blanket, a blanket lies over the rope)
+ for(const g of A.pt||[])g.traverse(one);return L}
 /* the box of it all in the world */
 function bounds(L){const b=[1e9,-1e9,1e9,-1e9,1e9,-1e9];for(const t of L)for(let i=0;i<t.length;i+=3)for(let k=0;k<3;k++){const q=t[i+k];if(q<b[k*2])b[k*2]=q;if(q>b[k*2+1])b[k*2+1]=q}return b}
 /* where a plane cuts it, as points [x,z] (level at height y; or rising kx a metre toward +x from cx) */
@@ -24,6 +26,13 @@ function cut(L,y,kx,cx){const o=[];kx=kx||0;cx=cx||0;for(const t of L)for(let i=
 /* a loop stretched round points */
 function hull(P){if(P.length<3)return null;P=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),half=Q=>{const h=[];for(const p of Q){while(h.length>1&&cr(h[h.length-2],h[h.length-1],p)<=1e-9)h.pop();h.push(p)}h.pop();return h};
  const h=half(P).concat(half(P.reverse()));return h.length>2?h:null}
+/* the thing itself where it is cut: a thin rod standing off it (an aerial, a snorkel) is left out, equal pieces (four legs) all count */
+function main(P){const n=P.length;if(n<12)return P;const f=new Int32Array(n).map((_,i)=>i),up=i=>{while(f[i]!==i)i=f[i]=f[f[i]];return i},join=(a,b)=>{a=up(a);b=up(b);if(a!==b)f[b]=a},G=new Map(),q=.13;
+ for(let i=0;i+1<n;i+=2)join(i,i+1);
+ for(let i=0;i<n;i++){const x=Math.floor(P[i][0]/q),z=Math.floor(P[i][1]/q);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const j=G.get((x+a)*4096+z+b);if(j!=null)join(j,i)}if(!G.has(x*4096+z))G.set(x*4096+z,i)}
+ const B=new Map();for(let i=0;i<n;i++){const r=up(i),b=B.get(r),p=P[i];if(!b)B.set(r,[p[0],p[0],p[1],p[1]]);else{b[0]=min(b[0],p[0]);b[1]=max(b[1],p[0]);b[2]=min(b[2],p[1]);b[3]=max(b[3],p[1])}}
+ if(B.size<2)return P;let m=0;const z=b=>hypot(b[1]-b[0],b[3]-b[2]);for(const b of B.values())m=max(m,z(b));return P.filter((p,i)=>z(B.get(up(i)))>m*.3)}
+const ring=(L,y,kx,cx)=>hull(main(cut(L,y,kx,cx)));
 /* the loop let out by r, its corners rounded */
 function round(h,r){const n=h.length,o=[];for(let i=0;i<n;i++){const a=h[(i+n-1)%n],b=h[i],c=h[(i+1)%n],A=Math.atan2(a[0]-b[0],b[1]-a[1]);let d=Math.atan2(b[0]-c[0],c[1]-b[1])-A;while(d<0)d+=PI*2;while(d>=PI*2)d-=PI*2;const m=max(1,Math.ceil(d/.45));for(let k=0;k<=m;k++)o.push([b[0]+cos(A+d*k/m)*r,b[1]+sin(A+d*k/m)*r])}return o}
 const girth=h=>{let l=0;for(let i=0;i<h.length;i++){const a=h[i],b=h[(i+1)%h.length];l+=hypot(a[0]-b[0],a[1]-b[1])}return l};
@@ -43,13 +52,13 @@ function rope(lines,q,c1,c2){const P=[],N=[],C=[],X=[],m=8,a1=lc(c1),a2=lc(c2),d
   if(open)for(const e of[0,n-1])for(let j=1;j<m-1;j++)X.push(o+e*m,o+e*m+j,o+e*m+j+1)});return geo(P,C,X,N)}
 const mesh=(g,v,own)=>{const m=new T.Mesh(g,omat(v));m.castShadow=m.receiveShadow=true;m.userData.nb=1;own.push(g);return m};
 /* the heights worth a turn of rope: where he touched it if it can be, else the nearest place it can */
-function level(L,b,y){const lo=b[2],hi=b[3],H=hi-lo;for(const k of[0,.04,-.04,.1,-.1,.18,-.18,.28,-.28,.4,-.4]){const q=y+k*max(H,.5);if(q<lo+min(.12,H*.3)||q>hi-min(.12,H*.25))continue;const h=hull(cut(L,q));if(h&&girth(h)>.12)return q}return null}
+function level(L,b,y){const lo=b[2],hi=b[3],H=hi-lo;for(const k of[0,.04,-.04,.1,-.1,.18,-.18,.28,-.28,.4,-.4]){const q=y+k*max(H,.5);if(q<lo+min(.12,H*.3)||q>hi-min(.12,H*.25))continue;const h=ring(L,q);if(h&&girth(h)>.12)return q}return null}
 /* ---------- rope ---------- */
 function tie(A,y,side,col,own){const L=tris(A),b=bounds(L),g=new T.Group(),H=b[3]-b[2],q=cl(H*.028,.036,.062),c2=mixC(col,0xfff2d0,.34);
  let y0=level(L,b,y);const lines=[];let knot=null;
  if(y0==null){// something flat: the rope lies on it in a coil
   const cx=(b[0]+b[1])/2,cz=(b[4]+b[5])/2,R=cl(min(b[1]-b[0],b[5]-b[4])*.36,.2,.5),p=[];for(let i=0;i<=70;i++){const a=i/70*PI*6,r=R*(1-i/70*.62);p.push([cx+cos(a)*r,b[3]+q,cz+sin(a)*r*.8])}lines.push({p,open:1})}
- else{const st=q*2.15,room=min(y0-b[2],b[3]-y0),n=room>st*1.4?3:1;for(let k=0;k<n;k++){const yy=y0+(k-(n-1)/2)*st;let h=hull(cut(L,yy));if(!h||girth(h)<.12)h=hull(cut(L,y0));const r=round(h,q*.92),pts=along(r,.055),c=mid(h);
+ else{const st=q*2.15,room=min(y0-b[2],b[3]-y0),n=room>st*1.4?3:1;for(let k=0;k<n;k++){const yy=y0+(k-(n-1)/2)*st;let h=ring(L,yy);if(!h||girth(h)<.12)h=ring(L,y0);const r=round(h,q*.92),pts=along(r,.055),c=mid(h);
    lines.push({p:pts.map(p=>[p[0],yy+q*.55*sin(Math.atan2(p[1]-c[1],p[0]-c[0])+k*2.1),p[1]])});
    if(k===(n>>1)){let bd=-1e9;pts.forEach(p=>{const d=(p[0]-c[0])*side[0]+(p[1]-c[1])*side[2];if(d>bd){bd=d;knot=[p[0],yy,p[1]]}})}}
   // the knot, on the side we see: a lump, two loops and two ends hanging down
@@ -69,14 +78,14 @@ function field(L,o,u,v,n,nu,nv,gu,gv){const F=new Float32Array(nu*nv).fill(-1e9)
 const TW=[-1,-.8,-.79,.79,.8,1],TN=TW.length;   // (across it: a dark edge, the tape, a dark edge)
 /* wound round it, two turns that cross */
 function wind(L,h0,y0,H,w,cs,own){const P=[],C=[],X=[],n=60,c=mid(h0);
- [.16,-.16].forEach((kx,t)=>{kx*=min(1,2.4/girth(h0));const o=P.length/3,hs=TW.map(j=>hull(cut(L,y0+j*w/2,kx,c[0]))||h0);for(let i=0;i<=n;i++){const a=i/n*PI*2;for(let j=0;j<TN;j++){const r=reach(hs[j],c,a)+.018+t*.012,x=c[0]+cos(a)*r;P.push(x,y0+TW[j]*w/2+kx*(x-c[0]),c[1]+sin(a)*r);C.push(...cs[j])}
+ [.16,-.16].forEach((kx,t)=>{kx*=min(1,2.4/girth(h0));const o=P.length/3,hs=TW.map(j=>ring(L,y0+j*w/2,kx,c[0])||h0);for(let i=0;i<=n;i++){const a=i/n*PI*2;for(let j=0;j<TN;j++){const r=reach(hs[j],c,a)+.018+t*.012,x=c[0]+cos(a)*r;P.push(x,y0+TW[j]*w/2+kx*(x-c[0]),c[1]+sin(a)*r);C.push(...cs[j])}
    if(i<n)for(let j=0;j<TN-1;j++){const q=o+i*TN+j;X.push(q,q+1,q+TN,q+1,q+TN+1,q+TN)}}});
  return mesh(geo(P,C,X),"ds",own)}
 function tape(A,at,side,col,own,yaw){const L=tris(A),b=bounds(L),H=b[3]-b[2],g=new T.Group(),lo=mixC(col,0x2c3350,.6),hi=mixC(col,0xffffff,.28),wide=max(b[1]-b[0],b[5]-b[4]),k=cl(min(max(H,.3),wide)*.42,.3,.8),wid=.09+.12*k,cs=[lo,lo,hi,col,lo,lo].map(lc);
  // (a thing has faces: of its four sides, the one that looks most toward us)
  if(yaw!=null&&!A.per){let bd=-9,bn=side;for(let i=0;i<4;i++){const a=yaw+i*PI/2,n=[sin(a),0,cos(a)],d=n[0]*side[0]+n[2]*side[2];if(d>bd){bd=d;bn=n}}side=bn}
  // something thin: wound round it
- const y0=level(L,b,at[1]),h0=y0!=null&&hull(cut(L,y0)),turns=()=>{g.add(wind(L,h0,y0,H,min(wid*.9,H*.2),cs,own));return g};if(h0&&girth(h0)<2.1&&H>.35)return turns();
+ const y0=level(L,b,at[1]),h0=y0!=null&&ring(L,y0),turns=()=>{g.add(wind(L,h0,y0,H,min(wid*.9,H*.2),cs,own));return g};if(h0&&girth(h0)<2.1&&H>.35)return turns();
  // else a cross on the side turned to us (on its top, if it lies flat), where the surface is widest and evenest round the place he touched
  const flat=H<.5,n=flat?[0,1,0]:side,u=flat?[1,0,0]:[side[2],0,-side[0]],v=flat?[0,0,-1]:[0,1,0],N=84,gg=k*4.2/(N-1),o=flat?[(b[0]+b[1])/2,b[3],(b[4]+b[5])/2]:[at[0],cl(at[1],b[2]+H*.2,b[3]-H*.2),at[2]];
  const F=field(L,o,u,v,n,N,N,gg,gg),raw=(a,c)=>{const x=Math.round(a/gg+(N-1)/2),y=Math.round(c/gg+(N-1)/2);return x<0||y<0||x>=N||y>=N?-1e9:F[y*N+x]},M=30,ANG=[.72,-.78];
@@ -94,7 +103,10 @@ function tape(A,at,side,col,own,yaw){const L=tris(A),b=bounds(L),H=b[3]-b[2],g=n
 function cover(A,yaw,col,own){const L=tris(A),c=cos(yaw),s=sin(yaw),u=[c,0,-s],v=[s,0,c],b=[1e9,-1e9,1e9,-1e9,1e9,-1e9],O=A.I.g.position,base=O.y;
  for(const t of L)for(let i=0;i<t.length;i+=3){const x=t[i]-O.x,z=t[i+2]-O.z,a=x*c-z*s,e=x*s+z*c;b[0]=min(b[0],a);b[1]=max(b[1],a);b[2]=min(b[2],t[i+1]);b[3]=max(b[3],t[i+1]);b[4]=min(b[4],e);b[5]=max(b[5],e)}
  const hu=(b[1]-b[0])/2+.02,hv=(b[5]-b[4])/2+.02,ca=(b[0]+b[1])/2,ce=(b[4]+b[5])/2,o=[O.x+u[0]*ca+v[0]*ce,base,O.z+u[2]*ca+v[2]*ce],NU=30,NV=24,gu=hu*2/(NU-1),gv=hv*2/(NV-1);
- const F=field(L,o,u,v,[0,1,0],NU,NV,gu,gv),H=new Float32Array(NU*NV);for(let i=0;i<H.length;i++)H[i]=F[i]>-1e8?max(0,F[i]):0;
+ const F=field(L,o,u,v,[0,1,0],NU,NV,gu,gv),H=new Float32Array(NU*NV);
+ // (a rod too thin for the grid holds the cloth up like a tent pole: its ends count)
+ for(const t of L)for(let i=0;i<t.length;i+=3){const x=t[i]-o[0],z=t[i+2]-o[2],a=Math.round((x*u[0]+z*u[2])/gu+(NU-1)/2),e=Math.round((x*v[0]+z*v[2])/gv+(NV-1)/2),h=t[i+1]-base;if(a>=0&&e>=0&&a<NU&&e<NV&&h>F[e*NU+a])F[e*NU+a]=h}
+ for(let i=0;i<H.length;i++)H[i]=F[i]>-1e8?max(0,F[i]):0;
  // (it lies on the high points and just past their edges: a sharp corner never comes through)
  const E=H.slice();for(let y=0;y<NV;y++)for(let x=0;x<NU;x++){let m=0;for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){const p=x+i,q=y+j;if(p>=0&&q>=0&&p<NU&&q<NV)m=max(m,H[q*NU+p])}E[y*NU+x]=m}H.set(E);
  for(let r=0;r<170;r++)for(let y=0;y<NV;y++)for(let x=0;x<NU;x++){const k=y*NU+x,q=H[k],l=x?H[k-1]:q-gu*1.6,m=x<NU-1?H[k+1]:q-gu*1.6,p=y?H[k-NU]:q-gv*1.6,n=y<NV-1?H[k+NU]:q-gv*1.6;H[k]=max(E[k],(l+m+p+n)/4-.004)}
@@ -111,10 +123,10 @@ function cover(A,yaw,col,own){const L=tris(A),c=cos(yaw),s=sin(yaw),u=[c,0,-s],v
 /* what is left on A by the patch p {kind,p:[x,y,z] where he touched it,n: toward him,col}: made as A stands now and fastened to it. Its geometries go to own */
 function make(p,A,yaw,own){T=MD3.T;let q=p.n?[p.n[0],0,p.n[2]]:[0,0,1],l=hypot(q[0],q[2])||1;q=[q[0]/l,0,q[2]/l+.9];l=hypot(q[0],q[2])||1;q=[q[0]/l,0,q[2]/l];// (the side he is on, turned toward us)
  const I=A.I,par=A.per?I.R.spine:I.model;let g=null;
- if(p.kind==="cover"){const w=A.per?A:(A.riders||[]).find(r=>r.per);if(w){const m=PPL.shawl(w.I.R,p.col);return m}g=cover(A,yaw,p.col,own)}
+ if(p.kind==="cover"){const w=A.per?A:(A.riders||[]).find(r=>r.per);if(w)return PPL.shawl(w.I.R,p.col,p.slim);g=cover(A,yaw,p.col,own)}
  else if(p.kind==="tape")g=tape(A,p.p,q,p.col,own,yaw)||tie(A,p.p[1],q,p.col,own);
  else g=tie(A,p.p[1],q,p.col,own);
- if(!g)return null;par.updateWorldMatrix(true,false);par.attach(g);return g}
+ if(!g)return null;par.updateWorldMatrix(true,false);par.attach(g);(A.pt=A.pt||[]).push(g);return g}
 /* an umbrella that really opens: eight panels in two colours on their ribs, a shaft and a hooked handle. Its origin is the hand that
    holds it; open(k): 0 folded, 1 open */
 function brolly(col,own){T=MD3.T;const g=new T.Group(),top=new T.Group(),P=[],C=[],X=[],R=1.34,H=.6,N=8,M=6,K=4,W=1.32,y0=.98,c1=lc(col),c2=lc(mixC(col,0xffffff,.86)),e=lc(mixC(col,0x14102c,.45));

@@ -241,7 +241,7 @@ function cine(T,plan,sc,opt){
    for(const a of sm.acts)if(G.main.has(a.A)){keys.push(a);dS=Math.min(dS,Math.hypot(a.key[0]-E[0],a.key[1]-E[1],a.key[2]-E[2]))}
    let sgn=-1;const subj=()=>{if(sgn<0){SG.fill(0);sgn=0;for(const a of sm.acts)if(G.all.has(a.A))sgn+=fill(P,a.S,SG)}return sgn};
    for(const a of sm.acts){let dm=1e9;for(const q of a.S){const d=dist(q,E);if(d<dm)dm=d}
-    if(dm<.45)return 3;                                                                   // in somebody, or brushing him
+    if(dm<(lv||!(a.per||a.A.gear)?.45:.9))return 3;                                                                   // in somebody, or brushing him
     if(dm<1.8&&cover(P,a.S)>0)return 4;                                                   // right in front of the lens
     if(dm<dS+1.5){const cv=cover(P,a.S);
      if(!G.all.has(a.A)){                                                                 // somebody else taking the picture:
@@ -438,9 +438,10 @@ function cine(T,plan,sc,opt){
   dispose(){if(disposed)return;disposed=true;try{W.dispose()}catch(e){}ITM.forEach(x=>{scene.remove(x.g);if(x.br)scene.remove(x.br)});patches.forEach(q=>{if(q.g&&q.g.parent)q.g.parent.remove(q.g)});if(W.hero){scene.remove(W.hero.A.I.g);if(W.hero.A.I.R.dispose)W.hero.A.I.R.dispose()}GL.forEach(g=>scene.remove(g));fx.dispose();own.forEach(o=>o&&o.dispose&&o.dispose());
    scene.traverse(o=>{if(o.isMesh&&o.geometry&&!o.geometry.userData.keep)o.geometry.dispose()})}};
  if(typeof PATCH!=="undefined")ITM.forEach(x=>{if(!x.it.keys.some(k=>k.m==="shade"))return;try{const c=x.it.p.c;x.br=PATCH.brolly(c&&BK3.gy?BK3.mixC(c,0xd3262b,.45):0xd3262b,own);x.br.visible=false;scene.add(x.br)}catch(e){console.warn("patch: "+e.message)}});
- if(patches.length){patches.sort((a,b)=>a.p.t-b.p.t);patches.forEach(q=>{try{const p=q.p,it=ITM.find(x=>x.it.p.id===p.id),c=F.cueOf(p.A);actAt(p.t+(p.md||0)+.02);
+ if(patches.length){patches.sort((a,b)=>a.p.t-b.p.t);patches.forEach(q=>{try{const p=q.p,it=ITM.find(x=>x.it.p.id===p.id),c=F.cueOf(p.A);patches.forEach(o=>{if(o.g)o.g.visible=true});actAt(p.t+(p.md||0)+.02);
    const col=it&&it.it.p.c!=null?it.it.p.c:null;p.col=p.kind==="tape"?(col!=null?BK3.mixC(col,0xaab4c8,.6):0xaab4c8):p.kind==="cover"?(col!=null?col:0xa83232):col!=null&&!/rope/.test(it.id)?BK3.mixC(col,0xb88a4c,.25):0xa8743c;
-   q.g=PATCH.make(p,p.A,CF.yawAt(c,p.t),own);if(q.g)q.g.visible=false}catch(e){console.warn("patch: "+e.message)}})}
+   if(p.kind==="cover"){const w=p.A.per?p.A:(p.A.riders||[]).find(r=>r.per);if(w){const z=CF.posAt(F.cueOf(w),p.t);p.slim=W.A.some(B=>B!==w&&B!==w.sup&&!CW.FLAT.test(B.k)&&W.box(B).y0<1.2&&W.cdist(W.box(B),z.x,z.z)<.95)}}
+   q.g=PATCH.make(p,p.A,CF.yawAt(c,p.t),own)}catch(e){console.warn("patch: "+e.message)}});patches.forEach(o=>{if(o.g)o.g.visible=false})}
  try{planLabels()}catch(e){console.warn("labels: "+e.message)}
  evalAt(0);return api}
 /* stretch or squeeze a compiled film in time (it must last 10–50 s) */
