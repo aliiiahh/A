@@ -11,14 +11,14 @@ const CH=(()=>{
 const PI=Math.PI,hyp=Math.hypot,at2=Math.atan2;
 /* what they say as they arrive (Arabic is the source; English comes from scripts/i18n) */
 const STRONG=/^(superhero|giant|robot)$/,HELLO={firetruck:"وين النار؟!",firefighter:"وين النار؟!",ambulance:"وين المصاب؟",doctor:"وين المريض؟",towtruck:"أبشر بالسحب!",crane:"وسّعوا الطريق!",bulldozer:"وخّروا يا جماعة!",tanker:"جاتكم الموية!",
- robot:"بيب! جاهز للخدمة!",genie:"شبيك لبيك!",superhero:"لا تخافون، أنا هنا!",parachutist:"جيتكم من فوق!",giant:"هوووه! وش عندكم؟",crowd:"جيناكم يا الربع!",ufo:"سلام يا أهل الأرض!",
+ taxi:"وين رايحين؟",robot:"بيب! جاهز للخدمة!",genie:"شبيك لبيك!",superhero:"لا تخافون، أنا هنا!",parachutist:"جيتكم من فوق!",giant:"هوووه! وش عندكم؟",crowd:"جيناكم يا الربع!",ufo:"سلام يا أهل الأرض!",
  police:"وش صاير هنا؟",worker:"وين الشغلة؟",chef:"وين المطبخ؟",security:"وش المشكلة؟",dj:"جاهزين للأجواء؟",boss:"وش اللي يصير هنا؟!",grandma:"وش فيكم يا عيالي؟",elder:"خير يا جماعة؟",woman:"وش سويتوا؟!",
  man:"أبشروا بالفزعة!",guest:"السلام عليكم!",boy:"أنا جيت!",girl:"أنا جيت!",bride:"وش هذا؟!",groom:"وش هذا؟!"};
 const CRY={lion:"رووواااار!",dog:"هو هو هو!",cat:"ميااااو!",cow:"مووووو!",horse:"نييييه!",camel:"بعععع!",goat:"مااااع!",sheep:"مااااع!",fox:"يب يب!",chicken:"كاك كاك!",falcon:"كيييك!",bird:"تويت تويت!",ants:"تك تك تك!"},
  HORN={firetruck:"وييو وييو!",ambulance:"وييو وييو!",police_car:"وييو وييو!",towtruck:"بيب بيب!",helicopter:"تف تف تف تف!",drone:"بزززززز!",ufo:"وووووم!",rocket:"فوووووش!",plane:"فوووووش!",balloon:"هفففففف!",cloud:"قرررررع!"},
  HIT="طاااخ!",UP="هيييلا هوب!";
 /* a car that has no way in (indoors, or nowhere to drive): its crew comes on foot */
-const CREW={firetruck:"firefighter",ambulance:"medic",towtruck:"worker",crane:"worker",bulldozer:"worker",tanker:"worker",police_car:"police",pickup:"man",suv:"man",bus:"man",sedan:"man"};
+const CREW={firetruck:"firefighter",ambulance:"medic",towtruck:"worker",crane:"worker",bulldozer:"worker",tanker:"worker",police_car:"police",pickup:"man",suv:"man",bus:"man",sedan:"man",taxi:"man",bike:"boy",motorbike:"man",cart:"man",truck:"worker"};
 const PULL=/^(pull|remove|take|lift|bring)$/,WET=/^(spray|pour|extinguish|fill|cool|wash|help|use|repair|heal)$/,PUSH=/^(push|crash|hit|smash|kick|dig|bury|sweep|remove|take|help|lift)$/;
 /* what hangs over the stage indoors: [x0, x1, y0, y1, z0, z1] */
 const OVER={majlis:[[1.8,4.2,5.7,10,-4.8,-2.4]],kitchen:[[-8.4,-6.6,7.2,10,-4.4,-2.8],[.1,1.9,7.2,10,-4.4,-2.8],[8.6,10.4,7.2,10,-4.4,-2.8]],workshop:[[-16,16,8.3,10,-2.9,-1.9]],mall:[[-10.9,-8.3,6.6,10,-5.2,-4.6],[1.9,4.5,6.6,10,-5.2,-4.6]]};

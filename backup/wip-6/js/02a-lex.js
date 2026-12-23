@@ -169,7 +169,7 @@ const LEX=(()=>{
   A("seek","jump","🔍","تفتّش","","بحث+ فتش+ تفتيش","search seek find found","وينه؟|همممم…"),
   A("wait","spin","⏳","تنتظر","","انتظر ننتظر انتظرت انتظرنا انتظار استني نستني استنيت استنينا صبر+","wait waited","تك… تك…|صبرررر!"),
   A("expel","spin","👉","تطرد","","طرد+ هش+ كش+ ابعد نبعد ابعدت ابعدنا","expel shoo banish evict","برّا!|يلا برّا!"),
-  A("say","spin","💬","تقول","","اقول نقول قلت قلنا خبر+ اخبرت اخبرنا اقنع نقنع اقنعت اقنعنا نصح+ شرح+ سولف+ احكي نحكي حكيت حكينا وصيت وصينا همس+ رديت","say said tell told talk talked speak spoke explain convince persuade","اسمعني!|الزبدة…"),
+  A("say","spin","💬","تقول","","اقول نقول قلت قلنا شكرت شكرنا اشكر نشكر ودعت ودعنا اودع نودع عزمت عزمنا اعزم نعزم رحبت رحبنا ارحب نرحب سلمت سلمنا نسلم خبر+ اخبرت اخبرنا اقنع نقنع اقنعت اقنعنا نصح+ شرح+ سولف+ احكي نحكي حكيت حكينا وصيت وصينا همس+ رديت","say said tell told talk talked speak spoke explain convince persuade","اسمعني!|الزبدة…"),
   A("sorry","spin","🥺","تعتذر","","اعتذر نعتذر اعتذرت اعتذرنا اعتذار تاسفت اتاسف اسف اسفين سامحني سامحوني سامحونا","apologize apologise apologized sorry","آسف!|سامحوني!"),
   A("hug","attach","🤗","تحضن","","حضن+ ضم+ عانق+ ابوس نبوس بست بسنا بوسه","hug hugged kiss cuddle","يا قلبي!|موواه!"),
   A("calm","spin","😌","تهدّي","","اهدي نهدي هديت هدينا طمن+ اواسي نواسي واسيت واسينا طبطب+ اراضي نراضي راضيت راضينا","calm comfort soothe console","هدّ أعصابك!|كل شي تمام!"),
@@ -205,11 +205,12 @@ const LEX=(()=>{
   A("fall","jump","🤕","تطيح","","اطيح طحت طحنا تزحلقت تزحلقنا انزلقت انزلقنا تعثرت","fall fell slip","طاااح!|آخ!"),
   A("heal","attach","💊","تعالج","","عالج+ اداوي نداوي داويت داوينا ضمد+ اسعف نسعف اسعفت اسعفنا","heal treat cure","سلامات!|ما تشوف شر!"),
   A("tickle","attach","🪶","تدغدغ","","دغدغ+ كركر+","tickle","غرغر غرغر!|هههاااي!"),
+  A("wake","spin","⏰","تصحّي","","اصحي نصحي صحيت صحينا ايقظ+ ايقظت ايقظنا قومت قومنا نبهت نبهنا","wake woke awaken","قومواا!|اصحواااا!"),
   A("panic","jump","😨","تخاف","","اخاف خفت خفنا ارتبكت ارتعبت انفجعت","panic panicked","يمّه!|بسم الله!")];
  /* how the HERO acts each action out in 3D (m): proj = the item flies (throw/shoot/roll), kick = he kicks it, melee = he walks up and
     works on the problem with the item in his hand, place = he presses the item onto it, drag = he pushes/lifts it, body = his own body
     does it (dance, jump, pray, shout…), stream = a jet from the item, orbit = the item whirls. p: his pose while doing it. */
- const HOW={throw:["proj"],shoot:["proj","point"],roll:["proj","put"],kick:["kick","kick"],hit:["melee","hit"],smash:["melee","hit"],hammer:["melee","hammer"],repair:["melee","hammer"],
+ const HOW={wake:["body","shout"],throw:["proj"],shoot:["proj","point"],roll:["proj","put"],kick:["kick","kick"],hit:["melee","hit"],smash:["melee","hit"],hammer:["melee","hammer"],repair:["melee","hammer"],
   cut:["melee","cut"],mix:["melee","stir"],shake:["melee","shake"],heat:["melee","give"],dry:["melee","wipe"],wash:["melee","wipe"],squeeze:["melee","squeeze"],switch:["melee","press"],unplug:["melee","press"],
   dig:["melee","dig"],sweep:["melee","sweep"],tape:["place","reach"],tie:["place","tie"],cover:["place","put"],plug:["place","push"],insert:["place","push"],hang:["place","lift"],hold:["place","push"],
   wrap:["place","tie"],close:["place","push"],bury:["place","dig"],put:["place","put"],give:["place","give"],pull:["drag","pull"],push:["drag","push"],lift:["drag","lift"],remove:["drag","pull"],open:["drag","pull"],

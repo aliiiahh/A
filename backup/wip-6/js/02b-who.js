@@ -27,6 +27,7 @@ const WHO=(()=>{
   superhero:C("m","man","🦸","البطل الخارق","lift","سوبرمان|سوبر مان|باتمان|بات مان|سبايدرمان|سبايدر مان|بطل خارق|ابطال خارقين|هالك|ايرون مان","superman|batman|spiderman|spider man|superhero|super hero|hulk|iron man"),
   doctor:C("m","man","🩺","الدكتور","heal","دكتور|دكتوره|طبيب|طبيبه|ممرض|ممرضه|دكاتره","doctor|nurse|dr"),
   firefighter:C("m","man","🧑‍🚒","رجل الإطفاء","spray","اطفايي|رجل اطفاء","firefighter|fireman"),
+  taxi:C("m","car","🚕","التاكسي","whistle","تاكسي|تكسي|اوبر|كريم|ليموزين|سياره اجره|تاكس","taxi|cab|uber|careem|taxicab"),
   horse:C("m","beast","🐎","الحصان","pull","حصان|خيل|فرس|حصانه|احصنه|خيول","horse|horses|pony"),
   cow:C("f","beast","🐄","البقرة","pull","بقره|بقر|ثور|عجل","cow|bull|ox"),
   lion:C("m","beast","🦁","الأسد","scare","+اسد|+اسود","lion|lions"),
@@ -48,7 +49,7 @@ const WHO=(()=>{
   goat:["m","beast","🐐","التيس","push","تيس|ماعز|عنز"],sheep:["m","beast","🐑","الخروف","eat","خروف|غنم|نعجه|طلي|خرفان"],fox:["m","beast","🦊","الثعلب","take","ثعلب|حصني"],chicken:["f","beast","🐔","الدجاجة","eat","دجاجه|دجاج|ديك"],
   falcon:["m","fly","🦅","الصقر","take","صقر|شاهين|صقور|نسر"],bird:["m","fly","🐦","الطير","take","+طير|طيور|حمامه|حمام|عصفور|عصافير|غراب"],
   police_car:["f","car","🚓","الدورية","order","دوريه|سياره شرطه|سياره مرور|سياره دوريه"],pickup:["m","car","🛻","الونيت","pull","ونيت|هايلوكس|شاص|ددسن"],suv:["m","car","🚙","الجيب","pull","+جيب|جمس|لاندكروزر|جيب ثاني|سياره ثانيه|باترول|نيسان"],
-  bus:["m","car","🚌","الباص","pull","باص|حافله"],sedan:["f","car","🚗","السيارة","pull","سياره|موتر|تاكسي|كامري"]};
+  bus:["m","car","🚌","الباص","pull","باص|حافله"],sedan:["f","car","🚗","السيارة","pull","سياره|موتر|كامري"]};
  const ALSO={police:"police|cop|cops|policeman|traffic police",worker:"worker|plumber|electrician|mechanic|carpenter|technician|handyman|engineer",chef:"chef|cook",security:"security|guard|security guard",dj:"dj",boss:"boss|manager",grandma:"grandma|grandmother|granny|nana",elder:"uncle|grandpa|grandfather|old man",
   woman:"mom|mother|mum|my mom|sister|wife|aunt|woman|lady|maid",man:"man|guy|dad|father|friend|buddy|brother|neighbor|neighbour|colleague|coworker|someone|somebody|driver|dude",guest:"guest",boy:"boy|kid|son|child",girl:"girl|daughter",bride:"bride",groom:"groom",
   camel:"camel|camels",dog:"dog|dogs|puppy",cat:"cat|cats|kitty|kitten",goat:"goat|goats",sheep:"sheep|lamb",fox:"fox",chicken:"chicken|hen|rooster",falcon:"falcon|hawk|eagle",bird:"bird|birds|pigeon",police_car:"police car|patrol car|patrol",pickup:"pickup|pickup truck",suv:"another car|another jeep",bus:"bus",sedan:""};
@@ -72,7 +73,7 @@ const WHO=(()=>{
   ["pour","مطر","امطر مطر","","امطرت مطرت","rain rains rained"],["magic","سحر حقق","سحر حقق","","","grant grants granted"],["lift","","شال","شلنا","شالت",""],["shout","","صاح","صحنا","صاحت",""],["crash","صدم دعم","صدم دعم","","","crash crashes crashed"]];
  const INTR=new Set(["come","leave","fly","fall","stand","wake","cry","laugh","cheer","clap","look","angry","panic","faint","dance","sing","jump","run","hide","sleep","sit","climb","rise","shout","pray","play","drive","help","film"]);
  /* what each kind of creature or machine can do at all: «ضحك» is never the truck's */
- const CAN={car:/^(come|leave|run|pull|push|lift|take|suck|spray|pour|extinguish|fill|cool|wash|repair|help|heal|dig|bury|crash|hit|smash|remove|open|order|shout|go|cover|sweep|scare|chase|put|give|throw|bring|drive|spin|rise)$/,
+ const CAN={car:/^(come|leave|run|pull|push|lift|take|suck|spray|pour|extinguish|fill|cool|wash|repair|help|heal|dig|bury|crash|hit|smash|remove|open|order|shout|go|cover|sweep|scare|chase|put|give|throw|bring|drive|spin|rise|whistle|stop|move|blast|burn|expel|tidy|build|wait|seek|check|swap|connect|fetch)$/,
   fly:/^(come|leave|fly|rise|run|pull|push|lift|take|remove|spray|pour|extinguish|cool|film|look|help|repair|heal|put|give|throw|spin|scare|chase|hold|crash|hit|smash|heat|blow|suck|bring|dance|drive|switch|cover)$/,
   beast:/^(come|leave|run|jump|climb|sit|sleep|stand|wake|eat|drink|pull|push|lift|take|hit|kick|bite|scare|shout|dance|cheer|fall|look|chase|hide|hold|dig|help|fly|panic|angry|sweep|smash|remove|calm|bring|throw|spin|play)$/};
  /* ---- the forms: every form of a verb -> who it can be ----

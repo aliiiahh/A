@@ -188,6 +188,7 @@ const VB={
  // what people do to themselves and to each other (his own verbs from js/02b-who.js; everybody else uses them all)
  laugh:{m:"self",p:"laugh",h:0,d:1.4,u:1.7,f:"k",x:"lol"},cry:{m:"self",p:"cry",h:0,d:1.4,u:1.8,f:"k",x:"none"},cheer:{m:"self",p:"cheer",h:0,d:1.4,u:1.6,f:"k",x:"cheer"},clap:{m:"self",p:"clap",h:0,d:1.4,u:1.7,f:"k",x:"cheer"},
  panic:{m:"self",p:"panic",h:0,d:1.4,u:1.7,f:"k",x:"none"},faint:{m:"self",p:"sitf",h:0,d:1.2,u:2,f:"k",x:"stars"},fall:{m:"self",p:"sitf",h:0,d:1.2,u:1.8,f:"k",x:"stars"},stand:{m:"self",p:"stand",h:0,d:1.4,u:1,f:"k",x:"none"},wake:{m:"self",p:"cheer",h:0,d:1.4,u:1.3,f:"k",x:"cheer"},
+ wake:{m:"face",p:"shout",h:0,d:1.5,u:2.1,f:"k",x:"wake"},
  look:{m:"face",p:"look",h:0,d:1.4,u:1.6,f:"k",x:"look"},glance:{m:"face",p:"point",h:0,d:1.4,u:1.5,f:"k",x:"none"},angry:{m:"face",p:"angry",h:0,d:1.3,u:1.7,f:"k",x:"grr"},order:{m:"face",p:"point",h:0,d:1.4,u:1.7,f:"k",x:"order"},magic:{m:"face",p:"spray",h:0,d:1.7,u:1.9,f:"k",x:"magic"},
  calm:{m:"touch",p:"give",h:0,d:.35,u:1.7,f:"k",x:"calm"},heal:{m:"touch",p:"give",h:"R",d:.35,u:1.9,f:"k",x:"calm"},help:{m:"touch",p:"push",h:0,d:.25,u:1.8,f:"k",x:"push"},take:{m:"touch",p:"pull",h:0,d:.25,u:1.7,f:"k",x:"pull"},
  chase:{m:"run",p:"shout",h:0,d:.7,u:1,f:"k",x:"none"},
@@ -253,6 +254,10 @@ const FX2=(()=>{
  tickle(F,q){pop(F,q,.1,wd2("tickle",0),"#ff8ad8");F.snd(q.ta+.15,"pop");if(q.tc){does(q,.12,q.T.ani?"happy":"laugh");F.pop(T0(q,.42),q.T.ani?"هع هع!":"هههه! بس بس!",{a:q.T.per?"head":"top",c:q.tc,dy:.9},"#ffe14d");F.addFx("tears",T0(q,.4),q.te,{a:q.T.per?"head":"top",c:q.tc},{s:.5})}else pop(F,q,.6,"ما يضحك!","#ff8a1e")},
  look(F,q){pop(F,q,.12,wd2("look",q.i),"#7ff0ff");F.addFx("ring",T0(q,.4),T0(q,.7),at(q),{s:.6});F.snd(T0(q,.12),"pop")},
  write(F,q){for(let u=.08;u<.85;u+=.11)F.snd(T0(q,u),"scrib");pop(F,q,.15,wd2("write",0),"#ffe14d");pop(F,q,.8,"مكتوب!","#3ddc84")},
+ wake(F,q){[.08,.44].forEach(u=>{F.addFx("wave1",T0(q,u),T0(q,u)+1.3,{a:"head",c:q.c},{s:1.15});F.snd(T0(q,u),"horn")});F.shk.push([q.ta+.18,.2,.25]);pop(F,q,.08,wd2("wake",q.i),"#ffe14d");
+  // whoever is asleep sits up and rubs his eyes (if there is room to)
+  const CK=mkCheck(F,F.W);let n=0;F.W.A.forEach(A=>{if(A===q.c.A||!A.per||A.sup||n>3)return;const o=F.cueOf(A),s=o&&stepAt(o.Q,q.ta);if(!s||s.v!=="sleep")return;const t=T0(q,.5)+n*.2,k=o.Q.slice();if(q.good){pose(o,t,"sitf");let bad=false;for(let x=t;x<q.te+.6&&!bad;x+=.1)bad=CK.clash(o,x,CK.at(o,x));if(bad)o.Q=k}
+   F.pop(t+.1,["هااه؟!","كم الساعة؟!","خمس دقايق بس!"][(q.i+n)%3],{a:"head",c:o,dy:.9},"#ffe14d");n++})},
  wet(F,q){F.addFx("splash",q.ta+.1,q.te,{a:"feet",c:q.c},{s:.7});F.addFx("splash1",q.ta+.15,q.ta+1.4,{a:"feet",c:q.c},{s:.9});F.snd(q.ta+.1,"water");pop(F,q,.15,wd2("swim",q.i),"#7ff0ff")}}})();
 const OUT={saved:["انحلّت!","#3ddc84","#063d1e"],absurd_win:["انحلّت بالحظ!","#ffd23a","#4a3a06"],chaotic_fail:["خربت!","#ff4b5c","#3d060c"],backfire:["ارتدّت عليه!","#ff9a3a","#3d1c06"]};
 /* the hit of the disaster: what bursts out when it happens */
@@ -490,12 +495,14 @@ function readPlan(plan,W,props){const text=String(plan&&plan.text||"").slice(0,2
  const came=new Set(EV.filter(v=>v.it).map(v=>v.it));props=props.filter(p=>!came.has(p.label));
  const its=props.map(p=>{const at=text.trim()?LEX.item(text,{n:p.label},low):-1;return{p,w:at>=0?wi(at):-1,n:String(p.label||"").split(/\s+/).length}});
  for(let i=acts.length;i--;)if(its.some(x=>x.w>=0&&acts[i].w>=x.w&&acts[i].w<x.w+x.n))acts.splice(i,1);
+ for(let i=acts.length;i--;)if(/^(trip|remove|fetch)$/.test(acts[i].k)&&acts[i].w>0&&/^(لين|الين|لما|حتي|الي|until|till)$/.test(ws[acts[i].w-1].w))acts.splice(i,1);
+ for(let i=acts.length-2;i>=0;i--)if(acts[i].k==="trip"&&acts[i+1].w===acts[i].w+1&&/^[ان]/.test(ws[acts[i+1].w].w)){acts[i+1].w0=acts[i].w;acts.splice(i,1)}
  const obs=[];ws.forEach((q,i)=>{if(q.w.length<3||who&&who.own.has(i)||its.some(x=>x.w>=0&&i>=x.w&&i<x.w+x.n))return;let k=null;try{k=SSPEC.kindOf(q.w)}catch(e){}if(!k)return;
   const j=SSPEC.pick(k,W.A.map(A=>A===W.hero?{}:A));if(j>=0)obs.push({A:W.A[j],w:i})});
  // what he names and did not pick turns up all the same («ربطته بالحبل», «رميت الكرة»): what he does something WITH, three things at most
  const OBJ=/^(throw|shoot|roll|put|hang|give|use|pour|fill|spray|cover|wear|eat|drink|play|read|fetch|take|swap|connect|plug|insert|hold|bury|pay|sell|switch|blow|tape|tie|wrap|mix|shake|squeeze|open|lift|shade|sing|spin|extinguish|cool)$/,PRE=/^(من|علي|في|فوق|تحت|جنب|عند|عن|الي|قدام|ورا|حول|مع|بدون|غير|زي|مثل|on|in|into|from|under|near|with|of|at|to)$/;
  if(text.trim()&&typeof IC!=="undefined"&&IC.cat){const busy=i=>who&&(who.own.has(i)||who.take.has(i))||its.some(x=>x.w>=0&&i>=x.w&&i<x.w+x.n)||acts.some(a=>a.w===i)||obs.some(o=>o.w===i),L=[];
-  Object.keys(IC.cat).forEach(k=>{const n=IC.cat[k][0];if(props.some(p=>p.label===n))return;const at=LEX.item(text,{n},low);if(at<0)return;const i=wi(at);if(i<0||busy(i))return;const m=LEX.words(LEX.norm(n)).map(q=>q.w),w=ws[i].w,hit=m.filter((q,j)=>ws[i+j]&&(ws[i+j].w===q||[...LEX.peel(ws[i+j].w)].includes(q))).length;L.push({k,n,i,m:m.length,s:hit*3-m.length,w})});
+  Object.keys(IC.cat).forEach(k=>{const n=IC.cat[k][0];if(props.some(p=>p.label===n))return;const at=LEX.item(text,{n},low);if(at<0)return;const i=wi(at);if(i<0||busy(i))return;const m=LEX.words(LEX.norm(n)).map(q=>q.w),w=ws[i].w,hit=m.filter((q,j)=>ws[i+j]&&(ws[i+j].w===q||[...LEX.peel(ws[i+j].w)].includes(q))).length;if(!hit&&!(m.length===1&&w.length>=6&&w.replace(/^[وف]?(?:ب?ال|لل|ب|ل)?/,"")[0]===m[0][0]))return;L.push({k,n,i,m:m.length,s:hit*3-m.length,w})});
   L.sort((a,b)=>a.i-b.i||b.s-a.s);let last=-9;const got=[];
   for(const c of L){if(c.i<=last||got.length>2)continue;const w=c.w,by=/^[وف]?ب(?:ال)?..+/.test(w)&&(!/^ب/.test(LEX.norm(c.n))||/^[وف]?بال/.test(w)),a=acts.filter(a=>a.w<c.i).pop(),mid=a?ws.slice(a.w+1,c.i).map(q=>q.w):[],and=/^و/.test(w)&&got.some(q=>q.i+q.m===c.i),wit=/^with$/.test((ws[c.i-1]||{}).w||"")||/^(the|a|my)$/.test((ws[c.i-1]||{}).w||"")&&/^with$/.test((ws[c.i-2]||{}).w||"");
    const gap=a&&low.slice(ws[a.w].at,ws[c.i].at),far=a&&(/[،,.;!؟?\n]/.test(gap)||mid.length>3||mid.some(q=>PRE.test(q))||EV.some(v=>v.w>a.w&&v.w<c.i&&v.by!=="hero"));
@@ -516,42 +523,61 @@ function readPlan(plan,W,props){const text=String(plan&&plan.text||"").slice(0,2
   whoAt=i=>{const k=kindAt(i);if(!k)return null;const j=SSPEC.pick(k,W.A);return j>=0&&LIVE(W.A[j])?W.A[j]:null};
  const SAYTO=/^(له|لها|لهم|لك|لكم|لنا|عليه|عليها|عليهم|ان|انه|انها|انهم|بصوت|عالي|بهدوء|him|her|them|to|that)$/,ALLOF=/^(?:لل|ل|علي)(?:كل|جميع|ناس|شباب|ربع|عيال|حضور|موجودين|ضيوف|حاضرين)$/;
  // (from: the word of the verb. What stands between him and it: whoever he says it to)
- const quote=from=>{let i=from+1,A=null;while(i<ws.length&&!brk(i)){const w=ws[i].w,a=/^(?:لل|ل|علي|ال)/.test(w)?whoAt(i):null;if(a&&!A){A=a;i++;continue}if(SAYTO.test(w)||ALLOF.test(w)){i++;continue}break}
+ const quote=from=>{let i=from+1,A=null;while(i<ws.length&&!brk(i)){const w=ws[i].w,a=/^(?:لل|ل|علي|ال)/.test(w)?whoAt(i):null;if(a&&!A){A=a;i++;continue}if(w==="علي"&&!A&&whoAt(i+1)){i++;continue}if(SAYTO.test(w)||ALLOF.test(w)){i++;continue}break}
   const s=i;let n=0;while(i<ws.length&&n<7&&(i===s||!brk(i))&&!SEPW.test(ws[i].w)&&!acts.some(a=>a.w===i&&a.w!==from)){const v=EV.find(v=>v.by!=="hero"&&(v.w===i||v.a===i));if(v&&!v.told&&!(i===s&&A))break;i++;n++}
   let e=i-1;while(e>=s&&LOOSE.test(W0[e]))e--;if(e<s)return{A,s:""};let t=W0.slice(s,e+1).join(" ").replace(/^[:\-–—"«»'“”\s]+|["«»'“”\s]+$/g,"");if(t&&!/[!؟?.…]$/.test(t))t+="!";return{A,s:t}};
  // (the noun a verb goes with, in his own words: «رحت للبقالة», «جبت كفر جديد», «كتبت لوحة ممنوع الجلوس»)
- const noun=(from,skip,max)=>{const L=[];for(let i=from+1;i<ws.length&&L.length<max;i++){if(brk(i)&&i>from+1||SEPW.test(ws[i].w)||acts.some(a=>a.w===i)||br.has(i)&&CE[cw[i]]!==CE[cw[from]])break;if(!L.length&&skip.test(ws[i].w))continue;if(L.length&&(/^(من|علي|في|فوق|تحت|عشان|علشان|لين|مع|حق|اللي|الي|عند|و|ب|وانا|وهو|و(?=ال).*|for|from|to|and|so|with)$/.test(ws[i].w)))break;L.push(i)}return L};
+ const noun=(from,skip,max,all)=>{const L=[];for(let i=from+1;i<ws.length&&L.length<max;i++){if(brk(i)&&i>from+1||SEPW.test(ws[i].w)||acts.some(a=>a.w===i)&&!(all&&!/^(و|and$)/.test(ws[i].w))||br.has(i)&&CE[cw[i]]!==CE[cw[from]])break;if(!L.length&&(skip.test(ws[i].w)||all&&/^(?:لل|ل)/.test(ws[i].w)&&(whoAt(i)||ws[i+1]&&/^(رساله|لوحه|ورقه|كرت|خطاب)$/.test(ws[i+1].w))))continue;if(L.length&&!all&&(/^(من|علي|في|فوق|تحت|عشان|علشان|لين|مع|حق|اللي|الي|عند|حول|حوالين|حواليه|حولها|قدام|جنب|ورا|بين|داخل|و|ب|وانا|وهو|و(?=ال).*|for|from|to|and|so|with)$/.test(ws[i].w)))break;L.push(i)}return L};
  const bareW=w=>String(w||"").replace(/^[وف](?=..)/,"").replace(/^لل(?=..)/,"ال").replace(/[^\p{L}\p{N}\p{M}\- ]/gu,"");
- const TOSK=/^(الي|الى|علي|ل|لين|حتي|عند|من|في|عن|بسرعه|ركض|طيران|لي|لنا|له|لهم|معي|بنفسي|انا|to|the|a|an|my|some|for|back|quickly|me|us)$/,NOWH=/^(برا|بره|خارج|هناك|فوق|تحت|قدام|ورا|بعيد|معه|معهم|اليه|عليه|شوي|out|outside|away|there)$/,
+ const TOSK=/^(الي|الى|علي|ل|لين|حتي|عند|من|في|عن|بسرعه|ركض|طيران|لي|لنا|له|لهم|معي|بنفسي|انا|to|the|a|an|my|some|for|back|quickly|me|us|new|spare|big|small|old|fresh)$/,NOWH=/^(برا|بره|خارج|هناك|فوق|تحت|قدام|ورا|بعيد|معه|معهم|اليه|عليه|شوي|out|outside|away|there)$/,
   SIGNW=/^(?:و?ال)?(?:لوحه|ورقه|رساله|يافطه|يافطات|اعلان|منشور|ملصق|كرتون|كرتونه|جدار|بوست|تغريده|كلام|شي|اسم|علي|في|له|لهم|لها|فيها|عليها|عليه|بالقلم|بخط|كبير|كبيره|عريض|مكتوب|a|an|the|sign|note|on|it|saying|that|says|big)$/,
   BRICK=/جدار|سور|حيط|حاجز|سد|طوب|بلوك|برج|قلعه|كوخ|غرفه|قصر|wall|fence|tower|castle|hut|house|بيت/;
+ let la=null;const CARS=/^(sedan|suv|pickup|police_car|taxi)$/,LIKER={sedan:CARS,truck:/^(pickup|tanker)$/,bike:/^motorbike$/,motorbike:/^bike$/,suv:CARS,pickup:/^suv$/},QUIET=(k,l)=>({id:"x:"+k,label:l,icon:"c_"+k,ext:1,quiet:1}),
+  ONE=/^(?:وحده|واحد|واحده|غيره|غيرها|بداله|بدالها|بدله|بدلها|جديد|جديده|ثاني|ثانيه|another|new|one|replacement)$/;
  const enrich=o=>{if(o.by||!(o.w>=0)||o.un)return o;const at=Math.floor(o.w+.001),vb=acts.some(a=>a.w===at);
-  if(vb&&/^(say|sorry|shout|order|whistle|call|expel|tickle|hug|calm)$/.test(o.k)){const q=quote(at);if(!LIVE(o.tgt)&&q.A)o.tgt=q.A;if(q.s&&(o.k==="say"||/^(shout|call|order)$/.test(o.k)&&/[:«"“]/.test(text)))o.say=q.s;
-   if(o.k==="say"&&!o.say){const x=ws[at].w;o.say=/شكر/.test(x)?"مشكور يا الغالي!":/ودع/.test(x)?"مع السلامة!":/سلم/.test(x)?"السلام عليكم!":/بارك|هن[اي]/.test(x)?"مبروك!":/نصح/.test(x)?"اسمع نصيحتي!":/سال/.test(x)?"وش صار هنا؟":/حلف/.test(x)?"والله العظيم!":/وعد/.test(x)?"أوعدك تنحل!":/اقنع/.test(x)?"صدقني، ما راح تندم!":""}}
+  if(vb&&/^(say|sorry|shout|order|whistle|call|expel|tickle|hug|calm)$/.test(o.k)){const q=quote(at);if(!LIVE(o.tgt)&&q.A)o.tgt=q.A;if(!LIVE(o.tgt)&&la&&(/..(ه|ها|هم)$/.test(ws[at].w)||ws[at+1]&&!brk(at+1)&&(REF.test(ws[at+1].w)||/^(?!ال|لل)...*(ه|ها|هم)$/.test(ws[at+1].w))))o.tgt=la;if(LIVE(o.tgt))la=o.tgt;if(q.s&&(o.k==="say"&&(!/شكر|ودع|سلم|بارك|هن[اي]|رحب|عزم/.test(ws[at].w)||/[:«"“]/.test(text))||/^(shout|call|order)$/.test(o.k)&&/[:«"“]/.test(text)))o.say=q.s;
+   if(o.k==="say"&&!o.say){const x=ws[at].w;o.say=/شكر/.test(x)?"مشكور يا الغالي!":/ودع/.test(x)?"مع السلامة!":/سلم/.test(x)?"السلام عليكم!":/بارك|هن[اي]/.test(x)?"مبروك!":/نصح/.test(x)?"اسمع نصيحتي!":/سال/.test(x)?"وش صار هنا؟":/حلف/.test(x)?"والله العظيم!":/عزم/.test(x)?"تفضّلوا، حيّاكم الله!":/رحب/.test(x)?"يا هلا ومرحبا!":/وعد/.test(x)?"أوعدك تنحل!":/اقنع/.test(x)?"صدقني، ما راح تندم!":""}}
   if(vb&&o.k==="trip"){const L=noun(at,TOSK,2);if(L.length&&!NOWH.test(ws[L[0]].w)&&!L.some(i=>i===L[0]&&obs.some(q=>q.w===i))){const a=bareW(W0[L[0]]),w1=L.length>1&&!/^ال/.test(a)&&!/^[a-z]/i.test(a)?" "+W0[L[1]]:"";o.dest=(/^ل(?!ل)..+/.test(a)&&!/^لوحه?/.test(a)?a.slice(1):a)+w1}}
-  if(vb&&o.k==="write"){const L=noun(at,SIGNW,6),t=L.map(i=>W0[i]).join(" ").replace(/^[:\-–—"«»'“”\s]+|["«»'“”\s]+$/g,"");o.txt=t||"تنبيه: فزعة شغّالة!"}
-  if(vb&&o.k==="build"){const L=noun(at,TOSK,3);let k=null;for(const i of L){if(BRICK.test(ws[i].w)){k="bricks";break}k=kindAt(i);if(k)break}o.th=k&&!/^(person|animal)$/.test(SSPEC.FAMOF[k]||"")?k:"bricks";o.dest=L.length?bareW(W0[L[0]]):""}
-  if(vb&&o.k==="fetch"&&!o.it){const L=noun(at,TOSK,2),k=L.length?kindAt(L[0]):null;if(k&&!/^(person|animal|vehicle)$/.test(SSPEC.FAMOF[k]||"")&&!/^(tree|palm|dune|puddle|cloud|elevator|escalator|wall)$/.test(k))o.th=k;
+  if(vb&&o.k==="write"){const L=noun(at,SIGNW,7,1),t=(L.length===1&&ws.slice(at+1,L[0]).some(q=>/^رساله$/.test(q.w))?"رسالة ":"")+L.map(i=>W0[i]).join(" ").replace(/^[:\-–—"«»'“”\s]+|["«»'“”\s]+$/g,"");const cq=/[:：«"“]\s*([^»"”\n،.]+)/.exec(text);if(cq&&(text.slice(0,cq.index).match(/[a-zA-Z0-9\u0621-\u0652\u0640\u0670\u0671\u0660-\u0669]+/g)||[]).length>at)o.txt=cq[1].trim().split(/\s+/).slice(0,9).join(" ");o.txt=o.txt||t||"تنبيه: فزعة شغّالة!";o.upto=L.length?L[L.length-1]:at;if(o.upto>at)o.cap=words(at,o.upto);if(!o.it)o.it=QUIET("brush","فرشاة")}
+  if(vb&&o.k==="build"){const L=noun(at,TOSK,3);let k=null;for(const i of L){if(BRICK.test(ws[i].w)){k="bricks";break}k=kindAt(i);if(k)break}o.th=k&&!/^(person|animal)$/.test(SSPEC.FAMOF[k]||"")?k:"bricks";o.what=bareW(L.slice(0,2).map(i=>W0[i]).join(" "));o.dest=L.length?bareW(W0[L[0]]):"";if(!o.it)o.it=QUIET("hammer","مطرقة")}
+  if(vb&&o.k==="ride"&&!o.it)rideWhat(o,at);
+  if(vb&&o.k==="fetch"&&!o.it){let L=noun(at,TOSK,2),k=L.length?kindAt(L[0]):null;const lq=/^[وف]?لقي/.test(ws[at].w);
+   if(lq&&(!L.length||/^(?:ال)?(?:حل|سبب|طريقه|فكره|مشكله|خلل|عطل|عله)/.test(ws[L[0]].w))){o.k="seek";o.found=1;return o}
+   // «واشتريت وحدة جديدة»: one like the thing he named last
+   if(L.length&&ONE.test(ws[L[0]].w)){const p=obs.filter(q=>q.w<at&&!LIVE(q.A)).pop();if(p){const n=bareW(W0[p.w]).replace(/^(?:ال|لل|بال)/,""),fem=/[ةه]$/.test(n);if(!/^(vehicle)$/.test(p.A.fam)&&typeof SSPEC!=="undefined"&&SSPEC.FAMOF[p.A.k]){o.th=p.A.k;o.what=n+(fem?" جديدة":" جديد");return o}o.it={id:"x:box"+at,label:n+(fem?" جديدة":" جديد"),icon:"c_box",ext:1};return o}}
+   if(k&&!/^(person|animal|vehicle)$/.test(SSPEC.FAMOF[k]||"")&&!/^(tree|palm|dune|puddle|cloud|elevator|escalator|wall)$/.test(k)){o.th=k;o.what=bareW(L.map(i=>W0[i]).join(" "))}
    else if(L.length)o.it={id:"x:box"+at,label:bareW(L.map(i=>W0[i]).join(" "))||"المطلوب",icon:"c_box",ext:1};else o.it={id:"x:box"+at,label:"المطلوب",icon:"c_box",ext:1}}
   return o};
  // «والعامل ركّب الكفر الاحتياطي»: an item named in somebody else's sentence is handed to him (or used on the problem for him, if it is a
  // machine or an animal); in «ربطناها بالحبل» he is the one who holds it, the others lend a hand
  const lent=[],join=new Map(),bys=v=>[].concat(v.by||[]);
- C.forEach((q,k)=>{const v=CE[k];if(!v)return;if(v.by==="we"||v.by==="all"){if(q.i.length&&v.by==="we"){acts.push({k:v.k,w:v.w});q.a.push(acts[acts.length-1]);join.set(v.w,1);EV.splice(EV.indexOf(v),1)}return}
+ C.forEach((q,k)=>{const v=CE[k];if(!v)return;if(v.by==="we"||v.by==="all"){if((q.i.length||/^(trip|fetch|build|write|ride|swim|crawl|move)$/.test(v.k))&&v.by==="we"){acts.push({k:v.k,w:v.w});q.a.push(acts[acts.length-1]);join.set(v.w,1);EV.splice(EV.indexOf(v),1)}return}
   if(q.i.length){q.i.forEach((x,j)=>lent.push({x,v,j}));q.i=[]}});
  for(let k=1;k<C.length;k++){const q=C[k],p=C[k-1];if(CE[k]||CE[k-1])continue;if(q.i.length&&(!q.a.length||q.a.length===1&&q.a[0].k==="use")&&p.a.length&&!p.i.length&&!/^(use|give|throw|eat|drink)$/.test(p.a[p.a.length-1].k)){p.i=q.i;p.inst=1;p.span=[p.a[0].w,q.i.length>1?q.i[1].w-1:q.e];p.e=q.e;q.i=[];q.a=[]}}
  const nat=p=>{let k="use";try{k=LEX.afford(getItem(p.id)||{n:p.label})||"use"}catch(e){}return k};
  /* his steps and everybody else's, in the order they were said; as many as a film of fifty seconds holds */
- const done=L=>{let R=L.map(enrich).filter(o=>VB[o.k]&&!(o.k==="use"&&!o.it));const E=[],cap=v=>v.a>=0?words(v.a,v.e):"";
+ const join1=(p,o)=>{p.cap=[p.cap,o.cap].filter(Boolean).join(" ");return true},BACKW=/^[وف]?(?:[اني]?رجع|عدت|عدنا|came|come|return)/;
+ const tidy=R=>{const L=[];for(const o of R){const p=L[L.length-1];if(p&&!p.by&&!o.by&&!o.it&&(p.k==="ride"&&o.k==="ride"&&!o.bring&&(!o.tgt||!p.tgt||o.tgt===p.tgt)||p.k==="ride"&&o.k==="trip"&&!o.dest&&/^[وف]?(?:[اني]?طلع|[اني]?مشي|[اني]?نطلق|انطلق|هرب|left|go|went|drove)/.test(ws[Math.floor(o.w+.001)].w)&&!(p.tgt&&p.tgt.c)||p.k==="seek"&&o.found||/^(trip|fetch)$/.test(p.k)&&o.k==="trip"&&BACKW.test(ws[Math.floor(o.w+.001)].w))&&join1(p,o))continue;if(p&&p.k==="write"&&o.w<=p.upto&&!o.by)continue;if(p&&p.k==="trip"&&p.via&&!p.dest&&!o.by&&/^(trip|ride)$/.test(o.k)&&!o.tgt){p.dest=o.dest||"";join1(p,o);continue}L.push(o)}return L};
+ // «ركبت التاكسي»: what he rides, if it is here; else it comes first
+ function rideWhat(o,at){const L=noun(at,RIDEON,2);if(!L.length||typeof CM==="undefined")return;let q=null;try{q=WHO.noun(ws,L[0],true)}catch(e){}const key=q&&(q.c||q.k)||kindAt(L[0]);if(!key){if(!o.tgt)o.no=1;return}
+  const A=!(q&&q.c)&&(W.A.find(A=>A.k===key)||LIKER[key]&&W.A.find(A=>LIKER[key].test(A.k)))||null;if(A&&CM.rides(A.k)){o.tgt=A;return}
+  if(CM.rides(key)){if(/^(bike|motorbike|cart)$/.test(key)){o.tgt=null;o.th=key;return}if(W.env.indoor&&!(CM.SEATS[key]&&/^(animal)$/.test(SSPEC.FAMOF[key]||""))&&!/^(horse|cow|lion)$/.test(key)&&!CM.AIRS.test(key)){o.k="trip";o.tgt=null;o.via=bareW(W0[L[0]]);return}o.tgt={c:key};o.bring=key;return}
+  if(A&&(CW.CLIMB.test(A.k)||CW.SEAT.test(A.k))){o.k=CW.SEAT.test(A.k)?"sit":"climb";o.tgt=A;return}if(!o.tgt)o.no=1}
+ const RIDEON=/^(الي|الى|علي|علا|ل|من|في|فوق|ظهر|عند|بسرعه|لي|لنا|معه|معهم|انا|احنا|to|the|a|an|my|his|her|our|some|in|into|on|onto|up|back|of|quickly)$/;
+ const done=L=>{let R=tidy(L.map(enrich).filter(o=>VB[o.k]&&!(o.k==="use"&&!o.it)));const E=[],cap=v=>v.a>=0?words(v.a,v.e):"";
   EV.forEach(v=>{if(v.by==="hero")return;if(v.k==="come"){const l=E[E.length-1];if(l&&l.k==="come"&&!R.some(o=>o.w>l.w&&o.w<v.w)){l.cs.push(v.c);if(v.said||!l.cap)l.cap=cap(v)||l.cap;l.w=v.w;return}E.push({k:"come",cs:[v.c],cap:cap(v),w:v.w});return}
    E.push({k:v.k,by:v.by,to:v.to||null,cap:cap(v),w:v.w,auto:v.auto?1:0,called:v.called?1:0})});
+  R.forEach((o,i)=>{if(o.k!=="trip"||o.by||i&&R[i-1].k==="ride")return;const e=E.filter(e=>e.k==="come"&&e.w<o.w).pop();if(e&&e.cs.includes("taxi")&&!R.some(q=>q.w>e.w&&q.w<o.w))R.push({k:"ride",it:null,tgt:{c:"taxi"},cap:o.cap,w:o.w-.2})});R.sort((p,q)=>p.w-q.w);
+  R.forEach(o=>{if(!o.bring)return;const e=E.find(e=>e.k==="come"&&e.cs.includes(o.bring));if(e){if(e.w>o.w){e.w=o.w-.3;e.cap=o.cap}return}E.push({k:"come",cs:[o.bring],cap:o.cap,w:o.w-.3})});
+  // (whoever came to be ridden has nothing else to do first)
+  for(let i=E.length;i--;)if(E[i].auto&&E[i].by&&E[i].by.c&&R.some(o=>o.k==="ride"&&(o.tgt?o.tgt.c===E[i].by.c:!o.no)))E.splice(i,1);
   lent.forEach(({x,v,j})=>{const b=bys(v)[0],m=b&&b.c?(WHO.info(b.c)||{}).m:null,A=b&&b.i!=null?W.A[b.i]:null,man=m==="man"||A&&A.per;E.push({k:man?"give":nat(x.p),it:x.p,tgt:man?A||{c:b.c}:null,cap:words(x.w,x.w+x.n-1,x.p),w:v.w-.2+j*.01})});
   // (who came, by the name he gave them: «غيمة», «ربعي», «عيال الحارة»)
   const said={};EV.forEach(v=>{if(v.k!=="come"||!v.nm)return;const {w,n,wa,by,al}=v.nm,W0=ow.length===ws.length?ow:ws.map(q=>q.w),L=W0.slice(w,w+n);if(!L.length)return;let a=L[0];if(/^[a-z]/i.test(a)){said[v.c]=L.join(" ");return}
    if(wa)a=a.replace(/^[وف](?=..)/,"");if(by)a=a.replace(/^لل(?=..)/,"ال").replace(/^[بلك](?=..)/,"");L[0]=a;said[v.c]=L.join(" ").replace(/[^\p{L}\p{N}\p{M} ]/gu,"").trim()});
-  R.said=said;if(!E.length)return R.slice(0,7);
+  const LONG=o=>/^(trip|fetch|ride)$/.test(o.k)?8:/^(build|write|swim|crawl|move|expel)$/.test(o.k)?6.4:5.4;R.said=said;if(!E.length){for(let i=R.length;i--&&R.reduce((s,o)=>s+LONG(o),0)>43;)if(!R[i].it||R[i].it.quiet)R.splice(i,1);return R.slice(0,7)}
   R=R.concat(E).sort((p,q)=>p.w-q.w||(q.k==="come"?1:0)-(p.k==="come"?1:0));
-  const pay=o=>o.k==="come"?3.6:o.k==="go"?2.4:o.by?4.5:5.4,sum=()=>R.reduce((s,o)=>s+pay(o),0),drop=f=>{for(let i=R.length;i--&&sum()>39;)if(f(R[i],i))R.splice(i,1)},last=()=>R.filter(o=>o.by&&o.k!=="go").pop();
+  const pay=o=>o.k==="come"?3.6:o.k==="go"?2.4:o.by?4.5:LONG(o),sum=()=>R.reduce((s,o)=>s+pay(o),0),drop=f=>{for(let i=R.length;i--&&sum()>39;)if(f(R[i],i))R.splice(i,1)},last=()=>R.filter(o=>o.by&&o.k!=="go").pop();
   drop(o=>o.k==="go"&&o.called);drop(o=>o.un);drop(o=>o.by&&o!==last()&&/^(laugh|clap|cheer|dance|look|cry|sing|panic|angry|film|jump)$/.test(o.k));drop(o=>o.by&&o!==last());drop(o=>o.k!=="come"&&!o.by&&!o.it);drop(o=>o.k!=="come"&&!o.by);R.said=said;return R};
  const ops=[];let lastV=null;const named=its.some(x=>x.w>=0);
  if(!named&&its.length&&acts.length){
@@ -657,9 +683,9 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
  const reactors=ppl.filter(A=>!/^(faint|sleep)$/.test(A.st0));let rIx=0;
  const GC=new Map(),LISTS=["cues","gear","fx","shots","caps","pops","bubs","tags","meter","sfx","slow","dim","flash","shk","patches","ropes","cards"],cast0=W.A.slice();
  // (with who is in the set, and where: helpers come and go, and move things)
- const snap=()=>({t,m,held,held2,prev,rIx,wob:F.wob,side:F.side,gen:W.gen,wa:W.A.map(A=>[A,A.x,A.z,A.y,A.yaw,A.sl,A.fp,A.sup,A.riders.slice()]),n:LISTS.map(k=>F[k].length),c:F.cues.map(c=>[c.P.slice(),c.Y.slice(),c.Q.slice(),c.S.slice(),c.on,c.off,c.offT,c.eng,c.engT,c.X?c.X.slice():null,c.hid?c.hid.slice():null,c.grow,c.shr,c.gone,c.roll]),i:Object.values(IT).map(x=>x.keys.slice())});
+ const snap=()=>({t,m,held,held2,prev,rIx,wob:F.wob,side:F.side,gen:W.gen,wa:W.A.map(A=>[A,A.x,A.z,A.y,A.yaw,A.sl,A.fp,A.sup,A.riders.slice()]),n:LISTS.map(k=>F[k].length),c:F.cues.map(c=>[c.P.slice(),c.Y.slice(),c.Q.slice(),c.S.slice(),c.on,c.off,c.offT,c.eng,c.engT,c.X?c.X.slice():null,c.hid?c.hid.slice():null,c.grow,c.shr,c.gone,c.roll,c.ride?c.ride.slice():null,c.held,c.hush]),i:Object.values(IT).map(x=>x.keys.slice())});
  const back=s=>{({t,m,held,held2,prev,rIx}=s);F.wob=s.wob;F.side=s.side;W.A.length=0;s.wa.forEach(q=>{const A=q[0];W.A.push(A);[,A.x,A.z,A.y,A.yaw,A.sl,A.fp,A.sup]=q;A.riders=q[8].slice()});W.gen=s.gen;LISTS.forEach((k,i)=>F[k].length=s.n[i]);
-  F.cues.forEach((c,i)=>{const q=s.c[i];c.P=q[0].slice();c.Y=q[1].slice();c.Q=q[2].slice();c.S=q[3].slice();c.on=q[4];c.off=q[5];c.offT=q[6];c.eng=q[7];c.engT=q[8];c.X=q[9]?q[9].slice():null;c.hid=q[10]?q[10].slice():null;[,,,,,,,,,,,c.grow,c.shr,c.gone,c.roll]=q});Object.values(IT).forEach((x,i)=>x.keys=s.i[i].slice())};
+  F.cues.forEach((c,i)=>{const q=s.c[i];c.P=q[0].slice();c.Y=q[1].slice();c.Q=q[2].slice();c.S=q[3].slice();c.on=q[4];c.off=q[5];c.offT=q[6];c.eng=q[7];c.engT=q[8];c.X=q[9]?q[9].slice():null;c.hid=q[10]?q[10].slice():null;[,,,,,,,,,,,c.grow,c.shr,c.gone,c.roll]=q;c.ride=q[15]?q[15].slice():null;c.held=q[16];c.hush=q[17]});Object.values(IT).forEach((x,i)=>x.keys=s.i[i].slice())};
  // how often he touches anything from t0 to t1, with everybody as they really are then
  const touch=(t0,t1)=>{const CK=mkCheck(F,W);let n=0;for(let q=t0;q<=t1;q+=.07)if(CK.clash(hc,q,CK.at(hc,q),null,1))n++;return n};
  /* he lifts it for real, with whatever is on it: up it goes, his hands on it, and down again where it stood (if the plan is no good it
