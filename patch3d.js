@@ -82,11 +82,11 @@ function wind(L,h0,y0,H,w,cs,own){const P=[],C=[],X=[],n=60,c=mid(h0);
  [.16,-.16].forEach((kx,t)=>{kx*=min(1,2.4/girth(h0));const o=P.length/3,hs=TW.map(j=>ring(L,y0+j*w/2,kx,c[0])||h0);for(let i=0;i<=n;i++){const a=i/n*PI*2;for(let j=0;j<TN;j++){const r=reach(hs[j],c,a)+.018+t*.012,x=c[0]+cos(a)*r;P.push(x,y0+TW[j]*w/2+kx*(x-c[0]),c[1]+sin(a)*r);C.push(...cs[j])}
    if(i<n)for(let j=0;j<TN-1;j++){const q=o+i*TN+j;X.push(q,q+1,q+TN,q+1,q+TN+1,q+TN)}}});
  return mesh(geo(P,C,X),"ds",own)}
-function tape(A,at,side,col,own,yaw){const L=tris(A),b=bounds(L),H=b[3]-b[2],g=new T.Group(),lo=mixC(col,0x2c3350,.6),hi=mixC(col,0xffffff,.28),wide=max(b[1]-b[0],b[5]-b[4]),k=cl(min(max(H,.3),wide)*.42,.3,.8),wid=.09+.12*k,cs=[lo,lo,hi,col,lo,lo].map(lc);
+function tape(A,at,side,col,own,yaw,sew){const L=tris(A),b=bounds(L),H=b[3]-b[2],g=new T.Group(),lo=mixC(col,0x2c3350,.6),hi=mixC(col,0xffffff,.28),wide=max(b[1]-b[0],b[5]-b[4]),k=cl(min(max(H,.3),wide)*.42,.3,.8),wid=.09+.12*k,cs=[lo,lo,hi,col,lo,lo].map(lc);
  // (a thing has faces: of its four sides, the one that looks most toward us)
  if(yaw!=null&&!A.per){let bd=-9,bn=side;for(let i=0;i<4;i++){const a=yaw+i*PI/2,n=[sin(a),0,cos(a)],d=n[0]*side[0]+n[2]*side[2];if(d>bd){bd=d;bn=n}}side=bn}
  // something thin: wound round it
- const y0=level(L,b,at[1]),h0=y0!=null&&ring(L,y0),turns=()=>{g.add(wind(L,h0,y0,H,min(wid*.9,H*.2),cs,own));return g};if(h0&&girth(h0)<2.1&&H>.35)return turns();
+ const y0=level(L,b,at[1]),h0=y0!=null&&ring(L,y0),turns=()=>{g.add(wind(L,h0,y0,H,min(wid*(sew?.35:.9),H*(sew?.08:.2)),cs,own));return g};if(h0&&girth(h0)<2.1&&H>.35)return turns();
  // else a cross on the side turned to us (on its top, if it lies flat), where the surface is widest and evenest round the place he touched
  const flat=H<.5,n=flat?[0,1,0]:side,u=flat?[1,0,0]:[side[2],0,-side[0]],v=flat?[0,0,-1]:[0,1,0],N=84,gg=k*4.2/(N-1),o=flat?[(b[0]+b[1])/2,b[3],(b[4]+b[5])/2]:[at[0],cl(at[1],b[2]+H*.2,b[3]-H*.2),at[2]];
  const F=field(L,o,u,v,n,N,N,gg,gg),raw=(a,c)=>{const x=Math.round(a/gg+(N-1)/2),y=Math.round(c/gg+(N-1)/2);return x<0||y<0||x>=N||y>=N?-1e9:F[y*N+x]},M=30,ANG=[.72,-.78];
@@ -97,9 +97,15 @@ function tape(A,at,side,col,own,yaw){const L=tris(A),b=bounds(L),H=b[3]-b[2],g=n
    const ok=i=>Q.every(d=>d[i]>-1e8);let i0=0,i1=M;while(i0<M&&!ok(i0))i0++;while(i1>0&&!ok(i1))i1--;const n=TN*(M+1);sc+=hit/n-dev/max(1,hit)*2.2;S.push(i1-i0<M*.4?null:{Q,i0,i1,ca,sa,len})});return{S,sc}};
  let best=null,bs=-1e9,bo=null;for(const c of[0,.35,-.35,.7,-.7])for(const a of[0,.4,-.4,.85,-.85]){const r=lay(a*k,c*k);if(!r)continue;const s=r.sc-hypot(a,c)*.34-(r.S.filter(Boolean).length<2?1:0);if(s>bs){bs=s;best=r;bo=[a*k,c*k]}}
  const S=best?best.S.filter(Boolean):[];if(S.length<2||best.sc<1){if(h0&&H>.35)return turns();if(!S.length)return null}
+ if(sew)return stitches(S[0],bo,o,u,v,n,k,M,col,own);
  const P=[],C=[],X=[];S.forEach(({Q,i0,i1,ca,sa,len},t)=>{const B=P.length/3;for(let i=i0;i<=i1;i++){const m=max(...Q.map(d=>d[i]))-.05;for(let j=0;j<TN;j++){const e=i===i0?-1:i===i1?1:0,s=(i/M-.5)*len+e*(j&1?.022:-.012),w=TW[j]*wid/2,a=bo[0]+ca*s-sa*w,c=bo[1]+sa*s+ca*w,d=max(m,Q[j][i])+.016+t*.012;P.push(o[0]+u[0]*a+v[0]*c+n[0]*d,o[1]+u[1]*a+v[1]*c+n[1]*d,o[2]+u[2]*a+v[2]*c+n[2]*d);const q=e?cs[0]:cs[j];C.push(q[0],q[1],q[2])}
    if(i<i1)for(let j=0;j<TN-1;j++){const q=B+(i-i0)*TN+j;X.push(q,q+TN,q+1,q+1,q+TN,q+TN+1)}}});
  g.add(mesh(geo(P,C,X),"ds",own));return g}
+/* a seam along one of those strips: a dark line, and the thread that crosses it over and over */
+function stitches({Q,i0,i1,ca,sa,len},bo,o,u,v,n,k,M,col,own){const P=[],C=[],X=[],R=Q[TN>>1],hi=lc(mixC(col,0xffffff,.25)),lo=lc(0x2b2230),at=(s,w)=>{const i=cl((s/len+.5)*M,i0,i1),a=i|0,b=min(i1,a+1),d=mix(R[a],R[b],i-a);return[bo[0]+ca*s-sa*w,bo[1]+sa*s+ca*w,d]};
+ const quad=(s0,w0,s1,w1,h,lift,c)=>{const l=hypot(s1-s0,w1-w0)||1,ex=-(w1-w0)/l*h,ey=(s1-s0)/l*h,B=P.length/3;for(const [s,w] of[[s0+ex,w0+ey],[s1+ex,w1+ey],[s0-ex,w0-ey],[s1-ex,w1-ey]]){const [a,e,d]=at(s,w);P.push(o[0]+u[0]*a+v[0]*e+n[0]*(d+lift),o[1]+u[1]*a+v[1]*e+n[1]*(d+lift),o[2]+u[2]*a+v[2]*e+n[2]*(d+lift));C.push(...c)}X.push(B,B+2,B+1,B+1,B+2,B+3,B,B+1,B+2,B+1,B+3,B+2)};
+ const a0=(i0/M-.5)*len,a1=(i1/M-.5)*len,st=max(.1,k*.2),N=max(3,Math.round((a1-a0)/st));for(let i=0;i<N;i++){const p=a0+(a1-a0)*i/N,q=a0+(a1-a0)*(i+1)/N;quad(p,0,q,0,.02,.02,lo);const m=(p+q)/2,w=k*.15;quad(m-w*.45,-w,m+w*.45,w,.026,.035,hi)}
+ const g=new T.Group();g.add(mesh(geo(P,C,X),"ds",own));return g}
 /* ---------- a cloth over it ---------- */
 function cover(A,yaw,col,own){const L=tris(A),c=cos(yaw),s=sin(yaw),u=[c,0,-s],v=[s,0,c],b=[1e9,-1e9,1e9,-1e9,1e9,-1e9],O=A.I.g.position,base=O.y;
  for(const t of L)for(let i=0;i<t.length;i+=3){const x=t[i]-O.x,z=t[i+2]-O.z,a=x*c-z*s,e=x*s+z*c;b[0]=min(b[0],a);b[1]=max(b[1],a);b[2]=min(b[2],t[i+1]);b[3]=max(b[3],t[i+1]);b[4]=min(b[4],e);b[5]=max(b[5],e)}
@@ -126,6 +132,7 @@ function make(p,A,yaw,own){T=MD3.T;let q=p.n?[p.n[0],0,p.n[2]]:[0,0,1],l=hypot(q
  const I=A.I,par=A.per?I.R.spine:I.model;let g=null;
  if(p.kind==="cover"){const w=A.per?A:(A.riders||[]).find(r=>r.per);if(w)return PPL.shawl(w.I.R,p.col,p.slim);g=cover(A,yaw,p.col,own)}
  else if(p.kind==="tape")g=tape(A,p.p,q,p.col,own,yaw)||tie(A,p.p[1],q,p.col,own);
+ else if(p.kind==="sew"){g=tape(A,p.p,q,p.col,own,yaw,1);if(!g)return null}
  else g=tie(A,p.p[1],q,p.col,own);
  if(!g)return null;par.updateWorldMatrix(true,false);par.attach(g);(A.pt=A.pt||[]).push(g);return g}
 /* an umbrella that really opens: eight panels in two colours on their ribs, a shaft and a hooked handle. Its origin is the hand that

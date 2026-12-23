@@ -101,9 +101,19 @@ function cine(T,plan,sc,opt){
     and everything that checks who touches whom, and where the camera may stand, sees it. */
  const GMODEL={c_ladder:["ladder",.52],c_chair:["chair",1],c_box:["box",1.12],c_pillow:["cushion",.8]},
   GBLOCK={c_brick:1.7,c_stone:1.7,c_drum:1.7,c_briefcase:1.7,c_book:1.5,c_files:1.5,c_oven:1.7,c_stove:1.7,c_wood:1.7,c_tissue:1.5,c_ice:1.5};
+ // (where it is solid: the skin of the drum, not the sticks lying on it)
+ const SOLID={c_drum:.34,c_tissue:.22,c_stove:1.6*.42,c_sand:.36};
  const GL=[];
  function gear(p,board){const id=icOf(p)||"bulb",m=!board&&GMODEL[id],z=!board&&GBLOCK[id];let I;
   if(m){I=MD3.inst({k:m[0],st:"idle",seed:11},W.ctx);I.g.scale.setScalar(m[1])}
+  else if((board||z)&&typeof ITEM3D!=="undefined"&&ITEM3D.has(id)){// the thing itself, blown up: standing there to be climbed or sat on; to fly on, lying flat (what is taller than it is wide, on its back)
+   const M=ITEM3D.make(id),b=M.box,w=b.x1-b.x0,h=b.y1-b.y0,d=b.z1-b.z0,g=new T.Group(),model=new T.Group(),hold=new T.Group();M.g.traverse(o=>{delete o.userData.nb});hold.add(M.g);g.add(model);let H;
+   if(board){const un=new T.Group();un.rotation.x=Math.PI/2;un.add(hold);model.add(un);model.rotation.x=-Math.PI/2}else model.add(hold);   // (a board is tipped in the air from lying flat: see evalAt)
+   M.g.position.set(-(b.x0+b.x1)/2,-b.y0,-(b.z0+b.z1)/2);
+   if(!board){const s=Math.min(1.5/Math.max(w,d),1.15/h);hold.scale.setScalar(s);H=(SOLID[id]||h)*s}
+   else if(h>Math.max(w,d)*.62){const s=1.95/Math.max(w,h),q=Math.min(1,.5/(d*s));hold.rotation.x=-Math.PI/2;hold.scale.set(s,s,s*q);hold.position.set(0,d*s*q/2,h*s/2);H=d*s*q}
+   else{const s=1.95/Math.max(w,d),q=Math.min(1,.5/(h*s)),n=Math.max(1,.62/(Math.min(w,d)*s));hold.scale.set(w<d?s*n:s,s*q,w<d?s:s*n);H=h*s*q}
+   I={o:{},k:"gear",fam:"gear",g,model,layer:new T.Group(),R:{},st:"idle",ph:0,t0:0,h:H,top:H,emit:[],ctx:W.ctx,bs:1,set(){}}}
   else if(board||z){// its picture, blown up: a block standing on the floor, or a slab lying flat (its top toward the back, so we read it the right way up)
    const size=board?1.95:z,L=sprList(id);let x0=1,x1=-1,y0=1,y1=-1;for(const b of L){x0=Math.min(x0,b[0]-b[3]/2);x1=Math.max(x1,b[0]+b[3]/2);y0=Math.min(y0,b[1]-b[4]/2);y1=Math.max(y1,b[1]+b[4]/2)}
    const dep=L.reduce((q,b)=>Math.max(q,b[2]+b[5]/2),0)*2,g=new T.Group(),model=new T.Group(),v=voxel(id,size),w=(x1-x0)*size,h=(y1-y0)*size,thick=board?.2:.95;
@@ -113,20 +123,41 @@ function cine(T,plan,sc,opt){
    I={o:{},k:"gear",fam:"gear",g,model,layer:new T.Group(),R:{},st:"idle",ph:0,t0:0,h:board?thick:h,emit:[],ctx:W.ctx,bs:1,set(){}}}
   else return null;
   // where his feet (or his hips) go on it: its top at the middle, where most of its width is solid (not the sticks lying on a drum)
-  let top=(I.top||1)*I.g.scale.x;if(z){const L=sprList(id),R=new Map();let zf=-1,y0=1;for(const b of L){zf=Math.max(zf,b[2]);y0=Math.min(y0,b[1]-b[4]/2)}for(const b of L)if(b[2]===zf&&Math.abs(b[0])<.2)R.set(b[1],(R.get(b[1])||0)+1);
+  let top=(I.top||1)*I.g.scale.x;if(z&&!I.top){const L=sprList(id),R=new Map();let zf=-1,y0=1;for(const b of L){zf=Math.max(zf,b[2]);y0=Math.min(y0,b[1]-b[4]/2)}for(const b of L)if(b[2]===zf&&Math.abs(b[0])<.2)R.set(b[1],(R.get(b[1])||0)+1);
    const full=Math.max(...R.values());let ty=-1;R.forEach((n,y)=>{if(n>=full*.7&&y>ty)ty=y});top=(ty+L[0][4]/2-y0)*z}
   const sl=CW.slabsOf(I),fp=sl.reduce((a,b)=>!b?a:!a?Object.assign({},b):{x0:Math.min(a.x0,b.x0),x1:Math.max(a.x1,b.x1),z0:Math.min(a.z0,b.z0),z1:Math.max(a.z1,b.z1),y0:Math.min(a.y0,b.y0),y1:Math.max(a.y1,b.y1)},null);
   I.g.visible=false;scene.add(I.g);GL.push(I.g);
   return{i:900+(gear.n=(gear.n||0)+1),I,k:"gear",gk:m?m[0]:id,fam:"gear",gear:true,board:!!board,per:false,ani:false,x:0,z:0,y:0,yaw:0,riders:[],sup:null,st0:"idle",o:{},sl,fp,top,s0:I.g.scale.x,stc:new Map([["idle",sl]])}}
+ /* ---- what he brings, builds, writes or dives into himself (cine3d-moves.js): real things of the set, at their real size ---- */
+ // the measures of an item, for whoever has to find it a place
+ function dims(p){const id=icOf(p)||"bulb",M=typeof ITEM3D!=="undefined"?ITEM3D.make(id):null;return M?{key:M.key,box:M.box,hold:M.hold}:{key:"",box:{x0:-.35,x1:.35,y0:0,y1:.6,z0:-.1,z1:.1},hold:"up"}}
+ function thing(o){let I=null;try{I=MD3.inst({k:o.k,st:"idle",seed:o.seed||17,c:o.c,txt:o.txt},W.ctx)}catch(e){}if(!I||I.err)return null;if(o.s)I.g.scale.setScalar(I.g.scale.x*o.s);if(I.R.grow)I.R.grow(1);
+  const sl=CW.slabsOf(I),fp=sl.reduce((a,b)=>!b?a:!a?Object.assign({},b):{x0:Math.min(a.x0,b.x0),x1:Math.max(a.x1,b.x1),z0:Math.min(a.z0,b.z0),z1:Math.max(a.z1,b.z1),y0:Math.min(a.y0,b.y0),y1:Math.max(a.y1,b.y1)},null)||{x0:-.5,x1:.5,z0:-.5,z1:.5,y0:0,y1:.1};
+  I.g.visible=false;scene.add(I.g);GL.push(I.g);
+  return{i:900+(gear.n=(gear.n||0)+1),I,k:o.k,fam:typeof SSPEC!=="undefined"&&SSPEC.FAMOF[o.k]||"thing",gear:true,made:true,board:false,per:false,ani:false,x:0,z:0,y:0,yaw:0,riders:[],sup:null,st0:"idle",o:{k:o.k},sl,fp,top:fp.y1,s0:I.g.scale.x,stc:new Map([["idle",sl]])}}
+ /* ---- helpers: whoever he sends for (cast3d.js: the fire truck, the helicopter, the genie, the lion…) ----
+    built when the film needs one, out of sight until he comes, and measured like everybody of the set: he is an actor like any other */
+ const HLP=new Map(),SMALL={helicopter:.6,plane:.42,ufo:.75,rocket:.62,balloon:.5};
+ function help(key,n){const id=key+"|"+(n||0);if(!HLP.has(id)){let A=null;try{A=mkHelp(key,n||0)}catch(e){console.warn("cast: "+key+" "+e.message)}HLP.set(id,A)}return HLP.get(id)}
+ function mkHelp(key,n){const k={crowd:"man",tanker:"truck"}[key]||key,I=MD3.inst({k,st:"idle",x:0,z:0,seed:61+n*37+key.length*13},W.ctx);if(!I||I.err)return null;
+  const fam=I.fam||"cast",per=fam==="person",ani=fam==="animal";if(per)I.set("stand");I.ph=n*.4;
+  if(W.env.indoor&&SMALL[key])I.g.scale.setScalar(I.g.scale.x*SMALL[key]);   // (a flyer that comes indoors is a small one)
+  let sl=null,fp=null;const add=q=>{sl=CW.uniS(sl,q.sl);fp=CW.uni(fp,q.all)};
+  if(per)add(CW.poseBox(I,"stand"));else{(ani?["idle","run","angry"]:["idle"]).forEach(s=>add(CW.stateBox(I,s)));I.set("idle")}
+  const fat=b=>{if(!b)return;if(b.x1-b.x0<.3){const c=(b.x0+b.x1)/2;b.x0=c-.15;b.x1=c+.15}if(b.z1-b.z0<.3){const c=(b.z0+b.z1)/2;b.z0=c-.15;b.z1=c+.15}};fp=Object.assign({},fp);fat(fp);sl.forEach(fat);
+  I.g.visible=false;scene.add(I.g);const A={i:800+HLP.size,I,k,help:key,n,fam,per,ani,x:0,z:0,y:0,yaw:0,w:1,riders:[],sup:null,st0:per?"stand":"idle",o:{k},sl,fp,s0:I.g.scale.x};W.all.push(A);return A}
  let F;
  if(intro)F=CF.intro(W,sc,opt);
  else{// the fix starts where the disaster left everyone (the intro is compiled, never played, to know where that is)
   try{const pre=CF.intro(W,sc,{});(pre.moves||[]).forEach(m=>{m.A.x=m.x;m.A.z=m.z;m.A.yaw=m.yaw;m.A.I.g.position.set(m.x,m.A.y,m.z)})}catch(e){}
   const I=MD3.inst({k:"man",st:"stand",x:0,z:0,seed:1,hero:opt.col||0x2f7fd6},W.ctx);I.ph=0;scene.add(I.g);W.hero={A:{I,k:"man",per:true,ani:false,fam:"person",y:0,riders:[],x:-11,z:W.ST.lane,yaw:0,st0:"stand",o:{k:"man"}}};
-  F=CF.fix(W,plan||{},sc,Object.assign({},opt,{gear}))}
+  F=CF.fix(W,plan||{},sc,Object.assign({},opt,{gear,help,thing,dims}))}
+ if(F.side&&W.env.side)W.env.side.visible=false;   // (a car comes in where the dune beside the set is)
  const DUR=F.dur;if(!intro&&DUR>50)rescale(F,50/DUR);else if(!intro&&DUR<10)rescale(F,10/DUR);
  F.shots.sort((a,b)=>a.t0-b.t0);F.sfx.sort((a,b)=>a.t-b.t);
- const ITM=(F.items||[]).map(it=>{const id=icOf(it.p)||"bulb",g=voxel(id,.78);g.visible=false;scene.add(g);it.p.c=avg(id);return{it,g,id,last:new T.Vector3(),k:null}});
+ // (the real thing, items3d.js, in a holder: the holder is where it is, the pivot which way it is turned, and the model hangs on the pivot by its grip
+ //  or stands on it by its foot)
+ const ITM=(F.items||[]).map(it=>{const id=icOf(it.p)||"bulb",M=typeof ITEM3D!=="undefined"?ITEM3D.make(id):null,g=M?new T.Group():voxel(id,.78);let pv=null;if(M){pv=new T.Group();pv.add(M.g);g.add(pv)}g.visible=false;scene.add(g);it.p.c=avg(id);return{it,g,id,M,pv,last:new T.Vector3(),lq:new T.Quaternion(),lo:new T.Vector3(),k:null}});
  /* ---- tape / rope / covers left on the target ---- */
  // (each is made on the real shape of the thing, as it stands at that moment, and fastened to it: patch3d.js; the film is compiled by now)
  const patches=(F.patches||[]).map(p=>({p,g:null}));
@@ -143,7 +174,8 @@ function cine(T,plan,sc,opt){
  /* ---- effects: each lives in its window ---- */
  const FXE=(F.fx||[]).map(e=>({e,em:null}));
  function anchorOf(at){if(!at||at.a==="world")return{o:null,off:at?at.p:[0,0,0]};const c=at.c,I=c&&c.A.I;if(!I)return{o:null,off:[0,0,0]};
-  if(at.a==="hand")return{o:I.R.hand||I.g,off:[0,0,0]};if(at.a==="handL")return{o:I.R.handL||I.g,off:[0,0,0]};if(at.a==="feet")return{o:I.g,off:[0,at.dy==null?.05:at.dy,0]};if(at.a==="head")return{o:I.R.head||I.g,off:[0,at.dy==null?.9:at.dy,0]};return{o:I.g,off:[0,.05,0]}}
+  if(at.a==="hand")return{o:I.R.hand||I.g,off:[0,0,0]};if(at.a==="handL")return{o:I.R.handL||I.g,off:[0,0,0]};if(at.a==="feet")return{o:I.g,off:[0,at.dy==null?.05:at.dy,0]};if(at.a==="head")return{o:I.R.head||I.g,off:[0,at.dy==null?.9:at.dy,0]};
+  if(at.a==="hook")return{o:I.R.hook||I.g,off:[0,at.dy||0,0]};if(at.a==="at")return{o:I.g,off:at.p};if(at.a==="top")return{o:I.g,off:[0,(c.A.fp?c.A.fp.y1:1)/(I.g.scale.y||1)+(at.dy||.2),0]};return{o:I.g,off:[0,.05,0]}}
  function fxAt(t){for(const x of FXE){const e=x.e,on=t>=e.t0&&t<e.t1;if(on){if(!x.em){const an=anchorOf(e.at),o=Object.assign({},e.opt,{t0:e.t0});if(Array.isArray(o.to))o.to=new T.Vector3(o.to[0],o.to[1],o.to[2]);x.em=fx.emit(e.kind,an.o,an.off.slice(),o)}
    else if(!x.em.on){x.em.on=true;x.em.done=0;if(!fx.em.includes(x.em))fx.em.push(x.em)}
    if(e.opt.toHand&&W.hero){W.hero.A.I.R.hand.getWorldPosition(TV);x.em.to=x.em.to||V();x.em.to.copy(TV)}}
@@ -151,10 +183,63 @@ function cine(T,plan,sc,opt){
  /* ---- where an item is at time t ---- */
  function handPos(c,h,out){const R=c.A.I.R;if(h==="L"&&R.handL)return R.handL.getWorldPosition(out);if(h==="B"&&R.handL){R.hand.getWorldPosition(out);R.handL.getWorldPosition(TV2);out.add(TV2).multiplyScalar(.5);return out}return R.hand.getWorldPosition(out)}
  const hcA=W.hero?F.cueOf(W.hero.A):null;
+/* the real thing in his hand: which way it points comes from his arm (a hammer swings with it), how it hangs from what it is */
+ const {model3,topUnder}=(()=>{
+ const HA=V(),HB=V(),HC=V(),HD=V(),HR=V(),HF=V(),UP=new T.Vector3(0,1,0),MB=new T.Matrix4(),JA=new T.Quaternion(),JB=new T.Quaternion(),JC=new T.Quaternion(),SC=V();
+ const basis=(X,Y,Z,q)=>{MB.makeBasis(X,Y,Z);return q.setFromRotationMatrix(MB)},smooth=(a,b,v)=>{const u=Math.max(0,Math.min(1,(v-a)/(b-a)));return u*u*(3-2*u)};
+ // turned about the upright by a
+ const yawQ=(a,q)=>q.setFromAxisAngle(UP,a);
+ // standing up with its face to a (a flat thing lies on its back when it is put down: its face is its top)
+ const faceQ=(x,a,q)=>{if(x.M.hold!=="card"||x.M.stand)return yawQ(a,q);HA.set(Math.cos(a),0,-Math.sin(a));HB.set(Math.sin(a),0,Math.cos(a));return basis(HA,HB,HC.set(0,-1,0),q)};
+ const lay=(x,mode,out)=>{const b=x.M.box,g=x.M.grip;if(mode==="grip")return out.set(-g[0],-g[1],-g[2]);if(mode==="foot")return out.set(-(b.x0+b.x1)/2,-b.y0,-(b.z0+b.z1)/2);return out.set(-(b.x0+b.x1)/2,-(b.y0+b.y1)/2,-(b.z0+b.z1)/2)};
+ function heldQ(x,c,h,q){const M=x.M,R=c.A.I.R,H=h==="L"&&R.handL?R.handL:R.hand,a=c.A.I.g.rotation.y,L=h==="L";H.getWorldQuaternion(JC);HD.set(0,-1,0).applyQuaternion(JC).normalize();HR.set(Math.cos(a),0,-Math.sin(a));HF.set(Math.sin(a),0,Math.cos(a));
+  const cam3=Math.atan2(cam.position.x-HF.x-g3.x,cam.position.z-HF.z-g3.z),fwd=HD.dot(HF);
+  if(M.hold==="card")return faceQ(x,cam3,q);
+  if(M.hold==="tool"||M.hold==="pole"){HA.crossVectors(HD,HR);if(HA.lengthSq()<.05)HA.copy(HF);HA.normalize();HB.copy(HD).addScaledVector(HA,-HD.dot(HA)).normalize();HC.crossVectors(HB,HA);/* x: out of the fist; z: the way it strikes */basis(HA,HC.crossVectors(HB,HA),HB,q);
+   if(M.hold==="pole"){const u=smooth(-.55,-.9,HD.y);if(u>0){HA.set(HF.x*.07,1,HF.z*.07).normalize();HB.copy(HF).addScaledVector(HA,-HF.dot(HA)).normalize();HC.crossVectors(HB,HA);basis(HA,HC,HB,JB);q.slerp(JB,u)}}return q}
+  if(M.hold==="aim"||M.hold==="mid"||M.hold==="bag"){// level, the way he is going; held out in front of him with a long thing in it: across him
+   HC.crossVectors(HF,UP);basis(HF,UP,HC,q);if(M.hold==="mid"){if(M.turn)q.multiply(JB.setFromAxisAngle(UP,Math.PI/2));const u=smooth(.15,.6,fwd);if(u>0){yawQ(M.turn?a+Math.PI/2:a,JB);q.slerp(JB,u)}}return q}
+  return yawQ(L?a+Math.PI:a,q)}
+ const g3=V();
+ function model3(x,k,t){const {g,pv,M}=x,hc=hcA;let s=1;const P=TV,Q=JA,O=SC;
+  // (it does not jump from the way he held it to the way it lies: it turns on its way there)
+  const start=()=>{if(!k.from)k.from=x.last.clone();if(!k.fq){k.fq=x.lq.clone();k.fo=x.lo.clone()}return k.from},glide=e=>{Q.copy(JB.copy(k.fq).slerp(Q,e));O.lerpVectors(k.fo,O,e)};
+  if(k.m==="pop"||k.m==="hand"){const c=k.m==="pop"?hc:k.c;if(!c){g.visible=false;return}handPos(c,k.h,P);g3.copy(P);
+   if(k.m==="pop"){const u=Math.min(1,(t-k.t)/.28);s=u<1?(1-Math.pow(1-u,3))*1.18:1+.18*Math.max(0,1-(t-k.t-.28)/.25)}
+   heldQ(x,c,k.h,Q);lay(x,"grip",O);
+   // (a long thing never goes into the floor)
+   if(M.hold==="pole"||M.hold==="tool"){HA.set(1,0,0).applyQuaternion(Q);const lo=Math.min((M.box.x0-M.grip[0])*HA.y,(M.box.x1-M.grip[0])*HA.y)*s+P.y,f=(c.A.I.g.position.y||0)+.04;if(lo<f)O.x+=(f-lo)/Math.max(.35,Math.abs(HA.y))*(HA.y<0?-1:1)}
+   else{const lo=P.y+(M.box.y0-M.grip[1])*s,f=(c.A.I.g.position.y||0)+.02;if(M.hold!=="card"&&lo<f)P.y+=f-lo}}
+  else if(k.m==="fly"){const f=start(),u=Math.min(1,(t-k.t)/((k.t1-k.t)||.5));P.set(f.x+(k.to[0]-f.x)*u,f.y+(k.to[1]-f.y)*u+4*(k.h||1)*u*(1-u),f.z+(k.to[2]-f.z)*u);Q.setFromEuler(EU.set(u*9,u*6,0));lay(x,"mid",O);const e=Math.min(1,u*5);if(e<1)glide(e)}
+  else if(k.m==="drop"){const f=k.from&&!k.from.isVector3?{x:k.from[0],y:k.from[1],z:k.from[2]}:(k._f||(k._f=x.last.clone())),u=Math.min(1,(t-k.t)/((k.t1-k.t)||.45)),h=(M.box.y1-M.box.y0)/2;const b=Math.abs(Math.sin(u*Math.PI*1.5))*(1-u)*.6;if(!k.fq){k.fq=x.lq.clone();k.fo=x.lo.clone()}
+   P.set(f.x+(k.to[0]-f.x)*u,Math.max(k.to[1]+h*u,f.y+(k.to[1]+h-f.y)*u)+b,f.z+(k.to[2]-f.z)*u);yawQ(.5+u*.4,Q);lay(x,"mid",O);glide(smooth(.1,.9,u))}
+  else if(k.m==="at"||k.m==="set"||k.m==="rest"){// out of his hand and into its place: standing (or lying) there, or flat against what it is stuck to
+   const n=k.n||[0,0,1],f=start(),d=k.d||.24,u=Math.min(1,(t-k.t)/d),e=u*u*(3-2*u);s=k.s||1;
+   if(k.pr){const L=Math.hypot(n[0],n[2])||1,a=Math.atan2(n[0],n[2]),dp=M.hold==="card"&&!M.stand?.02:(M.box.z1-M.box.z0)/2;faceQ(x,a,Q);lay(x,"mid",O);if(M.hold==="card"&&!M.stand)O.y=-M.box.y0;P.set(k.p[0]+n[0]/L*dp,k.p[1],k.p[2]+n[2]/L*dp)}
+   else{yawQ(k.a==null?Math.atan2(n[0],n[2]):k.a,Q);if(k.tilt)Q.multiply(JB.setFromEuler(EU.set(k.tilt[0],0,k.tilt[1])));lay(x,"foot",O);P.set(k.p[0],k.p[1],k.p[2]);
+    // (on a thing: on its real top, as it stands there now, not on the box round it)
+    if(k.rs&&k.T){if(k.ry==null)k.ry=topUnder(k.T,x,k,P);P.y=k.ry}}
+   P.set(f.x+(P.x-f.x)*e,f.y+(P.y-f.y)*e+(k.h||0)*4*e*(1-e),f.z+(P.z-f.z)*e);if(e<1)glide(e);
+   if(k.T&&(k.rs||k.pr)&&!k.T.per){const m=k.T.I.model;
+    // (what lies on a thing, or is stuck to it, goes where the thing goes and leans as it leans: a tent in the wind, a bus rolling to and fro)
+    if(k.mi&&m){m.updateWorldMatrix(true,false);MA.multiplyMatrices(m.matrixWorld,k.mi);const w=smooth(0,1,u);HA.copy(P).applyMatrix4(MA);P.lerp(HA,w);MA.decompose(HB,JB,MS);if(MS.x>.3&&w>0){MQ.identity().slerp(JB,w);Q.premultiply(MQ)}}
+    else{const c=F.cueOf(k.T);if(c){const q0=CF.posAt(c,k.t),q1=CF.posAt(c,t);P.x+=q1.x-q0.x;P.y+=q1.y-q0.y;P.z+=q1.z-q0.z}}}
+   if(k.sink){const v=Math.max(0,Math.min(1,(t-k.t-d)/.34));if(v>=1){g.visible=false;x.last.copy(P);return}P.y-=k.sink*v*v;s*=1-.35*v}}
+  else if(k.m==="lift"){handPos(hc,k.h,P);const u=Math.min(1,(t-k.t)/.35),big=Math.max(1.05,Math.min(2.2,1.35/Math.max(M.box.y1-M.box.y0,M.box.x1-M.box.x0)));s=.8+(big-.8)*(1-Math.pow(1-u,3));faceQ(x,Math.atan2(cam.position.x-P.x,cam.position.z-P.z),Q);Q.multiply(JB.setFromAxisAngle(HA.set(0,0,1),Math.sin(t*2)*.05));if(M.air)lay(x,"foot",O);else{lay(x,"mid",O);P.y+=.1+(M.hold==="card"&&!M.stand?M.box.z1-M.box.z0:M.box.y1-M.box.y0)/2*s}}
+  else if(k.m==="front"){const c=k.c,q=c.A.I.g.position,r=c.A.I.g.rotation.y,u=Math.min(1,(t-k.t)/.3),flat=M.hold==="card"&&!M.stand,h=flat?M.box.z1-M.box.z0:M.box.y1-M.box.y0,w=M.box.x1-M.box.x0,big=Math.min(1.95/Math.max(h,.2),2.2/Math.max(w,.2),4.5);s=.8+(big-.8)*(1-Math.pow(1-u,3));faceQ(x,r,Q);lay(x,"mid",O);P.set(q.x+Math.sin(r)*(k.d||1),q.y+.03+h/2*s,q.z+Math.cos(r)*(k.d||1));P.x+=Math.sin(t*9)*.01}
+  else if(k.m==="head"){const c=k.c;if(!c){g.visible=false;return}const H=c.A.I.R.head;H.getWorldPosition(P);H.getWorldQuaternion(Q);
+   if(M.wear==="face"){JB.copy(Q);HA.set(0,M.key==="glasses"?.1:M.key==="facemask"?-.08:.02,M.key==="mask"?.44:.42).applyQuaternion(Q);P.add(HA);lay(x,"mid",O);if(!M.stand){Q.multiply(JB.setFromAxisAngle(HA.set(1,0,0),Math.PI/2))}s=M.key==="mask"?1.45:1.15}
+   else{HA.set(0,.6,0).applyQuaternion(Q);P.add(HA);lay(x,"foot",O);s=M.wear?1.15:.95}}
+  g.position.copy(P);pv.quaternion.copy(Q);pv.scale.setScalar(s);pv.position.set(0,0,0);M.g.position.copy(O);g.scale.setScalar(1);x.last.copy(P);x.lq.copy(Q);x.lo.copy(O)}
+ // the real top of a thing under the foot of an item: a ray straight down, at its middle and at four places round it
+ const RC=new T.Raycaster(),EU=new T.Euler(),MA=new T.Matrix4(),MS=new T.Vector3(),MQ=new T.Quaternion();
+ function topUnder(A,x,k,P){const b=x.M.box,w=Math.min(.3,(b.x1-b.x0)*.3),d=Math.min(.3,(b.z1-b.z0)*.3);let y=-1;A.I.g.updateMatrixWorld(true);for(const [dx,dz] of[[0,0],[w,0],[-w,0],[0,d],[0,-d]]){RC.set(HA.set(P.x+dx,9,P.z+dz),HB.set(0,-1,0));RC.far=10;const L=[];A.I.g.traverse(o=>{if(o.isMesh&&!o.userData.nb&&o.visible)o.raycast(RC,L)});L.forEach(h=>{if(h.point.y>y)y=h.point.y})}return y>.02&&Math.abs(y-k.p[1])<(A.k==="tent"?3:1.2)?y:k.p[1]}
+ return{model3,topUnder}})();
  function itemAt(x,t){const k=CF.stepAt(x.it.keys,t),g=x.g;if(x.br)x.br.visible=false;if(!k||k.m==="hide"||k.m==="poof"){g.visible=false;return}
   // (the umbrella: folded in his hand, then up over his head and open with a snap, leaning a little over whoever is beside him)
   if(k.m==="shade"&&x.br&&hcA){handPos(hcA,"R",TV);const u=Math.max(0,Math.min(1,(t-k.t-.28)/.34)),e=1+2.6*Math.pow(u-1,3)+1.6*Math.pow(u-1,2),b=x.br;b.visible=true;g.visible=false;b.position.copy(TV);b.rotation.set(.1+Math.sin(t*2.1)*.02,W.hero.A.I.g.rotation.y,.05+Math.sin(t*1.7)*.025,"YXZ");b.userData.open(Math.max(0,e));x.last.copy(TV);return}
-  g.visible=true;let s=1;const hc=W.hero&&F.cueOf(W.hero.A);
+  g.visible=true;if(x.M){model3(x,k,t);return}
+let s=1;const hc=W.hero&&F.cueOf(W.hero.A);
   if(k.m==="pop"||k.m==="hand"){const c=k.m==="pop"?hc:k.c;if(!c){g.visible=false;return}handPos(c,k.h,TV);
    if(k.m==="pop"){const u=Math.min(1,(t-k.t)/.28);s=u<1?(1-Math.pow(1-u,3))*1.18:1;if(u>=1)s=1+.18*Math.max(0,1-(t-k.t-.28)/.25)}
    g.position.set(TV.x,TV.y-.1,TV.z);g.rotation.set(0,Math.atan2(cam.position.x-TV.x,cam.position.z-TV.z),0)}
@@ -163,7 +248,9 @@ function cine(T,plan,sc,opt){
    g.position.set(f.x+(k.to[0]-f.x)*u,Math.max(.4,f.y+(k.to[1]+.4-f.y)*u)+b,f.z+(k.to[2]-f.z)*u);g.rotation.set(0,u*3,u<1?u*4:0)}
   else if(k.m==="at"){// out of his hand and into its place, its face turned to us (seen from the side it is only a line)
    const n=k.n||[0,0,1],L=Math.hypot(n[0],n[2])||1,u=Math.min(1,(t-k.t)/.2),e=u*u*(3-2*u);if(!k.from)k.from=x.last.clone();const f=k.from,a=k.pr?Math.atan2(n[0],n[2]):Math.max(-.5,Math.min(.5,Math.atan2(n[0]/L,n[2]/L+.9)*.5)),o=k.on||k.pr?0:.25;
-   TV.set(k.p[0]+n[0]/L*o,k.p[1]+(k.on?.35:0),k.p[2]+n[2]/L*o);g.position.set(f.x+(TV.x-f.x)*e,f.y+(TV.y-f.y)*e,f.z+(TV.z-f.z)*e);g.rotation.set(0,a,0);s=.85}
+   TV.set(k.p[0]+n[0]/L*o,k.p[1]+(k.on?.35:0),k.p[2]+n[2]/L*o);g.position.set(f.x+(TV.x-f.x)*e,f.y+(TV.y-f.y)*e,f.z+(TV.z-f.z)*e);g.rotation.set(0,a,0);s=.85;
+   // (what is stuck on a thing, or stands on it, goes where the thing goes)
+   if(k.T&&(k.rs||k.pr)&&!k.T.per){const c=F.cueOf(k.T);if(c){const q0=CF.posAt(c,k.t),q1=CF.posAt(c,t);g.position.x+=q1.x-q0.x;g.position.y+=q1.y-q0.y;g.position.z+=q1.z-q0.z}}}
   else if(k.m==="set"){const u=Math.min(1,(t-k.t)/.22),e=u*u*(3-2*u);if(!k.from){k.from=x.last.clone()}const f=k.from;g.position.set(f.x+(k.p[0]-f.x)*e,f.y+(k.p[1]+.38-f.y)*e,f.z+(k.p[2]-f.z)*e);g.rotation.set(0,Math.atan2(cam.position.x-f.x,cam.position.z-f.z)*(1-e),0)}
   else if(k.m==="lift"){handPos(hc,k.h,TV);const u=Math.min(1,(t-k.t)/.35);s=.8+((k.s||1.9)-.8)*(1-Math.pow(1-u,3));g.position.set(TV.x,TV.y-.1+.37*s,TV.z);g.rotation.set(0,Math.atan2(cam.position.x-TV.x,cam.position.z-TV.z),Math.sin(t*2)*.05)}
   else if(k.m==="front"){const c=k.c,q=c.A.I.g.position,r=c.A.I.g.rotation.y,u=Math.min(1,(t-k.t)/.3);s=.8+((k.s||2.4)-.8)*(1-Math.pow(1-u,3));g.position.set(q.x+Math.sin(r)*(k.d||1),q.y+.03+.39*s,q.z+Math.cos(r)*(k.d||1));g.rotation.set(0,r,Math.sin(t*9)*.02)}
@@ -249,7 +336,8 @@ function cine(T,plan,sc,opt){
    let sgn=-1;const subj=()=>{if(sgn<0){SG.fill(0);sgn=0;for(const a of sm.acts)if(G.all.has(a.A))sgn+=fill(P,a.S,SG)}return sgn};
    for(const a of sm.acts){let dm=1e9;for(const q of a.S){const d=dist(q,E);if(d<dm)dm=d}
     if(dm<(lv||!(a.per||a.A.gear)?.45:.9))return 3;                                                                   // in somebody, or brushing him
-    if(dm<1.8&&cover(P,a.S)>0)return 4;                                                   // right in front of the lens
+    if(dm<(sh.place?1.3:1.8)&&cover(P,a.S)>0)return 4;if(sh.place)continue;   // (the picture of a place: legs and wheels round it are just what is round it)
+                                                     // right in front of the lens
     if(lv<3&&dm<dS+1.5){const cv=cover(P,a.S);
      if(!G.all.has(a.A)){                                                                 // somebody else taking the picture:
       if(a.per&&cv>(lv>1?.42:sh.cu&&dm>dS?lv?.45:.24:.3))return 5;                                                           //  somebody else filling half of it (a bus behind him is only the background)
@@ -264,6 +352,7 @@ function cine(T,plan,sc,opt){
       // (nor as a head poking up from the bottom of the picture, in front of what it is about)
       if(!a.lie&&dm<dS&&Math.abs(ux)<1.04&&uy>BOTY+.06&&uy<TOPY&&wy+(uy-wy)*.5<BOTY-.02)return 10;
       if(Math.abs(ux-wx)+Math.abs(uy-wy)>(lv?.6:.26)){let n=0;for(const k of[.1,.35,.6,.8])if(Math.abs(wx+(ux-wx)*k)<.97&&Math.abs(wy+(uy-wy)*k)<TOPY+.03)n++;if(n>1&&(Math.abs(ux)>(lv?1:.95)||uy>TOPY+.05||a.lie&&uy<BOTY-.04))return 10}}}}
+   if(sh.place){let n=0;for(const p of sh.pts){const k=P.c(p[0],p[1],p[2]);if(k[2]<.5||Math.abs(k[0]/(k[2]*P.th))>.94||Math.abs(k[1]/(k[2]*P.tv))>TOPY-.06||sm.acts.some(b=>b.S.some(q=>segHit(q,E,p))))n++}return n>sh.pts.length*(lv?.8:.55)?7:0}
    for(const a of keys){const k=P.c(a.key[0],a.key[1],a.key[2]);if(k[2]<.5)return 6;const X=k[0]/(k[2]*P.th),Y=k[1]/(k[2]*P.tv);
     if(a.top){const u=P.c(a.top[0],a.top[1],a.top[2]);if(u[2]<.5||u[1]/(u[2]*P.tv)>TOPY-.04||Math.abs(X)>.92||Y<BOTY+.05)return 6}  // a subject's whole head in the picture (clear of the bars)
     else if(Math.abs(X)>.9||Y>TOPY-.05||Y<BOTY+.05)return 6}                                 // a thing's middle in it
@@ -288,11 +377,13 @@ function cine(T,plan,sc,opt){
    // the moment the shot is there for (sh.key) must be in plain sight from first to last; on the way to it (and for a blink in any other shot)
    // somebody may pass in front of him or be cut at the edge: that is only life, and better than watching it all from a bad place
    const inKey=i=>sh.key?i*GD>=sh.key[0]-.06&&i*GD<=sh.key[1]+.06:false,most=sh.key?.5:.1,
-    rate=(tf,lv,top)=>{let s=0,n=0;for(const i of order){const b=bad(i,tf,sh,lv);if(!b)continue;if(!SOFT.has(b)||inKey(i)||bad(i,tf,sh,3))return 1e9;n++;s+=b===10?4:2.4;if(n>idx.length*most||s/idx.length>=top)return 1e9}return s/idx.length};
+    rate=(tf,lv,top)=>{let s=0,n=0;for(const i of order){const b=bad(i,tf,sh,lv);if(!b)continue;if(sh.ent&&(b===6||b===10)&&i*GD<sh.key[0]-.06){s+=.3;continue}/* (he drops into the picture) */if(!SOFT.has(b)||inKey(i)||bad(i,tf,sh,3))return 1e9;n++;s+=b===10?4:2.4;if(n>idx.length*most||s/idx.length>=top)return 1e9}return s/idx.length};
    for(const lv of[0,1,2]){let bc=1e9;if(!lv){const c=rate(null,0,1e9)+back(null);if(c<1e9){bc=c;pick=NONE}}
     for(const [tf,c0] of cams){if(c0>=bc)break;const c=c0+rate(tf,lv,bc-c0);if(c<bc){bc=c;pick=Object.assign(lv?{lv}:{},tf)}}if(pick)break}
    if(pick===NONE){if(sh.cu&&away(null)>1.25)return{drop:1};return null}
-   if(!pick){let bn=1e9;for(let j=0;j<cams.length;j+=3){const tf=cams[j][0];let n=0;for(const i of idx){if(bad(i,tf,sh,2))n++;if(n>=bn)break}if(n<bn){bn=n;pick=Object.assign({n},tf)}}}  // (nothing passes: the least bad)
+   if(!pick){let bn=1e9;const go=tf=>{let n=0;for(const i of idx){const b=bad(i,tf,sh,2);if(b)n+=b===6||b===2?2.5:b===3||b===4||b===1?4:1;if(n>=bn)break}if(n<bn){bn=n;pick=Object.assign({},tf,{n})}};for(let j=0;j<cams.length;j+=3)go(cams[j][0]);if(bn>2)for(let j=0;j<cams.length;j++)if(j%3)go(cams[j][0]);
+    // (nothing passes: the least bad, and that one from a step or two further back if it is better so)
+    if(pick&&pick.n&&!pick.fr){const p0=pick;for(const m of[1.12,1.25,1.4,1.6])for(const dp of[0,8])go(Object.assign({},p0,{k:(p0.k||1)*m,dp:(p0.dp||0)+dp}))}}
    if(sh.cu&&(pick.n||away(pick)>1.25))pick.drop=1;
    return pick};
   for(const [sh,idx] of groups){const pick=plan(sh,idx);if(!pick)continue;
@@ -310,15 +401,35 @@ function cine(T,plan,sc,opt){
  const hcue=W.hero?F.cueOf(W.hero.A):null;
  // (what a tug adds to a thing is taken off again before the next picture: it must never add up)
  const WB=[];function unwob(){while(WB.length){const [m,x,y,z]=WB.pop();m.position.x-=x;m.position.y-=y;m.rotation.z-=z}}
- function wobAt(t){(F.wob||[]).forEach(w=>{if(t<w.t0||t>w.t1)return;const m=w.A.I.model,s=w.s||1,up=w.k==="lift",x=w.k==="pull"?Math.sin(t*18)*.03*s:0,y=up?Math.max(0,Math.sin((t-w.t0)*3))*.12*s:0,z=up?0:Math.sin(t*26)*.035*s;m.position.x+=x;m.position.y+=y;m.rotation.z+=z;WB.push([m,x,y,z])})}
+ function wobAt(t){(F.wob||[]).forEach(w=>{if(t<w.t0||t>w.t1)return;const m=w.A.I.model,s=w.s||1,up=w.k==="lift",x=w.k==="pull"?Math.sin(t*18)*.03*s:0,y=up?Math.max(0,Math.sin((t-w.t0)*3))*.06*s:0,z=up?0:Math.sin(t*26)*.035*s;m.position.x+=x;m.position.y+=y;m.rotation.z+=z;WB.push([m,x,y,z])})}
+ /* what a helper's machine does: its wheels roll by the road it covers, its boom, its beam, its bucket and its flame go where the film sends them */
+ const sm01=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
+ function machine(c,t,p){const A=c.A,I=A.I,R=I.R,g=I.g,s=g.scale.x||1;
+  if(R.wheels&&R.wr){const a=c.P[0],y=g.rotation.y,d=(p.x-a.x)*Math.cos(y)-(p.z-a.z)*Math.sin(y);R.wheels.forEach(w=>{w.rotation.z=-d/(R.wr*s)})}
+  if(R.feet)R.feet(sm01((t-(c.P[1]?c.P[1].t:0)+.1)/.45));                                                    // (a crane puts its feet down once it has stopped)
+  if(!c.X)return;for(const kd of["aim","beam","open","flame"]){if(!R[kd])continue;let e=null,k=0;for(const x of c.X){if(x.k!==kd)continue;e=e||x;const d=x.d||.6,q=Math.min(sm01((t-x.t0)/d),sm01((x.t1-t)/d));if(q>k){k=q;e=x}}if(!e)continue;
+   if(kd==="aim"){let P=e.p;if(e.c){const q=CF.posAt(e.c,t);P=[q.x+P[0],q.y+P[1],q.z+P[2]]}const dx=P[0]-g.position.x,dz=P[2]-g.position.z,cs=Math.cos(g.rotation.y),sn=Math.sin(g.rotation.y);
+    R.aim({x:(dx*cs-dz*sn)/s,y:(P[1]-g.position.y)/s,z:(dx*sn+dz*cs)/s,top:e.top!=null?(e.top-g.position.y)/s:undefined},k)}
+   else if(kd==="beam"){let L=e.len;if(e.c)L=Math.max(.2,g.position.y-CF.posAt(e.c,t).y-(e.dy||0));R.beam(k*(e.v||1),L/s,(e.r||1.6)/s)}
+   else R[kd]((e.v0||0)+((e.v==null?1:e.v)-(e.v0||0))*k)}}
+ // ropes: from a hook (or a hand) to a thing: a taut line between two places that move
+ const ROPE=(F.ropes||[]).map(r=>{const ge=new T.CylinderGeometry(.045,.045,1,6),m=new T.Mesh(ge,MD3.std({color:r.col||0x6b4a2a}));own.push(ge,m.material);m.userData.nb=1;m.frustumCulled=false;m.visible=false;scene.add(m);return{r,m}}),RA=V(),RB=V(),RU=new T.Vector3(0,1,0);
+ function endOf(e,t,v){if(!e.c)return v.set(e.p[0],e.p[1],e.p[2]);const I=e.c.A.I;if(e.a==="hook"&&I.R.hook)return I.R.hook.getWorldPosition(v);if(e.a==="hand"&&I.R.hand)return I.R.hand.getWorldPosition(v);const q=CF.posAt(e.c,t),p=e.p||[0,1,0];return v.set(q.x+p[0],q.y+p[1],q.z+p[2])}
+ function ropesAt(t){for(const{r,m}of ROPE){m.visible=t>=r.t0&&t<r.t1;if(!m.visible)continue;[r.a,r.b].forEach(e=>{if(e.c)e.c.A.I.g.updateMatrixWorld(true)});endOf(r.a,t,RA);endOf(r.b,t,RB);const u=Math.min(1,(t-r.t0)/.3);RB.lerpVectors(RA,RB,u);const L=Math.max(.02,RA.distanceTo(RB));
+   m.position.addVectors(RA,RB).multiplyScalar(.5);m.scale.set(1,L,1);m.quaternion.setFromUnitVectors(RU,RB.sub(RA).normalize())}}
  const RID=F.cues.filter(c=>c.A.sup),YUP=new T.Vector3(0,1,0),QA=new T.Quaternion(),QB=new T.Quaternion();
  const healAt=t=>{const M=F.meter;if(intro||!M.length)return 1;let v=M[0][1],p=v;for(const m of M)if(m[0]<=t){p=v;v=t-m[0]<1.1?p+(m[1]-p)*(k=>k*k*(3-2*k))((t-m[0])/1.1):m[1]}return Math.max(.3,Math.min(1.25,.3+.7*v/9))};
  function actAt(t){const hl=healAt(t);
   unwob();
-  for(const c of F.cues){const A=c.A,I=A.I,p=CF.posAt(c,t);I.g.position.set(p.x,p.y,p.z);if(A.sup)I.g.rotation.set(0,CF.yawAt(c,t),0);else I.g.rotation.y=CF.yawAt(c,t);
-   if(c.on){const a=(t-c.on[0])/.34,b=(c.on[1]-t)/.2,g=I.g;g.visible=a>0&&b>0;if(!g.visible)continue;
+  for(const c of F.cues){const A=c.A,I=A.I,p=CF.posAt(c,t);I.g.position.set(p.x,p.y,p.z);if(A.sup||c.ride)I.g.rotation.set(0,CF.yawAt(c,t),0);else I.g.rotation.y=CF.yawAt(c,t);
+   if(c.shr){A.s0=A.s0||I.g.scale.x;I.g.scale.setScalar(A.s0*(1-.84*sm01((t-c.shr[0])/(c.shr[1]-c.shr[0]))))}                  // (up the beam it goes, smaller and smaller)
+   if(c.bob)I.g.position.y+=Math.sin(t*1.9)*c.bob;                                        // (what hangs in the air is never quite still)
+   if(c.hid){I.g.visible=!c.hid.some(h=>t>=h[0]&&t<h[1]);if(!I.g.visible)continue}   // (he is away: at home, at the shop…)
+   if(!A.gear&&!c.pop){if(A.help||c.on){I.g.visible=!!c.on&&t>=c.on[0]&&t<=c.on[1];if(!I.g.visible)continue}}
+   else if(c.on){const a=(t-c.on[0])/.34,b=(c.on[1]-t)/.2,g=I.g;g.visible=a>0&&b>0;if(!g.visible)continue;
     const k=Math.min(a<1?1+2.7*Math.pow(a-1,3)+1.7*Math.pow(a-1,2):1,b<1?b*b*(3-2*b):1);g.scale.setScalar(A.s0*Math.max(.02,k));
     if(A.board){const up=Math.max(0,Math.min(1,(p.y-.05)/.8));I.model.rotation.set(-Math.PI/2+up*.24,0,Math.sin(t*2.4)*.05*up)}}   // (in the air it tips toward us: we see what he is standing on)
+   if(c.grow){const u=Math.max(0,Math.min(1,(t-c.grow[0])/(c.grow[1]-c.grow[0])));if(I.R.grow)I.R.grow(u);else{const n=6,k=Math.min(n,u*n),i=Math.floor(k),f=k-i;I.g.scale.y*=Math.max(.05,Math.min(1,(i+Math.min(1,f*2.6))/n))}}   // (it goes up piece by piece)
    const sk=CF.stepAt(c.S,t);if(sk&&sk!==c._sk){c._sk=sk;if(A.per||A.ani){if(I.st!==sk.v)I.set(sk.v)}else applyState(c,sk,t)}
    if(A.per){// the pose (and the blend into it from the pose before) is a pure function of time: seeking shows the same frame as playing
     const Q=c.Q;let qi=0;for(let i=0;i<Q.length;i++){if(Q[i].t<=t)qi=i;else break}const q=Q[qi],R=I.R,nm=v=>v==="sit"&&I.sitF?"sitf":v;I.mood=q.v;
@@ -328,14 +439,28 @@ function cine(T,plan,sc,opt){
     else{R._ps=nm(q.v);R._bf=null}
     rig(t)}
    else if(A.ani){const q=CF.stepAt(c.Q,t);I.mood=q?q.v:I.st;I.R.G=CF.trot(c,t)}
-   if(!A.per&&!A.ani){premorph(c);if(!intro&&!A.gear){// what is wrong with it shows as much as the meter says: right steps make a fire, smoke or a leak die down before our eyes, wrong ones feed it
-     I.heal=hl;for(const e of I.emit){if(!e)continue;if(e.s1==null)e.s1=e.s;e.s=e.s1*hl}}}
-   MD3.upd(I,t);if(!A.per&&!A.ani)morph(c,t);if(I.heal!=null&&I.anim&&I.anim.flick)I.anim.flick.intensity*=hl}
+   if(!A.per&&!A.ani){premorph(c);if(!intro&&!A.gear&&!A.help){// what is wrong with it shows as much as the meter says: right steps make a fire, smoke or a leak die down before our eyes, wrong ones feed it
+     const hl=healAt(t)*(c.hush&&t>=c.hush[0]&&t<=c.hush[1]?.3:1);I.heal=hl;for(const e of I.emit){if(!e)continue;if(e.s1==null)e.s1=e.s;e.s=e.s1*hl}}}
+   if(I.R.can)I.R.air=Math.max(0,Math.min(1,(p.y-.25)/1.1));   // (his parachute, as long as he is in the air)
+   MD3.upd(I,t);if(!A.per&&!A.ani)morph(c,t);if(A.help)machine(c,t,p);else if(c.roll!=null&&I.R.wheels&&I.R.wr){const a=CF.posAt(c,c.roll),y=I.g.rotation.y,d=(p.x-a.x)*Math.cos(y)-(p.z-a.z)*Math.sin(y);if(t>=c.roll)I.R.wheels.forEach(w=>{w.rotation.z=-d/(I.R.wr*(I.g.scale.x||1))})}if(I.heal!=null&&I.anim&&I.anim.flick)I.anim.flick.intensity*=hl}
   // whoever is up on something that rocks or skids goes with it, tilt and all (the man on the slipping ladder)
   for(const c of RID){const A=c.A,S=A.sup,a=S.I.anim;const kf=c.off?Math.max(0,Math.min(1,1-(t-c.offT+.5)/.2)):1;if(!a||!(a.slip||a.shake)||!kf)continue;/* (he lets go of it as he jumps) */const m=S.I.model,g=A.I.g,sg=S.I.g,ya=g.rotation.y,sy=sg.rotation.y;
    TV.copy(g.position).sub(sg.position).applyAxisAngle(YUP,-sy).applyEuler(m.rotation).add(m.position).applyAxisAngle(YUP,sy).add(sg.position);g.position.lerp(TV,kf);
    QA.setFromAxisAngle(YUP,sy).multiply(QB.setFromEuler(m.rotation)).multiply(QB.setFromAxisAngle(YUP,ya-sy));g.quaternion.slerp(QA,kf)}
-  wobAt(t)}
+  wobAt(t);for(const c of RDS)for(const r of c.ride){const k=Math.min(r.t1>r.t0?sm01((t-r.t0)/(r.t1-r.t0)):t>=r.t0?1:0,r.t3>r.t2?1-sm01((t-r.t2)/(r.t3-r.t2)):t<=r.t3?1:0);if(k>0)onIt(c,r.c,k,t,r.seat)}
+  for(const c of HLD){const h=c.held;if(t>=h.t2||!c.A.I.g.visible)continue;const R=h.c.A.I.R,g=c.A.I.g;h.c.A.I.g.updateMatrixWorld(true);R.hand.getWorldPosition(TV);R.handL.getWorldPosition(VP);VP.add(TV).multiplyScalar(.5);VP.y+=h.up;
+   if(t<=h.t1)g.position.copy(VP);else{const k=sm01((t-h.t1)/(h.t2-h.t1)),q=c.P[c.P.length-1];g.position.set(VP.x+(q.x-VP.x)*k,VP.y+(q.y-VP.y)*k,VP.z+(q.z-VP.z)*k)}}
+  if(ROPE.length)ropesAt(t)}
+ const HLD=F.cues.filter(c=>c.held);
+ /* somebody riding: however the car leans, sinks, rocks or skids (or the beast's back heaves), he goes with it. The film knows where he sits on it as it
+    stands at rest; what the model does on top of that is added here (k: how far he is on it, while he is still leaping) */
+ const RDS=F.cues.filter(c=>c.ride&&c.ride.length),EU=new T.Euler(),VP=V();
+ function onIt(c,d,k,t,seat){const S=d.A,I=S.I,m=I.model,sg=I.g,g=c.A.I.g,b=CF.posAt(d,t),y0=CF.yawAt(d,t),sy=sg.rotation.y,ya=g.rotation.y;EU.copy(m.rotation);VP.copy(m.position);
+  if(S.ani&&I.R.q&&I.R.body){const e=I.R.body.parent.matrixWorld.elements,s=Math.hypot(e[4],e[5],e[6]);VP.y+=(I.R.body.position.y-I.R.q.y)*s;EU.set(0,0,I.R.fr&&I.R.bk?(I.R.fr.rotation.z+I.R.bk.rotation.z)*.4:0)}
+  // (seat: where that is on it, for something that turns this way and that as it goes)
+  if(seat)TV.set(seat[0],seat[1],0);else TV.set(g.position.x-b.x,g.position.y-b.y,g.position.z-b.z).applyAxisAngle(YUP,-y0);
+  TV.applyEuler(EU).add(VP).applyAxisAngle(YUP,sy).add(sg.position);g.position.lerp(TV,k);
+  QA.setFromAxisAngle(YUP,sy).multiply(QB.setFromEuler(EU)).multiply(QB.setFromAxisAngle(YUP,seat?Math.PI/2:ya-y0));g.quaternion.slerp(QA,k)}
  function evalAt(t){actAt(t);
   if(hcue){const R=W.hero.A.I.R;if(R.phone&&ITM.some(x=>x.g.visible))R.phone.visible=false;if(R.box)R.box.visible=false}
   camAt(t);
@@ -350,9 +475,16 @@ function cine(T,plan,sc,opt){
  function scr(x,y,z){PV.set(x,y,z).project(cam);return{x:(PV.x*.5+.5)*W2,y:(-PV.y*.5+.5)*H2,ok:PV.z<1&&PV.z>-1}}
  const W2=800,H2=450;
  function atPos(at,t){if(!at)return null;if(at.a==="world")return scr(at.p[0],at.p[1],at.p[2]);const c=at.c;if(!c)return null;const I=c.A.I;
-  if(at.a==="hand"||at.a==="handL"){(at.a==="handL"&&I.R.handL||I.R.hand).getWorldPosition(TV);return scr(TV.x,TV.y+.4,TV.z)}if(at.a==="head"){I.R.head.getWorldPosition(TV);return scr(TV.x,TV.y+(at.dy||.9),TV.z)}const p=CF.posAt(c,t);return scr(p.x,p.y+1,p.z)}
+  if(at.a==="hand"||at.a==="handL"){(at.a==="handL"&&I.R.handL||I.R.hand).getWorldPosition(TV);return scr(TV.x,TV.y+.4,TV.z)}if(at.a==="head"&&I.R.head){I.R.head.getWorldPosition(TV);return scr(TV.x,TV.y+(at.dy||.9),TV.z)}
+  if(at.a==="top"||at.a==="head"){const p=CF.posAt(c,t);return scr(p.x,(p.y||0)+(at.h!=null?at.h:c.A.fp?c.A.fp.y1:2)+(at.dy||.5),p.z)}const p=CF.posAt(c,t);return scr(p.x,p.y+1,p.z)}
  let sfxI=0,lastT=-1;
- function sounds(t){if(t<lastT){sfxI=F.sfx.findIndex(s=>s.t>=t);if(sfxI<0)sfxI=F.sfx.length}while(sfxI<F.sfx.length&&F.sfx[sfxI].t<=t){const s=F.sfx[sfxI++];if(t-s.t<.25&&!opt.mute)try{Snd[s.n]&&Snd[s.n]()}catch(e){}}lastT=t}
+ // the noises of whoever comes to help (a siren, a horn, rotor blades…), out of the same little beeper as everything else
+ const sfxL=(n,d,f)=>{for(let i=0;i<n;i++)setTimeout(()=>{if(!disposed)f(i)},i*d)},SFX={
+  siren(){sfxL(6,210,i=>Snd.beep(i%2?620:930,.2,"triangle",.07,i%2?300:-300))},horn(){sfxL(2,230,()=>{Snd.beep(330,.17,"square",.05);Snd.beep(415,.17,"square",.04)})},
+  chop(){sfxL(12,95,()=>Snd.beep(95,.06,"sawtooth",.07,-45))},whoosh(){Snd.beep(240,.7,"sawtooth",.045,620)},hum(){Snd.beep(170,1.1,"sine",.1,210);Snd.beep(176,1.1,"sine",.08,190)},
+  water(){sfxL(9,70,i=>Snd.beep(1500+(i*379)%900,.05,"triangle",.03,-700))},magic(){[660,880,1174,1568].forEach((f,i)=>setTimeout(()=>Snd.beep(f,.2,"sine",.07,60),i*85))},roar(){Snd.beep(190,.8,"sawtooth",.13,-120);Snd.beep(143,.8,"square",.05,-80)},
+  tick(){Snd.beep(1250,.035,"square",.05,-300)},scrib(){sfxL(3,45,i=>Snd.beep(420+i*70,.04,"sawtooth",.025,-160))},cash(){[988,1319].forEach((f,i)=>setTimeout(()=>Snd.beep(f,.16,"square",.05,0),i*90))},toot(){Snd.beep(1500,.16,"sine",.07,700);setTimeout(()=>Snd.beep(2100,.24,"sine",.07,-600),170)}};
+ function sounds(t){if(t<lastT){sfxI=F.sfx.findIndex(s=>s.t>=t);if(sfxI<0)sfxI=F.sfx.length}while(sfxI<F.sfx.length&&F.sfx[sfxI].t<=t){const s=F.sfx[sfxI++];if(t-s.t<.25&&!opt.mute)try{if(Snd[s.n])Snd[s.n]();else if(SFX[s.n])SFX[s.n]()}catch(e){}}lastT=t}
  const sprite=id=>{try{return sprC(id)}catch(e){return null}};
  /* ---- where words go: a bubble, the name of a thing, the player's name, a pop and the verdict never sit on anybody's face, nor on
     each other. Each gets its place once for every shot it is up in (a label that jumps about is worse), picked by looking at where the
@@ -384,10 +516,17 @@ function cine(T,plan,sc,opt){
      HC.set(i,W.A.concat(W.hero?[W.hero.A]:[]).map(A=>{const e=A.per&&mouthOf(A);return e&&e.x>-120&&e.x<W2+120?{A,x:e.x,y:e.y,r:e.r,K:0}:null}).filter(Boolean))}return m.get(k)}};
   if(F.stamp){const w=lay(cc,F.stamp.txt,420,1,42,24).w+52,y=fx?96:92;put(F.stamp,F.stamp.t+.1,Math.min(F.stamp.t+6,intro?F.acted+4:F.dur),w,64,()=>({x:400,y}),()=>[[0,0,0],[0,-14,.15],[-90,0,.4],[90,0,.4],[-170,0,.7],[170,0,.7],[-230,0,1],[230,0,1],[0,236,1.3],[-150,236,1.5],[150,236,1.5]],1)}
   if(!intro&&opt.who&&F.clap&&W.hero){for(let q=F.clap[1]+.15;q<F.clap[1]+12;q+=.1){const e=heads(q).find(e=>e.A===W.hero.A);if(e&&e.x>46&&e.x<W2-46&&e.y>30&&e.y<H2-50){NT={t0:q,t1:q+2.6,who:W.hero.A};break}}}
+  (F.cards||[]).forEach(q=>{const w=cardW(cc,q);BX.push({t0:q.t0,t1:q.t1,at:()=>({x:400,y:78,w:w+20,h:62})})});
   F.bubs.slice().sort((a,b)=>a.t0-b.t0).forEach(b=>{const L=lay(cc,b.txt,190,2,16,11),w=Math.min(220,L.w+24),h=L.Ls.length*L.z*1.3+14;put(b,b.t0,b.t1,w,h,hAt(b.who),over(w,h))});
   if(NT){const w=Math.min(230,lay(cc,opt.who,200,1,18,12).w+30);put(NT,NT.t0,NT.t1,w,30,hAt(W.hero.A),over(w,30))}
-  (F.tags||[]).forEach(g=>{const w=Math.min(220,lay(cc,g.txt,200,1,16,11).w+26);actAt(g.t0+Math.min(.8,(g.t1-g.t0)*.5));(g.L&&hcue.A.I.R.handL||hcue.A.I.R.hand).getWorldPosition(TV);g.at={a:"world",p:[TV.x,TV.y+.4,TV.z]};put(g,g.t0,g.t1,w,28,live(g.at,1),()=>[[0,-44,0],[-w/2-20,-20,.3],[w/2+20,-20,.3],[0,44,.35],[-w/2-24,16,.4],[w/2+24,16,.4],[-w*.4,-60,.5],[w*.4,-60,.5],[-w*.4,54,.5],[w*.4,54,.5],[-w/2-70,-10,.6],[w/2+70,-10,.6],[-w/2-60,40,.65],[w/2+60,40,.65],[0,84,.7],[-w/2-120,0,.8],[w/2+120,0,.8],[0,124,.9]])});
+  (F.tags||[]).forEach(g=>{const w=Math.min(220,lay(cc,g.txt,200,1,16,11).w+26);actAt(g.t0+Math.min(.8,(g.t1-g.t0)*.5));(g.L&&hcue.A.I.R.handL||hcue.A.I.R.hand).getWorldPosition(TV);if(!g.at)g.at={a:"world",p:[TV.x,TV.y+.4,TV.z]};put(g,g.t0,g.t1,w,28,live(g.at,1),()=>[[0,-44,0],[-w/2-20,-20,.3],[w/2+20,-20,.3],[0,44,.35],[-w/2-24,16,.4],[w/2+24,16,.4],[-w*.4,-60,.5],[w*.4,-60,.5],[-w*.4,54,.5],[w*.4,54,.5],[-w/2-70,-10,.6],[w/2+70,-10,.6],[-w/2-60,40,.65],[w/2+60,40,.65],[0,84,.7],[-w/2-120,0,.8],[w/2+120,0,.8],[0,124,.9]])});
   F.pops.forEach(q=>{const w=lay(cc,q.txt,260,1,26,14).w+10;put(q,q.t,q.t+.9,w,34,live(q.at),()=>[[0,0,0],[0,-34,.2],[-70,-10,.3],[70,-10,.3],[-w/2-40,-24,.5],[w/2+40,-24,.5],[0,-70,.5],[0,60,.6]])})}
+ // «بعد شوي…»: a card at the top while he is away, its clock racing round
+ const cardW=(c,q)=>Math.min(430,Math.max(lay(c,q.txt,330,1,24,16).w,q.sub?lay(c,q.sub,330,1,17,12).w:0)+92);
+ function card(c,q,t){const v=t-q.t0,a=Math.max(0,Math.min(1,v/.18,(q.t1-t)/.2)),w=cardW(c,q),h=q.sub?58:44,x=400,y=52+h/2-(1-a)*14,cx=x+w/2-30,r=16;c.save();c.globalAlpha=a;panel(c,x,y,w,h,"rgba(10,10,20,.88)","#7ff0ff");
+  c.fillStyle="#f4f1e6";c.strokeStyle="#000";c.lineWidth=3;c.beginPath();c.arc(cx,y,r,0,7);c.fill();c.stroke();c.fillStyle="#8a8f9c";for(let i=0;i<4;i++)c.fillRect(Math.round(cx+Math.cos(i*Math.PI/2)*(r-5)-1),Math.round(y+Math.sin(i*Math.PI/2)*(r-5)-1),3,3);
+  const hand=(g,l,k,z)=>{c.strokeStyle=z;c.lineWidth=k;c.lineCap="round";c.beginPath();c.moveTo(cx,y);c.lineTo(cx+Math.sin(g)*l,y-Math.cos(g)*l);c.stroke()};hand(v*1.15,8,4,"#1a1a22");hand(v*13.8,12,3,"#d3262b");
+  txt(c,q.txt,x-24,q.sub?y-11:y+1,24,"#fff",null,330,1);if(q.sub)txt(c,q.sub,x-24,y+14,17,"#ffe14d",null,330,1);c.restore();seenAs("card",{x,y,w,h})}
  function hud(c,t){if(typeof txt!=="function")return;const fixm=!intro;
   if(fixm){// letterbox bars slide in, and back out once the verdict is in
    const bin=Math.min(1,t/.6),bout=F.stamp&&t>F.stamp.t+2.4?Math.max(0,1-(t-F.stamp.t-2.4)/.6):1,bh=Math.round(38*bin*bout);c.fillStyle="#000";c.fillRect(0,0,W2,bh);c.fillRect(0,H2-bh,W2,bh)}
@@ -399,6 +538,7 @@ function cine(T,plan,sc,opt){
    c.fillStyle="#1a1a22";c.fillRect(-150,-60,300,130);c.strokeStyle="#fff";c.lineWidth=4;c.strokeRect(-150,-60,300,130);
    c.save();c.translate(-150,-62);c.rotate(Math.min(0,arm));for(let i=0;i<8;i++){c.fillStyle=i%2?"#fff":"#1a1a22";c.beginPath();c.moveTo(i*37.5,0);c.lineTo(i*37.5+37.5,0);c.lineTo(i*37.5+22,-26);c.lineTo(i*37.5-15,-26);c.closePath();c.fill()}c.restore();
    txt(c,"فزعة "+(opt.who?"«"+opt.who+"»":""),0,-10,30,"#fff",null,280,1);txt(c,"لقطة ١ · أكشن!",0,36,18,"#ffe14d",null,280,1);c.restore()}
+  (F.cards||[]).forEach(q=>{if(t>=q.t0&&t<q.t1)card(c,q,t)});
   // subtitles: the player's own words for what is happening now
   if(fixm){const cp=F.caps.find(q=>t>=q.t0&&t<q.t1&&q.txt);if(cp){const a=Math.min(1,(t-cp.t0)/.25,(cp.t1-t)/.25),s=cp.txt.length>46?cp.txt.slice(0,44)+"…":cp.txt;c.save();c.globalAlpha=Math.max(0,a);
     const r=txt(c,"«"+s+"»",400,H2-19,19,"#fff","#000",640,1);const ic=cp.ic&&F.items.find(i=>i.p.id===cp.ic),sp=ic&&sprite(icOf(ic.p)||"bulb");if(sp){c.imageSmoothingEnabled=false;c.drawImage(sp,400+r.w/2+10,H2-33,28,28)}c.restore()}}
@@ -406,7 +546,7 @@ function cine(T,plan,sc,opt){
   (F.tags||[]).forEach(g=>{if(t<g.t0||t>g.t1)return;const p=atPos(g.at||{a:g.L?"handL":"hand",c:hcue},t);if(!p||!p.ok)return;const a=Math.min(1,(t-g.t0)/.2,(g.t1-t)/.3),w=Math.min(220,lay(c,g.txt,200,1,16,11).w+26),k=labAt(g,t),b=box2(p.x+k.dx,p.y+k.dy-Math.min(1,(t-g.t0)/.3)*10+10,w,28,fixm);c.save();c.globalAlpha=Math.max(0,a);
    panel(c,b.x,b.y,w,28,"rgba(10,10,20,.85)","#ffe14d");txt(c,g.txt,b.x,b.y,16,"#ffe14d",null,200,1);c.restore();seenAs("tag",b)});
   // whose fazaa this is: the name over the hero's head on the way in
-  if(NT&&t>NT.t0&&t<NT.t1&&!F.bubs.some(b=>b.who===W.hero.A&&t>=b.t0-.1&&t<=b.t1+.1)){const k=labAt(NT,t),p=headAt(W.hero.A,t,k.K);if(p&&p.ok){const u=t-NT.t0,a=Math.min(1,u/.2,(NT.t1-t)/.35),nc="#"+("00000"+(opt.col||0xffe14d).toString(16)).slice(-6),w=Math.min(230,lay(c,opt.who,200,1,18,12).w+30),b=box2(p.x+k.dx,p.y+k.dy+8-Math.min(1,u/.25)*8,w,30,fixm);
+  if(NT&&t>NT.t0&&t<NT.t1&&W.hero.A.I.g.visible&&!F.bubs.some(b=>b.who===W.hero.A&&t>=b.t0-.1&&t<=b.t1+.1)){const k=labAt(NT,t),p=headAt(W.hero.A,t,k.K);if(p&&p.ok){const u=t-NT.t0,a=Math.min(1,u/.2,(NT.t1-t)/.35),nc="#"+("00000"+(opt.col||0xffe14d).toString(16)).slice(-6),w=Math.min(230,lay(c,opt.who,200,1,18,12).w+30),b=box2(p.x+k.dx,p.y+k.dy+8-Math.min(1,u/.25)*8,w,30,fixm);
    c.save();c.globalAlpha=Math.max(0,a);panel(c,b.x,b.y,w,30,"rgba(10,10,20,.88)",nc);txt(c,opt.who,b.x,b.y+1,18,"#fff",null,200,1);c.restore();seenAs("name",b)}}
   // speech bubbles: the bubble keeps its place beside the speaker, its tail points at his mouth
   F.bubs.forEach(b=>{if(t<b.t0||t>b.t1)return;const k=labAt(b,t),p=headAt(b.who,t,k.K);if(!p||!p.ok)return;const v=t-b.t0,a=Math.min(1,v/.12,(b.t1-t)/.25),z=v<.2?.6+.4*(1+2.2*Math.pow(v/.2-1,3)+1.2*Math.pow(v/.2-1,2)):1,L=lay(c,b.txt,190,2,16,11),w=Math.min(220,L.w+24),h=L.Ls.length*L.z*1.3+14,q=box2(p.x+k.dx,p.y+k.dy,w,h,fixm),lv=mouthOf(b.who)||p;
@@ -429,18 +569,18 @@ function cine(T,plan,sc,opt){
   time:()=>t,seek(x){t=Math.max(0,x)},at(x){t=Math.max(0,x);evalAt(t)},rate:()=>1,hit:()=>F.hit,acted:()=>t>=F.acted,done:()=>!intro&&F.stamp&&t>=F.stamp.t+.4,dur:()=>intro?F.acted:F.dur,
   skip(){if(intro){t=Math.max(t,F.acted);return}const tc=F.hit-.7;t=t<tc?tc:Math.max(t,F.stamp.t+.4)},
   /* what the 2D layer writes over whom at time x: the boxes of the words and the heads as they really are */
-  words2d(c,x){t=Math.max(0,x);evalAt(t);cam.updateMatrixWorld();REC=[];hud(c,t);const r=REC;REC=null;const H=[];F.cues.forEach(q=>{const R=q.A.per&&q.A.I.R;if(!R||!R.head)return;const m=mouthOf(q.A);if(m)H.push({A:q.A,hero:q===hcue,k:q.A.k,x:m.x,y:m.y,r:m.r})});return{words:r,heads:H}},
+  words2d(c,x){t=Math.max(0,x);evalAt(t);cam.updateMatrixWorld();REC=[];hud(c,t);const r=REC;REC=null;const H=[];F.cues.forEach(q=>{const R=q.A.per&&q.A.I.R;if(!R||!R.head||(q.on||q.hid)&&!q.A.I.g.visible)return;const m=mouthOf(q.A);if(m)H.push({A:q.A,hero:q===hcue,k:q.A.k,x:m.x,y:m.y,r:m.r})});return{words:r,heads:H}},
   objs:()=>W.A.map(A=>A.I),words:()=>F.ops||[],director:()=>F,focusK:()=>W.focus&&W.focus.k,
   /* the glitch audit: plays the whole film in steps and measures the REAL posed models at every step: anything inside anything,
      a camera inside a thing or under the floor, NaN, items left inside things, persons under the floor */
-  audit(step){step=step||.2;const bad=[],end=intro?F.acted+1.2:F.dur,hA=W.hero&&W.hero.A,acts=W.A.concat(hA?[hA]:[],F.gear||[]),add=s=>{if(bad.length<60)bad.push(s)};
+  audit(step){step=step||.2;const bad=[],end=intro?F.acted+1.2:F.dur,hA=W.hero&&W.hero.A,acts=[...new Set(W.A.concat(hA?[hA]:[],F.gear||[],F.cues.map(c=>c.A)))],add=s=>{if(bad.length<60)bad.push(s)};
    const cof=A=>F.cues.find(c=>c.A===A),offd=(A,t)=>{const c=cof(A);return c&&c.off&&t>=c.offT-.12};
    let tt0=0;const skip=(a,b)=>CW.FLAT.test(a.k)||CW.FLAT.test(b.k)||a.sup===b&&!offd(a,tt0)||b.sup===a&&!offd(b,tt0)||!!a.sup&&a.sup===b.sup&&!offd(a,tt0)&&!offd(b,tt0);
-   const slb=A=>{const g=A.I.g;if(A.gear&&!g.visible)return[];return CW.slabsOf(A.I).map((q,k)=>q?Object.assign(CW.obbR(q,g.position.x,g.position.z,g.rotation.y,0,g.position.y),{k}):null).filter(Boolean)};
+   const slb=A=>{const g=A.I.g;if((A.gear||A.help||A===hA||(cof(A)||{}).gone)&&!g.visible)return[];return CW.slabsOf(A.I).map((q,k)=>q?Object.assign(CW.obbR(q,g.position.x,g.position.z,g.rotation.y,0,g.position.y),{k}):null).filter(Boolean)};
    // anyone going somewhere goes head first (an animal is built looking +x, a person +z): no crab-walking, no moonwalking
    const PV=new Map();
    for(let tt=0;tt<=end+1e-6;tt+=step){evalAt(tt);tt0=tt;const at=" @"+tt.toFixed(1),cp=cam.position;
-    acts.forEach(A=>{if(!A.per&&!A.ani)return;const g=A.I.g,cur={x:g.position.x,z:g.position.z,r:g.rotation.y,t:tt},h=PV.get(A)||[];h.push(cur);while(h.length&&tt-h[0].t>.61)h.shift();PV.set(A,h);
+    acts.forEach(A=>{if(!A.per&&!A.ani)return;const g=A.I.g;if(!g.visible){PV.delete(A);return}const cur={x:g.position.x,z:g.position.z,r:g.rotation.y,t:tt},h=PV.get(A)||[];h.push(cur);while(h.length&&tt-h[0].t>.61)h.shift();PV.set(A,h);
      cur.y=g.position.y-(A.y||0);const o=h[0];if(!o||tt-o.t<.55||A.sup||h.some(q=>q.y>.3))return;const dx=cur.x-o.x,dz=cur.z-o.z,d=Math.hypot(dx,dz);if(d<1)return;let dr=cur.r-o.r;dr=Math.atan2(Math.sin(dr),Math.cos(dr));if(Math.abs(dr)>.5)return;
      const r=o.r+dr/2,fx=A.per?Math.sin(r):Math.cos(r),fz=A.per?Math.cos(r):-Math.sin(r),c=(fx*dx+fz*dz)/d;
      if(c<.5)add((A===hA?"hero":A.k)+(c<-.5?" moves backwards":" moves sideways")+" "+c.toFixed(2)+at)});
@@ -448,27 +588,29 @@ function cine(T,plan,sc,opt){
     const S=new Map();acts.forEach(A=>S.set(A,slb(A)));
     for(const A of acts){if(!isFinite(A.I.g.position.x+A.I.g.position.y+A.I.g.position.z))add("NaN "+A.k+at);if(A.per&&A.I.g.position.y<-.03)add("under the floor "+A.k+at);
      for(const q of S.get(A))if(q.y0<cp.y&&cp.y<q.y1&&W.cdist(q,cp.x,cp.z)<-.02){add("camera inside "+A.k+at);break}}
-    for(let i=0;i<acts.length;i++)for(let j=i+1;j<acts.length;j++){const a=acts[i],b=acts[j];if(skip(a,b))continue;
+    for(let i=0;i<acts.length;i++)for(let j=i+1;j<acts.length;j++){const a=acts[i],b=acts[j];if(skip(a,b))continue;{const e=(x,y)=>{const c=cof(x);return!!c&&!!c.eng&&!!c.engT&&tt>=c.eng[0]&&tt<=c.eng[1]&&c.engT.includes(y)||!!c&&!!c.engs&&c.engs.some(q=>tt>=q[0]&&tt<=q[1]&&q[2].includes(y))};if(e(a,b)||e(b,a))continue}
      if(a.gear||b.gear){const G=a.gear?a:b,o=a.gear?b:a,c=cof(G);if(!G.I.g.visible||o===hA&&(G.board||c.eng&&tt>=c.eng[0]&&tt<=c.eng[1]))continue}   // (he is on it)
      if(a===hA||b===hA){const o=a===hA?b:a,hy=hA.I.g.position.y;if(hy>.05&&!o.per&&W.cdist(W.box(o),hA.I.g.position.x,hA.I.g.position.z)<.3)continue}
      const sa=S.get(a),sb=S.get(b),fl=x=>x.length>0&&x.every(q=>q.y1<=.16);if(fl(sa)||fl(sb))continue;   // (flat on the floor: stepped on)
-     const m=W.sepA(null,null,0,0,sa,sb),tol=a.per||b.per||a.ani||b.ani?.1:.06;if(m&&m.o>tol)add((a===hA?"hero":a.k)+" inside "+(b===hA?"hero":b.k)+" "+m.o.toFixed(2)+at)}
+     const m=W.sepA(null,null,0,0,sa,sb),tol=a.per||b.per||a.ani||b.ani?.1:.06,bst=x=>{const c=cof(x),q=c&&c.S.length?CF.stepAt(c.S,tt):null;return!!q&&/^(exploded|burst|popped)$/.test(q.v)&&tt-q.t<.7};/* (the shreds of a balloon fly past everybody) */if(m&&m.o>tol&&!bst(a)&&!bst(b))add((a===hA?"hero":a.k)+" inside "+(b===hA?"hero":b.k)+" "+m.o.toFixed(2)+at)}
     ITM.forEach(x=>{if(!x.g.visible)return;const k=CF.stepAt(x.it.keys,tt);if(!k||k.m!=="at"||tt<k.t+.2)return;const q=x.g.position;
-     for(const A of W.A){if(k.T===A&&(k.pr||k.rs&&W.topAt(A,q.x,q.z)<q.y-.2))continue;/* (it stands on it, or is laid on its side: measured on the real surface) */for(const s of S.get(A))if(q.y>s.y0+.12&&q.y<s.y1-.12&&W.cdist(s,q.x,q.z)<-.25){add("item inside "+A.k+at);break}}})}
+     for(const A of W.A){if(k.T===A&&(k.sink||k.pr||k.rs&&(tt<k.t+(k.d||.2)+.1||[[0,0],[.2,0],[-.2,0],[0,.2],[0,-.2]].some(([a,b])=>W.topAt(A,q.x+a,q.z+b)<q.y+.06))))continue;/* (it stands on it, or is laid on its side: measured on the real surface) */for(const s of S.get(A))if(q.y>s.y0+.12&&q.y<s.y1-.12&&W.cdist(s,q.x,q.z)<-.25){add("item inside "+A.k+at);break}}})}
    if(!intro){(F.ops||[]).forEach(o=>{if(CF.VB[o.k]&&CF.VB[o.k].m==="proj"&&!/^(throw|shoot|roll|kick)$/.test(o.k))add("throw without a throw verb: "+o.k)})}
    evalAt(t);return[...new Set(bad)]},
   dispose(){if(disposed)return;disposed=true;try{W.dispose()}catch(e){}ITM.forEach(x=>{scene.remove(x.g);if(x.br)scene.remove(x.br)});patches.forEach(q=>{if(q.g&&q.g.parent)q.g.parent.remove(q.g)});if(W.hero){scene.remove(W.hero.A.I.g);if(W.hero.A.I.R.dispose)W.hero.A.I.R.dispose()}GL.forEach(g=>scene.remove(g));fx.dispose();own.forEach(o=>o&&o.dispose&&o.dispose());
    scene.traverse(o=>{if(o.isMesh&&o.geometry&&!o.geometry.userData.keep)o.geometry.dispose()})}};
  if(typeof PATCH!=="undefined")ITM.forEach(x=>{if(!x.it.keys.some(k=>k.m==="shade"))return;try{const c=x.it.p.c;x.br=PATCH.brolly(c&&BK3.gy?BK3.mixC(c,0xd3262b,.45):0xd3262b,own);x.br.visible=false;scene.add(x.br)}catch(e){console.warn("patch: "+e.message)}});
  if(patches.length){patches.sort((a,b)=>a.p.t-b.p.t);patches.forEach(q=>{try{const p=q.p,it=ITM.find(x=>x.it.p.id===p.id),c=F.cueOf(p.A);patches.forEach(o=>{if(o.g)o.g.visible=true});actAt(p.t+(p.md||0)+.02);
-   const col=it&&it.it.p.c!=null?it.it.p.c:null;p.col=p.kind==="tape"?(col!=null?BK3.mixC(col,0xaab4c8,.6):0xaab4c8):p.kind==="cover"?(col!=null?col:0xa83232):col!=null&&!/rope/.test(it.id)?BK3.mixC(col,0xb88a4c,.25):0xa8743c;
+   const col=it&&it.it.p.c!=null?it.it.p.c:null;p.col=p.kind==="sew"?0xe8423f:p.kind==="tape"?(col!=null?BK3.mixC(col,0xaab4c8,.6):0xaab4c8):p.kind==="cover"?(col!=null?col:0xa83232):col!=null&&!/rope/.test(it.id)?BK3.mixC(col,0xb88a4c,.25):0xa8743c;
    if(p.kind==="cover"){const w=p.A.per?p.A:(p.A.riders||[]).find(r=>r.per);if(w){const z=CF.posAt(F.cueOf(w),p.t);p.slim=W.A.some(B=>B!==w&&B!==w.sup&&!CW.FLAT.test(B.k)&&W.box(B).y0<1.2&&W.cdist(W.box(B),z.x,z.z)<.95)}}
    q.g=PATCH.make(p,p.A,CF.yawAt(c,p.t),own)}catch(e){console.warn("patch: "+e.message)}});patches.forEach(o=>{if(o.g)o.g.visible=false})}
+ // (what is put on a thing: its real top just when it lands there, whatever moment is looked at first)
+ ITM.forEach(x=>{if(x.M)x.it.keys.forEach(k=>{if(k.m!=="at"||!k.T||!(k.rs||k.pr)||k.T.per||k.t>1e8)return;try{actAt(k.t+(k.d||.24));if(k.T.I.model){k.T.I.model.updateWorldMatrix(true,false);k.mi=k.T.I.model.matrixWorld.clone().invert()}if(k.rs&&k.p)k.ry=topUnder(k.T,x,k,new T.Vector3(k.p[0],k.p[1],k.p[2]))}catch(e){console.warn("top: "+e.message)}})});
  try{planLabels()}catch(e){console.warn("labels: "+e.message)}
  evalAt(0);return api}
 /* stretch or squeeze a compiled film in time (it must last 10–50 s) */
-function rescale(F,k){const s=x=>x>1e8?x:x*k;F.cues.forEach(c=>{c.P.forEach(p=>p.t=s(p.t));c.Y.forEach(y=>{y.t=s(y.t);y.d*=Math.min(1,k)});c.Q.forEach(q=>q.t=s(q.t));c.S.forEach(q=>{q.t=s(q.t)});if(c.on)c.on=c.on.map(s);if(c.eng)c.eng=c.eng.map(s)});
- (F.items||[]).forEach(it=>it.keys.forEach(q=>{q.t=s(q.t);if(q.t1!=null)q.t1=s(q.t1)}));F.fx.forEach(e=>{e.t0=s(e.t0);e.t1=s(e.t1)});F.shots.forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1);if(q.len)q.len*=k});
+function rescale(F,k){const s=x=>x>1e8?x:x*k;F.cues.forEach(c=>{c.P.forEach(p=>p.t=s(p.t));c.Y.forEach(y=>{y.t=s(y.t);y.d*=Math.min(1,k)});c.Q.forEach(q=>q.t=s(q.t));c.S.forEach(q=>{q.t=s(q.t)});if(c.on)c.on=c.on.map(s);if(c.eng)c.eng=c.eng.map(s);if(c.engs)c.engs=c.engs.map(q=>[s(q[0]),s(q[1]),q[2]]);if(c.offT!=null)c.offT=s(c.offT);if(c.shr)c.shr=c.shr.map(s);if(c.hid)c.hid=c.hid.map(h=>h.map(s));if(c.grow)c.grow=c.grow.map(s);if(c.roll!=null)c.roll=s(c.roll);if(c.held){c.held.t1=s(c.held.t1);c.held.t2=s(c.held.t2)}if(c.hush)c.hush=c.hush.map(s);if(c.ride)c.ride.forEach(r=>{for(const k of['t0','t1','t2','t3'])r[k]=s(r[k])});if(c.X)c.X.forEach(x=>{x.t0=s(x.t0);x.t1=s(x.t1)})});(F.ropes||[]).forEach(r=>{r.t0=s(r.t0);r.t1=s(r.t1)});
+ (F.items||[]).forEach(it=>it.keys.forEach(q=>{q.t=s(q.t);if(q.t1!=null)q.t1=s(q.t1)}));F.fx.forEach(e=>{e.t0=s(e.t0);e.t1=s(e.t1)});F.shots.forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1);if(q.len)q.len*=k;if(q.key)q.key=q.key.map(s)});(F.cards||[]).forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1)});
  F.caps.forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1)});F.pops.forEach(q=>q.t=s(q.t));F.bubs.forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1)});(F.tags||[]).forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1)});
  F.meter.forEach(q=>q[0]=s(q[0]));F.sfx.forEach(q=>q.t=s(q.t));F.slow.forEach(q=>{q[0]=s(q[0]);q[1]=s(q[1])});(F.dim||[]).forEach(q=>q[0]=s(q[0]));F.flash.forEach(q=>q[0]=s(q[0]));F.shk.forEach(q=>q[0]=s(q[0]));
  (F.patches||[]).forEach(q=>q.t=s(q.t));(F.wob||[]).forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1)});if(F.stamp)F.stamp.t=s(F.stamp.t);if(F.clap)F.clap=[0,F.clap[1]];if(F.patchEnd)F.patchEnd=s(F.patchEnd);

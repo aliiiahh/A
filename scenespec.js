@@ -35,7 +35,7 @@ const ENV_PLACE=["street","office","majlis","party","mall","workshop","desert","
 const AL={};const A=(s,k)=>s.split("|").forEach(w=>{AL[w]=k});
 // ---- kind aliases (English + Arabic + common model spellings) ----
 [["car|automobile|camry|vehicle|taxi|سيارة|السيارة|كامري|تاكسي","sedan"],["hilux|pick_up|pickup_truck|هايلوكس|ونيت|الونيت|غمارتين","pickup"],["jeep|landcruiser|land_cruiser|4x4|جيب|الجيب|جمس|شاص|لاندكروزر","suv"],
- ["schoolbus|school_bus|coach|باص|الباص|حافلة","bus"],["lorry|tanker|water_truck|وايت|شاحنة|تريلا","truck"],["bicycle|cycle|دراجة|الدراجة|سيكل|بسكليت","bike"],["motorcycle|scooter|motor|دباب|دبّاب|موتر","motorbike"],
+ ["schoolbus|school_bus|coach|باص|الباص|حافلة","bus"],["lorry|tanker|water_truck|وايت|شاحنة|تريلا","truck"],["bicycle|cycle|دراجة|الدراجة|سيكل|بسكليت","bike"],["motorcycle|scooter|motor|دباب|دبّاب","motorbike"],
  ["patrol|patrol_car|دورية|الدورية","police_car"],["trolley|shopping_cart|basket_cart|عربة|عربية|عربة_التسوق","cart"],
  ["person|guy|male|father|dad|uncle|brother|friend|driver|customer|employee|colleague|player|hero|رجل|الرجل|ابو|أبو|العم|عم|خال|اخو|أخو|زميل|موظف|زبون|سواق|صاحبك","man"],
  ["lady|mother|mom|aunt|female|wife|sister|امرأة|المرأة|ام|أم|الأم|خالة|عمة|اخت|أخت","woman"],["child|kid|son|baby|toddler|ولد|الولد|طفل|الطفل|ابن|صغير","boy"],["daughter|little_girl|بنت|البنت|طفلة","girl"],
@@ -59,6 +59,7 @@ const AL={};const A=(s,k)=>s.split("|").forEach(w=>{AL[w]=k});
  ["traffic_signal|signal|إشارة|الإشارة|اشارة","traffic_light"],["street_light|streetlight|عمود_إنارة","lamp_post"],["road_sign|signboard|لوحة","sign"],["traffic_cone|قمع|كون","cone"],["drain|sewer|بالوعة|البالوعة|مجرى","manhole"],["bus_station|محطة|المحطة","bus_stop"],
  ["camp_tent|bedouin_tent|خيمة|الخيمة|بيت_شعر","tent"],["campfire|bonfire|fireplace|embers|coals|نار|النار|جمر|الجمر|شبة|فحم","fire_pit"],["logs|wood_pile|حطب|الحطب","firewood"],["شجرة|الشجرة","tree"],["palm_tree|نخلة|النخلة|نخل","palm"],["shrub|شجيرة","bush"],["stone|boulder|حجر|صخرة","rock"],
  ["sand_dune|sand|dunes|طعس|الطعس|كثيب|رمل|الرمل","dune"],["water|flood|water_puddle|ماء|الماء|مويه|بركة|مستنقع","puddle"],["rain_cloud|storm_cloud|غيمة|سحابة|الغيم","cloud"],
+ ["بوابة|البوابة","door"],["حنفية|الحنفية|صنبور|المجلى","sink"],["نور|النور|الأنوار|انوار|اضاءات","lamp"],["كهرباء|الكهرباء|كهرب|الكهرب","fuse_box"],["مكتب|المكتب","desk"],["مسجل|المسجل|سبيكر|السبيكر","speaker"],["قهوة|القهوة|الدلال|دلال","dallah"],["شاي|الشاي","teapot"],["جدار|الجدار|حيطة","wall"],["زجاج|الزجاج|دريشة|الدريشة","window"],["كراسي|الكراسي","chair"],["طاولات|الطاولات","table"],["كنبات|الكنبات","sofa"],["سيارات|السيارات|موتر|الموتر|موتري","sedan"],["شنط|الشنط|شناط","bag"],["جوالات|الجوالات","phone"],["سندويتش|السندويتش|ساندويتش|برجر|بيتزا|شاورما","food"],["كاسات|الكاسات|بيالة|البيالة|بيالات","cup"],
  ["parasol|مظلة|المظلة|شمسية","umbrella"],["suitcase|briefcase|backpack|handbag|شنطة|الشنطة|حقيبة","bag"],["carton|package|كرتون|صندوق","box"],["cash|riyal|riyals|bill|bills|coins|فلوس|ريال|الفاتورة|فاتورة","money"],["credit_card|bank_card|بطاقة|البطاقة","card"],["football|soccer_ball|كرة|الكورة","ball"],["teddy|teddy_bear|doll|plush|دبدوب|دمية|لعبة|اللعبة","toy"],["كتاب","book"],
  ["torch|كشاف|الكشاف","flashlight"],["fanoos|فانوس|الفانوس","lantern"],["شمعة","candle"],["بوصلة","compass"],["حبل|الحبل","rope"],["sufra|tablecloth|picnic_mat|بطانية|سفرة|السفرة|فرشة|الفرش","blanket"]].forEach(p=>A(p[0],p[1]));
 // ---- state aliases ----
@@ -80,11 +81,29 @@ const PGEO={box:"box",cube:"box",rect:"box",cuboid:"box",cyl:"cyl",cylinder:"cyl
 const norm=s=>String(s==null?"":s).trim().toLowerCase().replace(/[\s\-]+/g,"_").replace(/[^\p{L}\p{N}_]/gu,"");
 function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m||!n)return m+n;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const q=[i];for(let j=1;j<=n;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[n]}
 const ALL_NAMES=KINDS.concat(Object.keys(AL));
-function kindOf(raw){const w=norm(raw);if(!w)return null;if(FAMOF[w])return w;if(AL[w])return AL[w];
+// Arabic as people type it: «الدله», «مويه», «سياره»
+const arN=s=>s.replace(/[\u064b-\u0652\u0640]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/ؤ/g,"و").replace(/ئ/g,"ي"),ALN={};Object.keys(AL).forEach(k=>{const n=arN(k);if(!ALN[n])ALN[n]=AL[k]});
+// one slip of the finger («البيت» is no slip for «البنت», nor «الحل» for «الحبل»): two letters swapped, one that sounds like it, a long vowel more or less
+const TWINS=["ضظ","سصث","ذزدظ","تط","قكغ","حه"];
+function slip(a,b){if(Math.min(a.length,b.length)<5||/^(جولات|مروحيه)$/.test(a))return false;let i=0;while(i<a.length&&a[i]===b[i])i++;if(a.length===b.length)return a.slice(i+2)===b.slice(i+2)&&a[i]===b[i+1]&&a[i+1]===b[i]||a.slice(i+1)===b.slice(i+1)&&TWINS.some(g=>g.includes(a[i])&&g.includes(b[i]));
+ const [s,l]=a.length<b.length?[a,b]:[b,a];return l.length===s.length+1&&l.slice(i+1)===s.slice(i)&&(/[اوي]/.test(l[i])||l[i]===l[i-1])}
+function kindOf(raw){const w=norm(raw);if(!w)return null;if(FAMOF[w])return w;if(AL[w])return AL[w];const wn=arN(w);if(ALN[wn])return ALN[wn];
+ if(/^[ء-ي]/.test(wn)){// «للسيارة», «بالحبل», «سيارتي», «جوالنا»
+  const m=wn.match(/^[وف]?(?:بال|كال|لل|ال)(...+)$/);if(m&&ALN[m[1]])return ALN[m[1]];const q=wn.match(/^(...+?)(?:ي|نا|ه|ها|هم|ك|كم)$/);if(q){const b=q[1];if(ALN[b])return ALN[b];if(/ت$/.test(b)&&ALN[b.replace(/ت$/,"ه")])return ALN[b.replace(/ت$/,"ه")]}}
  const s1=w.replace(/(es|s)$/,"");if(FAMOF[s1])return s1;if(AL[s1])return AL[s1];
  const parts=w.split("_");for(let i=parts.length-1;i>=0;i--){if(FAMOF[parts[i]])return parts[i];if(AL[parts[i]])return AL[parts[i]]}   // "white_pickup" -> pickup
+ if(/^[ء-ي]/.test(wn)){const b=wn.replace(/^[وف]?(?:بال|كال|لل|ال)(?=...)/,"");if(b.length>4)for(const n in ALN)if(n[0]===b[0]&&!/^ال/.test(n)&&slip(b,n))return ALN[n];return null}
  if(w.length>=4){let best=null,bd=9;for(const n of ALL_NAMES){if(Math.abs(n.length-w.length)>2)continue;const d=lev(w,n);if(d<bd){bd=d;best=n}}if(best&&bd<=(w.length>=7?2:1))return FAMOF[best]?best:AL[best]}
  return null}
+/* what a name means among the things a scene has: itself, else the one most like it («الطاولة» in a hall is its round table), a person
+   for a person, a car for a car; -1: nothing there answers to it */
+const LIKE=["table round_table desk","chair sofa cushion bed","tv screen monitor laptop","laptop monitor keyboard","lamp bulb chandelier lantern lamp_post candle","pot pan kettle rice_tray stove","stove oven","oven stove toaster","cup finjan juice milk","finjan cup dallah","dallah teapot kettle","teapot kettle dallah cup","tray plate bowl rice_tray","plate bowl tray rice_tray","food rice_tray cake sweets bread egg onion plate","rice_tray pot food","cake sweets","carpet blanket","blanket carpet","bag box crate toolbox","box crate bag toolbox","crate box","fire_pit firewood stove","firewood fire_pit","tree palm bush plant","palm tree bush","bush plant tree","plant bush tree","dune rock","puddle manhole pipe sink","door window elevator","window curtain door","curtain window","cable rope fuse_box","fuse_box cable bulb lamp ac","mic speaker","speaker mic dj_booth","dj_booth speaker","saw vise drill","drill saw hammer","hammer saw drill","vise saw","pipe sink","sink pipe","barrel bucket paint_can","bucket barrel paint_can","paint_can bucket","money card atm cashier","card atm money","atm card cashier","cashier shelf atm money","phone laptop","elevator escalator door","escalator elevator","camera phone","sign traffic_light cone","traffic_light sign lamp_post","cone sign","manhole puddle","plank nail ladder crate","nail plank","tire jack","jack tire","knife cutting_board","cutting_board knife","shelf cashier","printer papers laptop","papers printer desk","keyboard laptop monitor","monitor laptop screen","screen tv monitor","toy ball","ball toy","incense tray","gift box","kettle teapot pot","juice cup milk","milk cup juice","bread food plate","egg food pan","onion food knife","sweets cake food tray","ac fan","fan ac","bed sofa","sofa chair cushion","cushion sofa chair","round_table table desk","desk table round_table"].reduce((o,l)=>{const a=l.split(" ");o[a[0]]=a;return o},{}),
+ GROWN=/^(man|guest|elder|woman|boss)$/;
+function pick(k,cast){const at=q=>cast.findIndex(c=>c&&c.k===q);let i=at(k);if(i>=0)return i;const f=FAMOF[k];
+ if(f==="person")return GROWN.test(k)?cast.findIndex(c=>c&&c.fam==="person"&&GROWN.test(c.k)):-1;if(f==="animal")return -1;
+ if(f==="vehicle"&&!/^(cart|bike|motorbike)$/.test(k))return cast.findIndex(c=>c&&c.fam==="vehicle"&&!/^(police_car|cart|bike|motorbike)$/.test(c.k));
+ if(/^(bike|motorbike)$/.test(k))return at(k==="bike"?"motorbike":"bike");
+ for(const q of LIKE[k]||[]){i=at(q);if(i>=0)return i}return -1}
 function stateOf(raw,fam){const set=fam==="person"?STS.person:fam==="animal"?STS.animal:STS.obj,w=norm(raw);if(!w)return null;if(set.includes(w))return w;
  let a=SAL[w]||SAL[w.replace(/(ing|ed)$/,"")]||(STS.obj.includes(w)||STS.person.includes(w)||STS.animal.includes(w)?w:null);
  if(!a)for(const p of w.split("_"))if(set.includes(p)||SAL[p]){a=set.includes(p)?p:SAL[p];break}
@@ -184,7 +203,7 @@ function forScenario(sc){sc=sc||{};const env=Number.isInteger(sc.env)&&sc.env>=0
 const r2=v=>Math.round(v*100)/100;
 const pack=sp=>sp?JSON.stringify({p:sp.place,t:sp.time,w:sp.weather,f:sp.focus,s:sp.src,o:sp.objects.map(o=>{const a=[o.k,o.st,r2(o.x),r2(o.z)],e={};if(o.rot)e.r=Math.round(o.rot);if(o.s!==1)e.s=r2(o.s);if(o.c)e.c=o.c;if(o.on!=null)e.on=o.on;if(o.to!=null)e.to=o.to;if(o.fx)e.fx=o.fx;if(o.n)e.n=o.n;if(o.parts)e.parts=o.parts;if(o.by)e.by=1;if(Object.keys(e).length)a.push(e);return a})}):"";
 function unpack(s){try{const j=typeof s==="string"?JSON.parse(s):s;if(!j||!Array.isArray(j.o))return null;const r=repair({place:j.p,time:j.t,weather:j.w,focus:j.f,objects:j.o.map(a=>Object.assign({k:a[0],st:a[1],x:a[2],z:a[3]},a[4]||{}))},{});if(!r)return null;r.spec.src=j.s||"ai";return r.spec}catch(e){return null}}
-return{AL,FAM,FAMOF,KINDS,STS,FX,PLACES,TIMES,WEATHER,ENV_PLACE,kindOf,stateOf,repair,covers,parseLine,bystanders,forScenario,bank,pack,unpack,
+return{AL,FAM,FAMOF,KINDS,LIKE,pick,STS,FX,PLACES,TIMES,WEATHER,ENV_PLACE,kindOf,stateOf,repair,covers,parseLine,bystanders,forScenario,bank,pack,unpack,
  /* the vocabulary exactly as the Worker prompt lists it (a test compares them) */
  vocab:()=>({kinds:KINDS.join(" "),obj:ST.obj,person:ST.person,animal:ST.animal,fx:FX.join(" "),places:PLACES.join(" ")})}})();
 if(typeof module!=="undefined")module.exports=SSPEC;

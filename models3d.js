@@ -89,6 +89,8 @@ let PP=null;const person=(k,o)=>PP.person(k,o),pose=(R,st,t,ph)=>PP.pose(R,st,t,
    ANIMALS live in animals3d.js (skins, joints, gaits, moods): it hands itself in with MD3.animals()
    ===================================================================================== */
 let AN=null;const animal=(k,o)=>AN.make(k,o),animalPose=(R,st,t,ph)=>AN.pose(R,st,t,ph),animals=a=>{AN=a};
+/* a pixel heart, row by row: [middle, width, height, colour] */
+const HEART=[[-1.5,2,2.5,0xff8aa6],[1.5,2,2.5,0xff5a78],[0,7,1.5,0xff3d5e],[0,7,.5,0xff3d5e],[0,5,-.5,0xf02a50],[0,3,-1.5,0xd81e46],[0,1,-2.5,0xb81438]];
 /* =====================================================================================
    FX — analytic particles. emit(kind, anchor Object3D, offset, opt) registers an emitter.
    ===================================================================================== */
@@ -147,6 +149,9 @@ function FXSys(scene){const ico=n=>{const q=new T.IcosahedronGeometry(1,n),a=q.a
    for(let k=0;k<110;k++){const u=(t*(.5+rnd(k)*.4)+rnd(k*3))%1;put("t",-18+u*36,.12+Math.pow(rnd(k*5),1.5)*6.8+Math.sin(u*8+k)*.25,-7+rnd(k*7)*11,.02+rnd(k*13)*.012,C[k%3],0,0,16+rnd(k*11)*30,1,1)}
    for(let k=0;k<60;k++){const u=(t*(.42+rnd(k)*.2)+rnd(k*3))%1,b=(u*9+rnd(k*5))%1;put("t",-16+u*32,.04+Math.sin(b*Math.PI)*.28,-5+rnd(k*7)*8.5,.035,C[k%3],k,u*20)}},
   leaves:(o,t,x,y,z,s,i)=>{for(let k=0;k<40;k++){const u=(t*.25+rnd(k))%1;put("g",-14+u*30,.3+rnd(k*3)*5+Math.sin(t*3+k)*.5,-6+rnd(k*7)*12,.1,k%3?0x7a9a3a:0xc9a05e,t*5+k,t*3,1.4,.2,1)}},
+  // the rain of one small cloud: straight threads from its belly to the floor (h: how far that is, w: how wide it is), a crown where each lands
+  shower:(o,t,x,y,z,s,i)=>{const h=o.h||4,w=o.w||1.4;for(let k=0;k<64;k++){const u=(t*1.35+rnd(k))%1,X=x+(rnd(k*3)-.5)*2*w,Z=z+(rnd(k*7)-.5)*w*1.2,Y=y-u*h;put("t",X,Y,Z,.04,k%3?0xdcefff:0x8fc4ff,0,0,1,8+rnd(k*5)*6,1);
+    if(u>.86){const v=(u-.86)/.14;for(let j=0;j<3;j++)put("w",X+Math.cos(j*2.1+k)*v*.22,y-h+.06+Math.sin(v*Math.PI)*.16,Z+Math.sin(j*2.1+k)*v*.22,.07*(1-v*.5),0xbfe2ff)}}},
   starsky:(o,t,x,y,z,s,i)=>{for(let k=0;k<120;k++){const tw=.6+.4*Math.sin(t*2+k);put("g",-40+rnd(k)*80,9+rnd(k*3)*18,-34+rnd(k*5)*4,.06*tw+.02,0xffffff)}},
   burst:(o,t,x,y,z,s,i)=>{const u=Math.min(1,(t-(o.t0||0))*1.6);if(u>=1){o.done=1;return}if(u<0)return;for(let k=0;k<30;k++){const a=rnd(k+i)*6.28,b=rnd(k*3+i)*1.2,e=1-Math.pow(1-u,2.4);put("c",x+Math.cos(a)*e*1.7*s,y+.2+b*e*1.1*s,z+Math.sin(a)*e*1.05*s,s*(.14+u*.24)*Math.pow(1-u,.8)*(.7+rnd(k*7)*.6),o.col||0xe6dcc8,k,u)}},
   // one-shots (o.t0): impact sparks, success twinkles, a ground shock ring, flying debris
@@ -171,6 +176,11 @@ function FXSys(scene){const ico=n=>{const q=new T.IcosahedronGeometry(1,n),a=q.a
    if(o.bits!==0)for(let k=0;k<12;k++){const a=rnd(k*7+i)*6.28,v=(1.6+rnd(k*9)*2.2)*s,vy=(1.8+rnd(k*11)*2.4)*s,q=Math.min(u*d,1.05),yy=y+vy*q-4.9*q*q;if(yy<0)continue;put("p",x+Math.cos(a)*v*q,yy,z+Math.sin(a)*v*q*.7,.07*s*(1-u),c,u*9+k,u*6)}},
   wave1:(o,t,x,y,z,s,i)=>{const u=(t-o.t0)/1.3;if(u>=1){o.done=1;return}if(u<0)return;for(let w=0;w<3;w++){const uu=u*1.6-w*.25;if(uu<=0||uu>=1)continue;const r=(.35+uu*1.7)*s;for(let j=0;j<22;j++){const a=j/22*6.28;put("g",x+Math.cos(a)*r,y+Math.sin(a)*r*.85,z+.35,.075*s*(1-uu),o.col||0xffe14d)}}},
   fling:(o,t,x,y,z,s,i)=>{const u=(t-o.t0)/.9;if(u>=1){o.done=1;return}if(u<0)return;const c=o.col||0x6fc3ff;for(let k=0;k<16;k++){const a=rnd(k+i)*6.28,v=(1.2+rnd(k*3+i)*1.6)*s,vy=(1.4+rnd(k*5+i)*1.8)*s,q=u*.9,yy=y+vy*q-4.9*q*q;if(yy<0)continue;put("w",x+Math.cos(a)*v*q,yy,z+Math.sin(a)*v*q*.7,.06*s*(1-u*.5),c)}},
+  // (pixel hearts that rise and sway; banknotes that flutter down out of a hand; the spark that runs along a fuse to o.to)
+  hearts:(o,t,x,y,z,s,i)=>{for(let k=0;k<4;k++){const u=(t*.5+k/4)%1,q=.036*s*(u<.18?u/.18:u>.78?(1-u)/.22:1),X=x+(k%2?.5:-.5)*(.35+rnd(k+i)*.8)*s+Math.sin(u*7+k*2)*.12,Y=y+.1+u*1.35*s;if(q<.004)continue;HEART.forEach(([a,w,j,c])=>put("g",X+a*q,Y+j*q,z,q,c,0,0,w,1,1))}},
+  bills:(o,t,x,y,z,s,i)=>{for(let k=0;k<10;k++){const u=(t*.8+k/10)%1,a=rnd(k+i)*6.28,r=(.15+u*.95)*s,Y=y+(1.25*u-2.7*u*u)*s;if(Y<.05)continue;put("g",x+Math.cos(a)*r+Math.sin(t*6+k)*.07,Y,z+Math.sin(a)*r*.6,.21*s,k%3?0x4fbf6a:0xa9e8b2,Math.sin(t*7+k)*.8+.5,t*2+k,1.7,.09,.95)}},
+  fuse:(o,t,x,y,z,s,i)=>{const to=o.to,u=(t-o.t0)/(o.d||1.2);if(!to)return;if(u>=1){o.done=1;return}if(u<0)return;const wx=q=>x+(to.x-x)*q+Math.sin(q*9)*.12*(1-q),wz=q=>z+(to.z-z)*q+Math.cos(q*8)*.1*(1-q);for(let k=0;k<26;k++){const q=k/25;if(q>u)put("t",wx(q),y,wz(q),.05,0x3a2a20,0,0,2.4,.6,.8)}
+   const X=wx(u),Z=wz(u);for(let k=0;k<12;k++){const v=(t*4+k/12)%1,a=rnd(k*3+Math.floor(t*4+k/12))*6.28;put("g",X+Math.cos(a)*v*.34,y+.05+v*.5-v*v*.3,Z+Math.sin(a)*v*.3,.075*(1-v),v<.4?0xffffff:0xffd23a)}put("g",X,y+.06,Z,.15,0xfff3a0,t*9,t*7)},
   // directed: a spray stream from x,y,z to o.to (a Vector3 the stage moves), a wind spiral (spin) toward o.to
   stream:(o,t,x,y,z,s,i)=>{const to=o.to;if(!to)return;const dx=to.x-x,dy=to.y-y,dz=to.z-z,L=Math.hypot(dx,dy,dz)||1;for(let k=0;k<36;k++){const u=(t*2.3+k/36)%1,sp=(rnd(k+i)-.5)*.4*u;put("w",x+dx*u+sp,y+dy*u+Math.sin(u*Math.PI)*L*.08+(rnd(k*3+i)-.5)*.18*u,z+dz*u+sp*.6,(.07+u*.08)*s,o.col||0x6fc3ff)}
    for(let k=0;k<10;k++){const u=(t*1.5+k/10)%1,a=rnd(k*7+i)*6.28;put("w",to.x+Math.cos(a)*u*.9,to.y+u*.6-u*u*.9,to.z+Math.sin(a)*u*.6,.09*s*(1-u),o.col||0x6fc3ff)}},
@@ -195,8 +205,8 @@ const LIQ={dallah:0x6b3e1a,finjan:0x8a5a2a,teapot:0x8a3a12,kettle:0x9fd8ff,cup:0
 const ELEC=new Set("tv ac lamp chandelier fan phone laptop printer keyboard monitor water_cooler elevator escalator atm cashier screen fridge stove oven toaster drill fuse_box bulb cable traffic_light lamp_post speaker mic camera dj_booth clock flashlight".split(" "));
 let SEED=0;
 function inst(o,ctx){ctx=ctx||{};const sd=o.seed!=null?o.seed|0:++SEED;// a caller's seed makes the same scene look and move the same on every build and every device
- const k=o.k,fam=typeof SSPEC!=="undefined"?SSPEC.FAMOF[k]:null,wrap=grp(),I={o,k,fam,g:wrap,st:o.st,ph:rnd(sd)*10,emit:[],t0:0};
- let R=null,model;const opt={c:o.c,s:1,seed:sd,parts:o.parts,n:o.n,hero:o.hero};
+ const k=o.k,fam=(typeof SSPEC!=="undefined"?SSPEC.FAMOF[k]:null)||(typeof PPL!=="undefined"&&PPL.LOOK[k]?"person":typeof ANI!=="undefined"&&ANI.SP[k]?"animal":null),wrap=grp(),I={o,k,fam,g:wrap,st:o.st,ph:rnd(sd)*10,emit:[],t0:0};
+ let R=null,model;const opt={c:o.c,s:1,seed:sd,parts:o.parts,n:o.n,hero:o.hero,txt:o.txt};
  try{if(fam==="person"){R=person(k,opt);model=R.root}
   else if(fam==="animal"){R=animal(k,opt);model=R.root}
   else{const f=KB[k]||KB.crate;R=f(H,opt)||{};model=R.g;if(!model)throw new Error("no model")}}

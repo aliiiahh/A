@@ -141,7 +141,7 @@ function quad(k,opt){const q=SP[k]||SP.dog,c=opt&&opt.c?hex(opt.c):q.col,root=gr
  let tp=bk;R.tail=q.tn.map((l,i)=>{const g=part(tp,"tl"+i,B=>P.tl(B,i),i?[-q.tn[i-1],0,0]:[q.tl[0],q.tl[1],0]);tp=g;return g});
  for(let i=0;i<4;i++){const f=i<2,s=i%2?-1:1,L=f?q.F:q.B,h=f?q.f:q.b,n=f?"f":"b",g1=part(f?fr:bk,n+0,P[n+0],[h[0],h[1],s*h[2]]),g2=part(g1,n+1,P[n+1],[0,-L[0],0]),g3=part(g2,n+2,P[n+2],[0,-L[1],0]),g4=part(g3,"pw",P.pw,[0,-L[2],0]);R.legs.push({g1,g2,g3,g4,f,s,L,h})}
  const sc=q.s*(opt&&opt.s||1);root.scale.setScalar(sc);R.sc=sc;R.muz=q.muz;
- R.h=(q.y+q.nk[1]+q.nl*cos(q.na)+.3)*sc;R.top=(q.y+(k==="camel"?1.05:.3))*sc;R.w=(q.f[0]-q.b[0]+1.1)*sc;pose(R,"idle",0,0);return R}
+ R.h=(q.y+q.nk[1]+q.nl*cos(q.na)+.3)*sc;R.top=(q.y+(q.tp||(k==="camel"?1.05:.3)))*sc;R.w=(q.f[0]-q.b[0]+1.1)*sc;pose(R,"idle",0,0);return R}
 /* a leg to its foot: the paw's sole at (px, py) in the frame of the root (py above the floor), dz across, the last bone leaning by a3, toes down by tq;
    knee: +1 it bends forward (hind legs), -1 back (front legs); th: how its half of the spine is turned */
 function legTo(R,L,px,py,dz,a3,tq,th,X,Y,knee){const q=R.q,hx=X+cos(th)*L.h[0]-sin(th)*L.h[1],hy=Y+sin(th)*L.h[0]+cos(th)*L.h[1],[l1,l2,l3]=L.L;
@@ -176,7 +176,9 @@ function pose(R,st,t,ph){if(R.kind==="ants")return antPose(R,st,t+(ph||0));if(R.
   switch(st){
   case"run":{// nowhere to run: it bounces on its front feet
    const a=t*7,h=max(0,sin(a));pt=.05+h*.28;y+=.02+h*.05;for(let i=0;i<2;i++){F[i].y=h*.42;F[i].x+=h*.1;F[i].a-=h*1.1;F[i].t=h*.9}na-=h*.1;jw=k==="dog"||k==="fox"?.35:.15;tw=sin(t*14)*.5;er+=h*.4;hy=0;fx="dust";break}
-  case"angry":if(k==="dog"||k==="fox"||k==="cat"){// it barks: down in front, neck out, a jolt with every bark
+  case"angry":if(k==="lion"){// it roars: the head goes back and the jaw drops, and it shakes its mane
+    const b=ez(cl(sin(t*2.9)*1.7+.1,0,1));pt=-.05+b*.05;y-=.03;F[0].x+=.12;F[1].x+=.04;na=q.na+.28-b*.45;hp=q.hp+b*.3;hr=b*sin(t*31)*.05;hy=0;jw=.08+b*.85;ta=.55;tb=.1;tw=sin(t*4)*.35;er=-.5;br=1;fx=b>.35?"bark":null}
+   else if(k==="dog"||k==="fox"||k==="cat"){// it barks: down in front, neck out, a jolt with every bark
     const b=k==="cat"?.5:Math.pow(max(0,sin(t*9)),.6);if(k==="cat"){y+=.05;fl=.34;pt=.02;na=q.na+.35;hp-=.05;ta=1.5;tb=0;tw=sin(t*24)*.05;jw=.42;er=-.7;F[0].x-=.08;F[1].x-=.08;F[2].x+=.1;F[3].x+=.1}else{pt=-.13+b*.05;y-=.05-b*.03;x=.05+b*.05;F[0].x+=.12;F[1].x+=.05;F[2].x-=.1;F[3].x-=.03;na=q.na+.1-b*.12;hp+=.05+b*.16;jw=.12+b*.6;ta=k==="dog"?1.15:.4;tw=sin(t*18)*.1;tb=0;er=-.35-b*.2}hy=0;br=1;fx=k==="cat"?null:"bark"}
    else{// a stamp of the hoof, the head low
     const b=(t*1.5)%1,h=b<.45?ez(b/.45):b<.6?1-(b-.45)/.15:0;pt=-.05;F[0].y=h*.24;F[0].x+=.1*h;F[0].a-=h*1.1;F[0].t=h*.6;na=q.na+.42;hp=q.hp-.35+(b>.55&&b<.75?.1:0);er=-.5;jw=.1;tw=sin(t*16)*.25;hy=0;br=1;fx="steam"}break;
@@ -189,7 +191,7 @@ function pose(R,st,t,ph){if(R.kind==="ants")return antPose(R,st,t+(ph||0));if(R.
   case"sleep":R._k=1;eyes="c";fx="zzz";break;
   case"walk":case"idle":default:break}
   if(st==="sleep"||st==="sit"&&hoofed){// down on its belly, the legs folded under, the head up (sitting) or on the ground (asleep)
-   const lie=st==="sleep",bl=k==="camel"?.5:k==="sheep"?.36:.2,by=bl+.03;y=by+sin(t*1.7)*(lie?.012:.006)-q.y;pt=0;
+   const lie=st==="sleep",bl=q.bl||(k==="camel"?.5:k==="sheep"?.36:.2),by=bl+.03;y=by+sin(t*1.7)*(lie?.012:.006)-q.y;pt=0;
    for(let i=0;i<4;i++){const L=R.legs[i],f=F[i],h=L.h;if(hoofed){if(i<2){f.x=h[0]+q.F[0]*.72-q.F[1]*.5;f.a=-1.5;f.t=-1.3;f.y=.02}else{f.x=h[0]+q.B[0]*.1+.1;f.a=1.5;f.y=.02}}else if(i<2){f.x=h[0]+.52;f.a=1.42;f.y=.0}else{f.x=h[0]+.34;f.a=1.42;f.y=.0;f.z=L.s*.05}}
    R._lie=1;na=lie?(k==="camel"?1.62:1.55):q.na;if(lie){hp=-.02;hy=0;const need=.13+(k==="camel"?.06:.0),hb=by+q.nk[1];na=Math.acos(cl((need+.05-hb)/q.nl,-1,1));er=0;jw=0}ta=lie?-.5:q.ta;tb=0;tw=sin(t*1.2)*.08}
  }

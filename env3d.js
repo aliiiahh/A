@@ -296,8 +296,8 @@ MD3.env=function(scene,place,time,weather,fx,dark,has){const T=MD3.T,H=MD3.H,own
    frame(1,-1.2,4.4,1.3,1.8,0x59607a,(x,w,h)=>{F(x,0,0,w,h*.5,"#3a86d8");P(x,[[0,h*.5],[w*.3,h*.2],[w*.55,h*.5]],"#e0a83a");P(x,[[w*.3,h*.5],[w*.7,h*.25],[w,h*.5]],"#c98a3a");F(x,0,h*.5,w,h*.5,"#fff");write(x,"تقويم",w/2,h*.58,w*.7,h*.1,"#d3262b");for(let i=0;i<28;i++)F(x,w*(.09+(i%7)*.12),h*(.66+fl(i/7)*.08),w*.07,h*.045,i===17?"#d3262b":"#b4bdcf")},{px:70});
    light(0xe8f4ff,.6,[-3.5,7.4,-1],18)},
   /* the open desert: real dunes with sharp crests, the cliff of Tuwaiq far off, a black tent, camels grazing */
-  desert(){E.sand=0xe2bf86;ground("sand",{out:1});sky("dunes");const dn=(i,x,z,sx,sy,sz,r,c)=>{const g=piece("dn"+i,B=>B.add(dune(i),duneC(i,c||0xefc684,0xc08448),null,null,null,"d"),[x,0,z],[0,r||0,0]);g.scale.set(sx,sy,sz)};
-   dn(1,-24,-27,17,6.6,10);dn(2,5,-33,22,8.6,11,.2);dn(3,29,-27,15,7,9,-.2);dn(4,-11,-16.5,8.5,2.7,5,.3);dn(5,16.5,-15,9,3.1,5,-.3);dn(6,-19,1,5,1.7,3.6,.5);dn(7,21,2,6,2,4,-.4);dn(8,2,-20,9,2.6,4,0);
+  desert(){E.sand=0xe2bf86;ground("sand",{out:1});sky("dunes");const dn=(i,x,z,sx,sy,sz,r,c)=>{const g=piece("dn"+i,B=>B.add(dune(i),duneC(i,c||0xefc684,0xc08448),null,null,null,"d"),[x,0,z],[0,r||0,0]);g.scale.set(sx,sy,sz);return g};
+   dn(1,-24,-27,17,6.6,10);dn(2,5,-33,22,8.6,11,.2);dn(3,29,-27,15,7,9,-.2);dn(4,-11,-16.5,8.5,2.7,5,.3);dn(5,16.5,-15,9,3.1,5,-.3);dn(6,-19,1,5,1.7,3.6,.5);E.side=dn(7,21,2,6,2,4,-.4);dn(8,2,-20,9,2.6,4,0);
    put("bush",-11.6,-5.6,0,1.05);put("bush",12.6,-6.6,0,1.25);put("bush",4.5,-9.5,1,.8);put("rock",-8.2,-8.8,0,1.0);put("rock",10.6,-8.6,1,1.3);put("palm",-16.6,-10.5,0,1.15);put("palm",-14.6,-12,2,.95);
    piece("grass",B=>{for(let i=0;i<26;i++){const x=-15+rn(i*3)*31,z=-5.2-rn(i*5)*8;for(let k=0;k<6;k++)B.lf(.34+rn(i+k)*.2,.05,-.5,k%2?0xb5a85a:0x8f9a4a,[x,0,z],[0,k*1.05+i,1.05])}for(let i=0;i<16;i++)B.lu(i,.24,i%2?0xc9a06c:0xb58a5e,[-14+rn(i*7)*29,.05,-5-rn(i*11)*7],[.16+rn(i)*.2,.12,.16])});
    // the wheel tracks of a car that went by
