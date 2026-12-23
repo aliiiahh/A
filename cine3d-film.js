@@ -817,6 +817,8 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
  if(!ops.length)ops=[{k:"shout",it:null,tgt:null,cap:String(plan.text||"").slice(0,40)}];
  // (what he names and the scene has not stands in the set from the first picture on)
  if(typeof CRG!=="undefined")CRG.furnish(W,ops,opt,f);
+ // (and what there was no room or no model for is not acted on)
+ ops.forEach(o=>["a","b","tgt","tgt2"].forEach(k=>{const A=o[k];if(A&&typeof A==="object"&&!A.c&&!A.I){o[k]=null;if(o.rig&&!/^tgt/.test(k))o.rig=null}}));
  // items: one track each (hidden until it comes out of the hero's bag)
  // (what he only named in the plan, and what he brings from somewhere, is as real as what he picked)
  ops.forEach(o=>[o.it,o.it2].forEach(p=>{if(p&&p.ext&&!props.some(q=>q.id===p.id))props.push(p)}));

@@ -77,7 +77,10 @@ const V3={T:null,p:null,R:null,gl:null,P:null,
   R.setRenderTarget(P.rt);R.render(scene,cam);R.setRenderTarget(null);R.render(P.scn,P.cam);
   const dw=Math.round(f.w*f.k),dh=Math.round(f.h*f.k),ox=Math.floor((cv.width-dw)/2),oy=Math.floor((cv.height-dh)/2);
   c.save();c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;if(ox>0||oy>0){c.fillStyle="#06062d";c.fillRect(0,0,cv.width,cv.height)}c.drawImage(this.gl,0,0,f.w,f.h,ox,oy,dw,dh);c.restore()},
- make(S,plan,sc,opt){const T=this.T,R=this.renderer();if(!R||typeof MD3==="undefined"||typeof CW==="undefined")return null;MD3.init(T);try{return cine(T,plan,sc,opt||{})}catch(e){console.warn("cine3d:",e&&e.stack||e);return null}},
+ make(S,plan,sc,opt){const T=this.T,R=this.renderer();if(!R||typeof MD3==="undefined"||typeof CW==="undefined")return null;MD3.init(T);
+  // (a film that trips over a step is filmed once more from his own words alone, and at the very worst without them: there is always a film)
+  const P=plan||{},L=[plan];if(P.steps)L.push(Object.assign({},P,{steps:null,things:null,ai:0}));if(P.text)L.push(Object.assign({},P,{steps:null,things:null,ai:0,text:""}));
+  for(const p of L)try{return cine(T,p,sc,opt||{})}catch(e){console.warn("cine3d:",e&&e.stack||e)}return null},
  stub(){return{t:0}}};
 let curV3=null;
 /* ===== the player: builds the world, compiles the film, then plays it as a pure function of time ===== */
@@ -483,7 +486,7 @@ let s=1;const hc=W.hero&&F.cueOf(W.hero.A);
     s.fragmentShader="varying vec3 vTP;uniform vec3 uTC;uniform float uTF;uniform vec3 uTD;\n"+s.fragmentShader.replace("#include <color_fragment>","#include <color_fragment>\n{float tl=dot(diffuseColor.rgb,vec3(.299,.587,.114)),te=dot(vTP,uTD)+sin(vTP.y*5.)*.12+sin(vTP.x*3.+vTP.z*4.)*.08;diffuseColor.rgb=mix(diffuseColor.rgb,uTC*(.3+.8*tl)+.04*tl,step(te,uTF)*.94);}")};
    y.customProgramCacheKey=()=>"tint"+key;own.push(y);return y};o.material=Array.isArray(o.material)?o.material.map(f):f(o.material)});
   return{q,U}});
- function tintsAt(t){for(const{q,U}of TIN){const g=q.A.I.g;if(t<q.t0){U.uTF.value=-999;continue}const s=q.dir||1,b=W.box(q.A),u=Math.min(1,(t-q.t0)/(q.t1-q.t0)),c=g.position.x*s,h=Math.max(b.hx,b.hz)+.6;U.uTD.value.set(s,0,0);U.uTF.value=u>=1?999:c-h+2*h*u}}
+ function tintsAt(t){for(const{q,U}of TIN){const g=q.A.I.g;if(t<q.t0){U.uTF.value=-999;continue}const s=q.dir||1,b=q.A.fp?W.box(q.A):{hx:.8,hz:.8},u=Math.min(1,(t-q.t0)/(q.t1-q.t0)),c=g.position.x*s,h=Math.max(b.hx,b.hz)+.6;U.uTD.value.set(s,0,0);U.uTF.value=u>=1?999:c-h+2*h*u}}
  /* somebody riding: however the car leans, sinks, rocks or skids (or the beast's back heaves), he goes with it. The film knows where he sits on it as it
     stands at rest; what the model does on top of that is added here (k: how far he is on it, while he is still leaping) */
  const RDS=F.cues.filter(c=>c.ride&&c.ride.length),EU=new T.Euler(),VP=V();
@@ -623,7 +626,7 @@ let s=1;const hc=W.hero&&F.cueOf(W.hero.A);
     for(let i=0;i<acts.length;i++)for(let j=i+1;j<acts.length;j++){const a=acts[i],b=acts[j];if(skip(a,b))continue;{const e=(x,y)=>{const c=cof(x);return!!c&&!!c.eng&&!!c.engT&&tt>=c.eng[0]&&tt<=c.eng[1]&&c.engT.includes(y)||!!c&&!!c.engs&&c.engs.some(q=>tt>=q[0]&&tt<=q[1]&&q[2].includes(y))};if(e(a,b)||e(b,a))continue}
      if(a.gear||b.gear){const G=a.gear?a:b,o=a.gear?b:a,c=cof(G);if(!G.I.g.visible||o===hA&&(G.board||c.eng&&tt>=c.eng[0]&&tt<=c.eng[1]))continue}   // (he is on it)
      if(a===hA||b===hA){const o=a===hA?b:a,hy=hA.I.g.position.y;if(hy>.05&&!o.per&&W.cdist(W.box(o),hA.I.g.position.x,hA.I.g.position.z)<.3)continue}
-     const rim=(A,L)=>/umbrella|c_umb|parasol/.test(A.k)?L.map(q=>q.y0>.9&&Math.max(q.hx,q.hz)>.6?Object.assign({},q,{y0:q.y0+(q.y1-q.y0)*.45}):q):L;/* (a canopy hangs from the upper half of its band: heads and hands go under it) */const sa=rim(a,S.get(a)),sb=rim(b,S.get(b)),fl=x=>x.length>0&&x.every(q=>q.y1<=.16);if(fl(sa)||fl(sb))continue;   // (flat on the floor: stepped on)
+     const rim=(A,L)=>/umbrella|c_umb|parasol|^(tree|palm)$/.test(A.k)?L.map(q=>q.y0>.9&&Math.max(q.hx,q.hz)>.6?Object.assign({},q,{y0:q.y0+(q.y1-q.y0)*.45}):q):L;/* (a canopy hangs from the upper half of its band: heads and hands go under it) */const sa=rim(a,S.get(a)),sb=rim(b,S.get(b)),fl=x=>x.length>0&&x.every(q=>q.y1<=.16);if(fl(sa)||fl(sb))continue;   // (flat on the floor: stepped on)
      const m=W.sepA(null,null,0,0,sa,sb),tol=a.per||b.per||a.ani||b.ani?.1:.06,bst=x=>{const c=cof(x),q=c&&c.S.length?CF.stepAt(c.S,tt):null;return!!q&&/^(exploded|burst|popped)$/.test(q.v)&&tt-q.t<.7};/* (the shreds of a balloon fly past everybody) */if(m&&m.o>tol&&!bst(a)&&!bst(b))add((a===hA?"hero":a.k)+" inside "+(b===hA?"hero":b.k)+" "+m.o.toFixed(2)+at)}
     ITM.forEach(x=>{if(!x.g.visible)return;const k=CF.stepAt(x.it.keys,tt);if(!k||k.m!=="at"||tt<k.t+.2)return;const q=x.g.position;
      for(const A of W.A){if(k.T===A&&(k.sink||k.pr||k.rs&&(tt<k.t+(k.d||.2)+.1||[[0,0],[.2,0],[-.2,0],[0,.2],[0,-.2]].some(([a,b])=>W.topAt(A,q.x+a,q.z+b)<q.y+.06))))continue;/* (it stands on it, or is laid on its side: measured on the real surface) */for(const s of S.get(A))if(q.y>s.y0+.12&&q.y<s.y1-.12&&W.cdist(s,q.x,q.z)<-.25){add("item inside "+A.k+at);break}}})}

@@ -7,7 +7,7 @@ const { chromium } = require("playwright"); const http = require("http"), fs = r
 const root = path.join(__dirname, "..");
 const TYPE = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html" };
 const srv = http.createServer((q, s) => { const f = q.url.split("?")[0] === "/" ? "index.html" : q.url.slice(1).split("?")[0]; try { const b = fs.readFileSync(path.join(root, f)); s.setHeader("content-type", TYPE[path.extname(f)] || "application/octet-stream"); s.end(b); } catch (e) { s.statusCode = 404; s.end(); } });
-const PARTS = ["intro", "fix", "verbs1", "verbs2", "places", "helpers", "literal", "looks"], want = process.argv.slice(2).filter(a => PARTS.includes(a)), RUN = want.length ? want : PARTS;
+const PARTS = ["intro", "fix", "verbs1", "verbs2", "places", "helpers", "literal", "steps", "looks"], want = process.argv.slice(2).filter(a => PARTS.includes(a)), RUN = want.length ? want : PARTS;
 
 /* runs in the page */
 async function watch(part) {
@@ -98,6 +98,18 @@ async function watch(part) {
     H.forEach(([t, text], i) => check(titles.find(x => x.startsWith(t)), { outcome: OC[i % 4], props: [], text }, { cam: i % 2 === 0 }));
   }
 
+  // whatever the in-game AI answers, there is a film, and it plays to the end: every verb it may use, done to him, to something new, with it and by it
+  if (part === "steps") {
+    const ODDS = ["robot", "tree", "giraffe", "chair", "ball", "ant", "king", "moon"], SC = [["السيارة غرزت", "pickup"], ["الثلاجة", "fridge"], ["الكيكة طاحت", "cake"]];
+    const run = (t, steps, text, i, clean) => { const v = film(titles.find(x => x.startsWith(t)), { outcome: OC[i % 4], props: [], text, steps, ai: 1 }); if (!v) return; if (steps && v.film.ops.length === 0) bad.push("nothing is acted: " + JSON.stringify(steps)); try { const a = v.audit(clean ? .2 : .6); if (clean && a.length) bad.push(text + ": " + a[0]); } catch (e) { bad.push(JSON.stringify(steps || text) + ": " + e.message); } };
+    window.__DO.forEach((d, i) => { const [t, f] = SC[i % 3], o = ODDS[i % 8], fx = d === "fx" ? { fx: "rain" } : {};
+      run(t, [{ do: d, a: "me", ...fx }, { do: d, a: o, ...fx }], "سويت شي ما ينفهم", i); run(t, [{ do: d, a: f, b: o, rel: "on", ...fx }, { do: "go", b: "house", by: o }], "سويت شي ما ينفهم", i); run(t, [{ do: "copy", a: o, n: 3 }, { do: d, b: f, by: o, ...fx }], "سويت شي ما ينفهم", i); });
+    // (what it did answer once: a thing first acted upon, that then acts itself)
+    run("السيارة غرزت", [{ do: "copy", a: "ant", n: 9 }, { do: "carry", a: "car", b: "ant", rel: "on" }, { do: "go", b: "house", by: "ant" }], "خليت مية نملة تشيل السيارة", 0, 1);
+    run("الثلاجة", [{ do: "put", a: "fridge", b: "ac", rel: "on" }, { do: "put", a: "robot", b: "icecream", rel: "on" }, { do: "push", a: "icecream", b: "neighbors", by: "robot" }], "سويت روبوت يوزع آيس كريم", 0, 1);
+    ["جمدت نفسي", "لونت نفسي احمر", "ذوبت نفسي"].forEach((x, i) => run("السيارة غرزت", null, x, i, 1));
+  }
+
   // literally what he wrote: the rope goes from the car to the pole, and whatever is named is changed, moved or danced as said
   if (part === "literal") {
     const HOLE1 = "الجوال طاح", TIRE = "الكفر انفجر", CAKE = "الكيكة طاحت", CAR = "السيارة غرزت", FR = "الثلاجة", AC = "المكيف", L = [[CAR, "اربط السيارة بالعمود", "tie", "pole"], [CAR, "سوف أقوم بربط المركبة بالشجرة", "tie", "tree"], [CAR, "اربط السيارة بالجمل وخليه يسحبها", 0, "camel"], [FR, "اربط الثلاجة بالعمود", "tie", "column"],
@@ -167,9 +179,10 @@ async function watch(part) {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }); let fail = 0;
   const one = async part => {
     const pg = await (await b.newContext()).newPage(), errs = [];
-    pg.on("pageerror", e => errs.push(e.message)); pg.on("console", m => { if (/cine3d:|3D/.test(m.text()) && /warn|error/.test(m.type())) errs.push(m.text().slice(0, 300)); });
+    pg.on("pageerror", e => errs.push(e.message)); pg.on("console", m => { if (/cine3d:|3D|^rig:/.test(m.text()) && /warn|error/.test(m.type())) errs.push(m.text().slice(0, 300)); });
     await pg.route(/cdn\.jsdelivr|fonts\.g|vendor\/peerjs|workers\.dev/, r => r.fulfill({ status: 200, contentType: "text/javascript", body: "" }));
     await pg.goto(base, { waitUntil: "load" }); await pg.waitForFunction(() => typeof V3 !== "undefined" && typeof LEX !== "undefined");
+    if (part === "steps") await pg.evaluate(L => { window.__DO = L; }, (await import("../worker/ai-worker.mjs"))._test.ACT.do);
     const r = await pg.evaluate("(" + watch.toString() + ")(" + JSON.stringify(part) + ")"); r.bad.push(...errs); if (r.bad.length) fail = 1;
     console.log((r.bad.length ? "FAIL  " : "ok    ") + part + ": " + r.n + " checked, " + r.bad.length + " wrong (" + Math.round((Date.now() - t0) / 1000) + " s)"); r.bad.slice(0, 20).forEach(x => console.log("      " + x)); await pg.close(); };
   // four at a time
