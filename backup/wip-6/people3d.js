@@ -479,6 +479,9 @@ const POSE={
  wait(P,t){const q=mx(S(t*9));armL(P,"hug","f");armR(P,"hug2","f");P.sp=[-.05,0,-.03];P.hd=[-.07,S(t*.9)*.3,.09];P.px=-.04;P.pr=.025;feet(P,.2,-.02,.23,.16,-.03,0,0,0,-.34*q);P.ex=["o","frown","n"]},
  talk(P,t){const q=S(t*5.5),w=S(t*2.1);P.Rr=[.3,.72+q*.2,.42,1.15];P.L=[.3,.72-q*.2,.42,1.15];P.eR=1.2-q*.22;P.eL=1.2+q*.22;P.hL=P.hR="o";P.sp=[.05,w*.09,0];P.hd=[.02+A(q)*.07,w*.1,0];feet(P,.21,.08,.21,-.06,-.04);P.ex=["o",S(t*13)>-.4?"talk":"n","up"]},
  sorry(P,t){const q=ez(cl(.5+.75*S(t*2.6),0,1));arms(P,"clap0","o");P.sp=[.1+q*.46,0,0];P.hd=[.12+q*.12,0,S(t*7)*.03];P.pz=-q*.13;P.toe=.04;feet(P,.15,.03,.15,-.03,-.05-q*.05);P.ex=["c","frown","sad"]},
+ open(P,t){const q=S(t*4)*.05;P.L=[1.12+q,.72,.1,.9];P.Rr=[1.12+q,.72,.1,.9];P.eL=P.eR=.34;P.hL=P.hR="o";P.sp=[-.06,0,q*.5];P.hd=[-.04,0,q];P.y=0;feet(P,.21,.12,.21,-.1,-.03);P.ex=["h","grin","up"]},
+ stiff(P,t){const q=S(t*9)*.012;P.L=[.03,.1,0];P.Rr=[.03,.1,0];P.eL=P.eR=.1;P.hL=P.hR="f";P.sp=[-.07,0,q];P.hd=[-.12,.14+q,.1];P.y=0;feet(P,.12,.03,.12,.03,-.01);P.ex=["w","flat","up"]},
+ hugk(P,t){const q=S(t*3);P.L=[.5,.98,1.0,0];P.Rr=[.5,.86,1.0,0];P.eL=.84+q*.05;P.eR=.9+q*.05;P.hL=P.hR="o";P.sp=[.5,0,q*.04];P.hd=[-.1,.12,.2];P.pz=-.12;feet(P,.24,.3,.22,-.4,-.72,0,.04,0,.8);P.ex=["c","smile","up"]},
  hug(P,t){const q=S(t*3);P.L=[.62,1.42,1.05,0];P.Rr=[.62,1.3,1.05,0];P.eL=.92+q*.05;P.eR=.98+q*.05;P.hL=P.hR="o";P.sp=[.1,0,q*.05];P.hd=[.02,.1,.2];P.px=q*.03;feet(P,.2,.14,.2,-.12,-.04);P.ex=["c","smile","up"]},
  bite(P,t){const q=A(S(t*8));P.L=[.22,1.3,.35];P.Rr=[.22,1.3,.35];P.eL=P.eR=.72;P.hL=P.hR="f";P.sp=[.5+q*.06,0,S(t*4)*.05];P.hd=[-.28+q*.16,S(t*4)*.12,0];P.pz=-.16;feet(P,.24,.24,.24,-.26,-.16,0,0,0,.35);P.ex=["c",S(t*16)>0?"grin":"o","angry"]},
  write(P,t){const k=S(t*15),w=S(t*1.7);armL(P,"pad","o");P.L[3]=.7;armR(P,"stir","f");P.Rr[0]+=.02+k*.035+w*.07;P.Rr[1]+=.1+cos(t*15)*.03;P.sp=[.12,0,0];P.hd=[.34,w*.07,k*.01];feet(P,.21,.1,.21,-.06,-.04);P.ex=["o",S(t*.8)>.4?"o":"n","n"]},
@@ -507,11 +510,13 @@ function raw(R,st,t,G){const P=newP();P.ox=P.oz=P.fl=0;
  if(st==="walk"||st==="run"){if(M.meas){gaitPose(P,freeGait(t,st==="run"),t);return P}if(st==="walk"){POSE.stand(P,t,R);return P}
   // running on the spot: knees up, the feet come down where they were
   const q=S(t*11);P.L=[.16,-q*1.0,.2];P.Rr=[.16,q*1.0,.2];P.eL=P.eR=1.5;P.hL=P.hR="f";P.sp=[.16,q*.2,0];feet(P,.16,.02,.16,-.02,-.08+A(q)*.04,mx(q)*.46,mx(-q)*.46,mx(q)*.7,mx(-q)*.7);P.ex=["w","o","up"];P.fx="sweat";return P}
- (POSE[st]||POSE.stand)(P,t,R);
+ const kn=/^(.+)_k$/.exec(st);(POSE[kn?kn[1]:st]||POSE.stand)(P,t,R);if(kn)crouch(P);
  // doing something else on the move (a box in his arms, a phone at his ear): the legs walk, the rest does it
  if(G&&!G.tn&&P.gr&&!P.air){const px=P.pz;gaitLegs(P,G);P.pz=px*.5}
  return P}
 /* stand him on the floor: the lowest point of the lower foot comes down (or up) to it */
+/* "tickle_k": the same as "tickle", down beside something small */
+function crouch(P){P.sp[0]=min(1.02,P.sp[0]+.38);P.hd[0]-=.24;P.pz=-.16;feet(P,.24,.3,.23,-.36,-.64,0,.03,0,.75)}
 const LP=new Float64Array(9),LQ=new Float64Array(9);
 function footLow(P,g,o){let x=o[6],y=o[7];if(P.pr)y=x*sin(P.pr)+y*cos(P.pr);const b=g[5],c=-AN*cos(b);return HY+P.y+y+min(c+HEEL*sin(b),c-TOE*sin(b))}
 function settle(P){if(P.gr<=0)return;legPts(P.gL,1,LP);legPts(P.gR,-1,LQ);const lo=min(footLow(P,P.gL,LP),footLow(P,P.gR,LQ));P.y-=lo*P.gr}

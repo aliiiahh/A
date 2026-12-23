@@ -149,7 +149,7 @@ const LEX=(()=>{
   A("shout","spin","📢","تصرخ","صرخ صيح ناد","اصرخ صرخت صيح صيحت نادي ناديت ناد","shout yell scream","يا ناااس!"),
   A("sing","spin","🎵","تغنّي","غني طبل زمر","غن غنيت طبل طبلت زمر زمرت عزف+","sing drum honk","🎵 لا لا!|دم دم!"),
   A("pray","spin","🙏","تدعي","دعي توكل","ادعي دعيت توكل اتوكل توكلت صليت صلينا نصلي رقيت رقينا سجدت استغفرت","pray","يا رب!"),
-  A("eat","jump","😋","تاكل","اكل","اكلت اكلها اكلناها اكلوا كلوا التهم التهمت التهمها","eat munch chew devour","يمّي!|هام هام!"),
+  A("eat","jump","😋","تاكل","اكل","اكلت اكلها اكلناها اكلوا كلوا التهم التهمت التهمها ذقت ذقنا اذوق نذوق تذوق+ طعمت مصيت قضمت","eat munch chew devour taste","يمّي!|هام هام!"),
   A("drink","jump","🥤","تشرب","شرب","شربت شربها شربه اشربها","drink sip gulp","قلب قلب!|آآه!"),
   A("play","spin","🎮","تلعب","لعب","لعبت لعبنا لعبها","play gaming","قيم أون!|لعبة!"),
   A("use","attach","🛠️","تستعمل","ستعمل ستخدم","استعمل استعملت استعملها استعمال استخدم استخدمت استخدمها استخدام بواسطه واسطه جرب+","use using utilize","شغل معلّمين!"),
@@ -174,7 +174,7 @@ const LEX=(()=>{
   A("hug","attach","🤗","تحضن","","حضن+ ضم+ عانق+ ابوس نبوس بست بسنا بوسه","hug hugged kiss cuddle","يا قلبي!|موواه!"),
   A("calm","spin","😌","تهدّي","","اهدي نهدي هديت هدينا طمن+ اواسي نواسي واسيت واسينا طبطب+ اراضي نراضي راضيت راضينا","calm comfort soothe console","هدّ أعصابك!|كل شي تمام!"),
   A("bite","launch","🦷","تعض","عض","عضيت عضينا عضه","bite","كرششش!|عضّة!"),
-  A("write","spin","✍️","تكتب","","كتب+ رسم+ رسمه طبع+","write wrote draw drew","خربش خربش!|مكتوب!"),
+  A("write","spin","✍️","تكتب","","كتب+ رسم+ رسمه طبع+ سجلت سجلنا","write wrote draw drew","خربش خربش!|مكتوب!"),
   A("sew","attach","🧵","تخيّط","","اخيط نخيط خيطت خيطنا خياطه رقع+ ترقيع","sew sewed stitch","غرزة غرزة!|خيّطناها!"),
   A("swap","attach","🔄","تبدّل","","ابدل نبدل بدلت بدلنا تبديل اغير نغير غيرت غيرنا تغيير استبدل نستبدل استبدلت استبدلنا","swap change replace","جديد لنج!|تم التبديل!"),
   A("connect","attach","🔋","توصّل","","شبك+ تشبيك شحن+ اوصل نوصل توصيل","connect charge","زززت!|اتوصّل!"),
@@ -253,6 +253,7 @@ const LEX=(()=>{
   if(/^(?:remove|trip|climb)$/.test(k)&&/طلع/.test(x)&&/^(?:ال)?(?:شمس|قمر|فجر|صبح|صباح|نهار|نور|ضو|ريحه|روحي|روحه|دخان|موضه|سالفه)$/.test(n(1)))return null;
   if(k==="remove"&&/^[ان]?طلع(?:ت|نا)?$/.test(x)){if(!n(1)||/^و(?:رح|مشي|هرب|انطلق|ركض|جبت|شري|اشتري|نادي|اتصل|كلم)/.test(n(1)))return/^[وف]/.test(w)||!n(1)?"trip":k;if(/^(?:فوق|للسطح|السطح)$/.test(n(1))||/^(?:علي)$/.test(n(1))&&n(2))return"climb";if(OUT.test(n(1))&&(n(1)!=="من"||PLACE.test(n(2))&&!n(3).replace(/^(?:و|ثم|بعدين).*$/,"")))return"trip"}
   if(k==="fly"&&/حلق/.test(x)&&HAIR.test(n(1)))return"cut";
+  if(k==="write"&&/^سجل/.test(x)){if(/^(?:ال)?(?:فيديو|فديو|مقطع|صوت|صوتي|موقف|كل|سناب|ستوري|تيك|لايف|بث)$/.test(n(1)))return"film";if(/^(?:ال)?(?:هدف|قول|جول|نقطه)$/.test(n(1)))return"kick"}
   return k}
  const PAIRS=[[/\b(?:turn|turned|switch|switched) on\b|\blight up\b|\blit up\b/,"switch"],[/\b(?:turn|turned|switch|switched) off\b/,"unplug"],[/\bput out\b/,"extinguish"],[/\b(?:blow|blew|blows) up\b/,"blast"],[/\b(?:look|looked|looking) for\b/,"seek"],[/\b(?:kick|kicked|chase|chased|send|sent) (?:(?:him|her|it|them|the \w+) )?(?:out|away)\b/,"expel"],
   [/\b(?:get|got|hop|hopped|jump|jumped|climb|climbed) (?:in|into|on) (?:the |a |my )?(?:car|taxi|cab|bus|bike|truck|pickup|jeep|helicopter|plane|horse|camel|rocket|balloon)\b/,"ride"],[/\b(?:plug|plugged) (?:it |them )?in\b/,"connect"],[/\b(?:take|took) a (?:deep )?breath\b/,"breathe"],[/\b(?:take|took) (?:a |some )?(?:photo|photos|picture|pictures|selfie)\b/,"film"],[/\b(?:make|made|cook|cooked) (?:some |a )?(?:tea|coffee|food|lunch|dinner|rice|kabsa|sandwich)\b/,"cook"]];

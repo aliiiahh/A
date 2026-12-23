@@ -9,7 +9,7 @@
    The rules are those of all the others: nothing goes through anything, and whatever he builds or brings is one of the set from then on. */
 const CM=(()=>{
 const PI=Math.PI,hyp=Math.hypot,at2=Math.atan2,sgn=v=>v<0?-1:1;
-const KEYS=/^(trip|fetch|build|write|ride|swim|crawl|move|expel)$/;
+const KEYS=/^(hug|trip|fetch|build|write|ride|swim|crawl|move|expel)$/;
 /* where he sits (or stands) on it: [along it (its front is +x), how high his feet are, how high it is there, his pose, a hatch in its roof: where, how big] */
 const SEATS={sedan:[-.4,.75,2.13,"steer",-.4,1],taxi:[-.18,.75,2.13,"steer",-.2,.86],suv:[0,1.5,2.86,"steer",0,1],pickup:[-1.55,1.71,1.71,"steer"],bus:[3.2,2.3,3.68,"steer",3.2,1],truck:[2.55,2.05,3.4,"steer",2.55,1],tanker:[2.55,2.05,3.4,"steer",2.55,1],
  police_car:[1.7,1.36,1.4,"sitf"],firetruck:[1.9,1.85,3.22,"steer",1.7,1],ambulance:[-.6,1.68,3.05,"steer",-.6,1],towtruck:[1,1.3,2.68,"steer",1,1],bulldozer:[-.3,2.1,3.46,"steer",-.3,1],crane:[2.3,1.4,2.76,"steer",2.3,1],
@@ -288,7 +288,25 @@ function make(X,E){
   F.pop(ta+.1,CH.HORN[T.help]||"",{a:"top",c:cT,dy:.4},"#ff8a1e");F.snd(ta,T.help==="helicopter"?"chop":beam?"hum":"whoosh");F.pop(t+.5,word("ride",oi,"هيييا!"),{a:"head",c:hc,dy:sit?.9:1.6});F.snd(t+.3,"whoosh");F.addFx("puff1",t,t+1.4,{a:"world",p:[pl.x,.15,pl.z]},{col:0xe8e0d0,s:.9});if(T.help==="helicopter")F.addFx("dust",t0+.4,ta+1.4,{a:"world",p:[pl.x,.1,pl.z]},{col:col(),s:1});F.addFx("puff1",u,u+1.2,{a:"world",p:[pl.x,.12,pl.z]},{col:0xe8e0d0,s:.7});F.snd(u,"pop");
   const wide=k=>{const rr=Math.max(b.x1,-b.x0);return[[k.x-rr*.8,k.y+b.y1,k.z],[k.x+rr*.8,k.y+b.y1,k.z]]},P=[];tall(hc,ta-.2,t+.8,P);[ta,t+.7].forEach(z=>wide(posAt(cT,z)).forEach(w=>P.push(w)));still(P,t0,t+.75,cl(yaw0*.3,-10,10),8,[H],[T,f],[H,T],1.03);F.shots[F.shots.length-1].key=[ta,t+.6];
   const Q=[];tall(hc,t+.75,u+.3,Q);for(let z=t+.75;z<u;z+=.4)wide(posAt(cT,z)).forEach(w=>Q.push(w));still(Q,t+.75,u+.45,cl(yaw0*.3+8,-14,14),6,[H],[T,f],[H,T],1.02);T.x=home.x;T.y=home.y;T.z=home.z;bump();result(f,u+.2,oi);X.t=u+.45;return true}
- const DO={trip:away,fetch:away,build,write,swim:along,crawl:along,move,expel,ride};
- return{step(op,oi){const t0=X.t,l=F.caps[F.caps.length-1];if(!(l&&l.txt===op.cap&&op.cap))F.caps.push({t0,t1:0,txt:op.cap||"",ic:op.it&&!op.it.quiet?op.it.id:null});const ok=DO[op.k](op,oi);if(!ok)return false;F.caps[F.caps.length-1].t1=X.t;X.prev=op;return true}}}
+ /* ============ a hug: arms open wide, a step in, held tight ============ */
+ function hug(op,oi){const p0=at(X.t),np=(a,b)=>hyp(a.x-p0.x,a.z-p0.z)-hyp(b.x-p0.x,b.z-p0.z);
+  let T=op.tgt?op.tgt.c?here(op.tgt.c).find(A=>A.per||A.ani):op.tgt:W.A.filter(A=>A.per&&A!==H&&cq(A)&&!A.riders.length).sort(np)[0];if(!T||!T.per&&!T.ani||T===H||T.riders.length||p0.y>.06)return false;
+  const c=cq(T),q0=c&&posAt(c,X.t);if(!c||c.ride&&c.ride.length||q0.y>1.5)return false;const lay=T.per&&lying(T),sat=T.per&&!lay&&(!!T.sup&&!c.off||/^sit/.test(poseAt(c,X.t))),low=T.ani&&T.fp.y1<2.1||lay,up=T.per&&!lay&&!sat,ps=low?"hugk":"hug",yT=yawAt(c,X.t),SO=W.actSl(H.I,"open").filter(Boolean),SH=W.poseSl(H.I,ps).filter(Boolean),SS=W.poseSl(H.I,"stand").filter(Boolean);
+  // where he can stand: in front of somebody (never behind his back), at the side of a beast
+  const C=[];if(T.ani||lay){const wd=lay?.55:Math.max(T.fp.z1,-T.fp.z0)*(low?.9:.86);for(const s of[1,-1])for(const al of lay?[-.55,0,-1]:[0,.4,-.4])C.push({nx:Math.sin(yT)*s,nz:Math.cos(yT)*s,ox:Math.cos(yT)*al,oz:-Math.sin(yT)*al,D:wd+(low?.78:.5)})}   // (a body lies, and a beast stands, along its own x)
+  else for(const a of up?[PI/2,-PI/2,1.1,-1.1,.6,-.6,2,-2,0]:[0,.5,-.5,.9,-.9,1.3,-1.3].map(d=>yT+d)){const nx=Math.sin(a),nz=Math.cos(a);C.push({nx,nz,D:up?.94:Math.max(1.02,T.sup?W.ext(W.box(T.sup),nx,nz)+.52:0)})}
+  const LS=C.map(k=>{const bx=q0.x+(k.ox||0),bz=q0.z+(k.oz||0),x1=bx+k.nx*(k.D+1.4),z1=bz+k.nz*(k.D+1.4);return Object.assign(k,{x1,z1,x:bx+k.nx*k.D,z:bz+k.nz*k.D,yaw:at2(-k.nx,-k.nz),c:hyp(x1-p0.x,z1-p0.z)*.4+Math.max(0,-k.nz)*2.2+Math.abs(k.nz)*(up?.6:0)})}).sort((a,b)=>a.c-b.c);
+  const nb=T.sup?[T,T.sup].concat(T.sup.riders):[T];
+  const r=best(LS.length*(up?3:1),v=>{const k0=LS[up?v/3|0:v],sh=up?[0,.42,.8][v%3]:0,k=Object.assign({},k0,{x:k0.x+k0.nx*sh,z:k0.z+k0.nz*sh,x1:k0.x1+k0.nx*sh,z1:k0.z1+k0.nz*sh}),t0=X.t;/* (sh: he comes out to him that far: no room to turn where he stands) */if(!W.posedFree(k.x1,k.z1,k.yaw,SS,[])||!W.posedFree(k.x1,k.z1,k.yaw,SO,[T])||!W.posedFree(k.x,k.z,k.yaw,SH,nb)||hyp(k.x1-p0.x,k.z1-p0.z)>.15&&!W.path({x:p0.x,z:p0.z},{x:k.x1,z:k.z1},[]))return null;
+   const ta=goTo(H,hc,t0,{x:k.x1,z:k.z1,act:{x:k.x1,z:k.z1,yaw:k.yaw}},false);if(ta==null)return null;pose(hc,ta+.02,"open",1);const t1=ta+.75;if(up){const tq=Math.max(t0+.05,ta-(sh?.85:.25));let tt=tq+.05;if(sh){holdP(c,tq);c.P.push({t:tq+.4,x:q0.x+k.nx*sh,z:q0.z+k.nz*sh,y:q0.y,ez:1});tt=tq+.4}pose(c,tt-.05,"stand");const cur=yawAt(c,tt),to=angL(cur,k.yaw+PI,1);if(Math.abs(to-cur)>.12)face(c,tt,to,.5);if(win)pose(c,t1-.1,"open",1)}
+   holdP(hc,t1);hc.P.push({t:t1+.5,x:k.x,z:k.z,y:0,ez:1});pose(hc,t1+.2,ps,1);const tb=t1+.5;if(up)pose(c,t1+.24,win?"hug":"stiff",1);const te=tb+1.75;holdP(hc,te);pose(hc,te,"stand",1);hc.P.push({t:te+.45,x:k.x+k.nx*.75,z:k.z+k.nz*.75,y:0,ez:1});if(up)pose(c,te,win?"laugh":"stand");else if(T.ani&&win)CF.K.state(c,tb,"happy");
+   (hc.engs=hc.engs||[]).push([t1-.05,te+.5,T.sup?[T,T.sup]:[T]]);return{bad:clean([hc,c],t0,te+.6),t0,ta,t1,tb,te,k,sh}});
+  if(!r)return false;const {t0,ta,t1,tb,te,k,sh}=r,tE=te+.6;if(sh)moved(T,k.nx*sh,k.nz*sh);
+  F.pop(ta+.12,win?"تعال تعال!":"حضن؟",{a:"head",c:hc,dy:.8},"#ffd23f");F.pop(tb+.08,word("hug",oi,"موواه!"),{a:"head",c:hc,dy:.95},"#ff8ad8");F.addFx("hearts",tb,te+.4,{a:"head",c:up||sat?c:hc,dy:.45},{s:1.7});F.addFx("sparkle",tb,tb+1.2,{a:"world",p:[(k.x+q0.x)/2,2.4,(k.z+q0.z)/2]},{s:1.3});F.snd(tb,"magic");F.snd(tb+.05,"pop");
+  if(T.per)F.bub(tb+.55,te+.35,T,one(win?["الله يسعدك!","يا حبيبي!","جاء بوقته!"]:["وش تسوي؟!","خلاص، خنقتني!","فكّني!"],oi));else F.pop(tb+.6,CH.CRY[T.k]||"",{a:T.I.R.head?"head":"top",c,dy:.7});
+  let ts=t0;if(ta-t0>1.8){ts=ta-.4;follow(hc,t0,ts,mid(t0,ts),1)}const P=grpPts(W,T);tall(hc,ta,tE,P);P.push([(k.x+q0.x)/2,(low?3:big(H)+.2)+1.35,(k.z+q0.z)/2]);still(P,ts,tE,cl(k.nx>0?8:-8,-14,14),7,[H,T],T.sup?[T.sup]:[],[H,T,T.sup].filter(Boolean),1.02);F.shots[F.shots.length-1].key=[t1,te];
+  result(f,te+.15,oi);X.t=tE;return true}
+ const DO={hug,trip:away,fetch:away,build,write,swim:along,crawl:along,move,expel,ride};
+ return{step(op,oi){const t0=X.t,l=F.caps[F.caps.length-1];if(!(l&&l.txt===op.cap&&op.cap))F.caps.push({t0,t1:0,txt:op.cap||"",ic:op.it&&!op.it.quiet?op.it.id:null});const ok=DO[op.k](op,oi);if(!ok)return false;if(hc.eng&&hc.engT&&hc.eng[1]<1e8){(hc.engs=hc.engs||[]).push([hc.eng[0],hc.eng[1],hc.engT]);hc.eng=hc.engT=null}F.caps[F.caps.length-1].t1=X.t;X.prev=op;return true}}}
 const rides=k=>!!SEATS[k]||AIRS.test(k);
 return{KEYS,SEATS,AIRS,rides,make}})();
