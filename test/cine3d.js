@@ -107,6 +107,11 @@ async function watch(part) {
     // (what it did answer once: a thing first acted upon, that then acts itself)
     run("السيارة غرزت", [{ do: "copy", a: "ant", n: 9 }, { do: "carry", a: "car", b: "ant", rel: "on" }, { do: "go", b: "house", by: "ant" }], "خليت مية نملة تشيل السيارة", 0, 1);
     run("الثلاجة", [{ do: "put", a: "fridge", b: "ac", rel: "on" }, { do: "put", a: "robot", b: "icecream", rel: "on" }, { do: "push", a: "icecream", b: "neighbors", by: "robot" }], "سويت روبوت يوزع آيس كريم", 0, 1);
+    // (whoever was told goes on doing it, also where the answer does not say so again; and he sets it down where he was told to)
+    const ends = (t, text, steps, who, what, on) => { const v = film(titles.find(x => x.startsWith(t)), { outcome: "saved", props: [], text, steps, ai: 1 }); if (!v) return; const o = v.film.ops.filter(o => o.tgt2).pop(), a = v.audit(.2); if (!o || o.a.k !== who || o.b.k !== what || o.tgt2.k !== on) bad.push(text + ": " + v.film.ops.map(o => o.k + (o.a && o.a.k || "")).join(" ")); else if (!o.b.sup && !(o.b.x !== undefined && /^(sea|pool)$/.test(on) && Math.abs(o.b.x - o.tgt2.x) < 3)) bad.push(text + ": it does not end up there"); if (a.length) bad.push(text + ": " + a[0]); };
+    ends("الكيكة طاحت", "خليت الديناصور يحضن الكيكة ويرجعها على الطاولة", [{ do: "come", by: "dino", cap: "خليت الديناصور" }, { do: "carry", a: "cake", b: "round_table", cap: "يحضن الكيكة" }, { do: "put", a: "cake", b: "round_table", rel: "on" }], "dino", "cake", "round_table");
+    ends("الثلاجة", "قلت للروبوت يشيل الثلاجة ويحطها فوق السيارة", [{ do: "say", a: "robot", say: "شيلها", cap: "قلت للروبوت" }, { do: "put", a: "fridge", b: "car", rel: "on", cap: "يشيل الثلاجة ويحطها فوق السيارة" }], "robot", "fridge", "sedan");
+    ends("السيارة غرزت", "الأخطبوط يرمي السيارة في البحر", [{ do: "throw", a: "pickup", b: "sea", by: "octopus", rel: "in", cap: "الأخطبوط يرمي السيارة في البحر" }], "octopus", "pickup", "sea");
     ["جمدت نفسي", "لونت نفسي احمر", "ذوبت نفسي"].forEach((x, i) => run("السيارة غرزت", null, x, i, 1));
   }
 
