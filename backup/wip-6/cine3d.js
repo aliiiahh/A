@@ -505,7 +505,7 @@ function cine(T,plan,sc,opt){
   audit(step){step=step||.2;const bad=[],end=intro?F.acted+1.2:F.dur,hA=W.hero&&W.hero.A,acts=[...new Set(W.A.concat(hA?[hA]:[],F.gear||[],F.cues.map(c=>c.A)))],add=s=>{if(bad.length<60)bad.push(s)};
    const cof=A=>F.cues.find(c=>c.A===A),offd=(A,t)=>{const c=cof(A);return c&&c.off&&t>=c.offT-.12};
    let tt0=0;const skip=(a,b)=>CW.FLAT.test(a.k)||CW.FLAT.test(b.k)||a.sup===b&&!offd(a,tt0)||b.sup===a&&!offd(b,tt0)||!!a.sup&&a.sup===b.sup&&!offd(a,tt0)&&!offd(b,tt0);
-   const slb=A=>{const g=A.I.g;if((A.gear||A.help||A===hA)&&!g.visible)return[];return CW.slabsOf(A.I).map((q,k)=>q?Object.assign(CW.obbR(q,g.position.x,g.position.z,g.rotation.y,0,g.position.y),{k}):null).filter(Boolean)};
+   const slb=A=>{const g=A.I.g;if((A.gear||A.help||A===hA||(cof(A)||{}).gone)&&!g.visible)return[];return CW.slabsOf(A.I).map((q,k)=>q?Object.assign(CW.obbR(q,g.position.x,g.position.z,g.rotation.y,0,g.position.y),{k}):null).filter(Boolean)};
    // anyone going somewhere goes head first (an animal is built looking +x, a person +z): no crab-walking, no moonwalking
    const PV=new Map();
    for(let tt=0;tt<=end+1e-6;tt+=step){evalAt(tt);tt0=tt;const at=" @"+tt.toFixed(1),cp=cam.position;
