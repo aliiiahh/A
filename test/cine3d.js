@@ -112,6 +112,12 @@ async function watch(part) {
     ends("الكيكة طاحت", "خليت الديناصور يحضن الكيكة ويرجعها على الطاولة", [{ do: "come", by: "dino", cap: "خليت الديناصور" }, { do: "carry", a: "cake", b: "round_table", cap: "يحضن الكيكة" }, { do: "put", a: "cake", b: "round_table", rel: "on" }], "dino", "cake", "round_table");
     ends("الثلاجة", "قلت للروبوت يشيل الثلاجة ويحطها فوق السيارة", [{ do: "say", a: "robot", say: "شيلها", cap: "قلت للروبوت" }, { do: "put", a: "fridge", b: "car", rel: "on", cap: "يشيل الثلاجة ويحطها فوق السيارة" }], "robot", "fridge", "sedan");
     ends("السيارة غرزت", "الأخطبوط يرمي السيارة في البحر", [{ do: "throw", a: "pickup", b: "sea", by: "octopus", rel: "in", cap: "الأخطبوط يرمي السيارة في البحر" }], "octopus", "pickup", "sea");
+    // (and the same for whoever comes when he is called, as the game reads it by itself and as the AI answers it)
+    const heft = (t, text, steps, who, what, on) => { const v = film(titles.find(x => x.startsWith(t)), Object.assign({ outcome: "saved", props: [], text }, steps ? { steps, ai: 1 } : {})); if (!v) return; const i = v.film.ops.findIndex(o => o.rig === "heft"), o = v.film.ops[i], a = v.audit(.2); if (!o || o.who.c !== who || o.a.k !== what || o.b.k !== on) bad.push(text + ": " + v.film.ops.map(o => o.k).join(" ")); else if (!v.film.tries.some(t => t.rig === "heft" && t.ok)) bad.push(text + ": it could not be shown"); if (a.length) bad.push(text + ": " + a[0]); };
+    heft("الثلاجة", "ناديت روبوت يشيل الثلاجة ويحطها فوق السيارة وبعدين يرقص", null, "robot", "fridge", "sedan");
+    heft("الثلاجة", "ناديت العامل يحط الثلاجة فوق السيارة", null, "worker", "fridge", "sedan");
+    heft("السيارة غرزت", "جا العملاق ورمى السيارة في البحر", null, "giant", "pickup", "sea");
+    heft("الثلاجة", "سويت شي ما ينفهم", [{ do: "put", a: "fridge", b: "car", rel: "on", by: "worker" }], "worker", "fridge", "sedan");
     ["جمدت نفسي", "لونت نفسي احمر", "ذوبت نفسي"].forEach((x, i) => run("السيارة غرزت", null, x, i, 1));
   }
 
