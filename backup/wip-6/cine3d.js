@@ -176,7 +176,9 @@ function cine(T,plan,sc,opt){
    g.position.set(f.x+(k.to[0]-f.x)*u,Math.max(.4,f.y+(k.to[1]+.4-f.y)*u)+b,f.z+(k.to[2]-f.z)*u);g.rotation.set(0,u*3,u<1?u*4:0)}
   else if(k.m==="at"){// out of his hand and into its place, its face turned to us (seen from the side it is only a line)
    const n=k.n||[0,0,1],L=Math.hypot(n[0],n[2])||1,u=Math.min(1,(t-k.t)/.2),e=u*u*(3-2*u);if(!k.from)k.from=x.last.clone();const f=k.from,a=k.pr?Math.atan2(n[0],n[2]):Math.max(-.5,Math.min(.5,Math.atan2(n[0]/L,n[2]/L+.9)*.5)),o=k.on||k.pr?0:.25;
-   TV.set(k.p[0]+n[0]/L*o,k.p[1]+(k.on?.35:0),k.p[2]+n[2]/L*o);g.position.set(f.x+(TV.x-f.x)*e,f.y+(TV.y-f.y)*e,f.z+(TV.z-f.z)*e);g.rotation.set(0,a,0);s=.85}
+   TV.set(k.p[0]+n[0]/L*o,k.p[1]+(k.on?.35:0),k.p[2]+n[2]/L*o);g.position.set(f.x+(TV.x-f.x)*e,f.y+(TV.y-f.y)*e,f.z+(TV.z-f.z)*e);g.rotation.set(0,a,0);s=.85;
+   // (what is stuck on a thing, or stands on it, goes where the thing goes)
+   if(k.T&&(k.rs||k.pr)&&!k.T.per){const c=F.cueOf(k.T);if(c){const q0=CF.posAt(c,k.t),q1=CF.posAt(c,t);g.position.x+=q1.x-q0.x;g.position.y+=q1.y-q0.y;g.position.z+=q1.z-q0.z}}}
   else if(k.m==="set"){const u=Math.min(1,(t-k.t)/.22),e=u*u*(3-2*u);if(!k.from){k.from=x.last.clone()}const f=k.from;g.position.set(f.x+(k.p[0]-f.x)*e,f.y+(k.p[1]+.38-f.y)*e,f.z+(k.p[2]-f.z)*e);g.rotation.set(0,Math.atan2(cam.position.x-f.x,cam.position.z-f.z)*(1-e),0)}
   else if(k.m==="lift"){handPos(hc,k.h,TV);const u=Math.min(1,(t-k.t)/.35);s=.8+((k.s||1.9)-.8)*(1-Math.pow(1-u,3));g.position.set(TV.x,TV.y-.1+.37*s,TV.z);g.rotation.set(0,Math.atan2(cam.position.x-TV.x,cam.position.z-TV.z),Math.sin(t*2)*.05)}
   else if(k.m==="front"){const c=k.c,q=c.A.I.g.position,r=c.A.I.g.rotation.y,u=Math.min(1,(t-k.t)/.3);s=.8+((k.s||2.4)-.8)*(1-Math.pow(1-u,3));g.position.set(q.x+Math.sin(r)*(k.d||1),q.y+.03+.39*s,q.z+Math.cos(r)*(k.d||1));g.rotation.set(0,r,Math.sin(t*9)*.02)}
@@ -321,11 +323,12 @@ function cine(T,plan,sc,opt){
   if(s!==shotIx){shotIx=s}}
  /* ---- the whole world at time t ---- */
  const hcue=W.hero?F.cueOf(W.hero.A):null;
- function wobAt(t){(F.wob||[]).forEach(w=>{if(t<w.t0||t>w.t1)return;const m=w.A.I.model,a=Math.sin(t*26)*.035;if(w.k==="lift")m.position.y+=Math.max(0,Math.sin((t-w.t0)*3))*.12;else m.rotation.z+=a;m.position.x+=w.k==="pull"?Math.sin(t*18)*.03:0})}
+ function wobAt(t){(F.wob||[]).forEach(w=>{if(t<w.t0||t>w.t1)return;const m=w.A.I.model,s=w.s||1,a=Math.sin(t*26)*.035*s;if(w.k==="lift")m.position.y+=Math.max(0,Math.sin((t-w.t0)*3))*.12*s;else m.rotation.z+=a;m.position.x+=w.k==="pull"?Math.sin(t*18)*.03*s:0})}
  /* what a helper's machine does: its wheels roll by the road it covers, its boom, its beam, its bucket and its flame go where the film sends them */
  const sm01=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
  function machine(c,t,p){const A=c.A,I=A.I,R=I.R,g=I.g,s=g.scale.x||1;
   if(R.wheels&&R.wr){const a=c.P[0],y=g.rotation.y,d=(p.x-a.x)*Math.cos(y)-(p.z-a.z)*Math.sin(y);R.wheels.forEach(w=>{w.rotation.z=-d/(R.wr*s)})}
+  if(R.feet)R.feet(sm01((t-(c.P[1]?c.P[1].t:0)+.1)/.45));                                                    // (a crane puts its feet down once it has stopped)
   if(!c.X)return;for(const kd of["aim","beam","open","flame"]){if(!R[kd])continue;let e=null,k=0;for(const x of c.X){if(x.k!==kd)continue;e=e||x;const d=x.d||.6,q=Math.min(sm01((t-x.t0)/d),sm01((x.t1-t)/d));if(q>k){k=q;e=x}}if(!e)continue;
    if(kd==="aim"){let P=e.p;if(e.c){const q=CF.posAt(e.c,t);P=[q.x+P[0],q.y+P[1],q.z+P[2]]}const dx=P[0]-g.position.x,dz=P[2]-g.position.z,cs=Math.cos(g.rotation.y),sn=Math.sin(g.rotation.y);
     R.aim({x:(dx*cs-dz*sn)/s,y:(P[1]-g.position.y)/s,z:(dx*sn+dz*cs)/s,top:e.top!=null?(e.top-g.position.y)/s:undefined},k)}
@@ -340,7 +343,9 @@ function cine(T,plan,sc,opt){
  const healAt=t=>{const M=F.meter;if(intro||!M.length)return 1;let v=M[0][1],p=v;for(const m of M)if(m[0]<=t){p=v;v=t-m[0]<1.1?p+(m[1]-p)*(k=>k*k*(3-2*k))((t-m[0])/1.1):m[1]}return Math.max(.3,Math.min(1.25,.3+.7*v/9))};
  function actAt(t){const hl=healAt(t);
   for(const c of F.cues){const A=c.A,I=A.I,p=CF.posAt(c,t);I.g.position.set(p.x,p.y,p.z);if(A.sup)I.g.rotation.set(0,CF.yawAt(c,t),0);else I.g.rotation.y=CF.yawAt(c,t);
-   if(A.help&&!c.pop){I.g.visible=!!c.on&&t>=c.on[0]&&t<=c.on[1];if(!I.g.visible)continue}
+   if(c.shr){A.s0=A.s0||I.g.scale.x;I.g.scale.setScalar(A.s0*(1-.84*sm01((t-c.shr[0])/(c.shr[1]-c.shr[0]))))}                  // (up the beam it goes, smaller and smaller)
+   if(c.bob)I.g.position.y+=Math.sin(t*1.9)*c.bob;                                        // (what hangs in the air is never quite still)
+   if(!A.gear&&!c.pop){if(A.help||c.on){I.g.visible=!!c.on&&t>=c.on[0]&&t<=c.on[1];if(!I.g.visible)continue}}
    else if(c.on){const a=(t-c.on[0])/.34,b=(c.on[1]-t)/.2,g=I.g;g.visible=a>0&&b>0;if(!g.visible)continue;
     const k=Math.min(a<1?1+2.7*Math.pow(a-1,3)+1.7*Math.pow(a-1,2):1,b<1?b*b*(3-2*b):1);g.scale.setScalar(A.s0*Math.max(.02,k));
     if(A.board){const up=Math.max(0,Math.min(1,(p.y-.05)/.8));I.model.rotation.set(-Math.PI/2+up*.24,0,Math.sin(t*2.4)*.05*up)}}   // (in the air it tips toward us: we see what he is standing on)
@@ -379,7 +384,12 @@ function cine(T,plan,sc,opt){
   if(at.a==="hand"||at.a==="handL"){(at.a==="handL"&&I.R.handL||I.R.hand).getWorldPosition(TV);return scr(TV.x,TV.y+.4,TV.z)}if(at.a==="head"&&I.R.head){I.R.head.getWorldPosition(TV);return scr(TV.x,TV.y+(at.dy||.9),TV.z)}
   if(at.a==="top"||at.a==="head"){const p=CF.posAt(c,t);return scr(p.x,(p.y||0)+(at.h!=null?at.h:c.A.fp?c.A.fp.y1:2)+(at.dy||.5),p.z)}const p=CF.posAt(c,t);return scr(p.x,p.y+1,p.z)}
  let sfxI=0,lastT=-1;
- function sounds(t){if(t<lastT){sfxI=F.sfx.findIndex(s=>s.t>=t);if(sfxI<0)sfxI=F.sfx.length}while(sfxI<F.sfx.length&&F.sfx[sfxI].t<=t){const s=F.sfx[sfxI++];if(t-s.t<.25&&!opt.mute)try{Snd[s.n]&&Snd[s.n]()}catch(e){}}lastT=t}
+ // the noises of whoever comes to help (a siren, a horn, rotor blades…), out of the same little beeper as everything else
+ const sfxL=(n,d,f)=>{for(let i=0;i<n;i++)setTimeout(()=>{if(!disposed)f(i)},i*d)},SFX={
+  siren(){sfxL(6,210,i=>Snd.beep(i%2?620:930,.2,"triangle",.07,i%2?300:-300))},horn(){sfxL(2,230,()=>{Snd.beep(330,.17,"square",.05);Snd.beep(415,.17,"square",.04)})},
+  chop(){sfxL(12,95,()=>Snd.beep(95,.06,"sawtooth",.07,-45))},whoosh(){Snd.beep(240,.7,"sawtooth",.045,620)},hum(){Snd.beep(170,1.1,"sine",.1,210);Snd.beep(176,1.1,"sine",.08,190)},
+  water(){sfxL(9,70,i=>Snd.beep(1500+(i*379)%900,.05,"triangle",.03,-700))},magic(){[660,880,1174,1568].forEach((f,i)=>setTimeout(()=>Snd.beep(f,.2,"sine",.07,60),i*85))},roar(){Snd.beep(190,.8,"sawtooth",.13,-120);Snd.beep(143,.8,"square",.05,-80)}};
+ function sounds(t){if(t<lastT){sfxI=F.sfx.findIndex(s=>s.t>=t);if(sfxI<0)sfxI=F.sfx.length}while(sfxI<F.sfx.length&&F.sfx[sfxI].t<=t){const s=F.sfx[sfxI++];if(t-s.t<.25&&!opt.mute)try{if(Snd[s.n])Snd[s.n]();else if(SFX[s.n])SFX[s.n]()}catch(e){}}lastT=t}
  const sprite=id=>{try{return sprC(id)}catch(e){return null}};
  /* ---- where words go: a bubble, the name of a thing, the player's name, a pop and the verdict never sit on anybody's face, nor on
     each other. Each gets its place once for every shot it is up in (a label that jumps about is worse), picked by looking at where the
@@ -494,7 +504,7 @@ function cine(T,plan,sc,opt){
  try{planLabels()}catch(e){console.warn("labels: "+e.message)}
  evalAt(0);return api}
 /* stretch or squeeze a compiled film in time (it must last 10–50 s) */
-function rescale(F,k){const s=x=>x>1e8?x:x*k;F.cues.forEach(c=>{c.P.forEach(p=>p.t=s(p.t));c.Y.forEach(y=>{y.t=s(y.t);y.d*=Math.min(1,k)});c.Q.forEach(q=>q.t=s(q.t));c.S.forEach(q=>{q.t=s(q.t)});if(c.on)c.on=c.on.map(s);if(c.eng)c.eng=c.eng.map(s);if(c.offT!=null)c.offT=s(c.offT);if(c.X)c.X.forEach(x=>{x.t0=s(x.t0);x.t1=s(x.t1)})});(F.ropes||[]).forEach(r=>{r.t0=s(r.t0);r.t1=s(r.t1)});
+function rescale(F,k){const s=x=>x>1e8?x:x*k;F.cues.forEach(c=>{c.P.forEach(p=>p.t=s(p.t));c.Y.forEach(y=>{y.t=s(y.t);y.d*=Math.min(1,k)});c.Q.forEach(q=>q.t=s(q.t));c.S.forEach(q=>{q.t=s(q.t)});if(c.on)c.on=c.on.map(s);if(c.eng)c.eng=c.eng.map(s);if(c.offT!=null)c.offT=s(c.offT);if(c.shr)c.shr=c.shr.map(s);if(c.X)c.X.forEach(x=>{x.t0=s(x.t0);x.t1=s(x.t1)})});(F.ropes||[]).forEach(r=>{r.t0=s(r.t0);r.t1=s(r.t1)});
  (F.items||[]).forEach(it=>it.keys.forEach(q=>{q.t=s(q.t);if(q.t1!=null)q.t1=s(q.t1)}));F.fx.forEach(e=>{e.t0=s(e.t0);e.t1=s(e.t1)});F.shots.forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1);if(q.len)q.len*=k});
  F.caps.forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1)});F.pops.forEach(q=>q.t=s(q.t));F.bubs.forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1)});(F.tags||[]).forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1)});
  F.meter.forEach(q=>q[0]=s(q[0]));F.sfx.forEach(q=>q.t=s(q.t));F.slow.forEach(q=>{q[0]=s(q[0]);q[1]=s(q[1])});(F.dim||[]).forEach(q=>q[0]=s(q[0]));F.flash.forEach(q=>q[0]=s(q[0]));F.shk.forEach(q=>q[0]=s(q[0]));

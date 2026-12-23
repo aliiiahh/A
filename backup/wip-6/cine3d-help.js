@@ -53,9 +53,12 @@ function make(X){
  /* ---------- where ---------- */
  const hands=V=>/^(touch|give|near)$/.test(V.m),turned=sl=>sl.map(b=>b&&{x0:-b.z1,x1:-b.z0,z0:b.x0,z1:b.x1,y0:b.y0,y1:b.y1});
  /* where A can do it to T, coming from «from»: the place he walks to, and the step in from there until his hands (or its nose) meet it */
+ // (how many stand between a place and the lens: whoever does something is not to do it behind somebody's back)
+ function behind(x,z,T){const a=yaw0*.4*PI/180,lx=Math.sin(a),lz=Math.cos(a);let n=0;for(const B of W.A){if(W.FLAT.test(B.k))continue;const b=W.box(B);if(b.y1<(B===T?2.1:1.7)||b.y0>2.6)continue;const dx=b.x-x,dz=b.z-z,al=dx*lx+dz*lz,off=Math.abs(dx*lz-dz*lx),r=Math.abs(b.hx*(b.c*lz+b.s*lx))+Math.abs(b.hz*(b.s*lz-b.c*lx));if(al>.7&&al<8&&off<r+.15)n++}return n}
  function place(A,T,V,from,no){const a=A.ani,L=[],dd=V.m==="touch"||V.m==="give"||V.m==="on"?.5:Math.max(.5,(V.d||1)-.3)+(a?.5:0);
   const ps=a?[null]:hands(V)?[...new Set([V.p,"give","put"])]:[...new Set([V.m==="on"?"cheer":V.p,"clap","stand"])];
-  for(const d of[dd,dd+.9,dd+2])for(const s of W.spots(T,{d,from,ign:[A]}))L.push(s);
+  for(const d of[dd,dd+.9,dd+2])for(const s of W.spots(T,{d,from,ign:[A]})){s.hid=behind(s.x,s.z,T);L.push(s)}
+  L.sort((p,q)=>p.hid-q.hid);
   for(const p of ps){const sl=a?turned(A.sl):W.actSl(A.I,p);
    for(const s of L){if(no&&no.some(q=>hyp(q.x-s.x,q.z-s.z)<.3))continue;
     if(hands(V)){const r=W.approach(T,s,sl,V.m==="near"?V.d:a?.22:V.m==="give"?.14:.04,[A]);if(!r||r.short>(V.m==="near"?1.4:.6)||!a&&!W.posedFree(r.x,r.z,r.yaw,W.poseSl(A.I,"stand"),[A]))continue;return{x:s.x,z:s.z,act:r,P:p}}
@@ -99,28 +102,27 @@ function make(X){
   const solo=foot.filter(c=>c==="giant"||(WHO.info(c)||{}).m==="beast"),grp=foot.filter(c=>!solo.includes(c));
   if(grp.length&&arriveFoot(grp,oi))ok=true;solo.forEach(c=>{if(arriveFoot([c],oi))ok=true});return ok}
  const nameOf=c=>(WHO.info(c)||{}).l||"";
- const helper=(c,n)=>{const k=CREW[c]&&(IN||n==="crew")?CREW[c]:c,A=opt.help(k,typeof n==="number"?n:0);if(A)A.help=c;return A};
+ const PULLS=/^(pull|lift|remove|take)$/,helper=(c,n)=>{const k=CREW[c]&&(IN||n==="crew")?CREW[c]:c,A=opt.help(k,typeof n==="number"?n:0);if(A)A.help=c;return A};
  /* ---- on foot, from the right: they are walking already as we see them */
  function arriveFoot(cs,oi,o){o=o||{};const L=[];cs.forEach(c=>{const n=c==="crowd"?3:1;for(let j=0;j<n&&L.length<3;j++){const A=helper(c,CREW[c]?"crew":j);if(A)L.push({A,c})}});if(!L.length)return false;
-  const SLOT=o.from?[[o.from.x,o.from.z]]:[[11.5,2.75],[12.6,3.6],[12.8,2.0]];
-  const r=best(5,v=>{const t0=X.t,cu=[],no=[];
-   const ok=withHim(()=>{for(let i=0;i<L.length;i++){const q=L[i],A=q.A,o1=nextOf(q.c,oi),T=tgt(o1,[A])||f,V=o1&&!FIXK.test(o1.k)?VB[o1.k]||VB.use:VB.look,e={x:Math.min(11,SLOT[i][0]),z:SLOT[i][1]};
-     A.x=40+i*4;A.z=40;q.pl=null;for(let k=0,av=no.slice();k<=(i===L.length-1?v:0);k++){const pl=place(A,T,V,e,av);if(!pl)break;q.pl=pl;av.push(pl)}
-     if(!q.pl)return false;q.T=T;A.x=q.pl.x;A.z=q.pl.z;A.y=0;A.yaw=at2(T.x-A.x,T.z-A.z)+FW(A);W.A.push(A);bump()}return true});
-   if(!ok)return null;let tE=t0;
-   L.forEach((q,i)=>{const A=q.A,c=cue(A,SLOT[i][0],SLOT[i][1],-PI/2+FW(A),A.ani?"walk":"walk",0);c.P[0].t=t0;c.on=[t0,1e9];F.cues.push(c);cu.push(c);const e={x:Math.min(11,SLOT[i][0]),z:SLOT[i][1]},pts=withHim(()=>W.path(e,q.pl,[A]));if(!pts){tE=1e9;return}
-    const run=q.c==="lion"||q.c==="dog",sp=[3,2.75-v*.1,2.5-v*.15][i]*(run?1.45:q.c==="giant"?1.15:1);let t=walk(c,t0,SLOT[i][0]>11?pts:pts,sp,run?"run":"walk");pose(c,t,A.ani?"idle":"stand");face(c,t,at2(q.T.x-A.x,q.T.z-A.z),.3);q.t=t+.3;tE=Math.max(tE,q.t)});
-   if(tE>1e8)return null;const bad=clean(cu,t0,tE+.2);L.forEach((q,i)=>settle(q.A,cu[i],tE));bump();return{bad,t0,tE,cu}});
-  if(!r)return false;const {t0,tE,cu}=r,A=L[0].A,c=cu[0],tA=L[0].t;
-  if(!o.quiet){F.pop(t0+.35,nameOf(L[0].c),{a:A.I.R.head?"head":"top",c,dy:1.1},"#7ff0ff");F.snd(t0+.3,"pop")}
+  // (side by side they need two metres, one behind the other as much: a squad comes in as a triangle)
+  const n=L.length,SLOT=o.from?[[o.from.x,o.from.z]]:n===1?[[11.6,2.8]]:n===2?[[10.95,3.85],[11.3,1.75]]:[[10.95,3.85],[11.1,1.72],[13,2.8]],t0=X.t,cu=[],in0=[];let tE=t0;
+  for(let i=0;i<n;i++){const q=L[i],A=q.A,S=SLOT[i],e={x:o.from?S[0]:Math.min(11,S[0]),z:S[1]},o1=nextOf(q.c,oi),T=tgt(o1,[A])||f,V=o1&&!FIXK.test(o1.k)?VB[o1.k]||VB.use:VB.look,no=[],run=q.c==="lion"||q.c==="dog",sp=[3,2.85,2.75][i]*(run?1.45:q.c==="giant"?1.15:1);let got=null;
+   for(let k=0;k<5&&!got;k++){const pl=withHim(()=>place(A,T,V,e,no));if(!pl)break;no.push(pl);const pts=withHim(()=>W.path(e,pl,[A]));if(!pts)continue;
+    for(const d of i?[0,.4,.8,1.2,1.7]:[0]){const c=cue(A,S[0],S[1],-PI/2+FW(A),d?(A.ani?"idle":"stand"):"walk",0);c.P[0].t=t0;c.on=[t0,1e9];F.cues.push(c);let t=walk(c,t0+d,pts,sp,run?"run":"walk");pose(c,t,A.ani?"idle":"stand");face(c,t,at2(T.x-pl.x,T.z-pl.z),.3);t+=.3;
+     if(!clean([c],t0,t+.25)){got={c,t,pl};A.next={pl,T,k:o1&&o1.k};break}F.cues.pop()}}
+   if(!got){if(!i)return false;continue}
+   A.x=got.pl.x;A.z=got.pl.z;A.y=0;settle(A,got.c,got.t);W.A.push(A);bump();q.t=got.t;cu.push(got.c);in0.push(q);tE=Math.max(tE,got.t)}
+  const A=in0[0].A,c=cu[0],tA=in0[0].t,k0=in0[0].c;
+  // whoever was there first moves on a little if the others need the time: they all stand before anybody speaks
+  if(!o.quiet){F.pop(t0+.35,nameOf(k0),{a:A.I.R.head?"head":"top",c,dy:1.15},"#7ff0ff");F.snd(t0+.3,"pop")}
   // the walk in, then his face as he says what he came for
-  follow(c,t0,Math.max(t0+1.2,tA-.15),-34,L.length>1?1.12:1);const t1=Math.max(t0+1.2,tA-.15),tS=Math.max(t1,tE-.9);let te=tS+1.45;
-  heLooks(tA-.9,A.x,A.z,"wave");
-  if(A.per){const s=HELLO[L[0].c];say(A,tS+.1,s,1.35);const fs=faceShot(F,W,A,tS,[posAt(hc,tS)].concat(W.A.filter(B=>B!==A&&(B.per||B.ani)).map(B=>posAt(cq(B),tS))),(A.y||0)+W.headY(A,"stand")-.14,A.I.g.scale.x>1.2?8:5.8,6,.5,.25);
-   if(tS>t1+.05)follow(c,t1,tS,-30,L.length>1?1.2:1.05);F.shots.push({t0:tS,t1:te,ins:1,cu:1,who:[A],a:fs.s,b:fs.e});if(yawAt(c,te)!==A.yaw)A.yaw=yawAt(c,te)}
-  else{pose(c,tS,/lion|dog/.test(L[0].c)?"angry":"happy");say(A,tS+.15,CRY[A.k]);F.addFx("wave1",tS+.1,tS+1.4,{a:"head",c},{s:.8});F.snd(tS+.15,"boom");pose(c,te-.1,"idle");
-   const P=tall(c,tS,te,[]);pts3(W,A).forEach(q=>P.push(q));still(P,Math.max(t1,tS-.3),te,cl(angL(0,headOf(c,te),1)*180/PI*.5,-38,38),9,[A],[],[A],1.16);F.shots[F.shots.length-2].t1=Math.max(t1,tS-.3)}
-  X.t=te;L.forEach((q,i)=>settle(q.A,cu[i],te));bump();return true}
+  const tS=Math.max(t0+1.2,tA-.1,tE-1);let te=Math.max(tS+1.45,tE+.1);follow(c,t0,tS,-34,in0.length>1?1.16:1);heLooks(tA-.9,A.x,A.z,"wave");
+  if(A.per){say(A,tS+.1,HELLO[k0],1.35);const fs=faceShot(F,W,A,tS,[posAt(hc,tS)].concat(W.A.filter(B=>B!==A&&(B.per||B.ani)).map(B=>posAt(cq(B),tS))),(A.y||0)+W.headY(A,"stand")-.14,A.I.g.scale.x>1.2?8:5.8,6,.5,.25);
+   F.shots.push({t0:tS,t1:te,ins:1,cu:1,who:[A],a:fs.s,b:fs.e})}
+  else{pose(c,tS,/lion|dog/.test(k0)?"angry":"happy");say(A,tS+.15,CRY[A.k]);F.addFx("wave1",tS+.1,tS+1.4,{a:"head",c},{s:.8});F.snd(tS+.15,/lion|dog|camel|cow/.test(k0)?"roar":"pop");pose(c,te-.1,"idle");
+   const P=tall(c,tS,te,[]);pts3(W,A).forEach(q=>P.push(q));P.push([A.x,big(A)+1.1,A.z]);still(P,tS,te,cl(angL(0,headOf(c,te),1)*180/PI*.5,-38,38),9,[A],[],[A],1.14)}
+  X.t=te;in0.forEach((q,i)=>settle(q.A,cu[i],te));bump();return true}
  /* ---- out of a puff of smoke, or down from the sky */
  function arriveSpecial(c,oi){const A=helper(c,0);if(!A)return false;const o1=nextOf(c,oi),T=tgt(o1,[A])||f,V=o1&&!FIXK.test(o1.k)?VB[o1.k]||VB.use:VB.look,up=IN?4.4:7.6;
   const r=best(6,v=>{const t0=X.t;let pl=null;const ok=withHim(()=>{const av=[];A.x=A.z=40;for(let k=0;k<=v;k++){pl=place(A,T,V,{x:0,z:ST.lane},av);if(!pl)return false;av.push(pl)}return true});if(!ok)return null;
@@ -136,50 +138,67 @@ function make(X){
   still(P,t0,tE-.02,cl(yaw0-6,-20,20),9,[A],[],[A],1.22);say(A,tE,A.per?HELLO[c]:CRY[A.k],1.3);
   if(A.per){const fs=faceShot(F,W,A,tE,[posAt(hc,tE)].concat(W.A.filter(B=>B!==A&&(B.per||B.ani)).map(B=>posAt(cq(B),tE))),W.headY(A,"stand")-.14,5.8,6,.4,0);F.shots.push({t0:tE-.02,t1:te,ins:1,cu:1,who:[A],a:fs.s,b:fs.e})}else F.shots[F.shots.length-1].t1=te;
   X.t=te;settle(A,cu,te);bump();return true}
- /* ---- on wheels, from the right: the straight way in that brings it nearest to what it came for. It stops well short of everybody */
- function lane(A,T,yaw,gap){const sl=A.sl.map(b=>b&&(yaw?{x0:-b.x1,x1:-b.x0,z0:-b.z1,z1:-b.z0,y0:b.y0,y1:b.y1}:b)).filter(Boolean),x0=Math.min(...sl.map(b=>b.x0)),OB=[];let bst=null;
-  withHim(()=>W.A.forEach(B=>{if(W.FLAT.test(B.k)||B===A)return;W.slabs(B).forEach(s=>{const ex=Math.abs(s.hx*s.c)+Math.abs(s.hz*s.s),ez=Math.abs(s.hx*s.s)+Math.abs(s.hz*s.c);OB.push([s.x+ex,s.z-ez,s.z+ez,s.y0,s.y1])})}));
+ /* ---- on wheels, from the right: the straight way in that brings it nearest to what it came for. It stops well short of everybody,
+         and the hero, if he is standing in its way, gets out of it: he has seen it coming */
+ function lane(A,T,yaw,gap,him){const sl=A.sl.map(b=>b&&(yaw?{x0:-b.x1,x1:-b.x0,z0:-b.z1,z1:-b.z0,y0:b.y0,y1:b.y1}:b)).filter(Boolean),x0=Math.min(...sl.map(b=>b.x0)),OB=[];let bst=null;
+  const eye=B=>{if(W.FLAT.test(B.k)||B===A)return;const m=B.per||B.ani?.75:.15;W.slabs(B).forEach(s=>{const ex=Math.abs(s.hx*s.c)+Math.abs(s.hz*s.s),ez=Math.abs(s.hx*s.s)+Math.abs(s.hz*s.c);OB.push([s.x+ex,s.z-ez-m,s.z+ez+m,s.y0,s.y1,B.per||B.ani?.5:0])})};
+  if(him)withHim(()=>W.A.forEach(eye));else W.A.forEach(eye);
   const TB=W.box(T),tx=TB.x+Math.abs(TB.hx*TB.c)+Math.abs(TB.hz*TB.s);
-  for(let z=-3.1;z<=3.45;z+=.4){let x=tx+gap-x0;for(const b of sl)for(const o of OB)if(o[4]>b.y0+.02&&o[3]<b.y1&&o[2]>z+b.z0-.15&&o[1]<z+b.z1+.15)x=Math.max(x,o[0]+gap-b.x0);
-   const nose=x+x0;if(nose>9)continue;const s=x+Math.abs(z-TB.z)*.4+Math.max(0,z-TB.z-.5)*.8;if(!bst||s<bst.s)bst={x,z,s,nose}}
+  for(let z=-3.1;z<=3.45;z+=.4){let x=tx+gap-x0;for(const b of sl)for(const o of OB)if(o[4]>b.y0+.02&&o[3]<b.y1&&o[2]>z+b.z0&&o[1]<z+b.z1)x=Math.max(x,o[0]+Math.max(gap,o[5])-b.x0);
+   const nose=x+x0;if(nose>9)continue;const s=x+Math.abs(z-TB.z)*.4+Math.max(0,z-TB.z-.5)*.8;if(!bst||s<bst.s)bst={x,z,s,nose,tx,w0:z+Math.min(...sl.map(b=>b.z0)),w1:z+Math.max(...sl.map(b=>b.z1))}}
   return bst}
- function arriveCar(c,oi){if(IN)return false;const A=opt.help(c,0);if(!A||A.per)return false;const o1=nextOf(c,oi),T=tgt(o1,[A])||f,back=c==="towtruck"||o1&&/^(pull|lift|remove|take)$/.test(o1.k)&&!/crane|bulldozer|firetruck|ambulance/.test(c),yaw=back?0:PI;
-  A.help=c==="ambulance"?"ambulance:car":c;A.car=1;const L=lane(A,T,yaw,c==="crane"?1.2:.9);if(!L)return false;
-  const t0=X.t,D=22,dt=back?2.7:2.3,cu=cue(A,L.x+D,L.z,yaw,null,0);cu.on=[t0,1e9];cu.P=[{t:t0,x:L.x+D,z:L.z,y:0},{t:t0+dt,x:L.x,z:L.z,y:0,eo:1}];F.cues.push(cu);A.x=L.x;A.z=L.z;A.y=0;A.yaw=yaw;W.A.push(A);bump();if(W.spec.place==="desert"||W.env.side)F.side=1;
-  const te=t0+dt+.75,P=grpPts(W,T),B=W.box(A);P.push([L.nose,0,L.z-1],[L.nose+4.6,Math.min(3.4,B.y1),L.z+1]);const hp=posAt(hc,t0);if(Math.abs(hp.x-T.x)<6)P.push([hp.x-.4,0,hp.z],[hp.x+.4,3.6,hp.z]);
-  still(P,t0,te,cl(yaw0*.4+8,-6,16),12,[T],[A,H],[A,T,H].concat(T.riders),1.06);
-  F.pop(t0+.35,HORN[c]||"بيب بيب!",{a:"top",c:cu,dy:.6},"#ff8a1e");F.snd(t0+.3,/firetruck|ambulance|police_car/.test(c)?"siren":"horn");F.pop(t0+dt-.25,nameOf(c),{a:"top",c:cu,dy:.7},"#7ff0ff");
-  const col=W.ctx.dust||W.ctx.sand||0xd2b07a;F.addFx("dust",t0+dt*.55,t0+dt+.2,{a:"at",c:cu,p:[-1.6,.1,0]},{col,s:1.1});F.addFx("puff1",t0+dt-.25,t0+dt+1.3,{a:"world",p:[L.x+2,.2,L.z+1.3]},{col,s:.9});F.shk.push([t0+dt-.2,.08,.3]);heLooks(t0+.9,A.x,A.z,"wave");
+ // he jogs out of the way of it (to a free place beside what the trouble is, off the road): null if there is none
+ function aside(cu,L,T,t0,te){const p=posAt(hc,t0);if(p.y>.06)return null;const off=s=>s.x<L.tx+.1||s.z>L.w1+1.1&&s.x<L.nose,bk=[hc.P.slice(),hc.Q.slice(),hc.Y.slice()],S=[];
+  for(const d of[.7,1.3,2])for(const s of W.spots(T,{d,from:p,ign:[cu.A]}))if(off(s)&&hyp(s.x-p.x,s.z-p.z)<12){s.hid=behind(s.x,s.z,T)+(s.z>T.z+.6?cl((s.x-2*T.x+L.tx)/(2*(L.tx-T.x)),0,1.5):0);S.push(s)}/* (nor in front of it all: we want to see it) */
+  S.sort((a,b)=>a.hid-b.hid);
+  for(const s of S.slice(0,7))for(const w of[.3,.05]){const pts=W.path({x:p.x,z:p.z},s,[cu.A]);if(!pts)break;gaze(hc,t0+.02,PI/2,.25,"stand");const t1=walk(hc,t0+w,pts,4.6,"run",1.6);pose(hc,t1,"stand");gaze(hc,t1,at2(L.x-s.x,L.z-s.z),.35,"stand");
+   if(t1<te&&!clean([hc,cu],t0,te+.2))return{x:s.x,z:s.z,t:t1};hc.P=bk[0].slice();hc.Q=bk[1].slice();hc.Y=bk[2].slice()}
+  return null}
+ function arriveCar(c,oi){if(IN)return false;const A=opt.help(c,0);if(!A||A.per)return false;const o1=nextOf(c,oi),T=tgt(o1,[A])||f,back=c==="towtruck"||o1&&PULLS.test(o1.k)&&!/crane|bulldozer|firetruck|ambulance/.test(c),yaw=back?0:PI,gap=c==="crane"?1.2:back?1.3:.9;
+  A.help=c==="ambulance"?"ambulance:car":c;A.car=1;const t0=X.t,D=22,dt=back?2.8:2.5,te=t0+dt+.75;let L=null,cu=null,mv=null;
+  const come1=q=>{cu=cue(A,q.x+D,q.z,yaw,null,0);cu.on=[t0,1e9];cu.P=[{t:t0,x:q.x+D,z:q.z,y:0},{t:t0+dt,x:q.x,z:q.z,y:0,eo:1}];F.cues.push(cu)};
+  // first as if he were not there: is he in its way (or would it hide him)? then he has to have somewhere to go
+  for(const him of[0,1]){L=lane(A,T,yaw,gap,him);if(!L)continue;come1(L);A.x=L.x;A.z=L.z;A.y=0;A.yaw=yaw;W.A.push(A);bump();const hp=posAt(hc,t0);if(!him&&hp.x>L.tx-.3&&hp.z<L.w1+1.1&&(mv=aside(cu,L,T,t0,te)))break;if(!clean([cu,hc],t0,te))break;F.cues.pop();W.A.splice(W.A.indexOf(A),1);bump();L=null}
+  if(!L)return false;if(W.env.side)F.side=1;
+  // it comes: seen from ahead of it as it tears along, then from the side as it pulls up by what it came for
+  const tc=t0+1.15,y=Math.min(1.9,A.fp.y1*.5),len=A.fp.x1-A.fp.x0,q0=posAt(cu,t0),q1=posAt(cu,tc),dd=8.5+len*.45;F.shots.push({t0,t1:tc,fol:cu,co:[H,T],a:Object.assign(aim([q0.x-(back?0:len*.15),y,q0.z],-46,5,dd*1.06,34),{fol:cu}),b:Object.assign(aim([q1.x-(back?0:len*.15),y,q1.z],-34,7,dd*.94,34),{fol:cu})});
+  const P=grpPts(W,T),B=W.box(A),hp=posAt(hc,te);P.push([L.nose,0,L.z-1],[L.nose+Math.min(5.2,len*.7),Math.min(3.4,B.y1)+.3,L.z+1]);if(Math.abs(hp.x-T.x)<7)P.push([hp.x-.5,0,hp.z],[hp.x+.5,3.7,hp.z]);still(P,tc,te,cl(yaw0*.4+8,-6,16),12,[T],[A,H],[A,T,H].concat(T.riders),1.04);
+  F.pop(t0+.3,HORN[c]||"بيب بيب!",{a:"top",c:cu,dy:.5},"#ff8a1e");F.snd(t0+.25,/firetruck|ambulance|police_car/.test(c)?"siren":"horn");F.pop(t0+dt-.35,nameOf(c),{a:"top",c:cu,dy:.7},"#7ff0ff");
+  const col=W.ctx.dust||W.ctx.sand||0xd2b07a;F.addFx("dust",t0+.1,t0+dt+.2,{a:"at",c:cu,p:[back?1.8:-1.8,.1,0]},{col,s:1.2});F.addFx("puff1",t0+dt-.25,t0+dt+1.3,{a:"world",p:[L.x+2,.2,L.z+1.3]},{col,s:.9});F.shk.push([t0+dt-.25,.1,.3]);if(!mv)heLooks(t0+.9,A.x,A.z,"wave");
   X.t=te;
   // (the medic gets out of the ambulance: he is the one who does the work)
-  if(c==="ambulance"){const from=withHim(()=>{for(const [dx,dz] of[[-2.2,2.2],[-2.8,1.9],[-3.9,.4],[-2.2,-2.2],[0,2.2]]){const x=L.x+dx,z=L.z+dz;if(x<11&&W.free(x,z,.7,[]))return{x,z}}return null});const m=opt.help("medic",0);if(m)m.help="ambulance";
-   arriveFoot(["ambulance"],oi,from?{from,quiet:1}:{quiet:1})}
+  if(c==="ambulance"){const from=withHim(()=>{for(const [dx,dz] of[[-1.9,2.5],[-.6,2.5],[.8,2.5],[-1.9,-2.5],[-4.4,0],[-4.4,1.4],[-4.4,-1.4],[.8,-2.5]]){const x=L.x+dx,z=L.z+dz;if(Math.abs(x)<11&&W.free(x,z,.72,[]))return{x,z}}return null});if(from)arriveFoot(["ambulance"],oi,{from,quiet:1})}
   return true}
  /* ---- through the air: it comes in from high on the right and hangs over what it came for */
  const HANG={helicopter:1.6,ufo:2,drone:.9,cloud:1.7,balloon:1.3,rocket:2.1};
  const lamp=(x,y,z,b)=>(OVER[W.spec.place]||[]).some(o=>x+b.x1>o[0]&&x+b.x0<o[1]&&y+b.y1>o[2]&&y+b.y0<o[3]&&z+b.z1>o[4]&&z+b.z0<o[5]);
  function topOf(T){let y=W.box(T).y1;(T.riders||[]).forEach(r=>{y=Math.max(y,W.box(r).y1)});return y}
- function hang(A,T,gap,off){const top=topOf(T),b=A.fp,ceil=IN?9.4:99;return withHim(()=>{for(const dy of[0,.5,1,1.6])for(const [dx,dz] of off?[[2,.3],[-2,.3],[1.5,1],[-1.5,1],[2.8,.3],[-2.8,.3],[0,1.2],[0,0]]:[[0,0],[.4,0],[-.4,0],[0,.4],[.8,0],[-.8,0],[1.4,.2],[-1.4,.2]]){const x=cl(T.x+dx,-9,9),z=cl(T.z+dz,-3.2,2.2),y=Math.max(top,IN?2.4:2.8)+gap+dy-Math.min(0,b.y0);
+ function hang(A,T,gap,off){const top=topOf(T),b=A.fp,ceil=IN?9.4:99;return withHim(()=>{for(const g of IN?[gap,gap*.6,gap*.3,.15]:[gap])for(const dy of[0,.5,1,1.6])for(const [dx,dz] of off?[[2,.3],[-2,.3],[1.5,1],[-1.5,1],[2.8,.3],[-2.8,.3],[0,1.2],[0,0]]:[[0,0],[.4,0],[-.4,0],[0,.4],[.8,0],[-.8,0],[1.4,.2],[-1.4,.2]]){const x=cl(T.x+dx,-9,9),z=cl(T.z+dz,-3.2,2.2),y=Math.max(top,IN?2.2:2.8)+g+dy-b.y0;
     if(y+b.y1>ceil||lamp(x,y,z,b)||!W.posedFree(x,z,PI,A.sl,[A],y))continue;return{x,y,z}}return null})}
  function arriveAir(c,oi){const A=opt.help(c,0);if(!A)return false;A.help=c;const o1=nextOf(c,oi),T=tgt(o1,[A])||f,t0=X.t;let cu;
   if(c==="plane"){cu=cue(A,60,-2,PI,null,60);cu.on=[t0,1e9];F.cues.push(cu);X.t=pass(A,cu,t0,oi);return true}
   const q=hang(A,T,HANG[c]||1.6,c==="drone"&&(!o1||o1.k==="film"));if(!q)return false;const sx=IN?Math.min(12.6,q.x+10):q.x+14,sy=IN?Math.min(q.y+.8,9.2-A.fp.y1):q.y+3.4,slow=c==="cloud"||c==="balloon",d=slow?2.5:1.9;
   cu=cue(A,sx,q.z,PI,null,sy);cu.on=[t0,1e9];cu.P=[{t:t0,x:sx,z:q.z,y:sy},{t:t0+d,x:q.x,z:q.z,y:q.y+.45,eo:1},{t:t0+d+.55,x:q.x,z:q.z,y:q.y,ez:1}];if(c==="ufo"||c==="helicopter"||c==="drone")cu.Y=[{t:t0,v:PI,d:0}];F.cues.push(cu);
   if(clean([cu],t0,t0+d+.6))return false;A.x=q.x;A.y=q.y;A.z=q.z;A.yaw=PI;W.A.push(A);bump();
-  const te=t0+d+(HELLO[c]?1.5:.95),P=grpPts(W,T);P.push([q.x-1.6,q.y+A.fp.y1,q.z],[q.x+1.6,q.y+A.fp.y1,q.z]);still(P,t0,te,cl(yaw0*.4+4,-10,14),8,[A],[T,H].concat(T.riders),[A,T,H],1.04);
+  // (outdoors we see it come: from below, against the sky; then all of it over what it came for)
+  const te=t0+d+(HELLO[c]?1.6:1.05),tc=IN?t0:t0+d*.55,P=grpPts(W,T).concat(span(A,q));cu.bob=IN?.03:.07;
+  if(!IN){const a0=posAt(cu,t0),a1=posAt(cu,tc),m=(A.fp.y0+A.fp.y1)/2,dd=8+(A.fp.x1-A.fp.x0)*.7;F.shots.push({t0,t1:tc,fol:cu,co:[T,H],a:Object.assign(aim([a0.x-1,a0.y+m,a0.z],-30,-5,dd,34),{fol:cu}),b:Object.assign(aim([a1.x-1,a1.y+m,a1.z],-16,-4,dd*.96,34),{fol:cu})})}
+  still(P,tc,te,cl(yaw0*.4+4,-10,14),IN?6:5,[A],[T,H].concat(T.riders),[A,T,H],1.03);
   F.pop(t0+.35,HORN[c]||"",{a:"top",c:cu,dy:.4},"#ff8a1e");F.snd(t0+.2,c==="helicopter"?"chop":c==="cloud"?"boom":c==="ufo"?"hum":"whoosh");F.pop(t0+d-.3,nameOf(c),{a:"top",c:cu,dy:.5},"#7ff0ff");if(HELLO[c])F.pop(t0+d+.5,HELLO[c],{a:"top",c:cu,dy:.5},"#3ddc84");
   if(c==="helicopter")F.addFx("dust",t0+d*.7,te+.3,{a:"world",p:[q.x,.1,q.z+.6]},{col:W.ctx.dust||0xd2c8b8,s:1.2});if(c==="rocket")cu.X=[{k:"flame",t0:t0-1,t1:1e8,v:.8}];
   heLooks(t0+.6,q.x,q.z,"wave");X.t=te;return true}
+ // all of what flies: its rotor and its balloon too
+ const span=(A,q)=>{const k=A.I.g.scale.x,r=A.help==="helicopter"?3.4*k:Math.min(3,Math.max(-A.fp.x0,A.fp.x1)),y=q.y+Math.max(A.fp.y1,A.help==="helicopter"?3.35*k:0)+.55;return[[q.x-r,y,q.z],[q.x+r,y,q.z],[q.x-r*.8,q.y,q.z],[q.x+r*.8,q.y,q.z]]};
  // a plane does not stop: it goes by overhead, its banner after it (and drops something on the way, if that is what it came for)
  function pass(A,c,t,oi,drop){const y=IN?5.2:7.2,z=IN?-1.6:-2.6,x=IN?13:20,d=IN?2.5:2.7,T=f;c.P=c.P.filter(p=>p.t<t);if(!c.P.length)c.P.push({t:0,x:60,z:-2,y:60});holdP(c,t-.02);c.P.push({t,x:x+6,z,y},{t:t+d,x:-x-(IN?4:12),z,y},{t:t+d+.02,x:60,z:-2,y:60});
   const tm=t+d*(x+6-T.x)/(2*x+(IN?10:18)),P=[[T.x-5.4,.2,z],[T.x+5.4,y+1.4,z]];still(P,t,t+d,cl(yaw0*.3,-6,6),IN?4:2,[],W.A.concat([H,A]),W.A.concat([H]),1);F.snd(t+.2,"whoosh");F.pop(t+.5,drop?"":HORN.plane,{a:"top",c,dy:.5},"#ff8a1e");
   if(drop)drop(tm);heLooks(t+.3,T.x,T.z-2,"wave");return t+d}
  const FIXK=/^(leave|go|come|fly|rise)$/;
- return Object.assign(MORE({X,F,W,f,H,hc,win,h0,ops,yaw0,opt,cast0,VB,SAY,ST,IN,cq,big,headOf,bump,withHim,around,clean,settle,best,who,here,nextOf,tgt,hands,place,goTo,offSeat,lying,heLooks,follow,still,shotOf,result,say,topOf,hang,pass,lane,come,nameOf,tall,setHP(p){HP=p}}))}
+ return Object.assign(MORE({X,F,W,f,H,hc,win,h0,ops,yaw0,opt,cast0,VB,SAY,ST,IN,cq,big,headOf,bump,withHim,around,clean,settle,best,who,here,nextOf,tgt,hands,place,goTo,offSeat,lying,heLooks,follow,still,shotOf,result,say,topOf,hang,pass,span,come,nameOf,tall,setHP(p){HP=p}}))}
 /* ============ they do it ============ */
 function MORE(E){
- const {X,F,W,f,H,hc,win,h0,ops,yaw0,opt,cast0,VB,SAY,IN,cq,big,headOf,bump,withHim,around,clean,settle,best,who,here,tgt,hands,place,goTo,offSeat,lying,heLooks,follow,still,shotOf,result,say,topOf,hang,pass,nameOf,tall,setHP}=E,
-  {face,gaze,pose,walk,hop,holdP,lastP,turnWay,pts3,grpPts,angL,ease,cl,FW}=CF.K,{posAt,yawAt,stepAt,mkCheck}=CF;
+ const {X,F,W,f,H,hc,win,h0,ops,yaw0,opt,cast0,VB,SAY,IN,cq,big,headOf,bump,withHim,around,clean,settle,best,who,here,tgt,hands,place,goTo,offSeat,lying,heLooks,follow,still,shotOf,result,say,topOf,hang,pass,span,nameOf,tall,setHP}=E,
+  {face,gaze,pose,state,walk,hop,holdP,lastP,turnWay,pts3,grpPts,angL,ease,cl,FW}=CF.K,{posAt,yawAt,stepAt,aim,mkCheck}=CF;
  const word=(k,i,d)=>{const a=typeof LEX!=="undefined"&&LEX.byK[k];return a&&a.w&&a.w.length?a.w[(h0>>>i)%a.w.length]:d};
  const NOUSE=/^(look|stand|help|calm|heal|order|magic|angry|laugh|cry|cheer|clap|panic|faint|fall|wake|chase|take|bite)$/;
  // the point of a thing's real surface that faces somebody, at the height of his hands
@@ -187,6 +206,12 @@ function MORE(E){
  /* a thing is moved, with whoever and whatever is on it: K = [[seconds, dx, dy, dz], …], back where it was at the end */
  const load=T=>{const L=[T];for(let i=0;i<L.length;i++)L[i].riders.forEach(r=>{const c=F.cueOf(r);if(!(c&&c.off)&&!L.includes(r))L.push(r)});return L};
  function carry(T,t,K){load(T).forEach(A=>{const c=cq(A);if(!c)return;holdP(c,t);const p=lastP(c),b={x:p.x,y:p.y||0,z:p.z};let q=t;K.forEach(([d,dx,dy,dz])=>{q+=d;c.P.push({t:q,x:b.x+dx,y:b.y+dy,z:b.z+dz,ez:1})})})}
+ /* something stuck or lying on its side comes right as it is lifted or dragged out: from then on that is how it stands (its shape, its way
+    round it). now: how it is at the end of this step (a plan that fails: it goes back to what it was as it lands) */
+ function loosen(T,t){if(T.per||T.ani||T.riders.length||!/^(stuck|fallen)$/.test(X.cur(T)))return 0;const b=CW.stateBox(T.I,"idle");if(!b||!b.sl||!withHim(()=>W.posedFree(T.x,T.z,T.yaw,b.sl,[T],T.y||0)))return 0;state(cq(T),t,"idle",.6);const p=T.x,col=W.ctx.dust||W.ctx.sand||0xe0d6c4;F.addFx("puff1",t-.05,t+1.4,{a:"world",p:[p-.9,.2,T.z+.7]},{col,s:1.2});F.addFx("puff1",t,t+1.5,{a:"world",p:[p+.9,.2,T.z+.7]},{col,s:1.2});F.addFx("debris",t,t+1.4,{a:"world",p:[p,.35,T.z+.6]},{s:.8,col});return b}
+ const settled=(T,b)=>{if(!b)return;T.sl=b.sl;T.fp=b.all;if(T===f)X.fC[1]=Math.max(.6,T.fp.y1*.55);bump()};
+ // it stays where it was dragged to
+ const shift=(T,dx)=>{load(T).forEach(A=>{A.x+=dx});if(T===f){X.fC[0]+=dx;X.fp.x+=dx}bump()};
  // how high it can be lifted straight up (nothing over it, and nothing leaning against it)
  function headroom(T,max){if(FIXED.test(T.k))return 0;const L=load(T),ceil=IN?9.2:99,top=topOf(T);let y=0;for(let h=.15;h<=max+.001;h+=.15){if(top+h>ceil)break;if(!withHim(()=>L.every(A=>W.posedFree(A.x,A.z,A.yaw,A.sl.map(b=>b),L,(A.y||0)+h))))break;y=h}return y}
  const tug=(T,t0,t1,k)=>{if(T&&!T.per&&!T.ani)F.wob=(F.wob||[]).concat([{A:T,t0,t1,k:k||"pull"}])};
@@ -231,30 +256,33 @@ function MORE(E){
   D=D.filter(A=>(A.per||A.ani)&&!A.car).slice(0,4);if(!D.length)return false;
   const V=VB[op.k]||VB.use,T0=tgt(op,D),plain=!!op.auto||!/^(self|face)$/.test(V.m);
   // (something of the scene that is not there to be worked on, a person he looks at…: the deed is still seen)
-  const r=best(6,v=>{const t0=X.t,L=[];let q0=t0;setHP(null);
+  const r=best(7,v=>{const t0=X.t,L=[];let q0=t0;setHP(null);
    const nT=T0&&(T0.sup&&!T0.per&&!T0.ani&&v%2)?T0.sup:T0;
    for(let i=0;i<D.length;i++){const A=D[i],c=cq(A);if(!c)continue;let t=t0+(i?.06*i:0);
     if(lying(A)){pose(c,t,"stand");t+=.75;if(op.k==="stand"||op.k==="wake"){L.push({A,c,t,P:"cheer",pl:{act:posAt(c,t)}});continue}}
-    if(A.sup&&!c.off){if(op.k==="sit"||op.k==="sleep")continue;const q=offSeat(A,t);if(q==null)continue;t=q}
+    if(A.sup&&!c.off){const q=/^(sit|sleep|eat|drink|call|say|read)$/.test(op.k)||v>5?null:offSeat(A,t);
+     if(q==null){const p=posAt(c,t);L.push({A,c,t,P:(stepAt(c.Q,t)||{}).v,pl:{act:{x:p.x,z:p.z,yaw:headOf(c,t)}},seat:1});continue}/* (there is nowhere to get off to: he does it from his seat) */t=q}
     const p=posAt(c,t);if(p.y>.06&&A!==H)continue;
     // where he stands is good enough for what he does with himself; for the rest he goes there
-    const bm=A.ani?BEAST(op.k):null,own=A.ani?bm[1]==="n"||bm[1]==="s":V.m==="self"||V.m==="on"||V.m==="face"&&(!nT||hyp(p.x-nT.x,p.z-nT.z)<7),ps=A.ani?null:op.k==="stand"?"cheer":V.m==="on"?"cheer":V.p,fr=v<1||v>4;let pl=null;
-    if(own&&fr){const cur=headOf(c,t),h=V.m==="face"&&nT||A.ani&&bm[1]==="s"&&nT?at2(nT.x-p.x,nT.z-p.z):cl(angL(0,cur,1),-.95,.95),CK=A.per?around(A,()=>turnWay(c,t,cur,angL(cur,h,1))):1;
-     for(const [a,q] of[[h,ps],[cur,ps],[h,"clap"],[cur,"clap"],[cur,"stand"]]){if(a===h&&CK==null)continue;if(around(A,()=>W.posedFree(p.x,p.z,a+FW(A),A.ani?A.sl:W.actSl(A.I,q),[A]))){pl={x:p.x,z:p.z,act:{x:p.x,z:p.z,yaw:a},P:q};break}if(A.ani)break}
-     if(!pl&&v>4)pl={x:p.x,z:p.z,act:{x:p.x,z:p.z,yaw:cur},P:A.ani?null:"stand"}}
-    if(!pl){const V1=A.ani?(bm[1]==="r"?VB.push:bm[1]==="t"?{m:"tow",d:1.9}:VB.look):V.m==="run"?Object.assign({},V,{m:"face",d:1}):V,no=[];
-     for(let k=0;k<=(i===D.length-1?v:v>>1);k++){const s=V1.m==="tow"?towPlace(A,nT||f,{x:p.x,z:p.z},no):around(A,()=>place(A,nT||f,V1,{x:p.x,z:p.z},no));if(!s)break;pl=s;no.push(s)}
-     if(!pl)continue}
-    const ta=goTo(A,c,t,pl,V.m==="run"||op.k==="chase");if(ta==null)continue;L.push({A,c,t:ta,pl,P:A.ani?bm[0]:pl.P,bm});
+    const bm=A.ani?BEAST(op.k):null,own=A.ani?bm[1]==="n"||bm[1]==="s":V.m==="self"||V.m==="on"||V.m==="face"&&(!nT||hyp(p.x-nT.x,p.z-nT.z)<7),ps=A.ani?null:op.k==="stand"?"cheer":V.m==="on"?"cheer":V.p,cur=headOf(c,t),last=v>5;let pl=null;
+    if(!last&&v<2&&A.next&&A.next.k===op.k&&A.next.T===(nT||f)&&hyp(p.x-A.next.pl.x,p.z-A.next.pl.z)<.2&&!v)pl=A.next.pl;
+    if(!pl&&!last&&own&&(v<2||v>3)){const h=V.m==="face"&&nT||A.ani&&bm[1]==="s"&&nT?at2(nT.x-p.x,nT.z-p.z):cl(angL(0,cur,1),-.95,.95),CK=A.per?around(A,()=>turnWay(c,t,cur,angL(cur,h,1))):1,O=[];
+     for(const [a,q] of A.ani?[[h,null],[cur,null]]:[[h,ps],[cur,ps],[h,"clap"],[cur,"clap"]]){if(a===h&&a!==cur&&CK==null)continue;if(around(A,()=>W.posedFree(p.x,p.z,a+FW(A),A.ani?A.sl:W.actSl(A.I,q),[A])))O.push({x:p.x,z:p.z,act:{x:p.x,z:p.z,yaw:a},P:q})}
+     pl=O[v<2?v:v-2]||(v>3?O[O.length-1]:null)||null}
+    if(!pl&&!last){const V1=A.ani?(bm[1]==="r"?VB.push:bm[1]==="t"?{m:"tow",d:1.9}:VB.look):V.m==="run"?Object.assign({},V,{m:"face",d:1}):V,no=[];
+     for(let k=0;k<=(i===D.length-1?v:v>>1);k++){const s=V1.m==="tow"?towPlace(A,nT||f,{x:p.x,z:p.z},no):around(A,()=>place(A,nT||f,V1,{x:p.x,z:p.z},no));if(!s)break;pl=s;no.push(s)}}
+    if(last)pl={x:p.x,z:p.z,act:{x:p.x,z:p.z,yaw:cur},P:A.ani?"idle":"stand"};
+    if(!pl)continue;
+    const ta=goTo(A,c,t,pl,V.m==="run"||op.k==="chase");if(ta==null)continue;L.push({A,c,t:ta,pl,P:A.ani?(last?"happy":bm[0]):pl.P,bm:last&&A.ani?["happy","n"]:bm});
     if(A===H)setHP({x:pl.act.x,z:pl.act.z,yaw:pl.act.yaw});else{const y=pl.act.yaw+FW(A);A.x=pl.act.x;A.z=pl.act.z;A.y=0;A.yaw=y;bump()}}
    if(!L.length)return null;const ta=Math.max(...L.map(q=>q.t))+.05,u=Math.max(1.5,V.u||1.6),te=ta+u;
-   L.forEach((q,i)=>{const {A,c}=q;if(A.ani){pose(c,ta,q.P);const h=headOf(c,ta),dx=Math.sin(h),dz=Math.cos(h),p=lastP(c);
+   L.forEach((q,i)=>{const {A,c}=q;if(q.seat)return;if(A.ani){pose(c,ta,q.P);const h=headOf(c,ta),dx=Math.sin(h),dz=Math.cos(h),p=lastP(c);
       if(q.bm[1]==="r"){holdP(c,ta);[[.3,-.5],[.52,.16],[.82,-.4],[1.04,.16],[1.4,0]].forEach(([d,k])=>c.P.push({t:ta+d,x:p.x+dx*k,z:p.z+dz*k,y:0,ez:1}))}
       else if(q.bm[1]==="t"){holdP(c,ta);[[.45,.3],[.7,.18],[1.15,.42],[1.4,.3],[1.8,.46]].forEach(([d,k])=>c.P.push({t:ta+d,x:p.x+dx*k,z:p.z+dz*k,y:0,ez:1}))}
       pose(c,te,"idle")}
      else{pose(c,ta+(L.length>1?i*.07:0),q.P);if(op.k==="jump"){holdP(c,ta);const p=lastP(c);c.P.push({t:ta+.5,x:p.x,z:p.z,y:0,arc:.7},{t:ta+1,x:p.x,z:p.z,y:0,arc:.7})}
       pose(c,te,op.k==="faint"||op.k==="fall"||op.k==="sleep"||op.k==="sit"?q.P:"stand")}});
-   const bad=clean(L.map(q=>q.c),t0,te+.35);L.forEach(q=>{if(q.A!==H)settle(q.A,q.c,te+.3)});bump();return{bad,t0,ta,te,L,T:nT}});
+   const bad=clean(L.map(q=>q.c),t0,te+.35);L.forEach(q=>{if(q.A!==H&&!q.seat)settle(q.A,q.c,te+.3)});bump();return{bad,t0,ta,te,L,T:nT}});
   setHP(null);if(!r)return false;const {t0,ta,te,L,T}=r,c0=L[0].c;let far=0;
   L.forEach((q,i)=>{const {A,c}=q,p=posAt(c,ta);q.c.Q.forEach(k=>{if(k.t>=ta-.01&&k.t<te)k.lock=1});
    if(A.ani){const m=q.bm[1],B=T&&W.box(T);if(m==="s"){F.addFx("wave1",ta+.2,ta+1.5,{a:"head",c},{s:1.1});F.pop(ta+.25,CRY[A.k]||"!!!",{a:"head",c,dy:.8},"#ff8a1e");F.snd(ta+.2,"roar");F.shk.push([ta+.25,.12,.5])}
@@ -280,8 +308,8 @@ function MORE(E){
  function towPlace(A,T,from,no){return withHim(()=>{const B=W.box(T),sl=A.sl;for(const d of[1.7,2.3,3])for(const a of[0,.35,-.35,.7,-.7,PI,PI-.4,PI+.4,1.1,-1.1]){const dx=Math.cos(a),dz=Math.sin(a),e=W.ext(B,dx,dz)+d-A.fp.x0*.5,x=B.x+dx*e,z=B.z+dz*e;if(no.some(q=>hyp(q.x-x,q.z-z)<.3)||x>10.6||x<-10.6)continue;const h=at2(dx,dz);
    if(!W.posedFree(x,z,h+FW(A),sl,[A])||!W.posedFree(x+dx*.5,z+dz*.5,h+FW(A),sl,[A]))continue;if(hyp(from.x-x,from.z-z)>.2&&!W.path(from,{x,z},[A]))continue;return{x,z,act:{x,z,yaw:h},P:null}}return null})}
  /* ---- machines ---- */
- function machine(A,op,oi){const c=cq(A),k=op.k,T=tgt(op,[A])||f,t0=X.t,m=A.help;if(k==="leave")return false;const B=W.box(T),top=topOf(T);let te=t0+2.6;
-  const frame=(t1,P,yw,pt,k1)=>still(P,t0,t1,yw==null?cl(yaw0*.4+6,-10,16):yw,pt||10,[T],[A,H].concat(T.riders),[A,T,H].concat(T.riders),k1||1.05),PA=()=>{const P=grpPts(W,T);if(m!=="plane"){const b=W.box(A);P.push([Math.max(b.x-Math.abs(b.hx),-9),b.y1+.1,b.z],[Math.min(b.x+Math.min(1.4,Math.abs(b.hx)),12),b.y1+.1,b.z])}return P};
+ function machine(A,op,oi){const c=cq(A),k=op.k,T=tgt(op,[A])||f,t0=X.t,m=A.help;if(k==="leave")return false;const B=W.box(T);let top=topOf(T),te=t0+2.6;
+  const frame=(t1,P,yw,pt,k1)=>still(P,t0,t1,yw==null?cl(yaw0*.4+6,-10,16):yw,pt||10,[T],[A,H].concat(T.riders),[A,T,H].concat(T.riders),k1||1.05),PA=()=>{const P=grpPts(W,T);if(A.y>.5||m==="cloud")return P.concat(span(A,A));const b=W.box(A),ex=Math.abs(b.hx*b.c)+Math.abs(b.hz*b.s);P.push([b.x-ex,0,b.z],[b.x-ex,b.y1+.4,b.z],[Math.min(b.x-ex+5.4,b.x+ex),b.y1+.4,b.z],[Math.min(b.x-ex+5.4,b.x+ex),0,b.z]);return P};
   const water=(from,col,at)=>{const p=at||[B.x,Math.max(.25,top*.82),B.z];F.addFx("stream",t0+.55,te-.1,from,{to:p,col:col||0x6fc3ff,s:1.8});F.addFx("splash1",t0+.85,t0+2.1,{a:"world",p},{s:1.1});F.addFx("splash1",t0+1.6,te+.4,{a:"world",p},{s:1.1});F.addFx("steam",t0+1,te+.9,{a:"world",p},{s:1.2});F.snd(t0+.55,"water");F.snd(t0+1.5,"water");F.pop(t0+.9,word(k==="extinguish"?"extinguish":"spray",oi,"فششش!"),{a:"world",p:[p[0],p[1]+1,p[2]]},"#7fd0ff")};
   const honk=()=>{F.pop(t0+.25,HORN[m]||"بيب بيب!",{a:"top",c,dy:.5},"#ff8a1e");F.addFx("wave1",t0+.2,t0+1.5,{a:"top",c},{s:1.3});F.snd(t0+.2,/firetruck|police_car/.test(m)?"siren":"horn");if((T.per||T.ani)&&!T.sup&&!lying(T)&&T!==H)pose(cq(T),t0+.6,T.per?"shocked":"scared")};
   if(m==="plane"){if(WETP.test(k)||PUSH.test(k)||/^(throw|put|give|bring|cover)$/.test(k)){X.t=pass(A,c,t0,oi,tm=>{const wet=WETP.test(k),p=[B.x,Math.max(.3,top*.8),B.z],y=IN?5.2:7.2;if(wet){F.addFx("arc",tm-.35,tm+1.1,{a:"at",c,p:[0,0,0]},{to:p,h:.2,col:0x6fc3ff,s:1.6})}else F.addFx("arc",tm-.2,tm+.6,{a:"at",c,p:[0,0,0]},{to:p,h:.2,col:0xffe14d,s:1.2});
@@ -297,25 +325,41 @@ function MORE(E){
      frame(te+.35,PA())}
    else if(/^(film|look)$/.test(k)||m==="drone"&&!PULL.test(k)){te=t0+2.3;[.7,1.35].forEach(d=>{F.flash.push([t0+d,.3]);F.addFx("flare",t0+d-.05,t0+d+1,{a:"hook",c},{s:.6});F.snd(t0+d,"snap")});F.pop(t0+.75,"تشك تشك!",{a:"top",c,dy:.4});holdP(c,t0+.4);const q=lastP(c);c.P.push({t:t0+1.1,x:q.x+.25,z:q.z,y:q.y+.15,ez:1},{t:t0+1.9,x:q.x,z:q.z,y:q.y,ez:1});frame(te+.3,PA())}
    else if(PULL.test(k)||op.auto||/^(help|repair|heal|put|give|throw|hold|spin|suck)$/.test(k)){// it lifts it: a rope from its hook, or a beam
+    const lb=loosen(T,t0+.9);if(lb)top=lb.all.y1+(T.y||0);
     const gone=m==="ufo"&&T!==f&&!T.riders.length&&(T.help||T.per||T.ani)&&/^(take|suck|lift|remove)$/.test(k),y=gone?p.y-.6:headroom(T,Math.min(1.15,Math.max(0,p.y+A.fp.y0-top-.35))),att=[B.x-T.x,top-(T.y||0)-.1,B.z-T.z];te=t0+3.1;
     if(m==="ufo"){c.X=(c.X||[]).concat([{k:"beam",t0:t0+.25,t1:te-.1,d:.45,len:Math.max(1,p.y),r:Math.max(1.1,Math.min(2.2,Math.max(B.hx,B.hz)*1.15))}]);F.snd(t0+.3,"hum");F.addFx("sparkle",t0+.6,t0+1.8,{a:"world",p:[B.x,.6,B.z]},{s:1.4,cols:[0x9dffb0,0x7ff0ff]})}
     else F.ropes.push({t0:t0+.25,t1:te-.05,a:{c,a:"hook"},b:{c:cq(T),p:att}});
-    if(gone){const q=cq(T);if(T.per)pose(q,t0+.6,"float");else pose(q,t0+.6,"scared");holdP(q,t0+.9);const b=lastP(q);q.P.push({t:t0+2.5,x:p.x,z:p.z,y:Math.max(1,p.y-1.2),ez:1});q.on=[q.on?q.on[0]:0,t0+2.45];q.gone=1;const i=W.A.indexOf(T);if(i>=0)W.A.splice(i,1);bump();F.addFx("puff1",t0+2.3,t0+3.6,{a:"world",p:[p.x,p.y-.4,p.z]},{s:1,col:0x9dffb0});F.pop(t0+2.45,"شفففط!",{a:"top",c,dy:.4},"#9dffb0")}
-    else if(y>.1){carry(T,t0+.75,[[.8,0,y,0],[.35,.12,y+.05,0],[.35,0,y,0],[.55,0,0,0]]);F.addFx("dust",t0+.7,te,{a:"world",p:[B.x,.05,B.z]},{col:W.ctx.dust||0xd8d0c0,s:.9});F.addFx("puff1",t0+2.75,te+1,{a:"world",p:[B.x,.1,B.z]},{col:0xe8e0d0,s:.8});F.pop(t0+.95,UP,{a:"world",p:[B.x,top+.9,B.z]});F.snd(t0+.8,"pop");F.snd(t0+2.8,"boom");F.shk.push([t0+2.8,.12,.25])}
-    else{tug(T,t0+.7,te-.4,"lift");F.pop(t0+.95,UP,{a:"world",p:[B.x,top+.9,B.z]})}
+    if(gone){const q=cq(T),hT=T.per?big(T):T.fp.y1;if(T.per)pose(q,t0+.6,"float");else if(T.ani)pose(q,t0+.6,"scared");holdP(q,t0+.8);const p0=lastP(q);
+      // (it shrinks as it goes up the beam, and is gone before it reaches the hatch)
+      q.P.push({t:t0+2.3,x:p.x,z:p.z,y:Math.max(p0.y+.4,p.y+A.fp.y0-.55-hT*.2),ez:1});q.shr=[t0+1,t0+2.3];q.on=[q.on?q.on[0]:0,t0+2.3];q.gone=1;const i=W.A.indexOf(T);if(i>=0)W.A.splice(i,1);bump();F.addFx("puff1",t0+2.2,t0+3.5,{a:"world",p:[p.x,p.y+A.fp.y0-.4,p.z]},{s:.8,col:0x9dffb0});F.pop(t0+2.3,"شفففط!",{a:"top",c,dy:.35},"#9dffb0");F.snd(t0+2.2,"pop");
+      if(T.per&&SAY)F.bub(t0+.7,t0+2,T,"لاااا! نزلوني!")}
+    else{const b=lb;
+     if(y>.1){// up it goes; if the plan is a good one it is put down gently, else it slips and drops
+      carry(T,t0+.75,win?[[.8,0,y,0],[.35,.1,y+.04,0],[.35,0,y,0],[.6,0,0,0]]:[[.8,0,y,0],[.3,.08,y+.03,0],[.25,0,y,0],[.26,0,0,0]]);const tl=win?t0+2.85:t0+2.36;if(!win){if(b)state(cq(T),tl-.05,T.st0,.3);if(m!=="ufo")F.ropes[F.ropes.length-1].t1=tl-.3;F.addFx("debris",tl,tl+1.4,{a:"world",p:[B.x,.3,B.z]},{s:.9});F.pop(tl,"طاااخ!",{a:"world",p:[B.x,top+1,B.z]},"#ff4b5c")}
+      F.addFx("dust",t0+.7,te,{a:"world",p:[B.x,.05,B.z]},{col:W.ctx.dust||0xd8d0c0,s:.9});F.addFx("puff1",tl-.05,te+1,{a:"world",p:[B.x,.1,B.z]},{col:0xe8e0d0,s:win?.8:1.3});F.pop(t0+.95,UP,{a:"top",c,dy:.35});F.snd(t0+.8,"pop");F.snd(tl,"boom");F.shk.push([tl,win?.1:.3,.3])}
+     else{tug(T,t0+.7,te-.4,"lift");F.pop(t0+.95,UP,{a:"top",c,dy:.35})}
+     if(win)settled(T,b)}
     frame(te+.35,PA())}
    else{te=t0+1.9;honk();frame(te+.3,PA())}
    if(!/^(film|look|order|shout|scare)$/.test(k)||op.auto)result(gone0(T),te-.1,oi);X.t=te+.4;return true}
   /* what stands on its wheels */
   const b=W.box(A),yaw=A.yaw,dir=Math.cos(yaw)>0?1:-1;   // (dir 1: its nose to the right, its back to the problem)
-  if(m==="crane"&&!/^(order|shout|scare|crash|hit|smash)$/.test(k)){const y=headroom(T,1);te=t0+3.6;c.X=(c.X||[]).concat([{k:"aim",t0:t0+.05,t1:te-.05,d:.85,c:cq(T),p:[B.x-T.x,top-(T.y||0),B.z-T.z],top:top+3.4}]);F.ropes.push({t0:t0+.95,t1:te-.75,a:{c,a:"hook"},b:{c:cq(T),p:[B.x-T.x,top-(T.y||0)-.1,B.z-T.z]}});
-   if(y>.1)carry(T,t0+1.15,[[.7,0,y,0],[.5,0,y,0],[.5,0,0,0]]);else tug(T,t0+1.1,te-.8,"lift");F.snd(t0+.3,"hum");F.snd(t0+1.2,"pop");F.pop(t0+1.3,UP,{a:"world",p:[B.x,top+.9,B.z]});F.addFx("dust",t0+1.1,te,{a:"world",p:[B.x,.05,B.z]},{col:0xd8d0c0,s:.9});const P=PA();P.push([B.x,top+4.4,B.z],[A.x-.9,top+3.2,A.z]);frame(te+.35,P,null,9)}
+  if(m==="crane"&&!/^(order|shout|scare|crash|hit|smash)$/.test(k)){const y=headroom(T,1);te=t0+3.6;const lb=loosen(T,t0+1.25);if(lb)top=lb.all.y1+(T.y||0);c.X=(c.X||[]).concat([{k:"aim",t0:t0+.05,t1:te-.05,d:.85,c:cq(T),p:[B.x-T.x,top-(T.y||0),B.z-T.z],top:top+3.4}]);F.ropes.push({t0:t0+.95,t1:te-.75,a:{c,a:"hook"},b:{c:cq(T),p:[B.x-T.x,top-(T.y||0)-.1,B.z-T.z]}});
+   if(y>.1){const tl=win?t0+2.95:t0+2.4;carry(T,t0+1.15,win?[[.75,0,y,0],[.5,0,y,0],[.55,0,0,0]]:[[.75,0,y,0],[.25,0,y,0],[.25,0,0,0]]);if(!win){if(lb)state(cq(T),tl-.05,T.st0,.3);F.ropes[F.ropes.length-1].t1=tl-.25;F.addFx("debris",tl,tl+1.4,{a:"world",p:[B.x,.3,B.z]},{s:.9});F.pop(tl,"طاااخ!",{a:"world",p:[B.x,top+1,B.z]},"#ff4b5c")}
+    F.addFx("puff1",tl-.05,tl+1.3,{a:"world",p:[B.x,.1,B.z]},{col:0xe8e0d0,s:win?.8:1.3});F.snd(tl,"boom");F.shk.push([tl,win?.1:.3,.3])}else tug(T,t0+1.1,te-.8,"lift");if(win)settled(T,lb);
+   F.snd(t0+.3,"hum");F.snd(t0+1.2,"pop");F.pop(t0+1.3,UP,{a:"world",p:[B.x+2.2,top+2,B.z]});F.addFx("dust",t0+1.1,te,{a:"world",p:[B.x,.05,B.z]},{col:0xd8d0c0,s:.9});const P=PA();P.push([B.x,top+4.5,B.z],[A.x-.9,top+3.2,A.z]);frame(te+.35,P,null,9)}
   else if(m==="firetruck"&&!/^(order|shout|scare|crash|push|pull|leave)$/.test(k)||m==="tanker"&&WETP.test(k)){te=t0+3.1;const p=[B.x,Math.max(.25,top*.82),B.z];if(m==="firetruck"){c.X=(c.X||[]).concat([{k:"aim",t0,t1:te+.3,d:.5,p}]);water({a:"hook",c})}else water({a:"at",c,p:[A.fp.x1-.3,Math.min(2.2,A.fp.y1*.7),0]});
    const q=cq(T);if((T.per||T.ani)&&!T.sup&&!lying(T))pose(q,t0+.9,T.per?"shocked":"scared");frame(te+.35,PA())}
+  else if(k==="suck"){// it drinks it up through its hose
+   te=t0+3;F.addFx("whirl",t0+.4,te-.2,{a:"world",p:[B.x,Math.max(.2,top*.6),B.z]},{to:null,s:1.2});F.addFx("stream",t0+.5,te-.1,{a:"world",p:[B.x,Math.max(.25,top*.7),B.z]},{to:[b.x-dir*Math.abs(b.hx)*.9,1.5,b.z],col:0x6fc3ff,s:1.7});F.addFx("bubbles",t0+.6,te,{a:"world",p:[B.x,.3,B.z]},{s:.8});F.snd(t0+.5,"water");F.snd(t0+1.4,"water");F.pop(t0+.8,word("suck",oi,"شفففط!"),{a:"world",p:[B.x,top+1,B.z]},"#7fd0ff");frame(te+.35,PA())}
   else if(PULL.test(k)||m==="towtruck"||m==="crane"||m==="tanker"&&PULL.test(k)){// a rope, and off it goes
-   const cp=contact(T,b.x-dir*b.hx,b.z,1.1),room=.55,Hk=A.I.R.hook?{c,a:"hook"}:{c,p:[(dir>0?-1:-1)*Math.abs(b.hx)*.98,.95,0]};te=t0+3;F.ropes.push({t0:t0+.2,t1:te-.05,a:Hk,b:{c:cq(T),p:[cp[0]-T.x,cp[1]-(T.y||0),cp[2]-T.z]}});
-   const ph=lastP(c),dx=pullRoom(T,room);holdP(c,t0+.6);[[.5,.5],[.35,.38],[.55,.62],[.3,.5],[.45,.5]].reduce((q,[d,x])=>{c.P.push({t:q+d,x:ph.x+x*(room/.62),z:ph.z,y:0,ez:1});return q+d},t0+.6);
-   if(dx>.06)carry(T,t0+.75,[[.5,dx*.7,0,0],[.35,dx*.55,0,0],[.5,dx,0,0],[.5,0,0,0]]);tug(T,t0+.6,te-.4);F.addFx("dust",t0+.6,te-.1,{a:"at",c,p:[A.fp.x0*.4,.1,0]},{col:W.ctx.dust||0xd2b07a,s:1.4});F.snd(t0+.6,"horn");F.pop(t0+1,UP,{a:"top",c,dy:.4});const P=PA();frame(te+.35,P);A.x=lastP(c).x;bump()}
+   const cp=contact(T,b.x-dir*b.hx,T.z,.62),Hk=A.I.R.hook?{c,a:"hook"}:{c,p:[(dir>0?-1:1)*Math.abs(b.hx)*.98,.95,0]},rp={t0:t0+.15,t1:te,a:Hk,b:{c:cq(T),p:[cp[0]-T.x,cp[1]-(T.y||0),cp[2]-T.z]}};te=t0+3.2;rp.t1=te-.05;F.ropes.push(rp);
+   // it takes up the slack, digs in, and out comes the load after it: there it stays. If the plan is no good the rope goes «طق»
+   const ph=lastP(c),dx=win?pullRoom(T,1.5,A):0,go=dx>.1?dx+.12:.42,n0=c.P.length,t1=t0+.65;holdP(c,t1);const K=dx>.1?[[.45,.12],[.35,go*.45],[.2,go*.4],[.75,go]]:[[.4,.3],[.25,.16],[.4,.36],[.25,.2],[.3,go]];let q=t1;K.forEach(([d,x])=>{q+=d;c.P.push({t:q,x:ph.x+x,z:ph.z,y:0,ez:1})});
+   if(clean([c],t1,te)){c.P.length=n0}
+   if(dx>.1){const lb=loosen(T,t1+.45);carry(T,t1+.45,[[.35,go*.45-.12,0,0],[.2,go*.4-.12,0,0],[.75,dx,0,0]]);tug(T,t1,t1+.5);settled(T,lb);shift(T,dx);F.addFx("puff1",t1+1.7,t1+3,{a:"world",p:[B.x+dx,.15,B.z]},{col:W.ctx.dust||0xe8e0d0,s:1});F.pop(t1+1.7,"طلعت!",{a:"world",p:[B.x+dx,top+1.3,B.z]},"#3ddc84")}
+   else{tug(T,t1,te-.5);if(!win){rp.t1=t0+2.3;const mid=[(cp[0]+b.x-dir*b.hx)/2,1.5,T.z];F.addFx("debris",t0+2.3,t0+3.5,{a:"world",p:mid},{s:.7,col:0x6b4a2a});F.pop(t0+2.3,"انقطع الحبل!",{a:"world",p:[mid[0],3.2,mid[2]]},"#ff4b5c");F.snd(t0+2.3,"snap");F.shk.push([t0+2.3,.3,.35]);holdP(c,t0+2.32);const z=lastP(c);c.P=c.P.filter(p=>p.t<=t0+2.33);c.P.push({t:t0+2.6,x:z.x+.55,z:z.z,y:0,ez:1})}}
+   F.addFx("dust",t0+.6,te-.1,{a:"at",c,p:[dir>0?-1.6:1.6,.1,0]},{col:W.ctx.dust||0xd2b07a,s:1.5});F.snd(t0+.6,"horn");F.pop(t0+.95,UP,{a:"top",c,dy:.4});frame(te+.35,PA());settle(A,c,te+.3);bump()}
   else if(PUSH.test(k)||m==="bulldozer"){// it drives up to it, and pushes
    const d=Math.max(0,gapTo(A,T)-.07),ph=lastP(c);te=t0+2.9;holdP(c,t0+.1);[[.6,-d],[.35,-d+.22],[.35,-d],[.35,-d+.22],[.35,-d],[.5,0]].reduce((q,[s,x])=>{c.P.push({t:q+s,x:ph.x+x,z:ph.z,y:0,ez:1});return q+s},t0+.1);
    if(clean([c],t0,te)){c.P=c.P.filter(p=>p.t<=t0+.1);honk();te=t0+1.9;frame(te+.3,PA())}
@@ -324,7 +368,7 @@ function MORE(E){
   if(!/^(shout|scare|order|look|stand)$/.test(k)||op.auto)result(T,te,oi);X.t=te+.4;return true}
  const PULL=/^(pull|remove|take|lift|bring|rise)$/,WETP=/^(spray|pour|extinguish|fill|cool|wash)$/,PUSH=/^(push|crash|hit|smash|kick|dig|bury|sweep)$/,gone0=T=>{const c=cq(T);return c&&c.gone?f:T};
  // how far the load can be dragged to the right
- function pullRoom(T,max){if(FIXED.test(T.k)||W.box(T).y1-W.box(T).y0>3.4&&T.fam!=="vehicle")return 0;const L=load(T);let r=0;for(let x=.08;x<=max;x+=.08){if(!withHim(()=>L.every(A=>W.posedFree(A.x+x,A.z,A.yaw,A.sl,L,A.y||0))))break;r=x}return r}
+ function pullRoom(T,max,A){if(FIXED.test(T.k)||W.box(T).y1-W.box(T).y0>3.4&&T.fam!=="vehicle")return 0;const L=load(T);let r=0;for(let x=.1;x<=max;x+=.1){if(!withHim(()=>L.every(B=>W.posedFree(B.x+x,B.z,B.yaw,B.sl,L.concat(A||[]),B.y||0))))break;r=x}return r}
  // from its nose (or its back) to the load, along the way it drives
  function gapTo(A,T){const S=W.slabs(T);let d=0;for(;d<4;d+=.03){const O=W.slabs(A,0,A.x-d-.03,A.z,A.yaw);if(W.sepA(null,null,0,0,O,S))break}return d}
  /* ============ they go ============ */

@@ -72,7 +72,7 @@ const WHO=(()=>{
   ["pour","مطر","امطر مطر","","امطرت مطرت","rain rains rained"],["magic","سحر حقق","سحر حقق","","","grant grants granted"],["lift","","شال","شلنا","شالت",""],["shout","","صاح","صحنا","صاحت",""],["crash","صدم دعم","صدم دعم","","","crash crashes crashed"]];
  const INTR=new Set(["come","leave","fly","fall","stand","wake","cry","laugh","cheer","clap","look","angry","panic","faint","dance","sing","jump","run","hide","sleep","sit","climb","rise","shout","pray","play","drive","help","film"]);
  /* what each kind of creature or machine can do at all: «ضحك» is never the truck's */
- const CAN={car:/^(come|leave|run|pull|push|lift|take|spray|pour|extinguish|fill|cool|wash|repair|help|heal|dig|bury|crash|hit|smash|remove|open|order|shout|go|cover|sweep|scare|chase|put|give|throw|bring|drive|spin|rise)$/,
+ const CAN={car:/^(come|leave|run|pull|push|lift|take|suck|spray|pour|extinguish|fill|cool|wash|repair|help|heal|dig|bury|crash|hit|smash|remove|open|order|shout|go|cover|sweep|scare|chase|put|give|throw|bring|drive|spin|rise)$/,
   fly:/^(come|leave|fly|rise|run|pull|push|lift|take|remove|spray|pour|extinguish|cool|film|look|help|repair|heal|put|give|throw|spin|scare|chase|hold|crash|hit|smash|heat|blow|suck|bring|dance|drive|switch|cover)$/,
   beast:/^(come|leave|run|jump|climb|sit|sleep|stand|wake|eat|drink|pull|push|lift|take|hit|kick|bite|scare|shout|dance|cheer|fall|look|chase|hide|hold|dig|help|fly|panic|angry|sweep|smash|remove|calm|bring|throw|spin|play)$/};
  /* ---- the forms: every form of a verb -> who it can be ----
@@ -156,7 +156,7 @@ const WHO=(()=>{
     if(i<0&&f==="person"&&PPL.test(q.k)&&!q.it&&!q.far){i=cast.findIndex(c=>c.fam==="person"&&PPL.test(c.k));if(i>=0&&cast.length&&q.k==="woman"&&cast[i].k!=="woman")i=-1}
     if(i<0&&f==="vehicle"&&(!q.far||q.k==="sedan"))i=cast.findIndex(c=>c.fam==="vehicle"&&c.k!=="police_car"&&c.k!=="cart");
     if(q.it)i=-1;
-    r=i>=0?{i}:KIN[q.k]&&(f!=="vehicle"||q.far)?{c:q.k}:f&&f!=="person"&&f!=="animal"?(()=>{const j=cast.findIndex(c=>c.fam===f&&f!=="misc"&&f!=="home");return j>=0?{i:j}:null})():null}
+    r=i>=0?{i}:KIN[q.k]&&(f!=="vehicle"||q.far)?{c:q.k}:f&&f!=="person"&&f!=="animal"?(()=>{const j=cast.findIndex(c=>c.fam===f&&!/^(misc|home|nature)$/.test(f));return j>=0?{i:j}:null})():null}
    return q.ref=r};
   const kind=q=>{const r=ref(q);if(!r||typeof r==="string")return r?"man":null;const k=r.i!=null?cast[r.i].k:r.c;const I=info(k);return I?I.m:/^(person)$/.test(fam(k))?"man":fam(k)==="animal"?"beast":null};
   const can=(q,k)=>{const m=kind(q);if(!m)return false;if(q.k&&!q.c&&fam(q.k)==="vehicle"&&ref(q)&&ref(q).i!=null)return false;return m==="man"||!CAN[m]||CAN[m].test(k)};
@@ -198,7 +198,7 @@ const WHO=(()=>{
    const we=v.p==="w"||s&&s.we,me=!s||s.hero;
    /* what it is done to: the noun after «على» for what is poured, sprayed or put, else the first noun after the verb; «ـه / ـها»: whoever was named before */
    const L0=how==="vso"||how==="svo"||how==="let"?gang(s,how,pre,post,v):s&&s.grp&&how==="last"&&(v.p==="3"&&!/^ي/.test(ws[v.w].w.replace(/^[وف]/,""))||/(?:ون|وا|و)$/.test(ws[v.w].w))?s.grp:s?[s]:[];
-   const objs=post.filter(q=>q.t==="n"&&!L0.includes(q)&&!q.by&&!q.hero&&!q.we&&!q.all&&!(q.wa&&nx!=null&&T[nx-1]===q&&!T[nx].wa&&live(q))),lay=/^(spray|pour|put|cover|throw|extinguish|give|fill)$/.test(v.k);
+   const objs=post.filter(q=>q.t==="n"&&!L0.includes(q)&&!q.by&&!q.hero&&!q.we&&!q.all&&!(q.wa&&nx!=null&&T[nx-1]===q&&!T[nx].wa&&live(q))&&!(q.k==="puddle"&&/^(spray|pour|fill|extinguish|wash|cool|throw|drink|bring|put)$/.test(v.k)&&!(T[q.j-1]&&T[q.j-1].t==="on"))),lay=/^(spray|pour|put|cover|throw|extinguish|give|fill)$/.test(v.k);
    let to=null;if(lay)to=objs.find(q=>T[q.j-1].t==="on"&&ref(q))||null;if(!to)to=objs.find(q=>ref(q))||null;
    if(!to&&v.suf&&!objs.some(ref)){const f=/ها$/.test(ws[v.w].w);to=SAID.filter(q=>!L0.some(p=>p===q||same(p,q))&&ref(q)&&fem(q)===f).slice(-1)[0]||null}
    const inst=/^(bring|call|shout|say)$/.test(v.k)?null:post.find(q=>q.t==="n"&&q.by&&(q.c||q.k&&KIN[q.k])&&ok(q)&&ref(q)&&!(ref(q).i!=null&&fam(cast[ref(q).i].k)==="vehicle"&&(!to||same(q,to)))),e=endOf(j,nx);

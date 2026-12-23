@@ -120,35 +120,36 @@ D("crane",(H,o)=>{const g=grp(),c=hex(o.c||YEL),dk=shade(c,-.3),r=.6,yu=.6,W=2.4
   B.pr(arches([[-3.3,yu,.05],[-3.34,1.42,.06],[1.7,1.42,.06],[1.8,2.62,.14],[2.7,2.66,.22],[3.24,1.72,.2],[3.36,1.0,.12],[3.3,yu,.06]],wx,r,yu),W,.12,c,null,null,"s");B.bx(6.3,.4,W*.74,INK,[0,yu+.26,0]);wells(B,wx,r,dk,W);
   two(s=>{const z=s*W/2;B.pr([[1.92,1.72,.05],[1.92,2.46,.1],[2.58,2.48,.14],[2.98,1.72,.06]],.05,0,GLASS,[0,0,z],null,"s");B.pr([[2.12,1.78],[2.32,2.4],[2.46,2.4],[2.26,1.78]],.07,0,GLINT,[0,0,z],null,"s");hazard(B,-3.2,1.6,1.2,.17,z,14);
    B.bx(.03,1.0,.03,INK,[3.04,1.3,z]);lamps(B,3.3,1.2,.82,s);tails(B,-3.34,1.0,.95,s);
-   // the feet it stands on, out at the sides
-   [-3.0,1.3].forEach(x=>{B.rb(.24,.2,.5,.04,DARK,[x,.98,s*1.36]);B.rb(.16,.86,.16,.03,CHROME,[x,.52,s*1.5],null,"s");B.rb(.52,.08,.42,.03,DARK,[x,.05,s*1.5])})});
+   });
   B.pr([[2.66,2.56],[3.1,1.78],[3.19,1.82],[2.74,2.6]],2.04,0,GLASS,null,null,"s");B.rb(.1,.28,1.1,.05,INK,[3.3,1.44,0]);B.rb(.34,.3,2.4,.1,DARK,[3.28,.74,0]);B.cy(.86,.94,.18,DARK,[-.9,1.5,0],null,"s",24)});
- TX(g,"krn","فزعة للرافعات",2.2,.24,"#23242c",[-.35,.98,W/2+.02],[0,0,0]);TX(g,"krn","فزعة للرافعات",2.2,.24,"#23242c",[-.35,.98,-W/2-.02],[0,PI,0]);
+ two(s=>TX(g,"krn","فزعة للرافعات",1.56,.24,"#23242c",[.37,.98,s*(W/2+.02)],[0,s>0?0:PI,0]));
+ // the feet it stands on, out at the sides (in and up as it drives)
+ const FT=[1,-1].map(s=>{const q=grp(g);part(q,s>0?"fta":"ftb",B=>[-3.0,1.3].forEach(x=>{B.rb(.24,.2,.5,.04,DARK,[x,.98,s*1.36]);B.rb(.16,.86,.16,.03,CHROME,[x,.52,s*1.5],null,"s");B.rb(.52,.08,.42,.03,DARK,[x,.05,s*1.5])}));return[q,s]}),feet=k=>FT.forEach(([q,s])=>q.position.set(0,(1-k)*.36,-s*(1-k)*.44));
  const F=[-.9,1.6,0],P0=[0,1.0],L0=4.3,yw=grp(g),arm=grp(yw),e1=grp(arm),e2=grp(e1);yw.position.set(F[0],F[1],F[2]);arm.position.set(P0[0],P0[1],0);
  part(yw,"house",B=>{B.rb(2.2,.8,1.5,.1,c,[-.55,.4,0],null,"s");B.rb(.7,.9,1.8,.08,dk,[-1.5,.46,0],null,"s");hazard(B,-1.8,-1.2,.1,.2,.91,2);two(s=>B.rb(.62,.76,.12,.05,DARK,[0,.86,s*.36],null,"s"));
   // the driver's box beside the boom
   B.rb(1.0,1.2,.62,.08,c,[.35,.62,.96],null,"s");B.rb(.86,.62,.66,.06,GLASS,[.44,.82,.96],null,"s");B.pr([[.2,.56],[.42,1.08],[.56,1.08],[.34,.56]],.68,0,GLINT,[0,0,.96],null,"s")});
- part(arm,"b0",B=>{B.rb(L0,.56,.5,.06,c,[L0/2-.5,0,0],null,"s");for(let i=0;i<6;i++)B.bx(.05,.6,.54,dk,[i*.68-.2,0,0]);B.cy(.14,.14,.9,DARK,[0,0,0],[PI/2,0,0],"s",12)});
- part(e1,"b1",B=>{B.rb(L0-.2,.44,.38,.05,shade(c,.12),[L0/2-.5,0,0],null,"s")});
- part(e2,"b2",B=>{B.rb(L0-.3,.33,.28,.04,shade(c,.24),[L0/2-.5,0,0],null,"s");B.rb(.4,.5,.36,.06,DARK,[L0-.65,.02,0],null,"s");B.cy(.17,.17,.42,CHROME,[L0-.5,.06,0],[PI/2,0,0],"s",14)});
- const cable=part(g,"cab",B=>B.cy(.026,.026,1,INK,[0,-.5,0],null,"",6)),hk=part(g,"khk",B=>{B.rb(.34,.36,.26,.06,YEL,[0,-.1,0],null,"s");B.bx(.36,.1,.27,INK,[0,-.1,0]);B.to(.17,.05,CHROME,[0,-.44,0],[0,0,-PI*.72],PI*1.45,"s")}),hook=grp(hk);hook.position.y=-.6;
+ const bm=[part(arm,"b0",B=>{B.rb(L0,.56,.5,.06,c,[L0/2-.5,0,0],null,"s");for(let i=0;i<6;i++)B.bx(.05,.6,.54,dk,[i*.68-.2,0,0]);B.cy(.14,.14,.9,DARK,[0,0,0],[PI/2,0,0],"s",12)}),
+ part(e1,"b1",B=>{B.rb(L0-.2,.44,.38,.05,shade(c,.12),[L0/2-.5,0,0],null,"s")}),
+ part(e2,"b2",B=>{B.rb(L0-.3,.33,.28,.04,shade(c,.24),[L0/2-.5,0,0],null,"s");B.rb(.4,.5,.36,.06,DARK,[L0-.65,.02,0],null,"s");B.cy(.17,.17,.42,CHROME,[L0-.5,.06,0],[PI/2,0,0],"s",14)})];
+ const cable=part(g,"cab",B=>B.cy(.026,.026,1,INK,[0,-.5,0],null,"",6)),hk=part(g,"khk",B=>{B.rb(.34,.36,.26,.06,YEL,[0,-.1,0],null,"s");B.bx(.36,.1,.27,INK,[0,-.1,0]);B.to(.17,.05,CHROME,[0,-.44,0],[0,0,-PI*.72],PI*1.45,"s")}),hook=grp(hk);hook.position.y=-.6;bm.push(cable,hk);
  // the ram that lifts the boom
  const ram=part(yw,"ram",B=>{B.cy(.09,.09,1,CHROME,[0,.5,0],null,"s",10)});
  const tick=beacons(g,[[2.25,2.76,.5,0xffa81f],[2.25,2.76,-.5,0xffa81f]],[.26,.18,.36],4),T=MD3.T,v=new T.Vector3(),RX=[1.95,.62];
  /* the tip comes right over p; the hook hangs down to it. at rest the boom lies forward over the cab */
- const aim=(p,k)=>{k=ez(k==null?1:k);const top=(p.top!=null?p.top:p.y+2.6),a=aimAt({x:p.x,y:top,z:p.z},[F[0],F[1]+P0[1],F[2]]),ya=a.yaw*k,el=mix(.12,cl(a.el,.05,1.35),k),d=mix(L0-.2,Math.max(L0-.2,a.d),k),x=cl(d-(L0-.5),0,2*(L0-.9))/2;
+ const aim=(p,k)=>{k=ez(k==null?1:k);bm.forEach(m=>{m.userData.nb=k>.02?1:0});/* (out over everybody's heads the boom is not a thing to bump into) */const top=(p.top!=null?p.top:p.y+2.6),a=aimAt({x:p.x,y:top,z:p.z},[F[0],F[1]+P0[1],F[2]]),ya=a.yaw*k,el=mix(.12,cl(a.el,.05,1.35),k),d=mix(L0-.2,Math.max(L0-.2,a.d),k),x=cl(d-(L0-.5),0,2*(L0-.9))/2;
   yw.rotation.y=ya;arm.rotation.z=el;e1.position.x=x;e2.position.x=x;
   const L=1.7,q=[RX[0]*cos(el)-0*sin(el),P0[1]+RX[0]*sin(el)-.25*cos(el)],b=[.9,.1],dx=q[0]-b[0],dy=q[1]-b[1];ram.position.set(b[0],b[1],0);ram.rotation.z=at2(-dx,dy);ram.scale.y=hyp(dx,dy);
   const tip=L0-.5+2*x;v.set(tip*cos(el)*cos(ya),F[1]+P0[1]+tip*sin(el),-tip*cos(el)*sin(ya));v.x+=F[0];v.z+=F[2];const hy=mix(v.y-.55,p.y+.62,k);cable.position.copy(v);cable.scale.y=Math.max(.1,v.y-hy);hk.position.set(v.x,hy,v.z)};
  aim({x:4,y:2,z:0},0);
- wx.forEach(x=>two(s=>Wh.push(wheel(g,r,.44,[x,r,s*(W/2-.2)],{off:1,n:8,rim:0xd8dce2}))));return{g,wheels:Wh,wr:r,c,tick,hook,aim}});
+ wx.forEach(x=>two(s=>Wh.push(wheel(g,r,.44,[x,r,s*(W/2-.2)],{off:1,n:8,rim:0xd8dce2}))));return{g,wheels:Wh,wr:r,c,tick,hook,aim,feet}});
 
 /* a wheel loader: its bucket comes up (open) */
 D("bulldozer",(H,o)=>{const g=grp(),c=hex(o.c||0xf5b41c),dk=shade(c,-.3),r=.82,Wh=[];
  part(g,"hull",B=>{
   // the engine behind, the driver in the middle, the arms in front
   B.pr([[-3.0,1.0,.1],[-2.96,2.1,.24],[-1.0,2.3,.12],[-.96,1.0,.05]],1.7,.1,c,null,null,"s");B.rb(.12,.8,1.3,.05,INK,[-3.0,1.55,0]);for(let i=0;i<4;i++)B.bx(.05,.05,1.2,0x8d949e,[-3.06,1.3+i*.17,0],null,"s");
-  B.rb(4.4,.5,1.1,.08,DARK,[-.75,1.0,0]);B.rb(1.6,.6,1.3,.08,dk,[.35,1.2,0],null,"s");two(s=>{for(let i=0;i<5;i++)B.bx(.05,.5,.03,INK,[-2.5+i*.2,1.7,s*.86]);B.rb(1.9,.12,.5,.03,DARK,[-1.7,1.66+.06,s*1.06]);B.rb(.12,.12,.5,.03,DARK,[-2.6,1.6,s*1.06]);B.rb(1.2,.07,.34,.02,STEEL,[-.2,.95,s*.98],null,"s")});
+  B.rb(4.4,.5,1.1,.08,DARK,[-.75,1.0,0]);B.rb(1.6,.6,1.3,.08,dk,[.35,1.2,0],null,"s");two(s=>{for(let i=0;i<5;i++)B.bx(.05,.4,.03,INK,[-2.5+i*.2,1.36,s*.86]);B.rb(1.9,.12,.5,.03,DARK,[-1.7,1.66+.06,s*1.06]);B.rb(.12,.12,.5,.03,DARK,[-2.6,1.6,s*1.06]);B.rb(1.2,.07,.34,.02,STEEL,[-.2,.95,s*.98],null,"s")});
   B.cy(.09,.09,.7,INK,[-2.1,2.55,.45],null,"",10);B.cy(.12,.12,.1,STEEL,[-2.1,2.9,.45],null,"s",10);
   // the glass box
   B.rb(1.36,.5,1.5,.06,c,[-.25,1.75,0],null,"s");B.pr([[-.9,1.95,.05],[-.86,3.3,.08],[.3,3.3,.1],[.48,1.95,.05]],1.4,0,GLASS,null,null,"s");two(s=>{B.pr([[-.5,2.05],[-.2,3.1],[0,3.1],[-.3,2.05]],.04,0,GLINT,[0,0,s*.71],null,"s");[[-.88,.1],[.38,-.16]].forEach(([x,l])=>B.tu([[x,1.95,s*.7],[x+(x>0?-.08:.03),3.3,s*.7]],.055,c,null,null,"s",2,6))});B.rb(1.62,.14,1.62,.06,c,[-.28,3.36,0],null,"s");
