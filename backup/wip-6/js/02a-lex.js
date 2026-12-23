@@ -242,6 +242,7 @@ const LEX=(()=>{
   OUT=/^(?:برا|بره|خارج|للشارع|للسوق|للبيت|الشارع|ادور|اجيب|من)$/,PLACE=/^(?:ال|لل)?(?:سياره|بيت|مكتب|مجلس|باب|غرفه|مول|خيمه|مطبخ|شباك|نافذه|مكان|محل|مدرسه|دوام|قاعه|ورشه|مزرعه|حديقه|هنا|موقف|باركنق)$/,HAIR=/^(?:ال)?(?:شعر|ذقن|لحيه|راس|شنب|شنبه|شوشه)/;
  const isRide=w=>{for(const v of peel(w))if(RIDES.has(v)||/ت.?$|تي$/.test(v)&&RIDES.has(v.replace(/ت(?:ي|ه|ها|نا|هم|ك)?$/,"ه")))return true;return false},isPart=w=>{for(const v of peel(w))if(PARTS.has(v))return true;return false},
   bare=w=>w.replace(/^[وف](?=...)/,"").replace(/^(?:راح|ب(?=[اين])|س(?=[اين]))/,"");
+ const BRING=/^[وف]?ب?(?:جبت|جبنا|[اني]?جيب|احضرت|احضرنا|[اني]?حضر|اشتريت|اشترينا|[اني]?شتري|شريت|شرينا|لقيت|لقينا|استعرت|استعرنا|تسلفت)$/;
  function sense(k,w,i,L){const n=j=>L[i+j]?L[i+j].w:"",x=bare(w);
   if((k==="repair"||k==="ride")&&/^[ايتن]?ركب/.test(x)){const rode=()=>{for(let j=i-1;j>=0;j--){if(isPart(L[j].w))return false;if(isRide(L[j].w))return true}return false};
    if(/^[ايتن]?ركب(?:ت|نا|ناه?|وا?)?(?:ها|ه|هم)$/.test(x))return rode()?"ride":"repair";
@@ -263,6 +264,8 @@ const LEX=(()=>{
    if(/^[a-z]+$/.test(w)){for(const s of enStem(w))if(EN.has(s)){a=EN.get(s);break}}
    else if(!STOPV.has(w)){for(const v of peel(w,true))if(FORM.has(v)){a=FORM.get(v);break}
     if(!a&&w.length>=6)for(const v of peel(w,true)){if(v.length<6)continue;const f=LONG.find(f=>f[0]===v[0]&&lev(v,f)<=1);if(f){a=FORM.get(f);break}}}
+   // «جبت طبل»: right after «جبت» comes a thing, whatever else that word can mean
+   if(a&&i&&a.k!=="fetch"&&BRING.test(L[i-1].w)&&!/^[وف]|(?:ت|نا|وا|ها|هم)$/.test(w))continue;
    // «دقيت على الباب» knocks, «دقيت على الشرطة» rings them up
    if(a&&a.k==="hammer"&&/^[وف]?[ايتن]?دق/.test(w)&&typeof WHO!=="undefined"){if(L[i+1]&&/^(علي|لل?.*)$/.test(L[i+1].w)){const j=L[i+1].w==="علي"?i+2:i+1,q=L[j]&&WHO.noun(L,j,true);if(q&&(q.c||q.k&&WHO.KIN[q.k]&&WHO.KIN[q.k][1]!=="car"))a=byK.call}}
    const nx=L[i+1],isF=(q,F)=>!!q&&F.some(f=>meet(forms(q.w),forms(f),2));

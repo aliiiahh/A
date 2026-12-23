@@ -143,7 +143,9 @@ function cine(T,plan,sc,opt){
  if(F.side&&W.env.side)W.env.side.visible=false;   // (a car comes in where the dune beside the set is)
  const DUR=F.dur;if(!intro&&DUR>50)rescale(F,50/DUR);else if(!intro&&DUR<10)rescale(F,10/DUR);
  F.shots.sort((a,b)=>a.t0-b.t0);F.sfx.sort((a,b)=>a.t-b.t);
- const ITM=(F.items||[]).map(it=>{const id=icOf(it.p)||"bulb",g=voxel(id,.78);g.visible=false;scene.add(g);it.p.c=avg(id);return{it,g,id,last:new T.Vector3(),k:null}});
+ // (the real thing, items3d.js, in a holder: the holder is where it is, the pivot which way it is turned, and the model hangs on the pivot by its grip
+ //  or stands on it by its foot)
+ const ITM=(F.items||[]).map(it=>{const id=icOf(it.p)||"bulb",M=typeof ITEM3D!=="undefined"?ITEM3D.make(id):null,g=M?new T.Group():voxel(id,.78);let pv=null;if(M){pv=new T.Group();pv.add(M.g);g.add(pv)}g.visible=false;scene.add(g);it.p.c=avg(id);return{it,g,id,M,pv,last:new T.Vector3(),lq:new T.Quaternion(),lo:new T.Vector3(),k:null}});
  /* ---- tape / rope / covers left on the target ---- */
  // (each is made on the real shape of the thing, as it stands at that moment, and fastened to it: patch3d.js; the film is compiled by now)
  const patches=(F.patches||[]).map(p=>({p,g:null}));
@@ -169,10 +171,60 @@ function cine(T,plan,sc,opt){
  /* ---- where an item is at time t ---- */
  function handPos(c,h,out){const R=c.A.I.R;if(h==="L"&&R.handL)return R.handL.getWorldPosition(out);if(h==="B"&&R.handL){R.hand.getWorldPosition(out);R.handL.getWorldPosition(TV2);out.add(TV2).multiplyScalar(.5);return out}return R.hand.getWorldPosition(out)}
  const hcA=W.hero?F.cueOf(W.hero.A):null;
+/* the real thing in his hand: which way it points comes from his arm (a hammer swings with it), how it hangs from what it is */
+ const {model3,topUnder}=(()=>{
+ const HA=V(),HB=V(),HC=V(),HD=V(),HR=V(),HF=V(),UP=new T.Vector3(0,1,0),MB=new T.Matrix4(),JA=new T.Quaternion(),JB=new T.Quaternion(),JC=new T.Quaternion(),SC=V();
+ const basis=(X,Y,Z,q)=>{MB.makeBasis(X,Y,Z);return q.setFromRotationMatrix(MB)},smooth=(a,b,v)=>{const u=Math.max(0,Math.min(1,(v-a)/(b-a)));return u*u*(3-2*u)};
+ // turned about the upright by a
+ const yawQ=(a,q)=>q.setFromAxisAngle(UP,a);
+ // standing up with its face to a (a flat thing lies on its back when it is put down: its face is its top)
+ const faceQ=(x,a,q)=>{if(x.M.hold!=="card"||x.M.stand)return yawQ(a,q);HA.set(Math.cos(a),0,-Math.sin(a));HB.set(Math.sin(a),0,Math.cos(a));return basis(HA,HB,HC.set(0,-1,0),q)};
+ const lay=(x,mode,out)=>{const b=x.M.box,g=x.M.grip;if(mode==="grip")return out.set(-g[0],-g[1],-g[2]);if(mode==="foot")return out.set(-(b.x0+b.x1)/2,-b.y0,-(b.z0+b.z1)/2);return out.set(-(b.x0+b.x1)/2,-(b.y0+b.y1)/2,-(b.z0+b.z1)/2)};
+ function heldQ(x,c,h,q){const M=x.M,R=c.A.I.R,H=h==="L"&&R.handL?R.handL:R.hand,a=c.A.I.g.rotation.y,L=h==="L";H.getWorldQuaternion(JC);HD.set(0,-1,0).applyQuaternion(JC).normalize();HR.set(Math.cos(a),0,-Math.sin(a));HF.set(Math.sin(a),0,Math.cos(a));
+  const cam3=Math.atan2(cam.position.x-HF.x-g3.x,cam.position.z-HF.z-g3.z),fwd=HD.dot(HF);
+  if(M.hold==="card")return faceQ(x,cam3,q);
+  if(M.hold==="tool"||M.hold==="pole"){HA.crossVectors(HD,HR);if(HA.lengthSq()<.05)HA.copy(HF);HA.normalize();HB.copy(HD).addScaledVector(HA,-HD.dot(HA)).normalize();HC.crossVectors(HB,HA);/* x: out of the fist; z: the way it strikes */basis(HA,HC.crossVectors(HB,HA),HB,q);
+   if(M.hold==="pole"){const u=smooth(-.55,-.9,HD.y);if(u>0){HA.set(HF.x*.07,1,HF.z*.07).normalize();HB.copy(HF).addScaledVector(HA,-HF.dot(HA)).normalize();HC.crossVectors(HB,HA);basis(HA,HC,HB,JB);q.slerp(JB,u)}}return q}
+  if(M.hold==="aim"||M.hold==="mid"||M.hold==="bag"){// level, the way he is going; held out in front of him with a long thing in it: across him
+   HC.crossVectors(HF,UP);basis(HF,UP,HC,q);if(M.hold==="mid"){if(M.turn)q.multiply(JB.setFromAxisAngle(UP,Math.PI/2));const u=smooth(.15,.6,fwd);if(u>0){yawQ(M.turn?a+Math.PI/2:a,JB);q.slerp(JB,u)}}return q}
+  return yawQ(L?a+Math.PI:a,q)}
+ const g3=V();
+ function model3(x,k,t){const {g,pv,M}=x,hc=hcA;let s=1;const P=TV,Q=JA,O=SC;
+  // (it does not jump from the way he held it to the way it lies: it turns on its way there)
+  const start=()=>{if(!k.from)k.from=x.last.clone();if(!k.fq){k.fq=x.lq.clone();k.fo=x.lo.clone()}return k.from},glide=e=>{Q.copy(JB.copy(k.fq).slerp(Q,e));O.lerpVectors(k.fo,O,e)};
+  if(k.m==="pop"||k.m==="hand"){const c=k.m==="pop"?hc:k.c;if(!c){g.visible=false;return}handPos(c,k.h,P);g3.copy(P);
+   if(k.m==="pop"){const u=Math.min(1,(t-k.t)/.28);s=u<1?(1-Math.pow(1-u,3))*1.18:1+.18*Math.max(0,1-(t-k.t-.28)/.25)}
+   heldQ(x,c,k.h,Q);lay(x,"grip",O);
+   // (a long thing never goes into the floor)
+   if(M.hold==="pole"||M.hold==="tool"){HA.set(1,0,0).applyQuaternion(Q);const lo=Math.min((M.box.x0-M.grip[0])*HA.y,(M.box.x1-M.grip[0])*HA.y)*s+P.y,f=(c.A.I.g.position.y||0)+.04;if(lo<f)O.x+=(f-lo)/Math.max(.35,Math.abs(HA.y))*(HA.y<0?-1:1)}
+   else{const lo=P.y+(M.box.y0-M.grip[1])*s,f=(c.A.I.g.position.y||0)+.02;if(M.hold!=="card"&&lo<f)P.y+=f-lo}}
+  else if(k.m==="fly"){const f=start(),u=Math.min(1,(t-k.t)/((k.t1-k.t)||.5));P.set(f.x+(k.to[0]-f.x)*u,f.y+(k.to[1]-f.y)*u+4*(k.h||1)*u*(1-u),f.z+(k.to[2]-f.z)*u);Q.setFromEuler(EU.set(u*9,u*6,0));lay(x,"mid",O);const e=Math.min(1,u*5);if(e<1)glide(e)}
+  else if(k.m==="drop"){const f=k.from&&!k.from.isVector3?{x:k.from[0],y:k.from[1],z:k.from[2]}:(k._f||(k._f=x.last.clone())),u=Math.min(1,(t-k.t)/((k.t1-k.t)||.45)),h=(M.box.y1-M.box.y0)/2;const b=Math.abs(Math.sin(u*Math.PI*1.5))*(1-u)*.6;if(!k.fq){k.fq=x.lq.clone();k.fo=x.lo.clone()}
+   P.set(f.x+(k.to[0]-f.x)*u,Math.max(k.to[1]+h*u,f.y+(k.to[1]+h-f.y)*u)+b,f.z+(k.to[2]-f.z)*u);yawQ(.5+u*.4,Q);lay(x,"mid",O);glide(smooth(.1,.9,u))}
+  else if(k.m==="at"||k.m==="set"||k.m==="rest"){// out of his hand and into its place: standing (or lying) there, or flat against what it is stuck to
+   const n=k.n||[0,0,1],f=start(),d=k.d||.24,u=Math.min(1,(t-k.t)/d),e=u*u*(3-2*u);s=k.s||1;
+   if(k.pr){const L=Math.hypot(n[0],n[2])||1,a=Math.atan2(n[0],n[2]),dp=M.hold==="card"&&!M.stand?.02:(M.box.z1-M.box.z0)/2;faceQ(x,a,Q);lay(x,"mid",O);if(M.hold==="card"&&!M.stand)O.y=-M.box.y0;P.set(k.p[0]+n[0]/L*dp,k.p[1],k.p[2]+n[2]/L*dp)}
+   else{yawQ(k.a==null?Math.atan2(n[0],n[2]):k.a,Q);if(k.tilt)Q.multiply(JB.setFromEuler(EU.set(k.tilt[0],0,k.tilt[1])));lay(x,"foot",O);P.set(k.p[0],k.p[1],k.p[2]);
+    // (on a thing: on its real top, as it stands there now, not on the box round it)
+    if(k.rs&&k.T){if(k.ry==null)k.ry=topUnder(k.T,x,k,P);P.y=k.ry}}
+   P.set(f.x+(P.x-f.x)*e,f.y+(P.y-f.y)*e+(k.h||0)*4*e*(1-e),f.z+(P.z-f.z)*e);if(e<1)glide(e);
+   if(k.T&&(k.rs||k.pr)&&!k.T.per){const c=F.cueOf(k.T);if(c){const q0=CF.posAt(c,k.t),q1=CF.posAt(c,t);P.x+=q1.x-q0.x;P.y+=q1.y-q0.y;P.z+=q1.z-q0.z}}
+   if(k.sink){const v=Math.max(0,Math.min(1,(t-k.t-d)/.34));if(v>=1){g.visible=false;x.last.copy(P);return}P.y-=k.sink*v*v;s*=1-.35*v}}
+  else if(k.m==="lift"){handPos(hc,k.h,P);const u=Math.min(1,(t-k.t)/.35),big=Math.max(1.05,Math.min(2.2,1.35/Math.max(M.box.y1-M.box.y0,M.box.x1-M.box.x0)));s=.8+(big-.8)*(1-Math.pow(1-u,3));faceQ(x,Math.atan2(cam.position.x-P.x,cam.position.z-P.z),Q);Q.multiply(JB.setFromAxisAngle(HA.set(0,0,1),Math.sin(t*2)*.05));if(M.air)lay(x,"foot",O);else{lay(x,"mid",O);P.y+=.1+(M.hold==="card"&&!M.stand?M.box.z1-M.box.z0:M.box.y1-M.box.y0)/2*s}}
+  else if(k.m==="front"){const c=k.c,q=c.A.I.g.position,r=c.A.I.g.rotation.y,u=Math.min(1,(t-k.t)/.3),flat=M.hold==="card"&&!M.stand,h=flat?M.box.z1-M.box.z0:M.box.y1-M.box.y0,w=M.box.x1-M.box.x0,big=Math.min(1.95/Math.max(h,.2),2.2/Math.max(w,.2),4.5);s=.8+(big-.8)*(1-Math.pow(1-u,3));faceQ(x,r,Q);lay(x,"mid",O);P.set(q.x+Math.sin(r)*(k.d||1),q.y+.03+h/2*s,q.z+Math.cos(r)*(k.d||1));P.x+=Math.sin(t*9)*.01}
+  else if(k.m==="head"){const c=k.c;if(!c){g.visible=false;return}const H=c.A.I.R.head;H.getWorldPosition(P);H.getWorldQuaternion(Q);
+   if(M.wear==="face"){JB.copy(Q);HA.set(0,M.key==="glasses"?.1:M.key==="facemask"?-.08:.02,M.key==="mask"?.44:.42).applyQuaternion(Q);P.add(HA);lay(x,"mid",O);if(!M.stand){Q.multiply(JB.setFromAxisAngle(HA.set(1,0,0),Math.PI/2))}s=M.key==="mask"?1.45:1.15}
+   else{HA.set(0,.6,0).applyQuaternion(Q);P.add(HA);lay(x,"foot",O);s=M.wear?1.15:.95}}
+  g.position.copy(P);pv.quaternion.copy(Q);pv.scale.setScalar(s);pv.position.set(0,0,0);M.g.position.copy(O);g.scale.setScalar(1);x.last.copy(P);x.lq.copy(Q);x.lo.copy(O)}
+ // the real top of a thing under the foot of an item: a ray straight down, at its middle and at four places round it
+ const RC=new T.Raycaster(),EU=new T.Euler();
+ function topUnder(A,x,k,P){const b=x.M.box,w=Math.min(.3,(b.x1-b.x0)*.3),d=Math.min(.3,(b.z1-b.z0)*.3);let y=-1;A.I.g.updateMatrixWorld(true);for(const [dx,dz] of[[0,0],[w,0],[-w,0],[0,d],[0,-d]]){RC.set(HA.set(P.x+dx,9,P.z+dz),HB.set(0,-1,0));RC.far=10;const L=[];A.I.g.traverse(o=>{if(o.isMesh&&!o.userData.nb&&o.visible)o.raycast(RC,L)});L.forEach(h=>{if(h.point.y>y)y=h.point.y})}return y>.02&&Math.abs(y-k.p[1])<1.2?y:k.p[1]}
+ return{model3,topUnder}})();
  function itemAt(x,t){const k=CF.stepAt(x.it.keys,t),g=x.g;if(x.br)x.br.visible=false;if(!k||k.m==="hide"||k.m==="poof"){g.visible=false;return}
   // (the umbrella: folded in his hand, then up over his head and open with a snap, leaning a little over whoever is beside him)
   if(k.m==="shade"&&x.br&&hcA){handPos(hcA,"R",TV);const u=Math.max(0,Math.min(1,(t-k.t-.28)/.34)),e=1+2.6*Math.pow(u-1,3)+1.6*Math.pow(u-1,2),b=x.br;b.visible=true;g.visible=false;b.position.copy(TV);b.rotation.set(.1+Math.sin(t*2.1)*.02,W.hero.A.I.g.rotation.y,.05+Math.sin(t*1.7)*.025,"YXZ");b.userData.open(Math.max(0,e));x.last.copy(TV);return}
-  g.visible=true;let s=1;const hc=W.hero&&F.cueOf(W.hero.A);
+  g.visible=true;if(x.M){model3(x,k,t);return}
+let s=1;const hc=W.hero&&F.cueOf(W.hero.A);
   if(k.m==="pop"||k.m==="hand"){const c=k.m==="pop"?hc:k.c;if(!c){g.visible=false;return}handPos(c,k.h,TV);
    if(k.m==="pop"){const u=Math.min(1,(t-k.t)/.28);s=u<1?(1-Math.pow(1-u,3))*1.18:1;if(u>=1)s=1+.18*Math.max(0,1-(t-k.t-.28)/.25)}
    g.position.set(TV.x,TV.y-.1,TV.z);g.rotation.set(0,Math.atan2(cam.position.x-TV.x,cam.position.z-TV.z),0)}

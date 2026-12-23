@@ -576,6 +576,10 @@ function readPlan(plan,W,props){const text=String(plan&&plan.text||"").slice(0,2
    E.push({k:v.k,by:v.by,to:v.to||null,cap:cap(v),w:v.w,auto:v.auto?1:0,called:v.called?1:0})});
   R.forEach((o,i)=>{if(o.k!=="trip"||o.by||i&&R[i-1].k==="ride")return;const e=E.filter(e=>e.k==="come"&&e.w<o.w).pop();if(e&&e.cs.includes("taxi")&&!R.some(q=>q.w>e.w&&q.w<o.w))R.push({k:"ride",it:null,tgt:{c:"taxi"},cap:o.cap,w:o.w-.2})});R.sort((p,q)=>p.w-q.w);
   if(W.env&&W.env.indoor)R.forEach(o=>{if(o.k!=="trip"||o.by||o.via)return;const e=E.filter(e=>e.k==="come"&&e.w<o.w&&e.cs.includes("taxi")).pop();if(!e)return;const nm=(EV.find(v=>v.k==="come"&&v.c==="taxi")||{}).nm;o.via=nm?bareW(W0[nm.w]):"تاكسي";e.cs=e.cs.filter(c=>c!=="taxi");for(let i=E.length;i--;)if(E[i].by&&E[i].by.c==="taxi")E.splice(i,1);if(!e.cs.length)E.splice(E.indexOf(e),1);for(let i=R.length;i--;)if(R[i].k==="ride"&&R[i].tgt&&R[i].tgt.c==="taxi")R.splice(i,1);if(!R.some(q=>q.k==="call"))R.push({k:"call",it:null,tgt:null,cap:e.cap,w:e.w})});R.sort((p,q)=>p.w-q.w);
+  // («it», right after he brought something: that one)
+  {let g=null,li=null;R.forEach(o=>{if(o.k==="fetch"&&o.th)g=o;else if(g&&o.ref)o.own=1;else if(o.tgt||o.it)g=null;
+   // («جبت كرسي وجلست عليه»: on that chair, not on the floor with the chair in his hand)
+   if(!o.it&&!o.own&&li&&(VB[o.k]||{}).m==="on"&&o.k!=="ride"&&(o.ref||!o.tgt)&&!(o.tgt&&CW.CLIMB.test(o.tgt.k))&&!(o.tgt&&CW.SEAT.test(o.tgt.k)))o.it=li;if(o.it&&!o.it.quiet)li=o.it})}
   R.forEach(o=>{if(!o.bring)return;const e=E.find(e=>e.k==="come"&&e.cs.includes(o.bring));if(e){if(e.w>o.w){e.w=o.w-.3;e.cap=o.cap}return}E.push({k:"come",cs:[o.bring],cap:o.cap,w:o.w-.3})});
   // (whoever came to be ridden has nothing else to do first)
   for(let i=E.length;i--;)if(E[i].auto&&E[i].by&&E[i].by.c&&R.some(o=>o.k==="ride"&&(o.tgt?o.tgt.c===E[i].by.c:!o.no)))E.splice(i,1);
@@ -597,11 +601,12 @@ function readPlan(plan,W,props){const text=String(plan&&plan.text||"").slice(0,2
  const REF=/^(علي|ل|في|مع|من|جنب|فوق|تحت|حول|قدام|ورا|عند)(ه|ها|هم)$|^(him|her|it|them)$/,refs=q=>{const k=cw.indexOf(q.k);for(let i=k;i<=q.e;i++)if(REF.test(ws[i].w)||q.a.some(a=>a.w===i)&&/.{3}(ه|ها|هم)$/.test(ws[i].w))return true;return false};let lastT=null;
  // («غطيت البردان ببطانية»: with what, not whom)
  const WITH=i=>{const m=/^[وف]?ب(.{3,})$/.exec(ws[i].w);if(!m)return false;let a=null,b=null;try{a=SSPEC.kindOf(m[1]);b=SSPEC.kindOf(ws[i].w)}catch(e){}return!!a&&a===b};
- C.forEach((q,ck)=>{q.k=ck;const v=q.a[0]?q.a[0].k:null;const qo=q.o.filter(o=>!WITH(o.w)),tgt=qo.length?qo[qo.length-1].A:lastT&&q.e>=0&&refs(q)?lastT:null;if(qo.length)lastT=tgt;
+ C.forEach((q,ck)=>{q.k=ck;const v=q.a[0]?q.a[0].k:null,n0=ops.length;const qo=q.o.filter(o=>!WITH(o.w)),tgt=qo.length?qo[qo.length-1].A:lastT&&q.e>=0&&refs(q)?lastT:null;if(qo.length)lastT=tgt;
   if(q.inst){ops.push({k:v,it:q.i[0].p,it2:q.i[1]?q.i[1].p:null,tgt,cap:words(q.span[0],q.span[1]),w:q.span[0]});q.i.slice(2).forEach((x,j)=>{let k=nat(x.p);ops.push({k,it:x.p,tgt,cap:words(x.w,j+3<q.i.length?q.i[j+3].w-1:q.e,x.p),w:x.w})})}
   else if(q.i.length){q.i.forEach((x,j)=>{let k=v||lastV||nat(x.p);if(k==="use")k=nat(x.p);const vb=j===0&&q.a[0];ops.push({k,it:x.p,tgt,cap:words(vb?Math.min(vb.w,x.w):x.w,j+1<q.i.length?q.i[j+1].w-1:q.e,vb&&vb.w<=x.w?null:x.p),w:vb?Math.min(vb.w,x.w):x.w,also:vb&&join.has(vb.w)?1:0})});
    q.a.slice(1).forEach(a=>ops.push({k:a.k,it:null,tgt,cap:words(a.w,q.e),w:a.w}))}
   else q.a.forEach(a=>ops.push({k:a.k,it:null,tgt,cap:words(a.w,q.e),w:a.w}));
+  if(!qo.length&&q.e>=0&&refs(q))for(let i=n0;i<ops.length;i++)ops[i].ref=1;
   if(v)lastV=q.a[q.a.length-1].k});
  // picked but never named: the verbs said go to them in turn, else what each one is for
  its.filter(x=>x.w<0).forEach((x,i)=>{let k=nat(x.p);const a=LEX.byK[k];
@@ -711,7 +716,8 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
    F.pop(ta+.5,"هيييلا هوب!",{a:"head",c:hc,dy:.9});F.snd(ta+.45,"pop");F.wob=(F.wob||[]).concat([{A:T,t0:ta+.9,t1:te-.65,k:"hold",s:.5}]);
    const tl=te-(good?.12:.28),w=[B.x,(T.y||0)+.06,B.z];F.addFx("puff1",tl,tl+1.2,{a:"world",p:w},{s:good?.5:.9,col:0xe8e0d0});F.snd(tl,good?"pop":"boom");F.shk.push([tl,good?.06:.22,.25]);if(!good)F.pop(tl,"طاااخ!",{a:"world",p:[B.x,tp+.8,B.z]},"#ff4b5c");return true}
   cs.forEach((c,i)=>{c.P=bk[i]});hc.Q=q0;return false};
- const step=(op,oi,vr)=>{more=false;where=null;lost=0;view=0;const V0=VB[op.k]||VB.use,it=op.it,good=it?fits0(it.id):win;let V=op.k==="kick"&&it?VB.kickit:it&&!V0.h?Object.assign({},V0,{h:"R"}):V0,T=op.tgt&&op.tgt.c?W.A.find(A=>A.help===op.tgt.c)||f:op.tgt||f;
+ let got=null;   // what he went and brought (it stands there now): «جبت مكيف جديد وركّبته» is that one, not the old one
+ const step=(op,oi,vr)=>{more=false;where=null;lost=0;view=0;const V0=VB[op.k]||VB.use,it=op.it,good=it?fits0(it.id):win;let V=op.k==="kick"&&it?VB.kickit:it&&!V0.h?Object.assign({},V0,{h:"R"}):V0,T=op.own&&got&&/^(touch|near|on)$/.test(V.m)?got:op.tgt&&op.tgt.c?W.A.find(A=>A.help===op.tgt.c)||f:op.tgt||f;
   if(op.k==="shade"&&!op.tgt)T=ppl.find(A=>!A.sup&&/^(shiver|sweat|cry|panic|stand|hot|phone)$/.test(A.st0))||T;
   if(op.k==="lift"&&liftable(T))V=Object.assign({},V,{p:W.box(T).y1>1.9?"give":"put"});// (his hands on it, not over his head)
   // (what is said, or done to somebody, is said to somebody: whoever is most in need of it, if he named nobody)
@@ -938,7 +944,7 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
  // (sixteen more goes for the whole film at most: a phone compiles it too)
  F.tries=[];let left=16;
  // whoever he sent for, and what the people of the scene do themselves (cine3d-help.js)
- const SOLO=typeof CM!=="undefined"?CM.KEYS:/^$/,HX=opt.help&&typeof CH!=="undefined"&&ops.some(o=>o.k==="come"||o.by||SOLO.test(o.k))?CH.make({F,W,f,H,hc,win,h0,ops,said,nOp,yaw0,fC,fp,IT,ik,cur,opt,cast0,LISTS,snap,back,SAY,VB,get t(){return t},set t(v){t=v},get m(){return m},set m(v){m=v},get held(){return held},set held(v){held=v},get held2(){return held2},set held2(v){held2=v},set prev(v){prev=v}}):null;
+ const SOLO=typeof CM!=="undefined"?CM.KEYS:/^$/,HX=opt.help&&typeof CH!=="undefined"&&ops.some(o=>o.k==="come"||o.by||SOLO.test(o.k))?CH.make({F,W,f,H,hc,win,h0,ops,said,nOp,yaw0,fC,fp,IT,ik,cur,opt,cast0,LISTS,snap,back,SAY,VB,get t(){return t},set t(v){t=v},get m(){return m},set m(v){m=v},get held(){return held},set held(v){held=v},get held2(){return held2},set held2(v){held2=v},set prev(v){prev=v},set got(A){got=A}}):null;
  // what he goes off and does with his whole body: away and back, on wheels, on a beast, through the water… (cine3d-moves.js)
  const MX=HX&&typeof CM!=="undefined"?CM.make(HX.E.X,HX.E):null;
  ops.forEach((op,oi)=>{if(op.skip){F.tries.push({k:op.k,sp:1,ok:true,joined:1});return}
