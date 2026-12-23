@@ -55,8 +55,8 @@ const WHO=(()=>{
  const info=k=>{const c=CAST[k];if(c)return{k,g:c.g,m:c.m,e:c.e,l:c.l,a:c.a,out:true};const q=KIN[k];return q?{k,g:q[0],m:q[1],e:q[2],l:q[3],a:q[4],out:false}:null};
  /* story verbs LEX has no use for (nobody needs an item for them) · [key, present stems, past (he), forms that are surely me or an order, surely she, English]
     INTR: verbs nobody does TO something, so the noun after one of them is who does it («رقص الضيف») */
- const SV=[["come","جي وصل حضر رجع نزل ظهر هبط طل وقف","جا جاء وصل حضر رجع نزل ظهر هبط طل اقبل لفي","جيت تعال تعالي تعالو وصلنا رجعت","جت جات جاءت","come comes came coming arrive arrives arrived appear appears appeared land lands landed enter enters entered"],
-  ["bring","جيب حضر ستدعي طلب رسل ستاجر حتاج بغي","جاب احضر استدعي طلب ارسل استاجر","جبت جبنا هات جيبو احضرت استدعيت استدع ارسلت استاجرت ابي ابغي ابغا ابا نبي نبغي نبغا بغيت احتجت كلفت وصيت وديت","جابت","bring brings brought order orders ordered hire hires hired summon summons summoned rent rents rented invite invites invited request requested need want send sent get got"],
+ const SV=[["come","جي وصل حضر رجع نزل ظهر هبط طل وقف مر عدي","جا جاء وصل حضر رجع نزل ظهر هبط طل اقبل لفي مر عدي عدا","جيت تعال تعالي تعالو وصلنا رجعت","جت جات جاءت مرت عدت","come comes came coming arrive arrives arrived appear appears appeared land lands landed enter enters entered"],
+  ["bring","جيب حضر ستدعي طلب رسل ستاجر حتاج بغي","جاب احضر استدعي طلب ارسل استاجر","جبت جبنا هات جيبو احضرت استدعيت استدع ارسلت استاجرت لقيت لقينا استعنت استعنا استنجدت استنجدنا جندت ابي ابغي ابغا ابا نبي نبغي نبغا بغيت احتجت كلفت وصيت وديت","جابت","bring brings brought order orders ordered hire hires hired summon summons summoned rent rents rented invite invites invited request requested need want send sent get got"],
   ["leave","روح غادر بتعد نصرف نحاش نقلع","راح مشي غادر ابتعد انصرف انحاش انقلع هج","رحت مشيت رحنا مشينا","راحت مشت","leave leaves left go goes went gone"],
   ["fly","طير حلق","طار حلق","طرت طرنا","طارت","fly flies flew flying hover hovers hovered circle circles circled"],
   ["fall","طيح سقط تزحلق نزلق تعثر","طاح سقط وقع تزحلق انزلق تعثر","طحت طحنا","طاحت","fall falls fell trip tripped slip slipped"],
@@ -96,7 +96,7 @@ const WHO=(()=>{
   const seen=[];for(const wa of[false,true]){const x=wa?(/^[وف]..+/.test(w)?w.slice(1):null):w;if(!x)continue;for(const y of[x,x.replace(/^(?:راح|بي(?=.{2})|بت(?=.{3})|بن(?=.{3})|س(?=[يتن]..))/,m=>m==="بي"?"ي":m==="بت"?"ت":m==="بن"?"ن":"")]){if(y.length<2)continue;seen.push([y,wa,false]);const z=y.replace(OBJ,"");if(z!==y&&z.length>=2)seen.push([z,wa,true])}}
   if(lexk){for(const [y,wa,suf] of seen)if(LEXF.has(y))return{k:lexk,p:LEXF.get(y),wa,suf};
    const x=w.replace(/^[وف](?=...)/,"");return{k:lexk,wa:x!==w,suf:OBJ.test(x),p:/^ي/.test(x)?"3":/^ت/.test(x)?"t":/^ن/.test(x)&&x.length>4?"w":/(?:نا)$/.test(x)?"w":/يت(?:ها|ه|هم)?$/.test(x)?"1":/ت(?:ها|ه|هم)?$/.test(x)?"t":/وا?$/.test(x)?"3":/^ا/.test(x)?"1":"b"}}
-  if(NOV.has(w.replace(/^[وف](?=ف)/,"")))return null;
+  if(NOV.has(w)||NOV.has(w.replace(/^[وف]/,"")))return null;
   for(const [y,wa,suf] of seen){const f=STO.get(y);if(f)return{k:f.k,p:f.p,wa,suf}}
   return null}
  /* ---- the nouns ---- */
@@ -111,7 +111,7 @@ const WHO=(()=>{
   const go=(x,wa)=>{add(x,{wa});let m=x.match(/^(بال|كال|فال|لل|ال)(..+)$/);if(m)add(m[2],{wa,al:1,by:m[1]==="بال",to:m[1]==="لل"});else if((m=x.match(/^([بل])(..+)$/)))add(m[2],{wa,by:m[1]==="ب",to:m[1]==="ل"})};
   go(w,false);if(/^[وف]..+/.test(w))go(w.slice(1),true);
   L.slice().forEach(q=>{let m=q.s.match(/^(..+)ت(ي|ه|ها|هم|نا|ك|كم)$/);if(m)add(m[1]+"ه",q);m=q.s.match(/^(..+?)(ي|ه|ها|هم|نا|ك|كم)$/);if(m&&m[1].length>=3)add(m[1],Object.assign({},q,{al:true}))});return L}
- const NOT=new Set(["بس","جد","عم","ام","خال","ابو","اب","صغير","واحد","مره","امن","فريق","جماعه","ربع","عمال","فزعه"]);const NOV=new Set(["فزعه","فزعتي","فزعتك"]);   // too short or too common to be somebody without ال (or a «جا / جبت» before it)
+ const NOT=new Set(["بس","جد","عم","ام","خال","ابو","اب","صغير","واحد","مره","امن","فريق","جماعه","ربع","عمال","فزعه"]);const NOV=new Set(["فزعه","فزعتي","فزعتك","مره","مرات","مرتين","مرته","مرتي"]);   // too short or too common to be somebody without ال (or a «جا / جبت» before it)
  // the noun that starts at word i: {c | k | all, n (words), al, by, to, wa}; loose: right after a verb that brings or comes, a bare name is enough
  function noun(ws,i,loose){nouns();const w=ws[i].w;
   if(/^[a-z0-9]/.test(w)){for(let n=3;n>0;n--){if(i+n>ws.length)continue;const s=ws.slice(i,i+n).map(q=>q.w).join(" ");for(const y of[s,s.replace(/s$/,"")]){const v=ME.get(y);if(v)return Object.assign({n,by:false},v)}}return null}
@@ -160,7 +160,7 @@ const WHO=(()=>{
    return q.ref=r};
   const kind=q=>{const r=ref(q);if(!r||typeof r==="string")return r?"man":null;const k=r.i!=null?cast[r.i].k:r.c;const I=info(k);return I?I.m:/^(person)$/.test(fam(k))?"man":fam(k)==="animal"?"beast":null};
   const can=(q,k)=>{const m=kind(q);if(!m)return false;if(q.k&&!q.c&&fam(q.k)==="vehicle"&&ref(q)&&ref(q).i!=null)return false;return m==="man"||!CAN[m]||CAN[m].test(k)};
-  const gen=q=>{if(q.all)return"x";const I=info(q.c||q.k);return I?I.g:/(?:ه|ات|ء)$/.test(ws[q.w].w)||/^(ارض|نار|شمس|ريح|سما)$/.test(ws[q.w].w.replace(/^[وف]?ال/,""))?"f":"m"},fem=q=>gen(q)!=="m";
+  const gen=q=>{if(q.all)return"x";const I=info(q.c||q.k);return I?I.g==="m"&&q.c&&/(?:ه|ات)$/.test(ws[q.w].w)?"x":I.g:/(?:ه|ات|ء)$/.test(ws[q.w].w)||/^(ارض|نار|شمس|ريح|سما)$/.test(ws[q.w].w.replace(/^[وف]?ال/,""))?"f":"m"},fem=q=>gen(q)!=="m";
   const same=(a,b)=>{const p=ref(a),q=ref(b);return!!p&&!!q&&(p===q||typeof p==="object"&&typeof q==="object"&&p.i===q.i&&p.c===q.c)};
   /* outsiders arrive once: when they are called for, or (better) at the verb that says they came */
   const came=new Map(),comeAt=(q,w,a,e,said)=>{const r=ref(q);if(!r||r.c==null)return;const x=came.get(r.c);if(x){if(said&&!x.said){x.w=w;x.a=a;x.e=e;x.said=1}return}const v={k:"come",c:r.c,w,a,e,said:said?1:0,it:q.it,nm:q.w!=null&&!q.it?{w:q.w,n:q.n||1,wa:q.wa?1:0,by:q.by||q.to?1:0,al:q.al?1:0}:null};came.set(r.c,v);R.ev.push(v)};
@@ -172,6 +172,8 @@ const WHO=(()=>{
    for(let i=p0;i<j;i++)if(T[i].t==="n"){T[i].old=i<cut;pre.push(T[i])}for(let i=j+1;i<(nx==null?T.length:nx);i++){if(T[i].t==="stop"||T[i].t==="let")break;if(T[i].t==="n"||T[i].t==="item")post.push(T[i])}
    if(v.k==="come")pre.slice(-1).concat(post[0]&&post[0].t==="n"?post[0]:[]).forEach(far);if(/^(bring|call|shout)$/.test(v.k))post.forEach(q=>q.t==="n"&&far(q));post.forEach(q=>q.t==="n"&&q.by&&far(q));
    if(j&&T[j-1].t==="neg"){R.take.add(v.w);post.forEach(q=>q.t==="n"&&!q.wa&&own(q));return}   // «ما جا الونش»
+   // «ومر علينا الجار وساعدنا»: he helped us, not we helped
+   if(v.p==="w"&&/^(help|heal|calm|chase|take)$/.test(v.k)&&/نا$/.test(ws[v.w].w)&&!pre.some(q=>q.hero||q.we)&&(S&&!S.we&&!S.hero||pre.some(q=>live(q)&&!q.old&&!q.to&&!q.by)))v.p="b";
    const E=v.p==="e",serial=!E&&n>0&&V[n-1]===j-1&&!!pv.sub&&!v.wa,joined=!!v.wa||serial||j>0&&T[j-1].t==="and",letI=T.slice(p0,j).findIndex(x=>x.t==="let"),itemS=j>0&&T[j-1].t==="item"&&!v.wa,order=v.p==="1"&&!/ت(?:ها|ه|هم)?$/.test(ws[v.w].w);let s=null,how="";
    const direct=post.filter(q=>q.t==="item"||q.t==="n"&&!q.by&&!(T[q.j-1]&&/^(from|on)$/.test(T[q.j-1].t))),intr=INTR.has(v.k)||/^(remove|insert)$/.test(v.k)&&!post.some(q=>q.t==="item");
    const ok=q=>can(q,v.k)||v.k==="remove"&&can(q,"leave")||v.k==="insert"&&can(q,"come"),fits=q=>v.p==="t"||v.p==="f"?fem(q):true;
@@ -212,7 +214,8 @@ const WHO=(()=>{
    /* somebody else's */
    R.take.add(v.w);v.sub=1;const a=how==="svo"||how==="let"?Math.min(L0[0].w,v.w):v.w,r0=ref(s);let k=v.k;if(k==="remove"&&!to&&!v.suf)k=r0&&r0.c!=null&&!came.has(r0.c)?"come":"leave";if(k==="insert"&&!to)k="come";if(k==="bring"&&to&&!(ref(to).c!=null))k="take";
    const by=L0.map(ref).filter(Boolean);L0.forEach(own);if(!by.length)return;
-   if(k==="come")L0.forEach((q,i)=>{const r=ref(q);if(r&&r.c!=null)comeAt(q,v.w+i*.1,a,e,true);else if(r&&typeof r==="object"&&!i)R.ev.push({k:"go",by:r,to:to&&!same(to,q)?ref(to):null,w:v.w,a,e})});
+   if(k==="come")L0.forEach((q,i)=>{const r=ref(q);if(r&&r.c!=null)comeAt(q,v.w+i*.1,a,e,true);else if(r&&typeof r==="object"&&!i){const x=R.ev[R.ev.length-1];// (called, and now said to come: he comes once)
+     if(x&&x.k==="go"&&x.called&&x.by.i===r.i){x.w=v.w;x.a=a;x.e=e}else R.ev.push({k:"go",by:r,to:to&&!same(to,q)?ref(to):null,w:v.w,a,e})}});
    else{L0.forEach((q,i)=>comeAt(q,Math.min(a,q.w)-.5+i*.1,Math.min(a,q.w),how==="svo"||how==="let"?q.w+(q.n||1)-1:e,false));
     if(k!=="bring")R.ev.push({k,by:by.length>1?by:by[0],to:to&&!same(to,s)?ref(to):null,w:v.w,a,e});else if(to){comeAt(to,v.w,v.w,e,true);own(to)}}
    S=s;S.grp=L0;S.lastV=n;if(to&&live(to))B=to});

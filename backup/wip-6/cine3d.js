@@ -303,7 +303,7 @@ function cine(T,plan,sc,opt){
    // the moment the shot is there for (sh.key) must be in plain sight from first to last; on the way to it (and for a blink in any other shot)
    // somebody may pass in front of him or be cut at the edge: that is only life, and better than watching it all from a bad place
    const inKey=i=>sh.key?i*GD>=sh.key[0]-.06&&i*GD<=sh.key[1]+.06:false,most=sh.key?.5:.1,
-    rate=(tf,lv,top)=>{let s=0,n=0;for(const i of order){const b=bad(i,tf,sh,lv);if(!b)continue;if(!SOFT.has(b)||inKey(i)||bad(i,tf,sh,3))return 1e9;n++;s+=b===10?4:2.4;if(n>idx.length*most||s/idx.length>=top)return 1e9}return s/idx.length};
+    rate=(tf,lv,top)=>{let s=0,n=0;for(const i of order){const b=bad(i,tf,sh,lv);if(!b)continue;if(sh.ent&&(b===6||b===10)&&i*GD<sh.key[0]-.06){s+=.3;continue}/* (he drops into the picture) */if(!SOFT.has(b)||inKey(i)||bad(i,tf,sh,3))return 1e9;n++;s+=b===10?4:2.4;if(n>idx.length*most||s/idx.length>=top)return 1e9}return s/idx.length};
    for(const lv of[0,1,2]){let bc=1e9;if(!lv){const c=rate(null,0,1e9)+back(null);if(c<1e9){bc=c;pick=NONE}}
     for(const [tf,c0] of cams){if(c0>=bc)break;const c=c0+rate(tf,lv,bc-c0);if(c<bc){bc=c;pick=Object.assign(lv?{lv}:{},tf)}}if(pick)break}
    if(pick===NONE){if(sh.cu&&away(null)>1.25)return{drop:1};return null}

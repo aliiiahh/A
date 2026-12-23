@@ -185,6 +185,8 @@ const LEX=(()=>{
    if(/^[a-z]+$/.test(w)){for(const s of enStem(w))if(EN.has(s)){a=EN.get(s);break}}
    else if(!STOPV.has(w)){for(const v of peel(w,true))if(FORM.has(v)){a=FORM.get(v);break}
     if(!a&&w.length>=6)for(const v of peel(w,true)){if(v.length<6)continue;const f=LONG.find(f=>f[0]===v[0]&&lev(v,f)<=1);if(f){a=FORM.get(f);break}}}
+   // «دقيت على الباب» knocks, «دقيت على الشرطة» rings them up
+   if(a&&a.k==="hammer"&&/^[وف]?[ايتن]?دق/.test(w)&&typeof WHO!=="undefined"){const L=words(low),i=L.findIndex(q=>q.at===at);if(L[i+1]&&/^(علي|لل?.*)$/.test(L[i+1].w)){const j=L[i+1].w==="علي"?i+2:i+1,q=L[j]&&WHO.noun(L,j,true);if(q&&(q.c||q.k&&WHO.KIN[q.k]&&WHO.KIN[q.k][1]!=="car"))a=byK.call}}
    if(!a&&/^[وف]?كل$/.test(w)){const nx=words(low).find(q=>q.at>at);if(nx&&FOOD.some(f=>meet(forms(nx.w),forms(f),2)))a=byK.eat}   // «وكل السندويتش» = eat it; «كل الناس» = everyone
    if(a)out.push({k:a.k,t:a.t,a,at})}
   if(/turn on|switch on|light up/.test(low)){const at=low.search(/turn on|switch on|light up/);for(let i=out.length;i--;)if(out[i].at===at)out.splice(i,1);out.push({k:"switch",t:"spin",a:byK.switch,at})}

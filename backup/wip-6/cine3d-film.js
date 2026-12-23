@@ -832,9 +832,9 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
    if(!bad){avoid.push({x:s.x,z:s.z,r:1});return}
    c.P=bk.P.slice();c.Q=bk.Q.slice();c.Y=bk.Y.slice();c.off=0}});
  // (the moment it is decided he turns to us: whether he cheers, panics or sits there seeing stars, it is his face that tells it)
- const toUs=yaw0*.6*PI/180;
+ const toUs=yaw0*.6*PI/180,hc0=hc;
  // (round with his arms down, the short way or the long one, all the way or as far as nobody is touched, as they really are at that moment)
- const turnUs=(t0,d,then)=>{const cur=yawAt(hc,t0),s=angL(cur,toUs,1)-cur,Q0=hc.Q.slice(),Y0=hc.Y.slice(),CK=mkCheck(F,W);if(Math.abs(s)<.15)return false;
+ const turnUs=(t0,d,then,hc=hc0,to=toUs)=>{const cur=yawAt(hc,t0),s=angL(cur,to,1)-cur,Q0=hc.Q.slice(),Y0=hc.Y.slice(),CK=mkCheck(F,W);if(Math.abs(s)<.15)return false;
   // (every way round is acted out and checked at every moment with the body he really has then, arms still coming down and all)
   const act=(a1,v)=>{hc.Q=Q0.slice();hc.Y=Y0.slice();pose(hc,t0,"stand");const dd=d*Math.min(1.35,Math.max(.7,Math.abs(a1-cur)/2.2));hc.Y.push({t:t0,v:a1,d:dd,f:cur});pose(hc,t0+d+.02,v);for(let q=t0+.04;q<t0+d+1.5;q+=.06)if(CK.clash(hc,q,CK.at(hc,q),null,1))return false;return true};// (a gesture of somebody else's in his way: it is they who will hold it back)
   const L=[s,s-Math.sign(s)*2*PI,s*.85,s*.7,s*.5].map(q=>cur+q);for(const v of[then].concat((FALL[then]||[]).filter(q=>q!=="stand").slice(0,2)))for(const a1 of L)if(act(a1,v))return true;
@@ -854,6 +854,8 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
  else{things.forEach((A,i)=>{const s=badSt(A);if(s!==cur(A))state(F.cueOf(A),tc+(A===f?0:.2+i*.1),s,.7)});
   nature(badSt(f)).forEach(([k,d,o])=>F.addFx(k,tc,tc+d,{a:"world",p:fC},Object.assign({s:1.3},o||{})));
   W.A.filter(A=>A.per&&(!A.sup||off0(A))&&!(/^(sit|sitf|faint|sleep)$/.test(A.st0)&&!off0(A))).forEach((A,i)=>{pose(F.cueOf(A),tc+.2+i*.12,i%3===1?"film":"panic")});if(!turnUs(tc,.4,"panic")){pose(hc,tc,"oops");pose(hc,tc+.7,"panic")}F.snd(tc,"boom");F.snd(tc+.7,"fail");m=12}
+ // (whoever came to help turns to us too, a little towards him: no backs in the last picture)
+ if(help)W.A.filter(A=>A.help&&A.per&&!A.sup).forEach((A,i)=>{const c=F.cueOf(A),h=stepAt(c.Q,tc+.9),p=posAt(c,tc+.7);if(!h||/^(sit|sitf|sleep|faint)$/.test(h.v))return;turnUs(tc+.62+i*.12,.45,h.v,c,toUs+cl((posAt(hc,tc).x-p.x)*.12,-.55,.55))});
  // things riding on something that changed go up or down with it; tape and covers on a failed fix fall off
  W.A.filter(A=>A.sup&&!(A.per&&F.cueOf(A).off)).forEach(A=>{const S=A.sup,c=F.cueOf(A),ns=win?okSt(S):badSt(S);if(ns===S.st0||!things.includes(S))return;const y1=rideH(W,A,ns),q=lastP(c);holdP(c,tc);c.P.push({t:tc+.7,x:q.x,z:q.z,y:y1,ez:1})});
  if(!win&&(F.patches||[]).length){F.patchEnd=tc;F.patches.forEach(p=>F.addFx("puff1",tc,tc+1.6,{a:"world",p:p.p},{col:0xd9d2c0,s:.6}))}
