@@ -107,7 +107,8 @@ function cine(T,plan,sc,opt){
  function gear(p,board){const id=icOf(p)||"bulb",m=!board&&GMODEL[id],z=!board&&GBLOCK[id];let I;
   if(m){I=MD3.inst({k:m[0],st:"idle",seed:11},W.ctx);I.g.scale.setScalar(m[1])}
   else if((board||z)&&typeof ITEM3D!=="undefined"&&ITEM3D.has(id)){// the thing itself, blown up: standing there to be climbed or sat on; to fly on, lying flat (what is taller than it is wide, on its back)
-   const M=ITEM3D.make(id),b=M.box,w=b.x1-b.x0,h=b.y1-b.y0,d=b.z1-b.z0,g=new T.Group(),model=new T.Group(),hold=new T.Group();M.g.traverse(o=>{delete o.userData.nb});hold.add(M.g);model.add(hold);g.add(model);let H;
+   const M=ITEM3D.make(id),b=M.box,w=b.x1-b.x0,h=b.y1-b.y0,d=b.z1-b.z0,g=new T.Group(),model=new T.Group(),hold=new T.Group();M.g.traverse(o=>{delete o.userData.nb});hold.add(M.g);g.add(model);let H;
+   if(board){const un=new T.Group();un.rotation.x=Math.PI/2;un.add(hold);model.add(un);model.rotation.x=-Math.PI/2}else model.add(hold);   // (a board is tipped in the air from lying flat: see evalAt)
    M.g.position.set(-(b.x0+b.x1)/2,-b.y0,-(b.z0+b.z1)/2);
    if(!board){const s=Math.min(1.5/Math.max(w,d),1.15/h);hold.scale.setScalar(s);H=(SOLID[id]||h)*s}
    else if(h>Math.max(w,d)*.62){const s=1.95/Math.max(w,h),q=Math.min(1,.5/(d*s));hold.rotation.x=-Math.PI/2;hold.scale.set(s,s,s*q);hold.position.set(0,d*s*q/2,h*s/2);H=d*s*q}
@@ -377,7 +378,9 @@ let s=1;const hc=W.hero&&F.cueOf(W.hero.A);
    for(const lv of[0,1,2]){let bc=1e9;if(!lv){const c=rate(null,0,1e9)+back(null);if(c<1e9){bc=c;pick=NONE}}
     for(const [tf,c0] of cams){if(c0>=bc)break;const c=c0+rate(tf,lv,bc-c0);if(c<bc){bc=c;pick=Object.assign(lv?{lv}:{},tf)}}if(pick)break}
    if(pick===NONE){if(sh.cu&&away(null)>1.25)return{drop:1};return null}
-   if(!pick){let bn=1e9;for(let j=0;j<cams.length;j+=3){const tf=cams[j][0];let n=0;for(const i of idx){if(bad(i,tf,sh,2))n++;if(n>=bn)break}if(n<bn){bn=n;pick=Object.assign({n},tf)}}}  // (nothing passes: the least bad)
+   if(!pick){let bn=1e9;const go=tf=>{let n=0;for(const i of idx){const b=bad(i,tf,sh,2);if(b)n+=b===6||b===2?2.5:b===3||b===4||b===1?4:1;if(n>=bn)break}if(n<bn){bn=n;pick=Object.assign({},tf,{n})}};for(let j=0;j<cams.length;j+=3)go(cams[j][0]);if(bn>2)for(let j=0;j<cams.length;j++)if(j%3)go(cams[j][0]);
+    // (nothing passes: the least bad, and that one from a step or two further back if it is better so)
+    if(pick&&pick.n&&!pick.fr){const p0=pick;for(const m of[1.12,1.25,1.4,1.6])for(const dp of[0,8])go(Object.assign({},p0,{k:(p0.k||1)*m,dp:(p0.dp||0)+dp}))}}
    if(sh.cu&&(pick.n||away(pick)>1.25))pick.drop=1;
    return pick};
   for(const [sh,idx] of groups){const pick=plan(sh,idx);if(!pick)continue;

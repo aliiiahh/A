@@ -148,7 +148,7 @@ function make(X,E){
   else{for(let u=go;u<te;u+=.42)F.addFx("puff1",u,u+1,{a:"at",c:hc,p:[-s*.6,.1,0]},{col:col(),s:.4});F.pop(te-.15,"؟",{a:"head",c:hc,dy:.7},"#7ff0ff")}
   F.pop(go+.25,w,{a:"world",p:[x+s*len*.3,2.1,z]},sw?"#7fd0ff":"#ffe14d");
   if(ta-t0>1.6&&hyp(a.x-x,a.z-z)>3){ts=ta-.35;follow(hc,t0,ts,mid(t0,ts),1)}
-  const tE=te+.85,y=cl(yaw0*.3+s*10,-20,20),q0=at(ta),D=sw?7.6:7;F.shots.push({t0:ts,t1:tE,fol:hc,key:[go,te],who:[H],co:W.A.filter(A=>A.per||A.ani||A===f),a:Object.assign(aim([q0.x,1.35,q0.z],y,13,D*1.08,34),{fol:hc}),b:Object.assign(aim([x+s*len,1.35,z],y-s*5,12,D,34),{fol:hc})});
+  const tE=te+.85,y=cl(yaw0*.3+s*10,-20,20),q0=at(ta),D=sw?8.6:7,ly=sw?1.75:1.35;F.shots.push({t0:ts,t1:tE,fol:hc,key:[go,te],who:[H],co:W.A.filter(A=>A.per||A.ani||A===f),a:Object.assign(aim([q0.x,ly,q0.z],y,13,D*1.08,34),{fol:hc}),b:Object.assign(aim([x+s*len,ly,z],y-s*5,12,D,34),{fol:hc})});
   result(f,te+.35,oi);X.t=tE;return true}
  /* ============ shoving it along ============ */
  function move(op,oi){const T=op.tgt&&op.tgt.c?here(op.tgt.c).find(A=>!A.per&&!A.ani):op.tgt||f,p0=at(X.t);if(!T||T.per||T.ani||T.sup||T.y>.3||CH.FIXED.test(T.k)&&T.k!=="tent"||W.FLAT.test(T.k)||p0.y>.06)return false;const cT=cq(T);if(!cT)return false;

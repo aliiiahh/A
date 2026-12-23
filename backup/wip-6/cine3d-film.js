@@ -533,14 +533,16 @@ function readPlan(plan,W,props){const text=String(plan&&plan.text||"").slice(0,2
  ws.forEach((q,i)=>{if(obs.some(o=>o.w===i)||acts.some(a=>a.w===i)||who&&who.own.has(i))return;const h=HOWIS.find(h=>h[0].test(q.w));if(!h)return;const A=W.A.find(A=>A.per&&!(W.hero&&A===W.hero.A)&&h[1].test(A.st0));if(A)obs.push({A,w:i})});obs.sort((a,b)=>a.w-b.w);
  // what he names and did not pick turns up all the same («ربطته بالحبل», «رميت الكرة»): what he does something WITH, three things at most
  const OBJ=/^(throw|shoot|roll|put|hang|give|use|pour|fill|spray|cover|wear|eat|drink|play|read|fetch|take|swap|connect|plug|insert|hold|bury|pay|sell|switch|blow|tape|tie|wrap|mix|shake|squeeze|open|lift|shade|sing|spin|extinguish|cool)$/,PRE=/^(من|علي|في|فوق|تحت|جنب|عند|عن|الي|قدام|ورا|حول|مع|بدون|غير|زي|مثل|on|in|into|from|under|near|with|of|at|to)$/;
- if(text.trim()&&typeof IC!=="undefined"&&IC.cat){const busy=i=>who&&(who.own.has(i)||who.take.has(i))||its.some(x=>x.w>=0&&i>=x.w&&i<x.w+x.n)||acts.some(a=>a.w===i)||obs.some(o=>o.w===i),L=[];
+ // («حط الدلو تحت المكيف», and a bucket stands in the scene: that is the one he picks up and puts there)
+ const own1=i=>{const j=obs.findIndex(o=>o.w===i);if(j<0)return null;const A=obs[j].A,a=acts.filter(a=>a.w<i).pop(),q=ws[i+1];return A!==W.focus&&!A.per&&!A.ani&&A!==(W.hero&&W.hero.A)&&!(A.riders||[]).length&&!A.sup&&A.fam!=="vehicle"&&a&&PLK.test(a.k)&&i-a.w<3&&q&&RELW(q.w)&&obs.some(o=>o.w>i&&o.A!==A)?A:null};
+ if(text.trim()&&typeof IC!=="undefined"&&IC.cat){const busy=i=>!own1(i)&&(who&&(who.own.has(i)||who.take.has(i))||its.some(x=>x.w>=0&&i>=x.w&&i<x.w+x.n)||acts.some(a=>a.w===i)||obs.some(o=>o.w===i)),L=[];
   Object.keys(IC.cat).forEach(k=>{const n=IC.cat[k][0];if(props.some(p=>p.label===n))return;const at=LEX.item(text,{n},low);if(at<0)return;const i=wi(at);if(i<0||busy(i))return;const m=LEX.words(LEX.norm(n)).map(q=>q.w),w=ws[i].w,hit=m.filter((q,j)=>ws[i+j]&&(ws[i+j].w===q||[...LEX.peel(ws[i+j].w)].includes(q))).length;if(!hit&&!LEX.alias(n,w)&&!(m.length===1&&w.length>=6&&w.replace(/^[وف]?(?:ب?ال|لل|ب|ل)?/,"")[0]===m[0][0]))return;L.push({k,n,i,m:m.length,s:hit*3-m.length,w})});
   L.sort((a,b)=>a.i-b.i||b.s-a.s);let last=-9;const got=[];
   for(const c of L){if(c.i<=last||got.length>2)continue;const w=c.w,by=/^[وف]?ب(?:ال)?..+/.test(w)&&(!/^ب/.test(LEX.norm(c.n))||/^[وف]?بال/.test(w)),a=acts.filter(a=>a.w<c.i).pop(),mid=a?ws.slice(a.w+1,c.i).map(q=>q.w):[],and=/^و/.test(w)&&got.some(q=>q.i+q.m===c.i),wit=/^with$/.test((ws[c.i-1]||{}).w||"")||/^(the|a|my)$/.test((ws[c.i-1]||{}).w||"")&&/^with$/.test((ws[c.i-2]||{}).w||"");
    const gap=a&&low.slice(ws[a.w].at,ws[c.i].at),far=a&&(/[،,.;!؟?\n]/.test(gap)||mid.length>3||mid.some(q=>PRE.test(q))||EV.some(v=>v.w>a.w&&v.w<c.i&&v.by!=="hero"));
    // («خليت اللوح تحت الكفر», «حط تحت الكفر لوح»: whatever the verb, he says where it goes)
    const sp=span(c.i,c.n),rel=ws[c.i+sp]&&RELW(ws[c.i+sp].w)||a&&PLK.test(a.k)&&!/[،,.;!؟?\n]/.test(gap)&&mid.length<5&&mid.some(q=>RELW(q))&&!RELW(mid[mid.length-1])&&!/^(?:ال|و|ب|لل)/.test(w);
-   if(!(by||wit||and||rel||a&&!far&&OBJ.test(a.k)))continue;c.m=sp;got.push(c);last=c.i+c.m-1;its.push({p:{id:"x:"+c.k,label:c.n,icon:"c_"+c.k,ext:1},w:c.i,n:c.m})}}
+   if(!(by||wit||and||rel||a&&!far&&OBJ.test(a.k)))continue;c.m=sp;got.push(c);last=c.i+c.m-1;const mv=own1(c.i);its.push({p:{id:"x:"+c.k,label:c.n,icon:"c_"+c.k,ext:1,mv},w:c.i,n:c.m});if(mv)obs.splice(obs.findIndex(o=>o.w===c.i),1)}}
  // clauses: punctuation, «ثم/بعدين/وبعدها», and every new verb once the clause already has one
  const SEPW=/^(ثم|وثم|بعدين|وبعدين|بعدها|وبعدها|then|after|afterwards|next)$/;const cw=new Array(ws.length).fill(0);let c=0,hasV=false;
  // (and wherever somebody else's doing begins; a name he only calls out stays in his own sentence)
@@ -718,6 +720,8 @@ function placeItem(W,HI,T,op,D,from,vr,PZ){const rel=op.rel,B=W.box(T),b=D.box,w
      const a=T.yaw,push=Math.max(0,Math.min(.5,w0/2-.35)),up=Math.min(h0,.36)*.95;if(T.st0==="stuck"){const k=w0/2+.15,x=w.x+nx*sg*k,z=w.z+nz*sg*k+.15,q=foot(x,z,a,1,0);let hy=0;for(const u of[-.7,0,.7]){const h=W.rayAll(T,q.x+u*q.hx*q.c,3,q.z-u*q.hx*q.s,1.5);if(h!=null&&h<1.3)hy=Math.max(hy,h)}const c=out(x,z,a,1,{up,y0:hy,tilt:-sg*Math.sign(1)*-.16});if(c)return c}
      for(const k of[push,push*.5,0])C.push([w.x+nx*sg*k,w.z+nz*sg*k+.1,long?a:a,1,up])}
    // (the jack, the box: under its side, between the wheels)
+   // (sunk to its belly there is no room under it: against its side by the wheel, standing on the sand heaped up round it)
+   if(T.st0==="stuck"&&w)for(const dz of[.08,.25,.45])for(const dx of[0,.4,-.4,.8,-.8]){const x=w.x+nx*dx,z=B.z+dirx(0,1)+d0/2+dz,q=foot(x,z,0,1,0);let hy=9;for(const u of[-.7,0,.7])for(const v of[-.7,.7]){const h=W.rayAll(T,q.x+u*q.hx,3,q.z+v*q.hz);hy=Math.min(hy,h==null||h>1.4?0:h)}if(!fits(q,[T].concat(T.riders)))continue;const c=out(x,z,0,1,{up:0,y0:Math.max(0,hy-.03)});if(c)return c}
    const wz=w?w.z:B.z+dirx(0,1)-.3;for(const [dx,dz] of[[0,.0],[.5,0],[-.5,0],[.9,.1],[-.9,.1]])C.push([B.x+nx*dx,wz+dz-(Math.min(.25,d0*.3)),0,1,null]);C.push([B.x+nx*(dirx(nx,nz)+.1+w0/2),B.z+nz*(dirx(nx,nz)+.1+w0/2)+.4,0,1,0])}
   else{let big=BIG(T)>5.5&&!T.per?1:0;const hz=dirx(0,1),e=Math.min(hz*.35,.4);
    // (what stands on legs, or hangs, with room under it)
@@ -845,7 +849,7 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
   /* take the item out (or keep the one in hand) */
   if(held2&&(!op.it2||held2!==op.it2.id)){ik(held2,t,{m:"poof"});held2=null}
   if(it&&V.h){if(held&&held!==it.id){ik(held,t,{m:"poof"});F.addFx("puff1",t,t+.8,{a:"hand",c:hc},{col:0xffffff,s:.5,d:.8})}
-   if(held!==it.id){ik(it.id,t,{m:"pop",h:V.h});F.addFx("sparkle",t,t+1.2,{a:"hand",c:hc},{s:.7});F.snd(t,"pop");F.tags.push({t0:t,t1:t+1.6,id:it.id,txt:it.label});
+   if(held!==it.id){ik(it.id,t,{m:"pop",h:V.h});if(it.mv&&W.A.includes(it.mv)){const c=F.cueOf(it.mv);if(!c.hid)c.hid=[[t,1e9]]}F.addFx("sparkle",t,t+1.2,{a:"hand",c:hc},{s:.7});F.snd(t,"pop");F.tags.push({t0:t,t1:t+1.6,id:it.id,txt:it.label});
     if(op.it2&&IT[op.it2.id]){ik(op.it2.id,t+.4,{m:"pop",h:"L"});F.addFx("sparkle",t+.4,t+1.6,{a:"handL",c:hc},{s:.7});F.snd(t+.4,"pop");F.tags.push({t0:t+.4,t1:t+2,id:op.it2.id,txt:op.it2.label,L:1});held2=op.it2.id}
     const tu=op.it2?1.5:1.05,g0=posAt(hc,t),gh=H.I.h*H.I.g.scale.x,y0=yawAt(hc,t);
     // he turns to us to show it (an item held up with his back to us shows nothing), where his arms are free to, and back after
@@ -1146,6 +1150,9 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
     // (or what it stood on is not there any more: a table set back on its legs)
     const gone=k.rs&&c.A===k.T&&(()=>{let y=-1;for(const o of W.stateSl(c.A,sk.v)){if(!o)continue;const b=W.obbR(o,p.x,p.z,a,0,p.y||0);if(W.cdist(b,q[0],q[2])<.12)y=Math.max(y,b.y1)}return Math.abs(y-k.p[1])>.2})();
     if(gone||sl.some(o=>q[1]>o.y0-.1&&q[1]<o.y1+.1&&W.cdist(o,q[0],q[2])<.2)){L.splice(i+1,0,{t:sk.t,m:"poof"});F.addFx("puff1",sk.t,sk.t+.9,{a:"world",p:q},{col:0xffffff,s:.5,d:.8});break}}}});
+  // while he comes down from the ladder the picture before goes on (he up there, or whoever watches him): the next one begins when his feet are on the ground
+ if(W.hero){const L=hc.P,S=F.shots.slice().sort((a,b)=>a.t0-b.t0);for(let i=1;i<L.length;i++){const p=L[i-1],q=L[i];if(!((p.y||0)>.6&&(q.y||0)<.1&&q.t-p.t<1.4))continue;
+  S.forEach((s,j)=>{const b=S[j-1];if(b&&s.t0>p.t-.12&&s.t0<q.t&&s.t1-q.t>.9&&!b.place&&Math.abs(b.t1-s.t0)<.06){b.t1=q.t;s.t0=q.t}})}}
  return legalize(F,W)}
 return{intro,fix,readPlan,legalize,mkCheck,FALL,VB,FX2,SAY,OUT,cue,posAt,yawAt,stepAt,walks,gait,trot,aim,fitD,blocked,goodShot,nature,hsh,
  // (what cine3d-help.js builds with)
