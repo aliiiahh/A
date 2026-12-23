@@ -1,4 +1,4 @@
-// Run: node test/cine3d.js [part…]   (parts: intro fix verbs1 verbs2 places helpers literal looks; all of them, side by side, when none is named)
+// Run: node test/cine3d.js [part…]   (parts: intro fix verbs1 verbs2 places helpers literal steps1 steps2 steps3 looks sides1 sides2 sides3; all of them, side by side, when none is named)
 // The 3D films, watched by a machine. Every disaster of the bank is played as an intro, every one gets a fix film, and every action a plan can
 // name is acted at least once. A film fails when: anything goes through anything, somebody walks or floats through the scenery, an item flies
 // although the plan never said throw, an action or an item of the plan is not shown, the film is shorter than 10 s or longer than 50 s,
@@ -7,7 +7,7 @@ const { chromium } = require("playwright"); const http = require("http"), fs = r
 const root = path.join(__dirname, "..");
 const TYPE = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html" };
 const srv = http.createServer((q, s) => { const f = q.url.split("?")[0] === "/" ? "index.html" : q.url.slice(1).split("?")[0]; try { const b = fs.readFileSync(path.join(root, f)); s.setHeader("content-type", TYPE[path.extname(f)] || "application/octet-stream"); s.end(b); } catch (e) { s.statusCode = 404; s.end(); } });
-const PARTS = ["intro", "fix", "verbs1", "verbs2", "places", "helpers", "literal", "steps", "looks"], want = process.argv.slice(2).filter(a => PARTS.includes(a)), RUN = want.length ? want : PARTS;
+const PARTS = ["intro", "fix", "verbs1", "verbs2", "places", "helpers", "literal", "steps1", "steps2", "steps3", "looks", "sides1", "sides2", "sides3"], want = process.argv.slice(2).filter(a => PARTS.includes(a)), RUN = want.length ? want : PARTS;
 
 /* runs in the page */
 async function watch(part) {
@@ -98,12 +98,34 @@ async function watch(part) {
     H.forEach(([t, text], i) => check(titles.find(x => x.startsWith(t)), { outcome: OC[i % 4], props: [], text }, { cam: i % 2 === 0 }));
   }
 
+  // every side of every place: it is drawn, what is built into its wall stands there, nobody walks into that wall and no camera looks from behind it
+  if (/^sides/.test(part)) {
+    const PLANS = ["دفيته بيدي", "ناديت العامل يصلحه", "شلته وحطيته بعيد"];
+    Object.keys(SSPEC.SIDES).filter((p, i) => i % 3 === +part[5] - 1).forEach(p => {
+      if (Object.keys(MD3.SIDES[p] || {}).sort().join() !== SSPEC.SIDES[p].slice().sort().join()) bad.push("the sides of " + p + " in scenespec.js and env3d-sides.js differ");
+      SSPEC.SIDES[p].forEach((d, j) => {
+        const mine = titles.filter(t => { const h = SCENES3D[t].split(" ")[0].split("/"); return h[0] === p && (h[1] || "").split("+").includes(d); }); if (!mine.length) bad.push("nothing happens at " + p + "/" + d);
+        const other = titles.filter(t => SCENES3D[t].startsWith(p) && !mine.includes(t));
+        mine.concat(other.slice(j * 2, j * 2 + 2)).forEach((t, i) => ["intro", "fix"].forEach(m => {
+          const spec = SSPEC.forScenario(scene(t)); spec.side = d; if (i % 3 === 1) spec.time = "night";
+          const v = film(t, m === "intro" ? null : { outcome: OC[i % 4], props: [], text: PLANS[(i + j) % 3] }, { intro: m === "intro", spec }); if (!v) return; const W = v.W, E = W.env, F = v.film, out = v.audit(.25), name = m + " of «" + t + "» at " + p + "/" + d + ": ";
+          if (E.view !== d) out.push("another side is shown");
+          if (mine.includes(t) && W.lost && W.lost.length) out.push("left out: " + W.lost.join(","));
+          if (E.wall != null) { W.A.concat(W.hero ? [W.hero.A] : []).forEach(A => { if (!A.slot && !A.sup && A.z < E.wall + (A.per ? .5 : 0)) out.push(A.k + " stands in the wall (" + A.z.toFixed(1) + ")"); });
+            for (let t = 0; t < Math.min(F.dur, 50); t += .5) { v.at(t); if (v.cam.position.z < E.wall + .3) { out.push("the camera is behind the wall at " + t.toFixed(1)); break; } const g = W.hero && W.hero.A.I.g; if (g && g.visible && g.position.z < E.wall + .35 && g.position.y < 1) { out.push("he is in the wall at " + t.toFixed(1)); break; } } }
+          if (m === "intro" && mine.includes(t) && E.slots) W.A.forEach(A => { if (A.k in E.slots && !A.sup && !/^(fallen|flying)$/.test(A.st0) && !A.slot) out.push(A.k + " is not in its place in the wall"); });
+          if (out.length) bad.push(name + out.slice(0, 3).join("; ")); v.dispose(); })); }); });
+    // (the stolen shoe is stolen where shoes are left: at the door of the diwaniya, from outside)
+    const sp = SSPEC.forScenario(scene(titles.find(t => t.startsWith("الحذاء اختفى")))); if (sp.place !== "majlis" || sp.side !== "door") bad.push("the shoe does not disappear at the door");
+  }
+
   // whatever the in-game AI answers, there is a film, and it plays to the end: every verb it may use, done to him, to something new, with it and by it
-  if (part === "steps") {
+  if (/^steps/.test(part)) {
     const ODDS = ["robot", "tree", "giraffe", "chair", "ball", "ant", "king", "moon"], SC = [["السيارة غرزت", "pickup"], ["الثلاجة", "fridge"], ["الكيكة طاحت", "cake"]];
     const run = (t, steps, text, i, clean) => { const v = film(titles.find(x => x.startsWith(t)), { outcome: OC[i % 4], props: [], text, steps, ai: 1 }); if (!v) return; if (steps && v.film.ops.length === 0) bad.push("nothing is acted: " + JSON.stringify(steps)); try { const a = v.audit(clean ? .2 : .6); if (clean && a.length) bad.push(text + ": " + a[0]); } catch (e) { bad.push(JSON.stringify(steps || text) + ": " + e.message); } };
-    window.__DO.forEach((d, i) => { const [t, f] = SC[i % 3], o = ODDS[i % 8], fx = d === "fx" ? { fx: "rain" } : {};
+    window.__DO.forEach((d, i) => { if (i % 2 !== +part[5] - 1) return; /* (steps3: only what follows) */ const [t, f] = SC[i % 3], o = ODDS[i % 8], fx = d === "fx" ? { fx: "rain" } : {};
       run(t, [{ do: d, a: "me", ...fx }, { do: d, a: o, ...fx }], "سويت شي ما ينفهم", i); run(t, [{ do: d, a: f, b: o, rel: "on", ...fx }, { do: "go", b: "house", by: o }], "سويت شي ما ينفهم", i); run(t, [{ do: "copy", a: o, n: 3 }, { do: d, b: f, by: o, ...fx }], "سويت شي ما ينفهم", i); });
+    if (part !== "steps3") return { n, bad };
     // (what it did answer once: a thing first acted upon, that then acts itself)
     run("السيارة غرزت", [{ do: "copy", a: "ant", n: 9 }, { do: "carry", a: "car", b: "ant", rel: "on" }, { do: "go", b: "house", by: "ant" }], "خليت مية نملة تشيل السيارة", 0, 1);
     run("الثلاجة", [{ do: "put", a: "fridge", b: "ac", rel: "on" }, { do: "put", a: "robot", b: "icecream", rel: "on" }, { do: "push", a: "icecream", b: "neighbors", by: "robot" }], "سويت روبوت يوزع آيس كريم", 0, 1);
@@ -117,6 +139,8 @@ async function watch(part) {
     heft("الثلاجة", "ناديت روبوت يشيل الثلاجة ويحطها فوق السيارة وبعدين يرقص", null, "robot", "fridge", "sedan");
     heft("الثلاجة", "ناديت العامل يحط الثلاجة فوق السيارة", null, "worker", "fridge", "sedan");
     heft("السيارة غرزت", "جا العملاق ورمى السيارة في البحر", null, "giant", "pickup", "sea");
+    heft("الثلاجة", "جا العملاق ورمى الثلاجة في البحر", null, "giant", "fridge", "sea");
+    ends("الثلاجة", "الأخطبوط يرمي الثلاجة في البحر", null, "octopus", "fridge", "sea");
     heft("الثلاجة", "سويت شي ما ينفهم", [{ do: "put", a: "fridge", b: "car", rel: "on", by: "worker" }], "worker", "fridge", "sedan");
     // (and what is done to a thing shows on it, whoever does it: it melts, freezes, turns into something else; into the hole he goes)
     const done = (t, text, steps, ks) => { const v = film(titles.find(x => x.startsWith(t)), Object.assign({ outcome: "saved", props: [], text }, steps ? { steps, ai: 1 } : {})); if (!v) return; const O = v.film.ops, a = v.audit(.2); if (O.map(o => o.k + ":" + (o.rig || "")).filter(k => ks.includes(k)).length !== ks.length) bad.push(text + ": " + O.map(o => o.k + ":" + (o.rig || "")).join(" ")); else if (v.film.tries.some(t => t.rig && !t.ok)) bad.push(text + ": not shown"); const f = v.W.focus, c = v.film.cueOf(f); if (/ذوب/.test(text) && f.fp.y1 > 1.5) bad.push(text + ": it did not melt"); if (/حول/.test(text) && !c.skin) bad.push(text + ": it is what it was"); if (/جمد/.test(text) && !v.film.tints.some(t => t.A === f && t.col === 0xa8e4ff)) bad.push(text + ": no ice"); if (a.length) bad.push(text + ": " + a[0]); };
@@ -133,6 +157,8 @@ async function watch(part) {
       [CAR, "شلت السيارة وحطيتها فوق القارب", "bring", "boat"], [FR, "صغّر الثلاجة وحطها في جيبي", "size"], [CAR, "حوّل السيارة إلى ديناصور", "become"], [CAR, "اقلب السيارة", "flip"], [CAR, "قسمت السيارة نصين", "split"], [AC, "كبّر المكيف", "size"], [FR, "ارم الثلاجة في المسبح", "toss", "pool"],
       [CAR, "خليت السيارة ترقص", "act"], [CAR, "انسخ السيارة", "dup"], [FR, "جمّد الثلاجة", "colour"], [AC, "اخفِ المكيف", "vanish"], ["الكيكة طاحت", "ضع الكعكة فوق المائدة", "bring", "round_table"], [CAR, "ادفعوا السيارة نحو البحر", 0, "sea"],
       [CAR, "جا إعصار وشال السيارة", "act", "tornado"], [CAR, "جبت زرافة ترفع السيارة", "act", "giraffe"], [CAR, "خليت الدب يدف السيارة", "act", "bear"], [HOLE1, "نزلت فار يجيب الجوال", "act", "mouse"], [CAR, "ركبت على الديناصور", "mount", "dino"], [FR, "طلعت فوق البيت", "mount", "house"], [CAR, "السيارة تطيح", "act"], [CAR, "نفخت عليها وطارت السيارة", 0], [CAR, "ركبت النخلة", "mount", "palm"], [FR, "طلعت الثلاجة فوق السطح", "bring", "house"], [FR, "خليت الثلاجة تركض في البيت", "act"],
+      // the missing one of the pair is found where he said (or fetched), and set down on its dotted outline
+      ["الحذاء اختفى", "دورت على الفردة الثانية ولقيتها ورا الباب", "found"], ["الحذاء اختفى", "لقيت الحذاء الثاني تحت الدولاب", "found"], ["الحذاء اختفى", "جبت الفردة الضايعة", "found"], ["الحذاء اختفى", "لحقت الحرامي وأخذت الحذاء منه", "found"], ["الحذاء اختفى", "found the other shoe behind the door", "found"],
       // whatever has a name: things to eat, tools, toys, people of tales, and the moon up in the sky
       [CAR, "حطيت زلاجة تحت السيارة ودفيتها", "bring", "skate"], [CAR, "ناديت الملك يدف السيارة", 0, "king"], [CAR, "طيرت طيارة ورقية وربطتها بالسيارة", "moor", "kite"], [TIRE, "بدلت الكفر بدونات", "become"], [CAKE, "اكلت الكيكة وحطيت برقر مكانها", "pocket"], [FR, "رميت الثلاجة للقمر", "toss", "moon"], [TIRE, "جاء رائد فضاء واخذ السيارة للقمر", "voyage", "astronaut"], [FR, "طرت للقمر", "voyage", "moon"], [FR, "سكرت الباب", "shut"], [CAR, "عطيت الكنغر السيارة يشيلها", "act", "kangaroo"], [CAR, "حطيت دونات عملاقة فوق السيارة", "bring", "donut"], [CAR, "حولت السيارة الى بيتزا وأكلتها", "become"], [AC, "رميت القمر على المكيف", "toss", "moon"], [CAKE, "عزفت على القيثارة ورقصت", 0, 0, "x:guitar"], [FR, "قصيت السلك بالمقص", 0, 0, "x:scissors"], [CAR, "كبرت المظلة", "size", "umbrella"], [CAKE, "قسمت البيتزا نصين", "split", "pizza"], [AC, "كسرت التلفزيون", 0, "tv"], [HOLE1, "ارسلت قطة تجيب الجوال", 0, "cat"], [FR, "حطيت الثلاجة فوق جبل ثلج", "bring", "mountain"]];
     L.forEach(([t, text, rig, k, item], i) => {
@@ -196,10 +222,10 @@ async function watch(part) {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }); let fail = 0;
   const one = async part => {
     const pg = await (await b.newContext()).newPage(), errs = [];
-    pg.on("pageerror", e => errs.push(e.message)); pg.on("console", m => { if (/cine3d:|3D|^rig:/.test(m.text()) && /warn|error/.test(m.type())) errs.push(m.text().slice(0, 300)); });
+    pg.on("pageerror", e => errs.push(e.message)); pg.on("console", m => { if (/cine3d:|3D|^(rig|help|moves|tools|who|cast|labels|patch|rope|top):/.test(m.text()) && /warn|error/.test(m.type())) errs.push(m.text().slice(0, 300)); });
     await pg.route(/cdn\.jsdelivr|fonts\.g|vendor\/peerjs|workers\.dev/, r => r.fulfill({ status: 200, contentType: "text/javascript", body: "" }));
     await pg.goto(base, { waitUntil: "load" }); await pg.waitForFunction(() => typeof V3 !== "undefined" && typeof LEX !== "undefined");
-    if (part === "steps") await pg.evaluate(L => { window.__DO = L; }, (await import("../worker/ai-worker.mjs"))._test.ACT.do);
+    if (/^steps/.test(part)) await pg.evaluate(L => { window.__DO = L; }, (await import("../worker/ai-worker.mjs"))._test.ACT.do);
     const r = await pg.evaluate("(" + watch.toString() + ")(" + JSON.stringify(part) + ")"); r.bad.push(...errs); if (r.bad.length) fail = 1;
     console.log((r.bad.length ? "FAIL  " : "ok    ") + part + ": " + r.n + " checked, " + r.bad.length + " wrong (" + Math.round((Date.now() - t0) / 1000) + " s)"); r.bad.slice(0, 20).forEach(x => console.log("      " + x)); await pg.close(); };
   // four at a time

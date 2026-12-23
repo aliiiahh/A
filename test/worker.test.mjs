@@ -165,6 +165,15 @@ test("quality gate (scene): junk Arabic is rejected (no retry); the Worker then 
   assert.equal(r.status, 200); assert.equal(b.fallback, "bank"); assert.equal(calls.length, 1); assert.match(b.diag.chain[0].r, /^rejected: bad title/); assert.equal(b.diag.src, "bank");
 });
 
+test("every scene of the bank may be served, whatever place and items were asked for", () => {
+  const place = t => _test.BANK_SC.find(r => r[1] === t)[0], seen = new Set();
+  for (const ids of [["tape"], ["shoe", "magnet", "balloon", "lens", "ruler", "drum", "mask"]]) for (let at = -1; at < 8; at++) for (let k = 0; k < 400; k++) {
+    const s = _test.bankScene({ ids, room: at, recent: [], seed: "s" + k }); seen.add(s.t);
+    assert.equal(_test.validScene(s, ids, place(s.t)) || "", "", s.t);
+  }
+  assert.equal(seen.size, _test.BANK_SC.length);
+});
+
 test("live counter: heartbeats are counted by the Durable Object, ids are validated, no binding -> 503", async () => {
   const { Live } = await import("../worker/ai-worker.mjs");
   const obj = new Live({});
@@ -272,6 +281,11 @@ test("steps: the film's prompt carries the plan, the set and the fixed vocabular
   const sent = JSON.parse(calls[0].opt.body); assert.match(sent.messages[1].content, /On the set \(kind:state\): pickup man\./); assert.match(sent.messages[1].content, /اربط السيارة بالعمود واسحبها/); assert.match(sent.messages[0].content, /EXACTLY what is written/);
   assert.equal((await j(await post(film, "31.1.1.1"))).cached, true); assert.equal(calls.length, 1);
   assert.equal((await post({ mode: "steps", sc: { t: "x" }, text: "" }, "31.1.1.2")).status, 400);
+});
+test("steps: the film's prompt asks for common sense about tools, and pumping is a deed of its own", () => {
+  const r = _test.stepsRequest(film); assert.match(r.system, /COMMON SENSE/); assert.match(r.system, /inflate/); assert.match(r.prompt, /منفاخ/);
+  const q = { steps: [{ do: "pump up", a: "tire", with: "منفاخ" }, { do: "jack", a: "suv", with: "جاك" }, { do: "tighten", a: "tire", with: "مفتاح ربط" }] };
+  assert.equal(_test.validSteps(q, { text: "نفخت الكفر" }), null); assert.deepEqual(q.steps.map(s => s.do), ["inflate", "lift", "repair"]);
 });
 test("steps: only words he wrote are captions, made-up things are drawn within bounds, nothing usable is refused", () => {
   const d = { steps: [{ do: "put", a: "skateboard", b: "ac", rel: "over", cap: "كلام ما قاله" }, { do: "become", a: "ac" }, { do: "say", cap: "احط بطريق" }], things: [{ n: "skateboard", parts: [{ g: "blob", s: [99, 1, 1], p: [0, -5, 0], c: "blue" }, { g: "ball", s: [1, 1], p: [0, 0, 0] }] }, { n: "ghost", parts: [{ g: "box", s: [1, 1, 1], p: [0, 0, 0] }] }] };

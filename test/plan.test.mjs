@@ -6,7 +6,7 @@ import test from "node:test"; import assert from "node:assert"; import fs from "
 
 const ctx = { console, document: { documentElement: { classList: { contains: () => false } }, querySelector: () => null } };
 ctx.window = ctx; vm.createContext(ctx);
-for (const f of ["icons.js", "js/01-data.js", "js/02a-lex.js", "scenespec.js", "js/02b-who.js", "scenebank3d.js", "odds3d.js", "cine3d-world.js", "cine3d-film.js", "cine3d-moves.js", "cine3d-rig.js"]) vm.runInContext(fs.readFileSync(new URL("../" + f, import.meta.url), "utf8"), ctx, { filename: f });
+for (const f of ["icons.js", "js/01-data.js", "js/02a-lex.js", "scenespec.js", "js/02b-who.js", "scenebank3d.js", "odds3d.js", "cine3d-world.js", "cine3d-film.js", "cine3d-moves.js", "cine3d-tools.js", "cine3d-rig.js"]) vm.runInContext(fs.readFileSync(new URL("../" + f, import.meta.url), "utf8"), ctx, { filename: f });
 vm.runInContext("function getItem(id){return D.it.find(i=>i.id===id)||null}", ctx);
 const { CF, SSPEC, D, SCENES3D, LEX } = vm.runInContext("({CF, SSPEC, D, SCENES3D, LEX})", ctx);
 
@@ -100,6 +100,28 @@ test("6.2.1: creatures and storms come and do it themselves, he gets on their ba
   const S = [[[{ do: "fly", a: "pickup" }], "pickup fly"], [[{ do: "come", by: "wind" }, { do: "hit", by: "lightning", a: "pickup" }], "fx whirl | fx electric pickup"], [[{ do: "sleep", by: "pickup" }], "pickup sleep"], [[{ do: "come", by: "hurricane" }, { do: "lift", by: "hurricane", a: "pickup" }], "+tornado | tornado lift pickup"],
     [[{ do: "wear", a: "pickup", with: "hat" }], "put «قبعة» pickup @on"], [[{ do: "ride", a: "bear" }, { do: "dance", by: "bear" }], "up bear | bear dance"]];
   assert.deepEqual(S.map(([s]) => who(CAR, "سويت شي ما ينفهم", s)), S.map(q => q[1]));
+});
+// Common sense: a tool does the job it is made for. From the bug report: «i use a tire inflator and the character blows with his mouth».
+test("a pump pumps, a jack lifts, a wrench turns: every tool is used as that tool", () => {
+  const { CT } = vm.runInContext("({CT})", ctx), FLAT = "الإطار الاحتياطي فاضي";
+  const deeds = (title, text, items, steps) => { const W = set(title), props = (items || []).map((n, i) => ({ id: "p" + i, label: n, icon: "" })); return CT.sense(CF.readPlan(Object.assign({ text, props }, steps ? { steps } : {}), W, props), { W, f: W.focus, opt: {} }).filter(o => !o.skip).map(o => (o.rig || o.k) + " " + (o.tgt ? o.tgt.k : "·")).join(" | "); };
+  for (const t of ["استخدمت المنفاخ", "نفخت الكفر", "عبيت الكفر هوا بالمنفاخ", "وصلت المنفاخ بالكفر وضغطت", "ضخيت هوا في الكفر", "نفخته بالمنفاخ"]) assert.match(deeds(FLAT, t, ["منفاخ"]), /^pump (tire|suv)$/, t);
+  for (const t of ["use the tire inflator on the tire", "inflated the tire with the pump", "pumped the tire"]) assert.match(deeds(FLAT, t, ["tire inflator"]), /^pump (tire|suv)$/, t);
+  assert.match(deeds(FLAT, "نفخت الكفر", []), /^pump /); assert.match(deeds(FLAT, "رفعت السيارة بالجاك", ["جاك"]), /^jack suv$/); assert.match(deeds(FLAT, "رفعت السيارة بالجاك ونفخت الكفر بالمنفاخ", ["جاك", "منفاخ"]), /^jack suv \| pump (tire|suv)$/);
+  assert.match(deeds(FLAT, "سويت شي", ["منفاخ"], [{ do: "inflate", a: "tire", with: "منفاخ" }]), /^pump (tire|suv)$/); assert.match(deeds(FLAT, "سويت شي", [], [{ do: "inflate", a: "tire", with: "pump" }]), /^pump (tire|suv)$/); assert.match(deeds(FLAT, "سويت شي", [], [{ do: "inflate", a: "man" }]), /^size man$/);
+  const V = (id, k) => CT.verb({ m: "touch", p: "hammer", x: "fix" }, { k, it: { id, label: id, icon: "c_" + id } }, null);
+  assert.deepEqual(["wrench", "pliers"].map(i => V(i, "repair").p), ["turn", "turn"]); assert.equal(V("torch", "use").p, "shine"); assert.equal(V("drum", "hit").p, "drum"); assert.equal(V("plunger", "use").p, "plunge"); assert.equal(V("glove", "hit").p, "punch"); assert.equal(V("lens", "use").p, "inspect");
+  assert.equal(CT.verb({ p: "hammer", x: "fix" }, { k: "repair", it: null }, null).p, "tie", "nobody hammers with a bare fist");
+});
+// Common sense: «I found it» brings back the very thing that is missing, not a parcel, and a question is asked, not acted.
+test("the missing shoe: found where he said, fetched, or asked about", () => {
+  const { CT } = vm.runInContext("({CT})", ctx), T = "الحذاء اختفى من عند الباب";
+  const deeds = (text, win = 1, steps) => { const W = set(T); return CT.lost(CF.readPlan(Object.assign({ text, props: [] }, steps ? { steps } : {}), W, []), { W, f: W.focus, win }).map(o => (o.rig || o.k) + (o.b && o.b.k ? " " + o.b.k : o.rack ? " rack" : "") + (o.it ? " " + o.it.icon : "")).join(" | "); };
+  assert.equal(deeds("لقيت الفردة الثانية ورا الباب"), "found door c_shoe1"); assert.equal(deeds("دورت على الفردة الثانية ولقيتها ورا الباب"), "seek | found door c_shoe1");
+  assert.equal(deeds("لقيت الحذاء الثاني تحت الدولاب"), "found rack c_shoe1"); assert.equal(deeds("لقيت الفردة الثانية ورا الباب", 0), "found door c_shoe2");
+  for (const t of ["جبت الفردة الضايعة", "رجعت الحذاء الثاني", "استرجعت الحذاء", "brought the missing shoe"]) assert.equal(deeds(t), "fetch c_shoe1 | found c_shoe1", t);
+  assert.match(deeds("دورت على الحذاء"), /^seek \| fetch c_shoe1 \| found c_shoe1$/); assert.equal(deeds("دورت على الحذاء", 0), "seek"); assert.doesNotMatch(deeds("اشتريت حذاء جديد"), /found/); assert.doesNotMatch(deeds("ما لقيت الحذاء", 0), /found/); assert.doesNotMatch(deeds("لبست حذاء العم الكبير"), /found/);
+  assert.equal(deeds("سألت الضيوف مين أخذ الحذاء"), "say"); assert.match(deeds("ناديت الشرطة تدور الحذاء"), /seek$/); assert.match(deeds("شي", 1, [{ do: "take", a: "shoe", b: "door", cap: "ولقيتها ورا الباب" }]), /found/);
 });
 test("what the game did not understand is told to the server, with what is on the set and its state", () => {
   const ask = (s, t) => { const u = CF.unread(D.sc.find(x => x.t.startsWith(s)), t, []); return u; };

@@ -316,7 +316,7 @@ function person(kind,opt){T=MD3.T;opt=opt||{};const L=lookOf(kind,opt),sk=L.sk,r
  /* legs: hip → knee → ankle */
  const leg=s=>{const h=grp(body),k=grp(h),a=grp(k);h.position.x=s*HX;k.position.y=-TH;a.position.y=-SH;put(h,"th");put(k,"sh");put(a,"ft");
   if(L.dress==="pants"){px(h,[-.19,.19,-.74,.06,-.19,.19]);px(k,[-.155,.155,-.68,.08,-.155,.155])}else px(k,[-.12,.12,-.7,-.2,-.12,.12]);px(a,[-.125,.125,-.08,.1,-.14,.36]);return{h,k,a}};
- const gL=leg(1),gR=leg(-1);R.gL=gL;R.gR=gR;R.legL=gL.h;R.legR=gR.h;if(L.dress==="pants")px(body,[-.45,.45,-.2,.1,-.36,.36]);
+ const gL=leg(1),gR=leg(-1);R.gL=gL;R.gR=gR;R.legL=gL.h;R.legR=gR.h;R.footL=gL.a;R.footR=gR.a;if(L.dress==="pants")px(body,[-.45,.45,-.2,.1,-.36,.36]);
  /* arms: shoulder → elbow → hand */
  const hc=L.glove||sk,arm=s=>{const sh=grp(spine),el=grp(sh),wr=grp(el),hd2=new T.Object3D(),h=new T.Mesh(handGeo("r",hc),vmat(""));sh.position.set(s*.6,.85,0);sh.rotation.order="XZY";el.position.y=-.66;wr.position.y=-.5;if(s<0)h.scale.x=-1;h.castShadow=h.receiveShadow=true;wr.add(h);hd2.position.set(0,-.66,.05);el.add(hd2);put(sh,"ua");put(el,"fa");put(el,s>0?"faL":"faR");
   const w=L.dress==="abaya"?.21:.16;px(sh,[-.18,.18,-.72,.16,-.18,.18]);px(el,[-w,w,-.55,.1,-w,w]);px(wr,[-.1,.1,-.34,.0,-.13,.15]);return{sh,el,wr,hd:hd2,h,st:"r"}};
@@ -466,6 +466,29 @@ const POSE={
  give(P,t){P.L=[.08,1.15,.16,1.1];P.Rr=[.08,1.15,.16,1.1];P.eL=P.eR=.42;P.hL=P.hR="o";P.sp[0]=.16;P.hd[0]=.04;feet(P,.2,.16,.2,-.12,-.05);P.ex=["h","smile","up"]},
  put(P,t){P.Rr=[.1,.95,.05];P.L=[.1,.9,.05];P.eL=P.eR=.3;P.hL=P.hR="o";P.sp[0]=.72;P.hd[0]=-.16;P.pz=-.3;feet(P,.25,.12,.25,-.04,-.44,0,0,0,.25);P.ex=["o","n","n"]},
  cheer(P,t){const q=A(S(t*9));P.L=[.5,2.75,0,.8];P.Rr=[.5,2.75,0,.8];P.eL=P.eR=.2+(1-q)*.35;P.hL=P.hR="f";P.air=q*.24;const c=1-q;P.sp[0]=c*.08;const k=ez(q/.5);feet(P,.21,.03,.21,-.03,-.04-c*c*.16);if(k>0){const a=[P.gL,P.gR].map(g=>g.slice());legA(P,1,.3,.1,.62,.5);legA(P,-1,.16,.1,.7,.6);P.gL=legMix(a[0],P.gL,k);P.gR=legMix(a[1],P.gR,k)}P.ex=["h","grin","up"]},
+ /* ---- real tools in real hands (cine3d-tools.js) ---- */
+ // the handle of a pump, both hands on it: down with his weight on it, up again (PUMPT strokes a second)
+ pump(P,t){const k=(t*1.35)%1,d=k<.42?ez(k/.42):1-ez((k-.42)/.58);P.L=[-.05,mix(.98,.42,d),mix(.5,.2,d)];P.Rr=[-.05,mix(.98,.42,d),mix(.5,.2,d)];P.eL=P.eR=mix(1.32,.28,d);P.hL=P.hR="f";P.sp[0]=mix(.14,.5,d);P.hd[0]=mix(.1,.2,d);P.pz=-.04-d*.16;feet(P,.26,.06,.26,-.06,-.05-d*.12);P.ex=[d>.5?"c":"o","grin","angry"];P.fx="sweat"},
+ // a spanner round a nut, a key in a lock: it goes round, is taken back, goes round again
+ turn(P,t){const q=S(t*4.4);P.Rr=[.1+q*.22,1.14+cos(t*4.4)*.14,.12,q*.5];P.eR=.78;P.hR="f";P.L=[.2,1.0,.35];P.eL=.95;P.hL="o";P.sp=[.26,q*.07,0];P.hd[0]=.22;feet(P,.22,.16,.22,-.14,-.09);P.ex=["o","n","angry"]},
+ // the drum under his left arm, his right hand on its skin
+ drum(P,t){const k=A(S(t*8.5));armL(P,"dish","o");P.Rr=[-.02,mix(.92,.62,k),.62];P.eR=mix(1.72,1.42,k);P.hR="o";P.sp=[.02,0,S(t*4.25)*.07];P.hd=[-.06,0,S(t*4.25)*.1];P.px=S(t*4.25)*.05;feet(P,.23,.05,.23,-.05,-.06+k*.03,0,mx(S(t*4.25))*.06);P.ex=["h","grin","up"];P.fx="notes"},
+ // in and out, straight ahead (a plunger)
+ plunge(P,t){const k=.5+.5*S(t*9);P.Rr=[.06,mix(.95,1.32,k),.1];P.eR=mix(1.25,.3,k);P.hR="f";P.L=[.1,mix(.9,1.2,k),.3];P.eL=mix(1.3,.5,k);P.hL="f";P.sp[0]=.16+k*.16;P.pz=-.06+k*.06;P.hd[0]=.12;feet(P,.22,.24,.22,-.26,-.13);P.ex=["c","frown","angry"];P.fx="sweat"},
+ // held out in front of him, the light (or the remote) going over it
+ shine(P,t){const q=S(t*1.5);P.Rr=[.05+q*.07,1.42+S(t*2.3)*.04,.04];P.eR=.22;P.hR="f";armL(P,"hip","f");P.sp=[.1,q*.08,0];P.hd=[.04,q*.1,0];feet(P,.21,-.1,.22,.16,-.04);P.ex=["o","smile","up"]},
+ // waved to and fro: a fan
+ fan(P,t){const q=S(t*11);P.Rr=[.1+q*.34,1.3,.1];P.eR=.7+A(q)*.14;P.hR="f";armL(P,"hip","f");P.sp=[.1,q*.05,0];P.hd[0]=.02;feet(P,.22,.12,.22,-.1,-.05);P.ex=["h","smile","up"]},
+ // both hands at his mouth, his cheeks full: a balloon
+ blowup(P,t){const k=.5+.5*S(t*6.3);armL(P,"mouth","f");armR(P,"mouth","f");P.L[1]-=.06;P.Rr[1]-=.06;P.sp=[-.08+k*.14,0,0];P.hd=[-.05+k*.06,0,0];feet(P,.22,.03,.22,-.03,-.03);P.ex=[k>.5?"c":"o","o","up"];P.fx=null},
+ // «شوفوا وش لابس!»: both fists up beside his face, turning a little to either side
+ show(P,t){const q=S(t*3);P.L=[.62,1.05,.1];P.Rr=[.62,1.05,.1];P.eL=P.eR=1.75+q*.12;P.hL=P.hR="f";P.sp=[-.05,q*.22,0];P.hd=[-.04,q*.12,0];P.px=q*.03;feet(P,.23,.04,.23,-.04,-.03+A(q)*.02);P.ex=["h","grin","up"]},
+ // one foot out in front, heel down: look at that
+ step(P,t){const q=S(t*3.4);armL(P,"hip","f");armR(P,"hip","f");P.sp=[-.1,q*.12,0];P.hd=[.24,q*.1,0];feet(P,.2,-.12,.24,.42,-.08,0,.05+A(q)*.07);P.ex=["h","grin","up"]},
+ // one eye to the magnifying glass
+ inspect(P,t){const q=S(t*1.6);armR(P,"film","f");P.Rr[1]-=.28;armL(P,"hip","f");P.sp=[.4,q*.12,q*.05];P.hd=[.06,q*.1,.06];P.pz=-.1;feet(P,.22,.2,.22,-.18,-.13);P.ex=["w","o","up"]},
+ // left, right, left
+ punch(P,t){const k=(t*2)%1,f=v=>v<.16?ez(v/.16):v<.4?1-ez((v-.16)/.24):0,r=f(k),l=f((k+.5)%1);P.Rr=[mix(.12,.02,r),mix(1.15,1.5,r),mix(.55,0,r)];P.eR=mix(2.0,.1,r);P.L=[mix(.12,.02,l),mix(1.15,1.5,l),mix(.55,0,l)];P.eL=mix(2.0,.1,l);P.hL=P.hR="f";P.sp=[.2,r*.3-l*.3,0];P.hd[0]=.02;P.px=(r-l)*.03;feet(P,.23,.2,.23,-.2,-.12+A(S(t*6.28))*.03);P.ex=["o","grin","angry"]},
  /* an umbrella held high over his head, the other hand out to see if it still rains */
  shade(P,t){const k=S(t*1.7);P.Rr=[.3,2.35+k*.03,.25];P.eR=.75;P.hR="f";P.L=[.55,1.0+k*.06,0,.6];P.eL=.55;P.hL="o";P.sp=[-.03,0,k*.025];P.hd=[-.1,S(t*.9)*.14,0];P.px=k*.02;feet(P,.21,.05,.21,-.05,-.03);P.ex=["h","smile","up"]},
  /* carried by something: at the controls (a pad in both hands before his chest) · balancing on what flies him · hanging from it by one hand */

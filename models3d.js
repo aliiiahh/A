@@ -182,6 +182,12 @@ function FXSys(scene){const ico=n=>{const q=new T.IcosahedronGeometry(1,n),a=q.a
   fuse:(o,t,x,y,z,s,i)=>{const to=o.to,u=(t-o.t0)/(o.d||1.2);if(!to)return;if(u>=1){o.done=1;return}if(u<0)return;const wx=q=>x+(to.x-x)*q+Math.sin(q*9)*.12*(1-q),wz=q=>z+(to.z-z)*q+Math.cos(q*8)*.1*(1-q);for(let k=0;k<26;k++){const q=k/25;if(q>u)put("t",wx(q),y,wz(q),.05,0x3a2a20,0,0,2.4,.6,.8)}
    const X=wx(u),Z=wz(u);for(let k=0;k<12;k++){const v=(t*4+k/12)%1,a=rnd(k*3+Math.floor(t*4+k/12))*6.28;put("g",X+Math.cos(a)*v*.34,y+.05+v*.5-v*v*.3,Z+Math.sin(a)*v*.3,.075*(1-v),v<.4?0xffffff:0xffd23a)}put("g",X,y+.06,Z,.15,0xfff3a0,t*9,t*7)},
   // directed: a spray stream from x,y,z to o.to (a Vector3 the stage moves), a wind spiral (spin) toward o.to
+  // a cone of light from his torch to what it falls on, and the bright patch there
+  beam:(o,t,x,y,z,s,i)=>{const to=o.to;if(!to)return;const dx=to.x-x,dy=to.y-y,dz=to.z-z,c=o.col||0xfff0a8,f=.9+.1*Math.sin(t*23);for(let k=0;k<16;k++){const u=(k+1)/16;put("v",x+dx*u,y+dy*u,z+dz*u,(.06+u*.62)*s*f,c)}for(let k=0;k<10;k++){const u=(t*.5+k/10)%1,a=k*2.4+t;put("g",x+dx*u+Math.cos(a)*.3*u,y+dy*u+Math.sin(a)*.3*u,z+dz*u,.03*s,0xfffbe0)}},
+  // the warm light round a lantern, a candle, a bulb
+  halo:(o,t,x,y,z,s,i)=>{const f=1+.07*Math.sin(t*17)+.04*Math.sin(t*29),k=Math.min(1,(t-(o.t0||0))/.4);for(const [r,c] of[[.34,0xfff6cf],[.62,0xffe08a],[1.05,0xffc860]])put("v",x,y+.12,z,r*s*f*k,o.col||c);for(let j=0;j<8;j++){const u=(t*.45+j/8)%1,a=j*2.4;put("g",x+Math.cos(a)*(.25+u*.6)*s,y+u*.9*s,z+Math.sin(a)*(.25+u*.5)*s,.035*s*(1-u),0xfff0b0)}},
+  // a gust of air: white streaks from here to there, spreading as they go
+  gust:(o,t,x,y,z,s,i)=>{const to=o.to;if(!to)return;const dx=to.x-x,dy=to.y-y,dz=to.z-z,L=Math.hypot(dx,dy,dz)||1,ry=Math.asin(Math.max(-1,Math.min(1,dx/L))),rx=Math.atan2(-dy,dz);for(let k=0;k<15;k++){const u=(t*1.7*(1+rnd(k+i)*.5)+k/15)%1,w=(.1+u*.85)*s,a=rnd(k*3+i)*6.28,r=rnd(k*7+i)*w;put("t",x+dx*u*1.12+Math.cos(a)*r,y+dy*u*1.12+Math.sin(a)*r,z+dz*u*1.12,.035*s*(1-u*.4),0xffffff,rx,ry,1,1,14*Math.sin(Math.PI*Math.min(1,u*1.1+.05)))}for(let k=0;k<5;k++){const u=(t*1.3+k/5)%1;put("c",x+dx*u,y+dy*u+(rnd(k)-.5)*.3*u,z+dz*u,(.05+u*.16)*s*(1-u*.6),0xffffff,k,t)}},
   stream:(o,t,x,y,z,s,i)=>{const to=o.to;if(!to)return;const dx=to.x-x,dy=to.y-y,dz=to.z-z,L=Math.hypot(dx,dy,dz)||1;for(let k=0;k<36;k++){const u=(t*2.3+k/36)%1,sp=(rnd(k+i)-.5)*.4*u;put("w",x+dx*u+sp,y+dy*u+Math.sin(u*Math.PI)*L*.08+(rnd(k*3+i)-.5)*.18*u,z+dz*u+sp*.6,(.07+u*.08)*s,o.col||0x6fc3ff)}
    for(let k=0;k<10;k++){const u=(t*1.5+k/10)%1,a=rnd(k*7+i)*6.28;put("w",to.x+Math.cos(a)*u*.9,to.y+u*.6-u*u*.9,to.z+Math.sin(a)*u*.6,.09*s*(1-u),o.col||0x6fc3ff)}},
   arc:(o,t,x,y,z,s,i)=>{const to=o.to;if(!to)return;const dx=to.x-x,dy=to.y-y,dz=to.z-z,h=o.h||1.4;for(let k=0;k<20;k++){const u=((k+t*4)%20)/20;put("g",x+dx*u,y+dy*u+Math.sin(u*Math.PI)*h,z+dz*u,.1*s*(1-u*.35),u>.9?0xffffff:(o.col||0xffe14d))}
@@ -245,7 +251,7 @@ function setState(I,st){clearLayer(I);const R=I.R,m=I.model,h=I.h,w=I.w,bs=I.bs|
  // what it holds (R.full) is gone when it is empty, and what is left of it (R.left) shows
  if(R.full)R.full.visible=st!=="empty";if(R.left)R.left.visible=st==="empty";
  if(R.open)R.open(0);if(R.power)R.power(I.k==="lamp_post"||I.k==="traffic_light"||I.k==="screen"||I.k==="tv"||I.k==="monitor"||I.k==="laptop"||I.k==="phone"||I.k==="atm"||I.k==="cashier"||I.k==="stove"?1:0);
- if(R.wheels)R.wheels.forEach(wv=>wv.scale.set(1,1,1));
+ if(R.wheels)R.wheels.forEach(wv=>wv.scale.set(1,1,1));R.air=null;
  if(I.parts){I.parts.forEach(p=>{p.c.position.copy(p.p);p.c.rotation.copy(p.r)});I.parts=null}
  if(I.xm){m.remove(I.xm.g);I.xm.hid.forEach(c=>c.visible=true);I.xm=null}
  if(isP(I)||isA(I)){const S=I.ctx.sand||0xd2b07a;
@@ -254,7 +260,8 @@ function setState(I,st){clearLayer(I);const R=I.R,m=I.model,h=I.h,w=I.w,bs=I.bs|
  const anim={};I.anim=anim;
  switch(st){
   case"stuck":if(!isV(I)&&!I.ctx.soft){anim.shake=.35;qmark(I,0xff4b5c);m.rotation.z=.03;break}{const sink=isV(I)?.3:.28;m.position.y=-h*sink;m.rotation.z=isV(I)?.07:.05;m.rotation.x=isV(I)?-.03:0;mound(I,I.ctx.sand||0xd2b07a,Math.max(I.wx,1.2)*.6,h*.2);if(isV(I))[-1,1].forEach(s=>mound(I,I.ctx.sand||0xd2b07a,1.1,.5).position.set(s*I.wx*.31,0,I.wz*.5));if(isV(I))em(I,"dust",[-I.wx*.3,0,.4],{col:I.ctx.sand});anim.spin=isV(I)?14:0;anim.rock=.02;break}
-  case"flat":if(R.wheels&&R.wheels.length&&isV(I)){const wv=R.wheels[0];wv.scale.set(1,.55,1);m.rotation.z=.07;m.position.y=-.08}else{m.scale.set(1.15*bs,.55*bs,1.15*bs)}break;
+  // (R.air: how much air is back in it, 0 flat … 1 full: cine3d-tools.js pumps it)
+  case"flat":if(R.wheels&&R.wheels.length&&isV(I)){const wv=R.wheels[0];(R.air=v=>{wv.scale.set(1,.55+.45*v,1);m.rotation.z=.07*(1-v);m.position.y=-.08*(1-v)})(0)}else(R.air=v=>m.scale.set((1.15-.15*v)*bs,(.55+.45*v)*bs,(1.15-.15*v)*bs))(0);break;
   case"fallen":if(!isV(I)&&I.h>1.2&&I.wz<Math.min(I.wx,I.h)*.45)faceDown(I);else if(isV(I)||I.wx>I.h*1.25)flipOver(I);else lyingRot(I);em(I,"dust",[0,0,0],{col:0xcfc4b0,s:.6});if(isV(I)&&R.wheels)anim.spin=9;break;
   case"spill":{lyingRot(I,-1.62);const p=puddle(I,I.liq,.4,w*.55,.2);anim.grow={m:p,to:Math.max(1.1,w*.9)};em(I,"drip",[w*.45,h*.35,0],{col:I.liq,h:.3,spread:.15});break}
   case"broken":m.rotation.z=.18;m.rotation.x=.08;for(let i=0;i<7;i++)add(I.layer,GEO.box(.16+rnd(i)*.2,.08+rnd(i+1)*.12,.14+rnd(i+2)*.2),R.c||0x8a8f98,R.cv||"",[(rnd(i*3)-.5)*w*1.4,.06,(rnd(i*5)-.5)*1.4+.4],[rnd(i)*3,rnd(i*2)*3,rnd(i*4)*3]);if(I.elec){em(I,"sparks",[0,h*.6,.3],{s:.8});em(I,"smoke",[0,h*.8,0],{s:.35})}break;

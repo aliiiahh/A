@@ -82,7 +82,7 @@ const Z3={why:"",src:"",chain:"",off:0,fixes:[],
  ck:sc=>"fz_z3|"+sc.t+"|"+(sc.s||""),
  load(sc){try{const a=JSON.parse(ls("fz_z3")||"{}");return a[this.ck(sc)]||null}catch(e){return null}},
  save(sc,data){try{const a=JSON.parse(ls("fz_z3")||"{}"),k=Object.keys(a);if(k.length>60)delete a[k[0]];a[this.ck(sc)]=data;ls("fz_z3",JSON.stringify(a))}catch(e){}},
- accept(data,bank,sc){const r=SSPEC.repair(data,{place:bank.place,time:bank.time});if(!r)return null;if(!SSPEC.covers(r.spec,bank.core||[]))return null;r.spec.src="ai";
+ accept(data,bank,sc){const r=SSPEC.repair(data,{place:bank.place,time:bank.time});if(!r)return null;if(bank.side&&r.spec.place===bank.place)r.spec.side=bank.side;else if(!r.spec.side){const s=SSPEC.sideFor(r.spec,((sc&&sc.t)||"")+" "+((sc&&sc.s)||""));if(s&&r.spec.place!==bank.place)r.spec.side=s}if(!SSPEC.covers(r.spec,bank.core||[]))return null;r.spec.src="ai";
   SSPEC.bystanders(sc&&sc.s).forEach(b=>{if(r.spec.objects.length<12&&!r.spec.objects.some(o=>o.k===b.k))r.spec.objects.push(b)});r.spec.core=bank.core||[];this.fixes=r.fixes;return r.spec},
  async get(sc){const bank=SSPEC.forScenario(sc);this.why="";this.chain="";this.fixes=[];
   const hit=this.load(sc),cs=hit&&this.accept(hit,bank,sc);if(cs){this.src="ai (cache)";return cs}

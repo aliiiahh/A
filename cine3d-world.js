@@ -149,7 +149,7 @@ function build(scene,spec,sc,fx,opt){T=MD3.T;opt=opt||{};
  const SCT=String(sc&&sc.t||"")+" "+String(sc&&sc.s||""),
   LQ=/الماء|ماء|مويه|موية|المطر|ماطر|غرق|المغسلة|الأنبوب|يقطر|السيل/.test(SCT)?0x6fc3ff:/الحليب|حليب/.test(SCT)?0xf4f4ee:/الشاي|شاي|كرك/.test(SCT)?0x9a3c12:/القهوة|قهوة|الدلة/.test(SCT)?0x6b3e1a:/عصير/.test(SCT)?0xff9a2a:/الزيت|زيت/.test(SCT)?0xe8b830:null;
  const dark=(spec.objects||[]).some((o,i)=>i===(spec.focus|0)&&o.st==="off"&&/chandelier|lamp|lamp_post|fuse_box/.test(o.k));
- const env=MD3.env(scene,spec.place||"desert",spec.time||"day",spec.weather||"clear",fx,false,new Set((spec.objects||[]).map(o=>o.k)));
+ const env=MD3.env(scene,spec.place||"desert",spec.time||"day",spec.weather||"clear",fx,false,new Set((spec.objects||[]).map(o=>o.k)),spec.side);
  const ctx={fx,sand:env.sand,dust:env.dust||env.sand,soft:spec.place==="desert"||spec.place==="beach",liq:LQ};
  const W={env,ctx,A:[],all:[],spec,dark,ST,RES,scene,focus:null,hero:null};
  const fam=k=>SSPEC.FAMOF[k]||"misc";
@@ -167,6 +167,10 @@ function build(scene,spec,sc,fx,opt){T=MD3.T;opt=opt||{};
  W.A.forEach(A=>{let S=A.o.on!=null?byI(A.o.on):null;
   if(!S&&A.per&&A.st0==="sit"){let bd=1.9;W.A.forEach(B=>{if(B!==A&&SEAT.test(B.k)&&!B.riders.length){const d=Math.hypot(B.x-A.x,B.z-A.z);if(d<bd){bd=d;S=B}}})}
   if(S&&S!==A&&!S.sup){A.sup=S;S.riders.push(A);A.dx=Math.max(-.6,Math.min(.6,A.x-S.x))*.4;A.dz=Math.max(-.4,Math.min(.4,A.z-S.z))*.3}});(W.focus.sup||W.focus).fix=true;if(W.focus.sup)W.focus.sup.core=true;
+ // (what is built into the wall of this side of the place is there, whatever the line says: the door in its doorway, the lift in its shaft)
+ if(env.slots)W.A.forEach(A=>{const s=env.slots[A.k];if(!s||A.sup||/^(fallen|flying)$/.test(A.st0))return;const sx=s[0]-A.x,sz=s[1]-A.z;A.x=s[0];A.z=s[1];A.o=Object.assign({},A.o,{rot:(s[2]||0)*180/Math.PI});A.fix=A.slot=true;env.slots[A.k]=null;if(env.wall!=null&&A.z<env.wall+.62)W.nook={x:A.x,z:A.z};
+  // (and what is going on in front of it moves with it, a third of the way: nobody watches a lift from the other end of the hall)
+  if(A===W.focus||A===W.focus.sup)W.A.forEach(B=>{if(B===A||B.sup||B.slot)return;B.x+=sx*.6;B.z+=sz*.3;B.o=Object.assign({},B.o,{x:(B.x-ST.ox)/ST.kx,z:(B.z-ST.oz)/ST.kz})})});
  /* turn: things keep the spec's turn; people face what the scene is about, turned a little toward the camera so we see their faces */
  W.faceYaw=(A,x,z)=>{if(+A.o.rot)return(+A.o.rot)*Math.PI/180;const f=A.to||W.focus;if(f===A||A.sup)return 0;let dx=f.x-x,dz=f.z-z;const d=Math.hypot(dx,dz)||1;if(LYING.test(A.st0)){const q=W.lie==null?.26:W.lie;return A.st0==="sleep"&&dx<0?Math.PI-q:q}/* (whoever lies on the ground lies across the picture, his feet toward what it is about, his head a little nearer to us; a faint always shows its face) */dx=dx/d*.55;dz=dz/d*.55+.45;return Math.atan2(dx,dz)};
  W.A.slice().sort((a,b)=>(a.per?1:0)-(b.per?1:0)).forEach(A=>{const r=(+A.o.rot||0)*Math.PI/180;if(!A.per){A.yaw=A.ani&&!r?(A.x<W.focus.x?0:Math.PI):r;return}
@@ -215,18 +219,18 @@ function rideY(W,A){const S=A.sup;if(!S)return 0;const top=topAt(S,A.x,A.z);if(!
 /* the seat's height above the floor, in the sitter's own units (his feet reach down for it) */
 const seatOf=(A,y)=>Math.max(0,y)/(A.I.bs*A.I.g.scale.y||1);
 /* ---- the layout solver ---- */
-function solve(W){const L=W.A,roots=()=>L.filter(A=>!A.sup&&!A.out);
+function solve(W){const Z0=W.env.wall!=null?Math.max(ST.z0,W.env.z0!=null?W.env.z0:W.env.wall+.08):ST.z0,L=W.A,roots=()=>L.filter(A=>!A.sup&&!A.out);
  const place=()=>L.forEach(A=>{if(A.sup){A.x=A.sup.x+A.dx;A.z=A.sup.z+A.dz}});
  const mem=R=>[R].concat(R.riders.filter(q=>!q.out));
  const clampR=R=>{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;mem(R).forEach(A=>{const B=box(A);const ex=ext(B,1,0),ez=ext(B,0,1);x0=Math.min(x0,B.x-ex);x1=Math.max(x1,B.x+ex);z0=Math.min(z0,B.z-ez);z1=Math.max(z1,B.z+ez)});
-  let dx=0,dz=0;if(x0<ST.x0)dx=ST.x0-x0;else if(x1>ST.x1)dx=ST.x1-x1;if(z0<ST.z0)dz=ST.z0-z0;else if(z1>ST.z1)dz=ST.z1-z1;if(x1-x0>ST.x1-ST.x0)dx=(ST.x0+ST.x1)/2-(x0+x1)/2;if(z1-z0>ST.z1-ST.z0)dz=(ST.z0+ST.z1)/2-(z0+z1)/2;R.x+=dx;R.z+=dz;return dx||dz};
+  let dx=0,dz=0;if(x0<ST.x0)dx=ST.x0-x0;else if(x1>ST.x1)dx=ST.x1-x1;if(z0<Z0)dz=Z0-z0;else if(z1>ST.z1)dz=ST.z1-z1;if(x1-x0>ST.x1-ST.x0)dx=(ST.x0+ST.x1)/2-(x0+x1)/2;if(z1-z0>ST.z1-Z0)dz=(Z0+ST.z1)/2-(z0+z1)/2;R.x+=dx;R.z+=dz;return dx||dz};
  const gap=(a,b)=>a.per||b.per||a.ani||b.ani?.2:.12;
  // nobody stands between the audience and the disaster: whoever is right in front of it (his body across its width, up to 4 m
  // towards us) steps aside, a little each round, so the camera always has a clear view of it from the open side of the set
  // (and nobody is lost behind it: whoever it would hide, seen from there, comes out to the side he is nearer to)
  const FC=W.focus,topOf=A=>(A.y||0)+(A.per?A.I.h*A.I.g.scale.x*(LYING.test(A.st0)?.36:/^(sit|sitf)$/.test(A.st0)?.8:1):A.sl.reduce((m,q)=>q?Math.max(m,q.y1):m,0)),
  openView=()=>{let mv=0;if(!FC||FC.out)return 0;const f=body(FC),fx=ext(f,1,0),own=mem(FC),ft=topOf(FC);
-  roots().forEach(r=>{if(r===FC||r.fix||!(r.per||r.ani)||own.includes(r))return;const b=body(r),bx=ext(b,1,0),dz=b.z-f.z,back=dz<-.35&&dz>-5&&topOf(r)-dz*.3<ft+.25;if(!back&&(dz<.35||dz>4))return;
+  roots().forEach(r=>{if(r===FC||r.fix||!(r.per||r.ani)||own.includes(r))return;const b=body(r),bx=ext(b,1,0),dz=b.z-f.z,back=dz<-.35&&dz>-5&&topOf(r)-dz*.3<ft+.25;if(!back&&(dz<.35||dz>(FC.slot?6:4)))return;
    const over=Math.min(b.x+bx,f.x+fx)-Math.max(b.x-bx,f.x-fx);if(over<=(back?bx*.5:.05))return;const dir=(b.x-f.x||((r.i&1)?1:-1))>=0?1:-1;r.x+=dir*Math.min(.12,over);mv=1});return mv};
  const run=()=>{let worst=0;for(let it=0;it<160;it++){place();let moved=openView();const R=roots();worst=0;
    for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const a=R[i],b=R[j];if(FLAT.test(a.k)||FLAT.test(b.k))continue;let m=null;
@@ -242,8 +246,8 @@ function solve(W){const L=W.A,roots=()=>L.filter(A=>!A.sup&&!A.out);
  const clashOf=()=>{let worst=null;const R=roots();for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const a=R[i],b=R[j];if(FLAT.test(a.k)||FLAT.test(b.k))continue;
    for(const p of mem(a))for(const q of mem(b)){const g=gap(p,q)/2,s=sepA(p,q,g,g);if(s&&s.o>.02&&(!worst||s.o>worst.o))worst={o:s.o,a,b}}}return worst};
  const reseat=c=>{const h=home(c),M=mem(c);let best=null;
-  for(let x=ST.x0+.3;x<=ST.x1-.3;x+=.4)for(let z=ST.z0+.25;z<=ST.z1-.1;z+=.35){const dx=x-c.x,dz=z-c.z,yaw=c.per&&!c.sup?W.faceYaw(c,x,z):c.yaw;let ok=true;
-   for(const p of M){const px=p.x+dx,pz=p.z+dz,py=p===c?yaw:p.yaw,B=obb(p,px,pz,py);if(B.x-ext(B,1,0)<ST.x0||B.x+ext(B,1,0)>ST.x1||B.z-ext(B,0,1)<ST.z0||B.z+ext(B,0,1)>ST.z1){ok=false;break}
+  for(let x=ST.x0+.3;x<=ST.x1-.3;x+=.4)for(let z=Z0+.25;z<=ST.z1-.1;z+=.35){const dx=x-c.x,dz=z-c.z,yaw=c.per&&!c.sup?W.faceYaw(c,x,z):c.yaw;let ok=true;
+   for(const p of M){const px=p.x+dx,pz=p.z+dz,py=p===c?yaw:p.yaw,B=obb(p,px,pz,py);if(B.x-ext(B,1,0)<ST.x0||B.x+ext(B,1,0)>ST.x1||B.z-ext(B,0,1)<Z0||B.z+ext(B,0,1)>ST.z1){ok=false;break}
     const SP=slabs(p,0,px,pz,py);for(const q of L){if(q.out||M.includes(q)||FLAT.test(q.k))continue;const m=sepA(null,q,0,gap(p,q),SP);if(m&&m.o>0){ok=false;break}}if(!ok)break}
    if(ok){const sc=Math.hypot(x-h.x,z-h.z);if(!best||sc<best.sc)best={x,z,yaw,sc,dx,dz}}}
   if(!best)return false;M.forEach(p=>{p.x+=best.dx;p.z+=best.dz});c.yaw=best.yaw;M.forEach(p=>{if(p!==c&&p.sup===c&&SEAT.test(c.k))p.yaw=c.yaw});return true};
@@ -264,15 +268,16 @@ function solve(W){const L=W.A,roots=()=>L.filter(A=>!A.sup&&!A.out);
 const GC=.25,GX0=-11.4,GZ0=-4.9,GNX=92,GNZ=40;
 // everything a walker (3.6 m tall) can bump into; at shoulder and head height he is still .75 wide (his head top alone is narrow)
 // (the slabs of somebody who has not moved are worked out once)
+const zb=W=>W.env&&W.env.wall!=null?W.env.wall+.62:ST.z0-.3;
 const low=A=>{const q=A._lo,y=A.y||0;if(q&&q.x===A.x&&q.z===A.z&&q.a===A.yaw&&q.y===y&&q.sl===A.sl)return q.v;const v=slabs(A).filter(s=>s.y0<3.62);A._lo={x:A.x,z:A.z,a:A.yaw,y,sl:A.sl,v};return v};
-const obst=(W,ign)=>{const B=[];for(const A of W.A)if(!FLAT.test(A.k)&&!(ign&&ign.includes(A)))for(const s of low(A))B.push(s);if(W.put)B.push(...W.put);return B};
+const obst=(W,ign)=>{const B=[];for(const A of W.A)if(!FLAT.test(A.k)&&!(ign&&ign.includes(A)))for(const s of low(A))B.push(s);if(W.put)B.push(...W.put);B.zb=zb(W);return B};
 const rOf=(s,r)=>s.y0<3?r:s.y0<3.5?Math.min(r,.78):Math.min(r,.5);
 function grid(W,ign,rr){const r=(rr||ST.r)+.06,B=obst(W,ign),g=new Uint8Array(GNX*GNZ);
- for(let j=0;j<GNZ;j++)for(let i=0;i<GNX;i++){const x=GX0+(i+.5)*GC,z=GZ0+(j+.5)*GC;let b=x<-11.2||x>11.2||z<ST.z0-.3||z>4.6?1:0;if(!b)for(const q of B)if(cdist(q,x,z)<rOf(q,r)){b=1;break}g[j*GNX+i]=b}
+ for(let j=0;j<GNZ;j++)for(let i=0;i<GNX;i++){const x=GX0+(i+.5)*GC,z=GZ0+(j+.5)*GC;let b=x<-11.2||x>11.2||z<B.zb||z>4.6?1:0;if(!b)for(const q of B)if(cdist(q,x,z)<rOf(q,r)){b=1;break}g[j*GNX+i]=b}
  return g}
 const cell=(x,z)=>[Math.max(0,Math.min(GNX-1,Math.floor((x-GX0)/GC))),Math.max(0,Math.min(GNZ-1,Math.floor((z-GZ0)/GC)))];
 function free(W,x,z,r,ign){r=r==null?ST.r:r;return freeOf(obst(W,ign),x,z,r)}
-function freeOf(B,x,z,r){if(x<-11.2||x>11.2||z<ST.z0-.3||z>4.6)return false;for(const s of B){const d=rOf(s,r),dx=x-s.x,dz=z-s.z,m=s.hx+s.hz+d;if(dx*dx+dz*dz<m*m&&cdist(s,x,z)<d)return false}return true}
+function freeOf(B,x,z,r){if(x<-11.2||x>11.2||z<(B.zb==null?ST.z0-.3:B.zb)||z>4.6)return false;for(const s of B){const d=rOf(s,r),dx=x-s.x,dz=z-s.z,m=s.hx+s.hz+d;if(dx*dx+dz*dz<m*m&&cdist(s,x,z)<d)return false}return true}
 function segClear(W,x0,z0,x1,z1,r,ign,B){B=B||obst(W,ign);const n=Math.max(2,Math.ceil(Math.hypot(x1-x0,z1-z0)/.12));for(let k=0;k<=n;k++){const u=k/n;if(!freeOf(B,x0+(x1-x0)*u,z0+(z1-z0)*u,r))return false}return true}
 /* can he get from a to b at all? (every cell of the grid he can reach from a, found once) */
 function reach(W,a,b,ign){const key=(ign||[]).map(A=>A.i).sort().join(",")+"|"+(W.gen||0),[si,sj]=cell(a.x,a.z),[gi,gj]=cell(b.x,b.z),s=sj*GNX+si,e=gj*GNX+gi;W.gc=W.gc&&W.gc.size<500?W.gc:new Map();let g=W.gc.get(key);if(!g){g=grid(W,ign);W.gc.set(key,g)}
@@ -314,14 +319,16 @@ function spots(W,A,o){o=o||{};const B=body(A),d=o.d==null?.55:o.d,from=o.from,ig
  C.sort((p,q)=>p.sc-q.sc);for(const c of C){if(out.length>=n)break;if(free(W,c.x,c.z,ST.r,ign)&&av.every(q=>Math.hypot(c.x-q.x,c.z-q.z)>=q.r+ST.r)&&(!from||reach(W,from,c,ign)))out.push(c)}
  return out}
 /* a posed body (slabs psl) at x,z turned to a: does it touch anything? */
-function posedFree(W,x,z,a,psl,ign,y){const HS=psl.map((b,k)=>b?Object.assign(obbR(b,x,z,a,0,y||0),{k}):null).filter(Boolean);if(x<-11.2||x>11.2||z<ST.z0-.3||z>4.6)return false;
+/* (what stands in the row of cupboards, or in the wall, is free where it stands: straight out to the front, or up over what is beside it) */
+const nook=(W,x,z,y)=>{const n=W.nook;return!!n&&z>=n.z-.05&&(Math.abs(x-n.x)<.25||(y||0)>1.7&&Math.abs(x-n.x)<4)};
+function posedFree(W,x,z,a,psl,ign,y){const HS=psl.map((b,k)=>b?Object.assign(obbR(b,x,z,a,0,y||0),{k}):null).filter(Boolean);if(x<-11.2||x>11.2||z<zb(W)&&!nook(W,x,z,y)||z>4.6)return false;
  for(const A of W.A){if(FLAT.test(A.k)||ign&&ign.includes(A))continue;const m=sepA(null,A,0,0,HS);if(m&&m.o>.005)return false}
  if(W.put&&W.put.length){const m=sepA(null,null,0,0,HS,W.put);if(m&&m.o>.005)return false}return true}
 /* where the hero stands to act on T: from sp, along the line to T, as close as the posed hero (slabs psl, turned to face T) can get
    without touching anything (its hands meet T's surface), then backed off by gap; never through anything */
 function approach(W,T,sp,psl,gap,ign){const dx=T.x-sp.x,dz=T.z-sp.z,L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L;
  const at=d=>({x:sp.x+ux*d,z:sp.z+uz*d}),pos=d=>{const p=at(d),a=Math.atan2(T.x-p.x,T.z-p.z);return psl.map((b,k)=>b?Object.assign(obbR(b,p.x,p.z,a,0,0),{k}):null).filter(Boolean)},hit=d=>{const p=at(d),HS=pos(d);
-  if(p.x<-11.2||p.x>11.2||p.z<ST.z0-.3||p.z>4.6)return 2;for(const A of W.A){if(FLAT.test(A.k)||ign&&ign.includes(A))continue;const m=sepA(null,A,0,0,HS);if(m&&m.o>.005)return A===T?1:2}return 0};
+  if(p.x<-11.2||p.x>11.2||p.z<(W.env&&W.env.wall!=null?W.env.wall+.4:ST.z0-.3)||p.z>4.6)return 2;for(const A of W.A){if(FLAT.test(A.k)||ign&&ign.includes(A))continue;const m=sepA(null,A,0,0,HS);if(m&&m.o>.005)return A===T?1:2}return 0};
  let d=0;if(hit(0)){for(d=-.1;d>-2.6&&hit(d);d-=.1);if(hit(d))return null}else{let lo=0,hi=Math.min(L,4);if(!hit(hi))lo=hi;else{for(let i=0;i<14;i++){const m=(lo+hi)/2;if(hit(m))hi=m;else lo=m}}d=lo}
  // back off: never closer than gap to the surface, and only as far as the way is free
  let e=d-gap;for(let k=0;k<20&&hit(e);k++)e-=.1;if(hit(e))return null;const p=at(e);

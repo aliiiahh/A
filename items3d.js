@@ -10,7 +10,7 @@
                                aim    it points where he is going (a torch, a horn)
                                card   flat things: held up so that we see the face of it; put down, it lies on its back
      grip  the point of it that is in the hand
-     wear  where it goes when it is worn: head · face
+     wear  where it goes when it is worn: head · face · hands (one on each) · feet · chest
    ITEM3D.make(key) → {g, hold, grip, wear, box, lie}   (g: put it anywhere; box: its size as it rests on the floor) */
 const ITEM3D=(()=>{
 const PI=Math.PI,sin=Math.sin,cos=Math.cos,L={};
@@ -23,7 +23,7 @@ K("dallah","dallah",.42,"up",[-.22,.4,0]);K("coffee","finjan",.8,"up",[.1,.14,0]
 K("stove","stove",.42,"up",[.42,.3,.2]);K("oven","oven",.48,"up",[.4,.3,.2]);K("bucket","bucket",.55,"bag",[0,.68,0]);K("hammer","hammer",.64,"tool",[-.3,.05,0]);K("jack","jack",.44,"up",[-.2,.2,0]);
 K("wrench","wrench",.48,"tool",[-.28,.03,0]);K("briefcase","bag",.48,"bag",[0,.68,0]);K("box","box",.62,"up",[.4,.32,.2]);K("ball","ball",.56,"up",[.2,.26,0]);K("teddy","toy",.46,"up",[.24,.4,0]);K("book","book",.42,"card",[.18,.05,.1],{face:1});
 K("torch","flashlight",.46,"aim",[-.14,.1,0]);K("lantern","lantern",.42,"bag",[0,.76,0]);K("candle","candle",.44,"up",[.2,.08,0]);K("compass","compass",.4,"card",[0,.03,.2],{face:1});K("rope","rope",.32,"bag",[-.1,.2,0]);
-K("shoe","shoe",.46,"up",[0,.06,-.2]);K("bakhoor","incense",.56,"up",[0,.2,.1]);K("karak","cup",.7,"up",[.16,.2,0]);K("wood","firewood",.42,"mid",[0,.36,0],{turn:1});K("stone","rock",.3,"up",[.3,.2,0]);
+K("shoe","shoe",.46,"up",[0,.06,-.2],{wear:"feet"});K("shoe1","shoe1",.62,"up",[0,.06,-.3]);K("shoe2","shoe2",.62,"up",[0,.06,-.3]);K("bakhoor","incense",.56,"up",[0,.2,.1]);K("karak","cup",.7,"up",[.16,.2,0]);K("wood","firewood",.42,"mid",[0,.36,0],{turn:1});K("stone","rock",.3,"up",[.3,.2,0]);
 K("ladder","ladder",.38,"up",[.2,.8,.1]);K("chair","chair",.46,"up",[.16,.8,0]);K("camel","camel",.28,"up",[0,.6,.05]);K("bread","bread",.42,"up",[.32,.08,0]);K("plate","plate",.52,"up",[.3,.05,0]);K("knife","knife",.46,"tool",[-.28,.04,0]);
 /* (not in the bag: held, worn and put like the rest when the plan names them; the words are in odds3d.js) */
 K("hat","hat",.42,"up",[.34,.06,0],{wear:"head"});K("crown","crown",.5,"up",[.32,.08,0],{wear:"head"});K("bomb","bomb",.4,"up",[.3,.2,0]);
@@ -66,16 +66,16 @@ I("cream","up",[.12,.14,0],B=>{B.la([[0,0],[.1,0],[.17,.18],[.17,.22]],0xf4a0b8,
 I("onion","up",[.12,.16,0],B=>{B.sp(.2,(x,y,z)=>sin(Math.atan2(z,x)*9)>0?0xb84a9a:0x9a3480,[0,.18,0],[1,.88,1],"s");B.cn(.06,.16,0xd8b46a,[0,.4,0]);for(let i=0;i<5;i++)B.cy(.008,.004,.06,CREAM,[sin(i)*.03,.01,cos(i)*.03],[0,0,sin(i*3)*.6])});
 I("egg","up",[.08,.12,0],B=>{B.la([[0,0],[.08,.015],[.13,.08],[.14,.14],[.11,.24],[.06,.31],[0,.335]],0xf6e6cf,null,"s")});
 I("rice","up",[.36,.08,0],B=>{B.la([[0,0],[.22,.01],[.4,.08],[.42,.1],[.4,.1],[.2,.04],[0,.04]],GOLD,null,"s",24);B.sp(.3,(x,y,z)=>sin(x*60)*sin(z*70)>0?0xf6d07a:0xfbe8b8,[0,.1,0],[1.05,.5,1.05]);[[0,.24,0],[.14,.2,.06],[-.13,.2,-.04]].forEach(([x,y,z],i)=>B.sp(.09,0x9a5628,[x,y,z],[1.3,.7,.9],"s",[0,i,0]));[[.05,.25,.13],[-.08,.24,.12],[.2,.18,-.08]].forEach(p=>B.sp(.025,GREEN,p))});
-I("kglove","up",[0,.08,0],B=>{B.rb(.24,.12,.12,.04,WHITE,[0,.07,0]);B.sp(.18,0xe0553c,[0,.32,0],[.85,1.15,.5]);B.sp(.075,0xe0553c,[.17,.26,0],[.8,1.3,.8],"",[0,0,-.6]);[[-.05,.3],[.05,.38],[-.03,.43]].forEach(([x,y])=>B.sp(.025,YEL,[x,y,.088]))},{wear:"head"});
+I("kglove","up",[0,.08,0],B=>{B.rb(.24,.12,.12,.04,WHITE,[0,.07,0]);B.sp(.18,0xe0553c,[0,.32,0],[.85,1.15,.5]);B.sp(.075,0xe0553c,[.17,.26,0],[.8,1.3,.8],"",[0,0,-.6]);[[-.05,.3],[.05,.38],[-.03,.43]].forEach(([x,y])=>B.sp(.025,YEL,[x,y,.088]))},{wear:"hands"});
 I("gum","card",[0,.05,.08],B=>{B.rb(.42,.1,.16,.03,0xff6fa8,[0,.05,0]);B.rb(.1,.102,.162,.01,WHITE,[-.12,.05,0]);[0,.07].forEach(z=>B.rb(.2,.03,.055,.01,0xffc0d8,[.24,.05,z-.035],[0,.1,0]))},{face:1});
 /* ---- what he wears, what is made of cloth ---- */
 I("shmagh","card",[0,.06,.2],B=>{for(let i=0;i<3;i++)B.rb(.56-i*.02,.05,.42-i*.02,.02,WHITE,[0,.03+i*.05,0]);for(let i=0;i<8;i++)B.bx(.022,.157,.425,RED,[-.24+i*.068,.081,0]);for(let i=0;i<6;i++)B.bx(.563,.156,.022,RED,[0,.081,-.17+i*.068]);B.to(.13,.025,INK,[0,.17,0],[PI/2,0,0]);B.to(.12,.025,INK,[0,.205,0],[PI/2,0,0])},{wear:"head",face:1});
 I("tape","up",[.16,.24,0],B=>{B.to(.17,.07,0x9aa2ae,[0,.24,0],null,null,"s",[1,1,1.1]);B.to(.12,.03,0xd8b070,[0,.24,0],null,null,"",[1,1,2.4]);B.bx(.14,.012,.13,0xb8c0cc,[.14,.01,0],null,"s")});
 I("pillow","card",[.3,.14,.1],B=>{B.sp(.42,(x,y,z)=>Math.abs(Math.sin(x*11))>.86?0x9ec4f0:0xf2f6fc,[0,.16,0],[1.12,.36,.78]);[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,b])=>B.sp(.09,0xdfeafa,[a*.38,.14,b*.24],[1.2,.6,1]))},{up:1});
-I("sock","up",[0,.44,0],B=>{const c=(x,y)=>y>.38?WHITE:Math.floor(y*14)%2?RED:0xf6e8e0;B.cy(.09,.085,.36,c,[0,.3,0],null,"",14);B.sp(.1,RED,[.02,.1,0],[1,.95,.9]);B.cp(.085,.16,(x,y)=>x>.2?RED:0xf6e8e0,[.13,.085,0],[0,0,PI/2])});
+I("sock","up",[0,.44,0],B=>{const c=(x,y)=>y>.38?WHITE:Math.floor(y*14)%2?RED:0xf6e8e0;B.cy(.09,.085,.36,c,[0,.3,0],null,"",14);B.sp(.1,RED,[.02,.1,0],[1,.95,.9]);B.cp(.085,.16,(x,y)=>x>.2?RED:0xf6e8e0,[.13,.085,0],[0,0,PI/2])},{wear:"feet"});
 I("towel","card",[0,.1,.18],B=>{for(let i=0;i<3;i++)B.rb(.58,.075,.36,.035,i===1?0xffffff:0x58b8b0,[0,.045+i*.07,0]);B.bx(.06,.23,.362,YEL,[-.2,.115,0])},{up:1});
-I("shirt","card",[0,.06,.2],(B)=>{B.pr([[-.22,-.32],[.22,-.32],[.21,.1],[.36,-.02],[.44,.1],[.24,.32],[.09,.34],[0,.27],[-.09,.34],[-.24,.32],[-.44,.1],[-.36,-.02],[-.21,.1]],.08,.02,0x4a90e0,[0,.05,0],[-PI/2,0,0]);B.pr([[-.1,.3],[0,.22],[.1,.3],[0,.12]],.1,0,WHITE,[0,.05,0],[-PI/2,0,0]);[.02,-.1,-.22].forEach(y=>B.sp(.018,WHITE,[0,.1,-y]))},{up:1});
-I("glove","up",[0,.06,0],B=>{B.rb(.24,.16,.2,.05,WHITE,[0,.08,0]);B.sp(.21,RED,[0,.34,.02],[.95,1,1.05],"s");B.sp(.09,RED,[.18,.28,.08],[.8,1.3,.9],"s",[0,0,-.5]);B.bx(.245,.03,.205,RED,[0,.1,0])});
+I("shirt","card",[0,.06,.2],(B)=>{B.pr([[-.22,-.32],[.22,-.32],[.21,.1],[.36,-.02],[.44,.1],[.24,.32],[.09,.34],[0,.27],[-.09,.34],[-.24,.32],[-.44,.1],[-.36,-.02],[-.21,.1]],.08,.02,0x4a90e0,[0,.05,0],[-PI/2,0,0]);B.pr([[-.1,.3],[0,.22],[.1,.3],[0,.12]],.1,0,WHITE,[0,.05,0],[-PI/2,0,0]);[.02,-.1,-.22].forEach(y=>B.sp(.018,WHITE,[0,.1,-y]))},{up:1,wear:"chest"});
+I("glove","up",[0,.06,0],B=>{B.rb(.24,.16,.2,.05,WHITE,[0,.08,0]);B.sp(.21,RED,[0,.34,.02],[.95,1,1.05],"s");B.sp(.09,RED,[.18,.28,.08],[.8,1.3,.9],"s",[0,0,-.5]);B.bx(.245,.03,.205,RED,[0,.1,0])},{wear:"hands"});
 I("facemask","card",[0,.05,.08],B=>{B.rb(.36,.05,.24,.02,0x8fd0ea,[0,.04,0]);[-.06,0,.06].forEach(z=>B.bx(.35,.012,.012,0x5fb0d2,[0,.068,z]));[1,-1].forEach(s=>B.to(.09,.01,WHITE,[s*.19,.04,0],[PI/2,0,0]))},{wear:"face",face:1});
 I("glasses","card",[0,.12,.02],B=>{[1,-1].forEach(s=>{B.to(.11,.022,INK,[s*.14,.12,0]);B.cy(.1,.1,.012,0x4a6a9a,[s*.14,.12,0],[PI/2,0,0],"s",18);B.rb(.02,.03,.32,.008,INK,[s*.255,.14,-.16])});B.rb(.08,.03,.03,.01,INK,[0,.13,0])},{wear:"face",stand:1});
 I("mask","card",[0,.24,.1],B=>{B.sp(.25,WHITE,[0,.27,0],[1,1.1,.4]);[1,-1].forEach(s=>{B.sp(.13,0xff7a1e,[s*.24,.38,-.02],[1,1,.8]);B.sp(.05,0x3a78c8,[s*.09,.34,.09],[1,1.6,.4]);B.sp(.024,INK,[s*.09,.34,.115]);B.sp(.045,0xff8aa0,[s*.15,.22,.08],[1,1,.4])});B.sp(.065,RED,[0,.27,.13],null,"s");B.to(.1,.024,RED,[0,.21,.085],[0,0,PI],PI)},{wear:"face",stand:1});
@@ -123,6 +123,7 @@ I("files","up",[.2,.16,.2],B=>{[0xe0554a,0x4a90e0,0xf4c25a,0x5ab46a].forEach((c,
 L.colleague={person:"guest",s:.34,hold:"up",grip:[.1,.6,0]};
 delete L.stoneq;
 const HELD={};
+const wear=id=>{const d=L[String(id||"").replace(/^c_/,"")];return d&&d.wear||null};
 /* the model and its measures */
 function make(id){const key=String(id||"").replace(/^c_/,""),d=L[key];if(!d||typeof MD3==="undefined"||!MD3.T)return null;const T=MD3.T,g=new T.Group();
  let m;if(d.k||d.person){let J=null;try{J=MD3.inst({k:d.k||d.person,st:"idle",seed:5},{})}catch(e){}if(!J||J.err)return null;m=J.g;m.scale.multiplyScalar(d.s);if(d.lay){const w=new T.Group();w.add(m);w.rotation.z=d.lay[2]*Math.PI/2;w.position.set(d.lay[0],d.lay[1],0);m=w}}
@@ -133,4 +134,4 @@ function make(id){const key=String(id||"").replace(/^c_/,""),d=L[key];if(!d||typ
  return{g,key,hold:d.hold,grip:d.grip,wear:d.wear||null,air:!!d.air,stand:!!d.stand,turn:!!d.turn,box:b}}
 // (the decals of a hand-made item are laid on in a second pass: a builder that builds nothing)
 const NOB=new Proxy({},{get:()=>()=>NOB});
-return{make,has:id=>!!L[String(id||"").replace(/^c_/,"")],keys:()=>Object.keys(L)}})();
+return{wear,make,has:id=>!!L[String(id||"").replace(/^c_/,"")],keys:()=>Object.keys(L)}})();

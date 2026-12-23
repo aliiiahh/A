@@ -15,6 +15,16 @@ test("bank: all 100 base disasters have a verified 3D scene that parses with zer
   }
 });
 
+test("sides: one place, several scenes; the same one on every device, and it survives the trip to the guests", () => {
+  const line = SSPEC.parseLine("majlis/door day clear | door 0,-1; shoe@empty 1,1 | shoe"); assert.equal(line.spec.side, "door"); assert.deepEqual(line.fixes, []);
+  assert.ok(SSPEC.parseLine("majlis/moon day clear | shoe 1,1 | shoe").fixes.length, "an unknown side is reported");
+  const shoe = SSPEC.forScenario({ t: "الحذاء اختفى من عند الباب", s: "" }); assert.equal(shoe.side, "door"); assert.equal(SSPEC.unpack(SSPEC.pack(shoe)).side, "door");
+  const seen = {}; for (const t of Object.keys(SCENES3D)) { const a = SSPEC.forScenario({ t, s: "x" }), b = SSPEC.forScenario({ t, s: "x" }); assert.equal(a.side, b.side); assert.ok(!("sides" in a)); assert.equal(SSPEC.unpack(SSPEC.pack(a)).side, a.side); if (a.side) { assert.ok(SSPEC.SIDES[a.place].includes(a.side)); seen[a.place + "/" + a.side] = 1; } }
+  assert.ok(Object.keys(seen).length >= 20, "most sides are used: " + Object.keys(seen).length);
+  assert.equal(SSPEC.repair({ place: "street", side: "door", objects: [{ k: "cat" }] }, {}).spec.side, undefined, "a side belongs to its own place");
+  assert.equal(SSPEC.sideFor({ place: "kitchen", focus: 0, objects: [{ k: "sink", st: "flooded" }] }, ""), "sink");
+});
+
 test("repair: never throws on garbage, maps loose words to real kinds/states, keeps coordinates in range", () => {
   const junk = [null, 1, "x", [], {}, { objects: 5 }, { objects: [null, 1, "a", { k: 7 }] }, { place: "moon", objects: [{ k: "spaceship", st: "warp", x: 1e9, z: -1e9, s: 99, fx: ["laser"] }] }];
   for (let i = 0; i < 400; i++) { const o = { place: ["desert", "x", 3][i % 3], objects: Array.from({ length: i % 12 }, (_, j) => ({ k: ["car", "white hilux", "فنجان", "zzz", "", "dog"][j % 6], st: ["sinking", "broke", "", "on fire", 3][j % 5], x: (i * 7 % 23) - 11, z: (j * 5 % 13) - 6, on: j - 1, to: j + 9 })) }; junk.push(o); }

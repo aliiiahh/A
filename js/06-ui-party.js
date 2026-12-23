@@ -16,7 +16,7 @@ function leave(sec){if(RM.matches||!sec||!sec.animate||sec.classList.contains("o
 const unleave=sec=>{if(sec&&sec._lv)sec._lv()};
 /* motion helpers: one entrance cascade per screen (Web Animations, so it never fights the CSS idle loops) */
 const RM=matchMedia("(prefers-reduced-motion: reduce)");
-function stag(sec){if(!sec||RM.matches||!sec.animate)return;let k=0;for(const c of sec.children){if(!c.getClientRects().length)continue;try{c.animate([{opacity:0,translate:"0 18px"},{opacity:1,translate:"0 0"}],{duration:380,delay:Math.min(k++,9)*55,easing:"cubic-bezier(.2,.9,.25,1.25)",fill:"backwards"})}catch(e){}}}
+function stag(sec){if(!sec||RM.matches||!sec.animate)return;let k=0;for(const c of sec.querySelectorAll(":scope>:not(.pcw),:scope>.pcw>*")){if(!c.getClientRects().length)continue;try{c.animate([{opacity:0,translate:"0 18px"},{opacity:1,translate:"0 0"}],{duration:380,delay:Math.min(k++,9)*55,easing:"cubic-bezier(.2,.9,.25,1.25)",fill:"backwards"})}catch(e){}}}
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function fill(el,arr,f){el.textContent="";arr.forEach((x,i)=>{const d=document.createElement("div");f(d,x,i);el.appendChild(d)})}
 function stub(){let p={},hs=[];return{presence(x){p=Object.assign({},p);for(const k in x){if(x[k]===null)delete p[k];else p[k]=x[k]}hs.forEach(h=>h());return Promise.resolve()},peers:()=>[{peer:"me",isMe:true,kind:"viewer",presence:p}],onPeers(h){hs.push(h);return()=>{}}}}
@@ -408,10 +408,17 @@ $("#nm").addEventListener("input",()=>Prof.save({n:$("#nm").value}));
 const navH=()=>document.documentElement.style.setProperty("--nh",$("#nav").offsetHeight+"px");navH();addEventListener("resize",navH);
 $("#ver").textContent="v"+VERSION;$("#sver").textContent="v"+VERSION;if(DEBUG){$("#tdbg").style.display="";document.body.classList.add("dbg")}
 
-/* locked-viewport fit: scale the active screen's content down (never scroll) when it is taller than the phone */
-const LOCK=matchMedia("(max-width:768px) and (min-height:560px)");let fitQ=0;
-function fit(){fitQ=0;const s=document.querySelector(".scr.on");if(!s)return;s.style.removeProperty("--z");return;if(!LOCK.matches||s.id==="s5"||s.id==="tg")return;let z=1;
- for(let i=0;i<6&&s.scrollHeight>s.clientHeight+1&&z>.95;i++){z=Math.max(.95,z*(s.clientHeight-1)/s.scrollHeight*.985);s.style.setProperty("--z",z.toFixed(3))}fitMO.takeRecords()}
+/* PC: a screen is as tall as the window (see «PC» in app.css). --fz grows it on a big screen and, when it still has more to show than there is
+   room for, steps it down until all of it fits; under 58% it stops and the page scrolls. */
+const WIDE=matchMedia("(min-width:900px) and (hover:hover)");let fitQ=0;
+const fitOn=()=>document.querySelector("body.intab .scr.tab.on")||document.querySelector(".scr.on:not(.tab)");
+function fit(){fitQ=0;const s=fitOn();if(!s)return;const D=document.documentElement,set=z=>{const v=z===1?"":z.toFixed(3);if(s.style.getPropertyValue("--fz")!==v)v?s.style.setProperty("--fz",v):s.style.removeProperty("--fz")};
+ if(!WIDE.matches)set(1);
+ else{const tv=document.body.classList.contains("tv"),w=innerWidth,h=innerHeight;
+  // how many times its place the fullest part of the screen takes: the page itself, or a column whose contents stick out of it
+  const over=()=>{let m=D.scrollHeight>h+1?D.scrollHeight/h:1;s.querySelectorAll(":scope>.pcw,:scope>#sb,:scope>.vdc").forEach(c=>{if(c.offsetParent&&c.clientHeight&&c.scrollHeight>c.clientHeight+2)m=Math.max(m,c.scrollHeight/c.clientHeight)});return m};
+  let z=Math.max(1,Math.min(tv?1.7:1.5,h/(tv?700:820),w/(tv?1240:1300)));set(z);for(let i=0;i<10&&z>.58;i++){const m=over();if(m===1)break;z=Math.max(.58,z/Math.min(1.25,Math.max(1.02,Math.sqrt(m))));set(z)}}
+ fitMO.takeRecords()}
 var fitMO;const fitSoon=()=>{if(!fitQ)fitQ=requestAnimationFrame(fit)};
 addEventListener("resize",fitSoon);addEventListener("orientationchange",fitSoon);
 fitMO=new MutationObserver(fitSoon);fitMO.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["class","style"]});fitSoon();

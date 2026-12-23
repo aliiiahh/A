@@ -61,7 +61,7 @@ body.intab .scr:not(.tab){display:none !important}
 .kick:disabled{opacity:.5}
 #pl .pc .av, #pl2 .pc .av{border:3px solid var(--fc,transparent)}
 .pcard{display:flex;flex-direction:column;gap:8px;align-items:center;padding:12px;border:2px solid #1de9ff44;border-radius:16px;background:#12121b}
-html, body{overflow-x:hidden}
+html{overflow-x:hidden}body{overflow-x:hidden;overflow-x:clip}
 .scr{width:100%;overflow-wrap:break-word}
 .scr canvas{max-width:100%;height:auto}
 @media(max-width:768px){
@@ -166,7 +166,8 @@ canvas{border:1px solid rgba(34,230,255,.5);box-shadow:0 0 0 1px #000,0 0 30px r
 @media(max-width:480px){
  body::before{background:radial-gradient(ellipse at 50% 46%,transparent 66%,rgba(0,0,0,.4) 100%)}
 }
-html, body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+html{overscroll-behavior:none}   /* on html only: on body (or a list with nothing to scroll) it swallows the mouse wheel */
+html, body{-webkit-tap-highlight-color:transparent}
 canvas{touch-action:none;-webkit-user-select:none;user-select:none}
 @keyframes tpulse{50%{opacity:.75}}
 @keyframes breathe{50%{transform:scale(1.025)}}
@@ -211,7 +212,7 @@ canvas.win{animation:cvwin .6s ease-in-out 2}
  .btn.big{font-size:clamp(19px,3.2dvh,26px);padding:clamp(10px,1.8dvh,16px)}
  .case{grid-auto-rows:clamp(30px,6.4dvh,60px)}
  .scr>*{zoom:var(--z,1)}
- #pl, #pl2, #vl{overflow-y:auto;overscroll-behavior:contain;max-height:34dvh}
+ #pl, #pl2, #vl{overflow-y:auto;max-height:34dvh}
  #qr, #qr2{width:min(200px,26dvh)}
  .sub{font-size:clamp(12px,1.9dvh,15px)}
 }
@@ -263,7 +264,7 @@ img, canvas, .px{image-rendering:crisp-edges}
 body:not(.dbg) #srcb, body:not(.dbg) #aist{display:none !important}
 .btn, #nav button, .kick, .tg{display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;overflow:hidden;text-overflow:ellipsis;max-width:100%;min-width:0;white-space:normal;overflow-wrap:break-word}
 #nav button{white-space:nowrap;overflow-wrap:normal}
-#pl, #pl2, #vl{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;min-height:0;scrollbar-width:thin}
+#pl, #pl2, #vl{overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0;scrollbar-width:thin}
 #s5.on, #tg.on{min-height:0}
 @media(max-width:768px) and (min-height:560px){
  #pl, #pl2{flex:1 1 auto;max-height:none;min-height:60px}
@@ -316,7 +317,7 @@ body.intab #pdock, body:has(#s5.on) #pdock, #pdock:empty{display:none}
 #pl.vote, #pl2.vote{overflow:visible}
 @media(max-width:768px) and (min-height:560px){
  #s5.scr.on, #tg.scr.on{overflow-y:auto !important;overflow-x:hidden;-webkit-overflow-scrolling:touch;justify-content:flex-start}
- #s5.scr.on>*, #tg.scr.on>*{flex:none}
+ #s5.scr.on>*, #tg.scr.on>*, .pcw>*{flex:none}
 }
 .insp{overflow-wrap:break-word;word-break:break-word;box-sizing:border-box;max-width:100%;min-height:74px}
 .insp *{max-width:100%;overflow-wrap:break-word}
@@ -365,23 +366,6 @@ body:has(#s1.on #host:not([style*="none"])) #leave3{display:none !important}
 .hset{margin:8px 0;text-align:center}.hset summary{min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:800}
 body.tv #nav,body.tv #hnx4,body.tv #hnx,body.tv #hfin,body.tv #rep,body.tv #start,body.tv #hgo,body.tv #pdock,body.tv #leave5{display:none !important}
 body.tv .scr{font-size:1.25em}body.tv #qr{width:min(60vh,70vw) !important;height:auto !important}body.tv .gcode{font-size:3em}
-
-/* ===== desktop layout (wide screens): use the width instead of one narrow column ===== */
-@media (min-width:1024px) and (hover:hover){
- .scr{max-width:1180px;padding:28px 32px}
- #s1.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:40px;align-content:start;max-width:1040px}
- #s1.on>*{grid-column:1}
- #s1.on>h1,#s1.on>.sub{grid-column:1/-1;text-align:center}
- #s1.on>.pcard{grid-column:2;grid-row:3/12;align-self:start}
- #s3.on{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);column-gap:28px;row-gap:12px;align-content:start}
- #s3.on>#who,#s3.on>#ctt{grid-column:1/-1}
- #s3.on>#case{grid-column:1;grid-row:3/9;grid-auto-rows:clamp(110px,13vh,140px) !important;align-self:start}
- #s3.on>.row,#s3.on>#insp,#s3.on>#plan,#s3.on>#pmsg,#s3.on>#run{grid-column:2}
- #s3.on>#insp{min-height:120px}
- #s2 canvas,#s4 canvas{max-height:70vh;width:auto;margin:0 auto}
- .it span{font-size:15px}
-}
-@media (min-width:1600px) and (hover:hover){.scr{max-width:1400px}#s3.on>#case{grid-auto-rows:150px !important}}
 
 /* ===== v2.2: motion everywhere, transparent drop-down menu, leaderboard, character studio, changelog ===== */
 /* pixel starfield drifting behind every screen */
@@ -560,7 +544,7 @@ h2{animation:floaty 5s ease-in-out infinite}
 @keyframes nxp{0%,100%{box-shadow:inset 0 -3px 0 rgba(0,0,0,.45),0 0 0 2px #000,0 0 0 0 rgba(255,201,51,.6)}50%{box-shadow:inset 0 -3px 0 rgba(0,0,0,.45),0 0 0 2px #000,0 0 0 10px rgba(255,201,51,0)}}
 body.tv #rep2{display:none !important}
 @media (prefers-reduced-motion:reduce){.hw,.hw i::after,.nxt:disabled::after,.btn.nxt.rdy:not(:disabled){animation:none}}
-.scr>.hw{align-self:center;margin:12px auto 0;width:max-content;max-width:100%}
+.scr>.hw,.pcw>.hw{align-self:center;margin:12px auto 0;width:max-content;max-width:100%}
 
 /* item cards: the sticker logo is the star of the card (big, gently bobbing; it pops and wiggles when picked) */
 #case .it .px.ic{max-height:clamp(46px,9.5vh,78px) !important;filter:drop-shadow(0 2px 0 rgba(0,0,0,.35));animation:icb 2.8s ease-in-out infinite;transform-origin:50% 80%}
@@ -627,15 +611,6 @@ body.tv #rep2{display:none !important}
 #vl{padding-top:12px}
 #vl .vc.st{animation:none}
 #vl .vc.st.pick{animation:vpick .5s cubic-bezier(.34,1.56,.64,1)}
-/* diwaniya TV: the room reads from across the majlis — bigger stage, lobby, votes and board on wide screens */
-@media (min-width:1400px){
- body.tv #s2 canvas,body.tv #s4 canvas{max-height:80vh}
- body.tv #s5.on,body.tv #s6.on,body.tv #s7.on,body.tv #s8.on{zoom:1.2;max-width:1180px}
-}
-@media (min-width:1800px) and (min-height:900px){
- body.tv #s5.on,body.tv #s6.on,body.tv #s7.on,body.tv #s8.on{zoom:1.45}
-}
-
 /* back to the main menu from any game or party; the «العب» tab hides on the main menu itself */
 #nhome{display:none !important;align-items:center;gap:6px}
 body.ingame #nhome{display:inline-flex !important}
@@ -1310,10 +1285,6 @@ button.hsi{cursor:pointer}button.hsi:hover{box-shadow:inset 0 0 0 1px var(--neon
 .st-t.lock{filter:grayscale(1) brightness(.6);cursor:not-allowed;position:relative}
 .st-t.lock::after{content:"🔒";position:absolute;top:2px;inset-inline-end:3px;font-size:13px;filter:none}
 .st-t.shk{animation:twshk .3s steps(3,end)}
-@media (min-width:1024px) and (hover:hover){
- #s3.on>#hud3,#s3.on>#twb,#s3.on>.row,#s3.on>#jkr,#s3.on>#insp,#s3.on>.plw,#s3.on>#pmsg,#s3.on>#run{grid-column:2;order:1}
- .ast{grid-template-columns:repeat(10,minmax(0,1fr))}
-}
 @media(max-width:768px) and (min-height:560px){
  .twc{padding:6px 10px;gap:9px}.twc .twi{font-size:28px}.twc .twt b{font-size:17px}.twc .twt em{font-size:12px}
  .rhd{padding:5px 8px;gap:8px}.rhd .avx{width:36px}.rpl{font-size:14px}.rout i{font-size:22px}
@@ -1487,3 +1458,109 @@ h1 .len{white-space:nowrap;font-size:min(1em,19vw)}
 .devb{box-shadow:0 0 0 2px #000,0 0 6px rgba(255,225,77,.55) !important}
 .pn.hasdv{padding:4px 8px;margin:-4px -8px}
 #pdl{padding:8px}
+
+/* ===== PC: every screen fits the window, whatever its size =====
+   A column of a screen is a .pcw box: on phones it is not there (display:contents, the screen stays one column), on a PC it is a real column.
+   A screen is exactly as tall as the window (--vh); the film, the bag and the lists take what is left. js/06-ui-party.js fit() sets --fz: it grows
+   everything on a big screen and steps it down when a screen has more to show than the window has room for. */
+.pcw{display:contents}
+@media (min-width:900px) and (hover:hover){
+ .scr{--vh:calc(100dvh / var(--fz,1));zoom:var(--fz,1);width:100%;max-width:1240px;min-height:var(--vh);padding:46px 24px 14px !important;gap:12px}
+ body:not(.nvoff) .scr{padding-top:66px !important}
+ .scr.out{min-height:0}
+ #nav{position:fixed !important;inset:0 0 auto 0}
+ #pdock{position:fixed !important;top:8px !important;right:56px;margin:0 !important;z-index:8;max-width:340px}
+ html.en #pdock{right:auto;left:56px}
+ body:not(.nvoff) #pdock{top:62px !important}
+ #pdock .pdl{max-height:70dvh;background:#0b0b12;border:2px solid #000}
+ .pcw{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
+ .scr h2{text-align:center;margin:0}
+ .scr .sub,.scr .note{margin:0}
+ .scr .row{margin:0}
+
+ /* home: the name on top, what to play beside who you are */
+ #s1.on{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:36px;row-gap:10px;align-content:center;max-width:1060px}
+ #s1.on>*{grid-column:1;margin-block:0}
+ #s1.on>h1{font-size:clamp(52px,13dvh,150px);line-height:1.35 !important;padding:0 10px 4px}
+ #s1.on>h1,#s1.on>.sub{grid-column:1/-1;text-align:center}
+ #s1.on>.pcard{grid-column:2;grid-row:3/12;align-self:stretch;justify-content:center;gap:6px}
+ #s1.on .pv{min-height:0}
+ #s1.on .gj{gap:8px}#s1.on .gj .row{flex:1 1 100%}
+
+ /* the disaster: the film takes the window */
+ #s2.on{height:var(--vh);max-width:none;align-items:center;gap:10px}
+ #s2.on>#c1{flex:1 1 0;min-height:160px;width:auto;max-width:100%;aspect-ratio:16/9;object-fit:contain}
+ #s2.on>.twc{margin:0;width:auto;min-width:min(620px,100%);padding:6px 14px}
+
+ /* the bag beside everything about the plan */
+ #s3.on{height:var(--vh);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(360px,1fr);grid-template-rows:auto auto auto minmax(0,1fr);column-gap:26px;row-gap:8px;max-width:1300px}
+ #s3.on>#ctt{grid-area:1/1/2/2;align-self:center;font-size:clamp(20px,3.4dvh,30px)}
+ #s3.on>#case{grid-area:2/1/-1/2;height:0;min-height:100%;max-height:none;margin:0;grid-auto-rows:minmax(0,1fr) !important}
+ #s3.on>#who{grid-area:1/2/2/3}
+ #s3.on>#hud3{grid-area:2/2/3/3}
+ #s3.on>#twb{grid-area:3/2/4/3;margin:0;padding:5px 12px;max-width:none}
+ #s3.on>.b3{grid-area:4/2/5/3;justify-content:center}
+ #s3.on #insp{flex:0 1 auto !important;min-height:104px}
+ #s3.on .it .px.ic,#s3.on .it .px{max-height:min(84px,11dvh)}
+ #s3.on .it span{font-size:clamp(12px,1.9dvh,16px) !important}
+ #s3.on .pread{margin:0 auto}
+ #s3.on #run{margin:0}
+
+ /* the fix: a cinema, and beside it whose plan it is, how it ended, the reactions and the buttons */
+ #s4.on{height:var(--vh);max-width:none;display:grid;grid-template-columns:minmax(310px,25%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;column-gap:16px;row-gap:10px;padding:46px 14px 12px !important}
+ body:not(.nvoff) #s4.on{padding-top:66px !important}
+ #s4.on>.cvw{grid-area:1/2/-1/3;container-type:size;align-items:center;margin-top:-34px;height:calc(100% + 34px)}
+ body:not(.nvoff) #s4.on>.cvw{margin-top:0;height:100%}
+ #s4.on #c2{width:min(100cqw,calc(100cqh * 16 / 9));height:auto;max-height:100cqh;max-width:none}
+ #s4.on>.rhd{grid-area:1/1/2/2;grid-template-columns:auto minmax(0,1fr);max-width:none}
+ #s4.on>.rhd .rout{grid-column:1/-1}
+ #s4.on>.vdc{grid-area:2/1/3/2;align-self:start;margin:0;max-width:none;width:100%;max-height:100%;overflow:hidden auto;scrollbar-width:thin}
+ #s4.on>.rxb{grid-area:3/1/4/2}
+ #s4.on>.gate{grid-area:4/1/5/2;flex-direction:column;align-items:stretch}
+ #s4.on>.gate .btn{width:100%;margin:0}
+ #s4.on>.gate .btn.big{order:-1}
+
+ /* the lobby and the group: how to come in beside who is in */
+ #s5.on,#tg.on{height:var(--vh);display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);grid-template-rows:minmax(0,1fr);column-gap:36px;max-width:1180px}
+ #s5 .a5,#tg .a5{align-items:center;justify-content:center;text-align:center}
+ #s5 .b5,#tg .b5{justify-content:center}
+ #qr,#qr2{width:min(300px,38dvh);margin:0 auto}
+ #tg:not(:has(#pl2>*)){grid-template-columns:minmax(0,1fr)}#tg:not(:has(#pl2>*)) .b5{display:none}
+ #pl,#pl2{width:100%;margin:0;display:grid !important;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;align-content:start;flex:0 1 auto !important;min-height:64px;overflow-y:auto !important;animation:none}
+ #s5 .hset[open]{overflow-y:auto;min-height:120px;flex:0 1 auto}
+
+ /* waiting, voting */
+ #s6.on{justify-content:center;max-width:1100px}
+ #s7.on{justify-content:center;max-width:1240px}
+ #vl{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;max-width:none;overflow:visible;padding-top:12px}
+ #vl>div{display:flex}
+
+ /* the score: the podium and the awards beside the board */
+ #s8.on{justify-content:center;max-width:860px}
+ #s8.on .btn.big{width:100%;margin:0}
+ #s8.on:has(.pc2){height:var(--vh);max-width:1240px;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);grid-template-rows:minmax(0,1fr) auto;column-gap:30px;row-gap:12px}
+ #s8.on:has(.pc2)>.a8{grid-area:1/1/2/2;justify-content:center}
+ #s8.on:has(.pc2)>.c8{grid-area:2/1/3/2}
+ #s8.on:has(.pc2)>#sb{grid-area:1/2/-1/3;align-self:center;display:grid;max-height:100%;width:100%;margin:0}
+ #s8.on .pod{padding-top:26px}
+ #s8.on:has(.pc2) .pc2{width:min(32%,170px)}
+ #sb:has(.sbr:nth-child(6)){gap:5px;padding:8px}
+ #sb:has(.sbr:nth-child(6)) .sbr{padding:3px 9px}
+ #sb:has(.sbr:nth-child(6)) .sbm{gap:3px}
+ #sb:has(.sbr:nth-child(6)) .bk{position:absolute;inset-inline-end:74px;top:2px;scale:.86;transform-origin:left}
+ #sb:has(.sbr:nth-child(6)) .avx{width:30px}
+ #sb:has(.sbr:nth-child(6)) .pbar{height:10px}
+ #sb:has(.sbr:nth-child(6)) .sbs .pt{font-size:22px}
+
+ /* the tabs: settings beside the changelog, all the achievements at once */
+ #ts.on{height:var(--vh);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);column-gap:30px}
+ #ts .at{justify-content:center;overflow-y:auto;scrollbar-width:thin}
+ #ts .at:has(.how[open]){justify-content:flex-start}
+ #ts .at>*{flex:none}
+ #ts .clog{overflow-y:auto;flex:1 1 0 !important;min-height:0;width:100%;padding:2px 8px 8px;scrollbar-width:thin}
+ #ts .clog>*{flex:none}
+ #ta.on{max-width:1340px;justify-content:center;gap:8px}
+ #ta.on .ast{grid-template-columns:repeat(10,minmax(0,1fr));max-width:none}
+ #ta.on .agr{grid-template-columns:repeat(auto-fill,minmax(196px,1fr));max-width:none;gap:6px}
+ #ta.on .acd{padding:5px 8px;gap:8px}
+}
