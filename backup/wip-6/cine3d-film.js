@@ -571,8 +571,22 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
   F.cues.forEach((c,i)=>{const q=s.c[i];c.P=q[0].slice();c.Y=q[1].slice();c.Q=q[2].slice();c.S=q[3].slice();c.on=q[4];c.off=q[5];c.offT=q[6];c.eng=q[7];c.engT=q[8];c.X=q[9]?q[9].slice():null});Object.values(IT).forEach((x,i)=>x.keys=s.i[i].slice())};
  // how often he touches anything from t0 to t1, with everybody as they really are then
  const touch=(t0,t1)=>{const CK=mkCheck(F,W);let n=0;for(let q=t0;q<=t1;q+=.07)if(CK.clash(hc,q,CK.at(hc,q),null,1))n++;return n};
- const step=(op,oi,vr)=>{more=false;where=null;lost=0;view=0;const V0=VB[op.k]||VB.use,it=op.it,V=op.k==="kick"&&it?VB.kickit:it&&!V0.h?Object.assign({},V0,{h:"R"}):V0,good=it?fits0(it.id):win;let T=op.tgt&&op.tgt.c?W.A.find(A=>A.help===op.tgt.c)||f:op.tgt||f;
+ /* he lifts it for real, with whatever is on it: up it goes, his hands on it, and down again where it stood (if the plan is no good it
+    slips out of his hands). false: it is too heavy, or something is in the way: it only shakes */
+ const NOLIFT=typeof CH!=="undefined"&&CH.FIXED||/^$/,liftable=T=>!!T&&!T.per&&!T.ani&&T.fam!=="vehicle"&&!NOLIFT.test(T.k)&&!T.gear;
+ const hoist=(T,ta,te,P,good)=>{if(!liftable(T))return false;const L=[T];for(let i=0;i<L.length;i++)L[i].riders.forEach(r=>{const c=F.cueOf(r);if(!(c&&c.off)&&!L.includes(r))L.push(r)});
+  const cs=L.map(A=>F.cueOf(A));if(cs.some(c=>!c)||L.some(A=>A.per))return false;const B=W.box(T),vol=B.hx*B.hz*4*(B.y1-B.y0),ceil=W.env.indoor?9.2:99,tp=Math.max(...L.map(A=>W.box(A).y1)),bk=cs.map(c=>c.P.slice()),q0=hc.Q.slice();
+  let y=0;const max=vol<2.5?.8:vol<8?.55:.35;for(let h=.1;h<=max+.001;h+=.05){if(tp+h>ceil||!L.every(A=>W.posedFree(A.x,A.z,A.yaw,A.sl,L,(A.y||0)+h)))break;y=h}
+  const P2=P==="put"?"give":P==="give"?"reach":null;
+  for(const [h,p2] of[[y,P2],[y,null],[y*.55,P2],[y*.55,null]]){if(h<.15)continue;cs.forEach((c,i)=>{c.P=bk[i].slice();holdP(c,ta+.35);const p=lastP(c),x=p.x,z=p.z,b=p.y||0;c.P.push({t:ta+.85,x,y:b+h,z,ez:1},{t:te-(good?.62:.5),x,y:b+h,z},{t:te-(good?.12:.28),x,y:b,z,ez:good?1:0})});
+   hc.Q=q0.slice();if(p2){pose(hc,ta+.45,p2);pose(hc,te-.55,good?P:"oops")}else if(!good)pose(hc,te-.45,"oops");
+   const CK=mkCheck(F,W);let bad=false;for(let q=ta;q<=te+.05&&!bad;q+=.07)bad=cs.concat(hc).some(c=>CK.clash(c,q,CK.at(c,q)));if(bad)continue;
+   F.pop(ta+.5,"هيييلا هوب!",{a:"head",c:hc,dy:.9});F.snd(ta+.45,"pop");F.wob=(F.wob||[]).concat([{A:T,t0:ta+.9,t1:te-.65,k:"hold",s:.5}]);
+   const tl=te-(good?.12:.28),w=[B.x,(T.y||0)+.06,B.z];F.addFx("puff1",tl,tl+1.2,{a:"world",p:w},{s:good?.5:.9,col:0xe8e0d0});F.snd(tl,good?"pop":"boom");F.shk.push([tl,good?.06:.22,.25]);if(!good)F.pop(tl,"طاااخ!",{a:"world",p:[B.x,tp+.8,B.z]},"#ff4b5c");return true}
+  cs.forEach((c,i)=>{c.P=bk[i]});hc.Q=q0;return false};
+ const step=(op,oi,vr)=>{more=false;where=null;lost=0;view=0;const V0=VB[op.k]||VB.use,it=op.it,good=it?fits0(it.id):win;let V=op.k==="kick"&&it?VB.kickit:it&&!V0.h?Object.assign({},V0,{h:"R"}):V0,T=op.tgt&&op.tgt.c?W.A.find(A=>A.help===op.tgt.c)||f:op.tgt||f;
   if(op.k==="shade"&&!op.tgt)T=ppl.find(A=>!A.sup&&/^(shiver|sweat|cry|panic|stand|hot|phone)$/.test(A.st0))||T;
+  if(op.k==="lift"&&liftable(T))V=Object.assign({},V,{p:W.box(T).y1>1.9?"give":"put"});// (his hands on it, not over his head)
   if(V.m==="give"&&!T.per){T=ppl.find(A=>/^(cry|panic|shiver|sweat|stuck|angry|shocked)$/.test(A.st0))||ppl[0]||T}
   // the item itself is what he gets on, or what carries him (only when he does not name something of the scene to get on)
   const T0=T,at0=posAt(hc,t),fr0={x:at0.x,z:at0.z},mk=(b)=>{const k=oi+"|"+b;if(!GC.has(k)){let g=null;try{g=opt.gear?opt.gear(it,b):null;if(g)g.itid=it.id}catch(e){}GC.set(k,g)}return GC.get(k)};let G=null,gp=null,fl=null;
@@ -751,7 +765,7 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
    else if(X==="switch"||X==="zap"){F.addFx(X==="zap"?"zap1":"spark1",ta+u*.5,ta+u*.5+1,{a:"world",p:cp},{s:.5});F.snd(ta+u*.5,"snap")}
    else if(X==="stir"){F.addFx("steam",ta+.3,te+.4,{a:"world",p:[cx,top,cz]},{s:.6});F.addFx("bubbles",ta+.3,te,{a:"world",p:[cx,top,cz]},{s:.5})}
    else if(X==="cut"){F.addFx("spark1",ta+u*.5,ta+u*.5+.7,{a:"world",p:cp},{s:.4});F.snd(ta+u*.5,"snap")}
-   else if(X==="pull"||X==="push"||X==="lift"||X==="open"||X==="hold"){F.addFx("dust",ta+.2,te,{a:"world",p:[cp[0],0,cp[2]]},{col:0xd8d0c0,s:.5});if(T&&!T.per&&!T.fix&&T.fam!=="vehicle"&&!T.riders.length){F.wob=(F.wob||[]).concat([{A:T,t0:ta+.2,t1:te,k:X}])}}
+   else if(X==="pull"||X==="push"||X==="lift"||X==="open"||X==="hold"){F.addFx("dust",ta+.2,te,{a:"world",p:[cp[0],0,cp[2]]},{col:0xd8d0c0,s:.5});if(T&&!T.per&&!(X==="lift"&&hoist(T,ta,te,P,good))&&!T.riders.length)F.wob=(F.wob||[]).concat([{A:T,t0:ta+.2,t1:te,k:X==="lift"?"hold":X,s:cl(1.3/Math.max(TB.hx,TB.hz),.4,1)}])}
    else if(X==="use"||X==="sparkle"){F.addFx("sparkle",ta+u*.5,ta+u*.5+1.2,{a:"world",p:cp},{s:.6})}}
   /* how it went for this step: the problem gets a little better (right item) or worse (wrong one) */
   const tr=te+.05,mv=good?-Math.max(1,Math.round(m/Math.max(1,nOp-oi)*(win?1:.5))):1;m=cl(m+mv,win?1:2,11);F.meter.push([tr,m]);

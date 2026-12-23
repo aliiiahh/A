@@ -35,7 +35,7 @@ function make(X){
  function withHim(fn){const p=HP||posAt(hc,X.t),q=CW.poseBox(H.I,"stand");Object.assign(ghost,{I:H.I,x:p.x,z:p.z,y:HP?0:p.y||0,yaw:HP?HP.yaw:yawAt(hc,X.t),fp:q.all,sl:HP&&HP.ps?W.actSl(H.I,HP.ps):q.sl});W.A.push(ghost);bump();try{return fn()}finally{const i=W.A.indexOf(ghost);if(i>=0)W.A.splice(i,1);bump()}}
  const around=(A,fn)=>A===H?fn():withHim(fn);
  // how often any of these tracks touches anything from t0 to t1, with everybody as they really are then
- function clean(cs,t0,t1,most,hard){const CK=mkCheck(F,W);let n=0;for(const c of cs)for(let q=t0+.02;q<=t1;q+=.07)if(CK.clash(c,q,CK.at(c,q),null,!hard)&&++n>=(most||2))return n;return n}
+ function clean(cs,t0,t1,most,hard){const CK=mkCheck(F,W);let n=0;for(const c of cs)for(let q=t0+.02;q<=t1;q+=.07)if(CK.clash(c,q,CK.at(c,q),null,!hard&&!c.A.ani)&&++n>=(most||2))return n;return n}
  const settle=(A,c,t)=>{if(A===H)return;const p=posAt(c,t);A.x=p.x;A.z=p.z;A.y=p.y||0;A.yaw=yawAt(c,t)};
  // the first way of doing it (0, 1, 2…) that touches nothing; failing that the one that touches least, if that is next to nothing
  function best(n,build){let b=null;for(let v=0;v<n;v++){const s=X.snap(),r=build(v);if(r&&!r.bad)return r;if(r&&(!b||r.bad<b.bad))b={v,bad:r.bad};X.back(s);if(!r&&v&&v<n-2)v=n-2/* (no place for it: straight to the last way, on the spot) */}
@@ -71,9 +71,11 @@ function make(X){
   return around(A,()=>{const n0=n(p.x,p.z);if(!n0)return t;let b=null;for(const r of[.25,.45,.65,.85])for(let k=0;k<12;k++){const a=k*PI/6,x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r,q=n(x,z);if(q<n0&&(!b||q+r*1.5<b.s-1e-6)&&W.posedFree(p.x+Math.sin(a)*r*.5,p.z+Math.cos(a)*r*.5,cur,sl,[A]))b={x,z,s:q+r*1.5,r}}
    if(!b)return t;holdP(c,t);if(A.ani)pose(c,t,"walk");const d=.22+b.r*.5;c.P.push({t:t+d,x:b.x,z:b.z,y:0,ez:1});pose(c,t+d,A.ani?"idle":"stand");return t+d+.02})}
  /* he goes there round everything, turns to it and steps in; returns the time he is there (null: no way) */
+ const wide=A=>A.per?ST.r*Math.max(1.22,A.I.g.scale.x*.95):undefined;// (with room to spare round everybody, if there is any; a giant needs more)
  const lenOf=(p,pts)=>pts.reduce((s,q,i)=>{const a=i?pts[i-1]:p;return s+hyp(q.x-a.x,q.z-a.z)},0),detour=(p,pts)=>{const q=pts[pts.length-1];return lenOf(p,pts)>Math.max(8,hyp(q.x-p.x,q.z-p.z)*1.6+2.5)};// (nobody walks all the way round the set to help)
  function goTo(A,c,t,pl,fast){const p=posAt(c,t),idle=A.ani?"idle":"stand";
-  if(hyp(pl.x-p.x,pl.z-p.z)>.15){const pts=around(A,()=>W.path({x:p.x,z:p.z},pl,[A]));if(!pts||detour(p,pts))return null;const len=lenOf(p,pts),run=fast||len>7;t=walk(c,t,pts,run?4.2:2.8,run?"run":"walk",1.5);pose(c,t,idle)}
+  if(hyp(pl.x-p.x,pl.z-p.z)>.15){const bk=[c.P.slice(),c.Q.slice(),c.Y.slice()],P0=around(A,()=>[A.per?W.path({x:p.x,z:p.z},pl,[A],wide(A)):null,W.path({x:p.x,z:p.z},pl,[A])]).filter(q=>q&&!detour(p,q));if(!P0.length)return null;
+   for(let i=0;i<P0.length;i++){const pts=P0[i],len=lenOf(p,pts),run=fast||len>7,t1=walk(c,t,pts,run?4.2:2.8,run?"run":"walk",1.5);pose(c,t1,idle);if(i===P0.length-1||!clean([c],t,t1,1)){t=t1;break}[c.P,c.Q,c.Y]=bk.map(q=>q.slice())}}
   const a=pl.act,d=hyp(a.x-pl.x,a.z-pl.z);face(c,t,a.yaw,.3);t+=.3;
   if(d>.6&&A.per){t=walk(c,t,[{x:a.x,z:a.z}],2.2,"walk");pose(c,t,idle);face(c,t,a.yaw,.2);t+=.2}
   else if(d>.04){holdP(c,t);const dt=cl(d/1.4,.22,.9);if(A.ani)pose(c,t,"walk");c.P.push({t:t+dt,x:a.x,z:a.z,y:0,ez:1});t+=dt;if(A.ani)pose(c,t,"idle")}
@@ -114,15 +116,17 @@ function make(X){
  /* ---- on foot, from the right: they are walking already as we see them */
  function arriveFoot(cs,oi,o){o=o||{};const L=[];cs.forEach(c=>{const n=c==="crowd"?3:1;for(let j=0;j<n&&L.length<3;j++){const A=helper(c,CREW[c]?"crew":j);if(A)L.push({A,c})}});if(!L.length)return false;
   // (side by side they need two metres, one behind the other as much: a squad comes in as a triangle)
-  const n=L.length,WAYS=o.from?[[[o.from.x,o.from.z]]]:n===1?[[[11.6,2.8]]]:n===2?[[[10.95,3.85],[11.3,1.75]],[[10.95,1.75],[11.3,3.85]],[[10.95,2.8],[13.2,2.8]]]:[[[10.95,3.85],[11.1,1.72],[13,2.8]],[[10.95,1.72],[11.1,3.85],[13,2.8]],[[10.95,2.8],[13.2,3.75],[13.3,1.75]]],t0=X.t;
+  const n=L.length,WAYS=o.from?[[[o.from.x,o.from.z]]]:n===1?[[[11.6,2.8]],[[11.6,4]],[[11.6,1.5]],[[11.6,.2]],[[11.6,-1.4]]]:n===2?[[[10.95,3.85],[11.3,1.75]],[[10.95,1.75],[11.3,3.85]],[[10.95,2.8],[13.2,2.8]],[[10.95,.9],[11.3,-1.3]]]:[[[10.95,3.85],[11.1,1.72],[13,2.8]],[[10.95,1.72],[11.1,3.85],[13,2.8]],[[10.95,2.8],[13.2,3.75],[13.3,1.75]],[[10.95,.9],[11.1,-1.3],[13,-.2]]],t0=X.t;
   let R=null,top=-1,won=0;for(let w=0;w<WAYS.length;w++){const s=X.snap();R=enter(WAYS[w]);if(R.in0.length===n)break;if(R.in0.length>top){top=R.in0.length;won=w}X.back(s);R=null}
   if(!R)R=enter(WAYS[won]);const {cu,in0}=R;if(!in0.length)return false;const tE=R.tE;
   function enter(SLOT){const cu=[],in0=[];let tE=t0;for(let i=0;i<n;i++){const q=L[i],A=q.A,S=SLOT[i],e={x:o.from?S[0]:Math.min(11,S[0]),z:S[1]},o1=nextOf(q.c,oi),T=tgt(o1,[A])||f,V=o1&&!FIXK.test(o1.k)&&(!A.ani||BEAST(o1.k)[1]==="r")?(A.ani?VB.push:VB[o1.k]||VB.use):VB.look,no=[],run=q.c==="lion"||q.c==="dog",sp=[3,2.85,2.75][i]*(run?1.45:q.c==="giant"?1.15:1);let got=null;
    // (no way to stand close to it: in the free lane before the set, as near as can be, the way it walks or half turned to it)
    const lane0=[];for(const dx of[1.5,3,0,4.5,-1.5,6])for(const z of[2.85,3.5])for(const y of[at2(T.x-(T.x+dx),T.z-z),-PI/2,-PI*.7])lane0.push({x:cl(T.x+dx,-9,9.4),z,act:{x:cl(T.x+dx,-9,9.4),z,yaw:y},P:null,ln:1});
-   for(let k=0;k<13&&!got;k++){let pl=null;if(k<5)pl=withHim(()=>place(A,T,V,e,no));if(!pl){k=Math.max(k,5);while(lane0.length&&!pl){const q=lane0.shift();if(withHim(()=>W.posedFree(q.x,q.z,q.act.yaw,A.ani?turned(A.sl):W.poseSl(A.I,"stand"),[A])))pl=q}}if(!pl)break;no.push(pl);const pts=withHim(()=>W.path(e,pl,[A]));if(!pts||detour(e,pts))continue;
+   // (the lane is taken too: any free place in the set, the nearest to it first)
+   const any=[];for(let x=-9;x<9.5;x+=.8)for(let z=-3.6;z<3.7;z+=.6){const d=hyp(x-T.x,z-T.z);if(d>1.2&&d<7.5)any.push([d+hyp(x-e.x,z-e.z)*.3+(z<T.z-1?1.5:0),x,z])}any.sort((a,b)=>a[0]-b[0]);any.slice(0,70).forEach(([,x,z])=>{for(const y of[at2(T.x-x,T.z-z),-PI/2])lane0.push({x,z,act:{x,z,yaw:y},P:null,ln:1})});
+   for(let k=0;k<13&&!got;k++){let pl=null;if(k<5)pl=withHim(()=>place(A,T,V,e,no));if(!pl){k=Math.max(k,5);while(lane0.length&&!pl){const q=lane0.shift();if(withHim(()=>W.free(q.x,q.z)&&W.reach(e,q,[A])&&W.posedFree(q.x,q.z,q.act.yaw,A.ani?turned(A.sl):W.poseSl(A.I,"stand"),[A])))pl=q}}if(!pl)break;no.push(pl);for(const rr of A.per?[wide(A),undefined]:[undefined]){if(got)break;const pts=withHim(()=>W.path(e,pl,[A],rr));if(!pts||detour(e,pts))continue;
     for(const d of i?[0,.4,.8,1.2,1.7]:[0]){const go=d&&!IN,c=cue(A,S[0]+(go?d*sp:0),S[1],-PI/2+FW(A),d&&!go?(A.ani?"idle":"stand"):"walk",0);/* (in the open the next one has farther to come; in a room he waits a moment) */c.P[0].t=t0;c.on=[t0,1e9];F.cues.push(c);let t=walk(c,go?t0:t0+d,go?[{x:S[0],z:S[1]}].concat(pts):pts,sp,run?"run":"walk");pose(c,t,A.ani?"idle":"stand");face(c,t,pl.ln?pl.act.yaw:at2(T.x-pl.x,T.z-pl.z),.3);t+=.3;
-     if(!clean([c],t0,t+.25,1,1)){got={c,t,pl};A.next=pl.ln||A.ani&&V!==VB.push?null:{pl,T,k:o1&&o1.k};break}F.cues.pop()}}
+     if(!clean([c],t0,t+.25,1,1)){got={c,t,pl};A.next=pl.ln||A.ani&&V!==VB.push?null:{pl,T,k:o1&&o1.k};break}F.cues.pop()}}}
    if(!got){if(!i)break;continue}
    A.x=got.pl.x;A.z=got.pl.z;A.y=0;settle(A,got.c,got.t);W.A.push(A);bump();q.t=got.t;cu.push(got.c);in0.push(q);tE=Math.max(tE,got.t)}return{cu,in0,tE}}
   const A=in0[0].A,c=cu[0],tA=in0[0].t,k0=in0[0].c;
@@ -152,12 +156,12 @@ function make(X){
   X.t=te;settle(A,cu,te);bump();return true}
  /* ---- on wheels, from the right: the straight way in that brings it nearest to what it came for. It stops well short of everybody,
          and the hero, if he is standing in its way, gets out of it: he has seen it coming */
- function lane(A,T,yaw,gap,him){const sl=A.sl.map(b=>b&&(yaw?{x0:-b.x1,x1:-b.x0,z0:-b.z1,z1:-b.z0,y0:b.y0,y1:b.y1}:b)).filter(Boolean),x0=Math.min(...sl.map(b=>b.x0)),OB=[];let bst=null;
+ function lane(A,T,yaw,gap,him,far){const sl=A.sl.map(b=>b&&(yaw?{x0:-b.x1,x1:-b.x0,z0:-b.z1,z1:-b.z0,y0:b.y0,y1:b.y1}:b)).filter(Boolean),x0=Math.min(...sl.map(b=>b.x0)),OB=[];let bst=null;
   const eye=B=>{if(W.FLAT.test(B.k)||B===A)return;const m=B.per||B.ani?.75:.15;W.slabs(B).forEach(s=>{const ex=Math.abs(s.hx*s.c)+Math.abs(s.hz*s.s),ez=Math.abs(s.hx*s.s)+Math.abs(s.hz*s.c);OB.push([s.x+ex,s.z-ez-m,s.z+ez+m,s.y0,s.y1,B.per||B.ani?.5:0])})};
   if(him)withHim(()=>W.A.forEach(eye));else W.A.forEach(eye);
   const TB=W.box(T),tx=TB.x+Math.abs(TB.hx*TB.c)+Math.abs(TB.hz*TB.s);
   for(let z=-3.1;z<=3.45;z+=.4){let x=tx+gap-x0;for(const b of sl)for(const o of OB)if(o[4]>b.y0+.02&&o[3]<b.y1&&o[2]>z+b.z0&&o[1]<z+b.z1)x=Math.max(x,o[0]+Math.max(gap,o[5])-b.x0);
-   const nose=x+x0;if(nose>9)continue;const s=x+Math.abs(z-TB.z)*.4+Math.max(0,z-TB.z-.5)*.8;if(!bst||s<bst.s)bst={x,z,s,nose,tx,w0:z+Math.min(...sl.map(b=>b.z0)),w1:z+Math.max(...sl.map(b=>b.z1))}}
+   const nose=x+x0;if(nose>(far?11.4:9))continue;const s=x+Math.abs(z-TB.z)*.4+Math.max(0,z-TB.z-.5)*.8;if(!bst||s<bst.s)bst={x,z,s,nose,tx,w0:z+Math.min(...sl.map(b=>b.z0)),w1:z+Math.max(...sl.map(b=>b.z1))}}
   return bst}
  // he jogs out of the way of it (to a free place beside what the trouble is, off the road): null if there is none
  function aside(cu,L,T,t0,te){const p=posAt(hc,t0);if(p.y>.06)return null;const off=s=>s.x<L.tx+.1||s.z>L.w1+1.1&&s.x<L.nose,bk=[hc.P.slice(),hc.Q.slice(),hc.Y.slice()],S=[];
@@ -170,7 +174,7 @@ function make(X){
   A.help=c==="ambulance"?"ambulance:car":c;A.car=1;const t0=X.t,D=22,dt=back?2.8:2.5,te=t0+dt+.75;let L=null,cu=null,mv=null;
   const come1=q=>{cu=cue(A,q.x+D,q.z,yaw,null,0);cu.on=[t0,1e9];cu.P=[{t:t0,x:q.x+D,z:q.z,y:0},{t:t0+dt,x:q.x,z:q.z,y:0,eo:1}];F.cues.push(cu)};
   // first as if he were not there: is he in its way (or would it hide him)? then he has to have somewhere to go
-  for(const him of[0,1]){L=lane(A,T,yaw,gap,him);if(!L)continue;come1(L);A.x=L.x;A.z=L.z;A.y=0;A.yaw=yaw;W.A.push(A);bump();const hp=posAt(hc,t0);if(!him&&hp.x>L.tx-.3&&hp.z<L.w1+1.1&&(mv=aside(cu,L,T,t0,te)))break;if(!clean([cu,hc],t0,te))break;F.cues.pop();W.A.splice(W.A.indexOf(A),1);bump();L=null}
+  for(const [him,far] of[[0,0],[1,0],[0,1],[1,1]]){L=lane(A,T,yaw,gap,him,far);if(!L)continue;come1(L);A.x=L.x;A.z=L.z;A.y=0;A.yaw=yaw;W.A.push(A);bump();const hp=posAt(hc,t0);if(!him&&hp.x>L.tx-.3&&hp.z<L.w1+1.1&&(mv=aside(cu,L,T,t0,te)))break;if(!clean([cu,hc],t0,te))break;F.cues.pop();W.A.splice(W.A.indexOf(A),1);bump();L=null}
   if(!L)return false;if(W.env.side)F.side=1;
   // it comes: seen from ahead of it as it tears along, then from the side as it pulls up by what it came for
   const tc=t0+1.15,y=Math.min(1.9,A.fp.y1*.5),len=A.fp.x1-A.fp.x0,q0=posAt(cu,t0),q1=posAt(cu,tc),dd=8.5+len*.45;F.shots.push({t0,t1:tc,fol:cu,co:[H,T],a:Object.assign(aim([q0.x-(back?0:len*.15),y,q0.z],-46,5,dd*1.06,34),{fol:cu}),b:Object.assign(aim([q1.x-(back?0:len*.15),y,q1.z],-34,7,dd*.94,34),{fol:cu})});
@@ -191,9 +195,10 @@ function make(X){
    const w=(A.help==="helicopter"?3.4*A.I.g.scale.x:Math.max(-b.x0,b.x1))+W.ext(W.box(T),1,0)+.25;if(IN)for(const dx of[w,w+.8,-w,-w-.8])for(const z of[T.z+.6,1,2,-1])for(const y0 of[4.1,4.7,5.3]){const x=T.x+dx,y=y0-b.y0;if(Math.abs(x)>10.5||y+b.y1>ceil||lamp(x,y,z,b)||!W.posedFree(x,z,PI,A.sl,[A],y))continue;return{x,y,z,by:1}}return null})}
  function arriveAir(c,oi){const A=opt.help(c,0);if(!A)return false;A.help=c;const o1=nextOf(c,oi),T=tgt(o1,[A])||f,t0=X.t;let cu;
   if(c==="plane"){cu=cue(A,60,-2,PI,null,60);cu.on=[t0,1e9];F.cues.push(cu);X.t=pass(A,cu,t0,oi);return true}
-  const q=hang(A,T,HANG[c]||1.6,c==="drone"&&(!o1||o1.k==="film"));if(!q)return false;const sx=IN?Math.min(12.6,q.x+10):q.x+14,sy=IN?Math.min(q.y+.8,9.2-A.fp.y1):q.y+3.4,slow=c==="cloud"||c==="balloon",d=slow?2.5:1.9;
+  const q=hang(A,T,HANG[c]||1.6,c==="drone"&&(!o1||o1.k==="film"));if(!q)return false;let sx=IN?Math.min(12.6,q.x+10):q.x+14;const sy=IN?Math.min(q.y+.8,9.2-A.fp.y1):q.y+3.4,slow=c==="cloud"||c==="balloon",d=slow?2.5:1.9;
   cu=cue(A,sx,q.z,PI,null,sy);cu.on=[t0,1e9];cu.P=[{t:t0,x:sx,z:q.z,y:sy},{t:t0+d,x:q.x,z:q.z,y:q.y+.45,eo:1},{t:t0+d+.55,x:q.x,z:q.z,y:q.y,ez:1}];if(c==="ufo"||c==="helicopter"||c==="drone")cu.Y=[{t:t0,v:PI,d:0}];F.cues.push(cu);
-  if(clean([cu],t0,t0+d+.6))return false;A.by=q.by?T:null;A.x=q.x;A.y=q.y;A.z=q.z;A.yaw=PI;W.A.push(A);bump();
+  // (something in its way on the right of a room: from the left then)
+  if(clean([cu],t0,t0+d+.6)){if(!IN)return false;sx=Math.max(-12.6,q.x-10);cu.P[0].x=sx;if(clean([cu],t0,t0+d+.6))return false}A.by=q.by?T:null;A.x=q.x;A.y=q.y;A.z=q.z;A.yaw=PI;W.A.push(A);bump();
   // (outdoors we see it come: from below, against the sky; then all of it over what it came for)
   const te=t0+d+(HELLO[c]?1.6:1.05),tc=IN?t0:t0+d*.55,P=grpPts(W,T).concat(span(A,q));cu.bob=IN?.03:.07;
   if(!IN){const a0=posAt(cu,t0),a1=posAt(cu,tc),m=(A.fp.y0+A.fp.y1)/2,dd=8+(A.fp.x1-A.fp.x0)*.7;F.shots.push({t0,t1:tc,fol:cu,co:[T,H],a:Object.assign(aim([a0.x-1,a0.y+m,a0.z],-30,-5,dd,34),{fol:cu}),b:Object.assign(aim([a1.x-1,a1.y+m,a1.z],-16,-4,dd*.96,34),{fol:cu})})}
@@ -403,4 +408,4 @@ function MORE(E){
  return{step(op,oi){const t0=X.t,l=F.caps[F.caps.length-1];let cap=null;if(op.cap||!l){cap={t0,t1:0,txt:op.cap||"",ic:null};F.caps.push(cap)}
   const ok=op.k==="come"?E.come(op,oi):op.k==="leave"?leave(op,oi):op.k==="go"?act(Object.assign({},op,{k:"look",auto:0}),oi):act(op,oi);
   if(!ok)return false;(cap||l).t1=X.t;X.prev=op;return true}}}
-return{make,HELLO,CRY,HORN,CREW}})();
+return{make,HELLO,CRY,HORN,CREW,FIXED}})();

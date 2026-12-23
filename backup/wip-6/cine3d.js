@@ -325,7 +325,7 @@ function cine(T,plan,sc,opt){
  const hcue=W.hero?F.cueOf(W.hero.A):null;
  // (what a tug adds to a thing is taken off again before the next picture: it must never add up)
  const WB=[];function unwob(){while(WB.length){const [m,x,y,z]=WB.pop();m.position.x-=x;m.position.y-=y;m.rotation.z-=z}}
- function wobAt(t){(F.wob||[]).forEach(w=>{if(t<w.t0||t>w.t1)return;const m=w.A.I.model,s=w.s||1,up=w.k==="lift",x=w.k==="pull"?Math.sin(t*18)*.03*s:0,y=up?Math.max(0,Math.sin((t-w.t0)*3))*.12*s:0,z=up?0:Math.sin(t*26)*.035*s;m.position.x+=x;m.position.y+=y;m.rotation.z+=z;WB.push([m,x,y,z])})}
+ function wobAt(t){(F.wob||[]).forEach(w=>{if(t<w.t0||t>w.t1)return;const m=w.A.I.model,s=w.s||1,up=w.k==="lift",x=w.k==="pull"?Math.sin(t*18)*.03*s:0,y=up?Math.max(0,Math.sin((t-w.t0)*3))*.06*s:0,z=up?0:Math.sin(t*26)*.035*s;m.position.x+=x;m.position.y+=y;m.rotation.z+=z;WB.push([m,x,y,z])})}
  /* what a helper's machine does: its wheels roll by the road it covers, its boom, its beam, its bucket and its flame go where the film sends them */
  const sm01=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
  function machine(c,t,p){const A=c.A,I=A.I,R=I.R,g=I.g,s=g.scale.x||1;

@@ -52,6 +52,15 @@ async function watch(part) {
     titles.forEach((t, i) => { const q = PL[i % 4]; check(t, Object.assign({ outcome: OC[(i >> 2) % 4] }, q), { cam: i % 5 === 0 }); if (i % 4 === 0) check(t, Object.assign({ outcome: OC[(i >> 2) % 4] }, REPORT), { verbs: ["rise", "eat"], cam: i % 8 === 0 }); });
   }
 
+  // played at sixty pictures a second: what is pulled at or lifted shakes in its place, and stands just where it stood when that is over
+  if (part === "fix") for (const [t, text] of [["الطابعة علقت", "سحبت الطابعة ورفعتها"], ["الكنب انفتق", "رفعت الكنب ودفيته"], ["المكيف مات", "شلت المكيف وسحبته"]]) {
+    const v = film(titles.find(x => x.startsWith(t)), { outcome: "backfire", props: [], text }); if (!v) continue;
+    for (const w of v.film.wob || []) {
+      const m = w.A.I.model; v.at(Math.max(0, w.t0 - .1)); const y0 = m.position.y, x0 = m.position.x; let up = 0;
+      for (let q = w.t0 - .05; q < w.t1; q += 1 / 60) { v.at(q); up = Math.max(up, m.position.y - y0); }
+      v.at(w.t1 + .02); if (up > .5 || Math.abs(m.position.y - y0) > .15 || Math.abs(m.position.x - x0) > .15) bad.push("«" + text + "»: " + w.A.k + " goes up " + up.toFixed(2) + " and stays at " + (m.position.y - y0).toFixed(2)); }
+    v.dispose(); }
+
   if (part === "verbs1" || part === "verbs2") {
     const acts = Object.keys(LEX.byK), half = part === "verbs1" ? 0 : 1;
     acts.forEach((k, i) => { if (i % 2 !== half) return; const a = LEX.byK[k], it = cat.find((x, j) => LEX.afford(x.id) === k && j % 3 === i % 3) || cat[(i * 37) % cat.length];
