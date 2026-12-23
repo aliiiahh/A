@@ -84,7 +84,7 @@ let curV3=null;
 const SPL={};
 function sprList(id){if(SPL[id])return SPL[id];const px=buildSprite(SPEC[id]||SPEC.bulb),L=[],N=px.length,DP=Math.max(2,Math.round(5*N/24));px.forEach((row,y)=>row.forEach((c,x)=>{if(!c)return;for(let z=0;z<DP;z++)L.push([(x-(N-1)/2)/N,((N-1)/2-y)/N,(z-(DP-1)/2)/N,1/N,1/N,1/N,z===DP-1?c:hexMix(c,-.14*(DP-1-z))])}));return SPL[id]=L}
 /* the picked item's own pixel picture (the one on its bag card): its catalogue icon when it has one */
-const icOf=p=>{const ic=String(p.icon||"");let q=/^c_/.test(ic)?ic.slice(2):null;try{if(!q&&window.IC&&IC.idFor)q=IC.idFor(String(p.label||""),ic,p.id)}catch(e){}return q&&SPEC["c_"+q]?"c_"+q:(SPEC[ic]?ic:null)};
+const icOf=p=>{const ic=String(p.icon||"");/* (a hat, a sword: no picture of it in the bag, but a model for his hand) */if(/^c_/.test(ic)&&!SPEC[ic]&&typeof ITEM3D!=="undefined"&&ITEM3D.has(ic))return ic;let q=/^c_/.test(ic)?ic.slice(2):null;try{if(!q&&window.IC&&IC.idFor)q=IC.idFor(String(p.label||""),ic,p.id)}catch(e){}return q&&SPEC["c_"+q]?"c_"+q:(SPEC[ic]?ic:null)};
 function cine(T,plan,sc,opt){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(34,16/9,.1,220),fx=MD3.FXSys(scene),own=[];
  const spec=opt.spec||(typeof SSPEC!=="undefined"?SSPEC.forScenario(sc):null)||{place:"desert",time:"day",weather:"clear",objects:[{k:"crate",st:"broken",x:0,z:0}],focus:0};
@@ -633,7 +633,7 @@ let s=1;const hc=W.hero&&F.cueOf(W.hero.A);
    scene.traverse(o=>{if(o.isMesh&&o.geometry&&!o.geometry.userData.keep)o.geometry.dispose()})}};
  if(typeof PATCH!=="undefined")ITM.forEach(x=>{if(!x.it.keys.some(k=>k.m==="shade"))return;try{const c=x.it.p.c;x.br=PATCH.brolly(c&&BK3.gy?BK3.mixC(c,0xd3262b,.45):0xd3262b,own);x.br.visible=false;scene.add(x.br)}catch(e){console.warn("patch: "+e.message)}});
  if(patches.length){patches.sort((a,b)=>a.p.t-b.p.t);patches.forEach(q=>{try{const p=q.p,it=ITM.find(x=>x.it.p.id===p.id),c=F.cueOf(p.A);patches.forEach(o=>{if(o.g)o.g.visible=true});actAt(p.t+(p.md||0)+.02);
-   const col=it&&it.it.p.c!=null?it.it.p.c:null;p.col=p.kind==="sew"?0xe8423f:p.kind==="tape"?(col!=null?BK3.mixC(col,0xaab4c8,.6):0xaab4c8):p.kind==="cover"?(col!=null?col:0xa83232):col!=null&&!/rope/.test(it.id)?BK3.mixC(col,0xb88a4c,.25):0xa8743c;
+   const col=it&&it.it.p.c!=null?it.it.p.c:null;p.col=p.kind==="sew"?0xe8423f:p.kind==="tape"?(col!=null?BK3.mixC(col,0xaab4c8,.6):0xaab4c8):p.kind==="cover"?(col!=null?col:p.tint!=null?p.tint:0xa83232):col!=null&&!/rope/.test(it.id)?BK3.mixC(col,0xb88a4c,.25):0xa8743c;
    if(p.kind==="cover"){const w=p.A.per?p.A:(p.A.riders||[]).find(r=>r.per);if(w){const z=CF.posAt(F.cueOf(w),p.t);p.slim=W.A.some(B=>B!==w&&B!==w.sup&&!CW.FLAT.test(B.k)&&W.box(B).y0<1.2&&W.cdist(W.box(B),z.x,z.z)<.95)}}
    q.g=PATCH.make(p,p.A,CF.yawAt(c,p.t),own)}catch(e){console.warn("patch: "+e.message)}});patches.forEach(o=>{if(o.g)o.g.visible=false})}
  // (where a rope is tied: that very point of the thing, as it stands when the knot is made)

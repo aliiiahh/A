@@ -76,10 +76,27 @@ const CAR = "السيارة غرزت", CAKE = "الكيكة طاحت", SAYS = [
   [CAKE, "حط الكيكة فوق الطاولة", "put cake ⇄ round_table @on"], [CAKE, "ضع الكعكة فوق المائدة", "put cake ⇄ round_table @on"], [AC, "أنزع المكيف من الجدار", "remove ac"],
   // things act, change and go where he says
   [CAR, "خليت السيارة ترقص", "dance pickup"], [CAR, "السيارة تطير", "fly pickup"], [CAR, "اقلب السيارة", "flip pickup"], [CAR, "انسخ السيارة", "copy pickup"], [CAR, "جمّد السيارة", "freeze pickup"], [CAR, "حول السيارة إلى ديناصور", "become pickup → dino"],
+  // 6.2.1: up on the roof with it, wrapped, licked, caught, run away, and what came of it
+  [FRIDGE, "طلعت الثلاجة فوق السطح", "put fridge ⇄ house* @on"], [CAR, "علقت السيارة في النخلة", "put pickup ⇄ palm* @hang"], [CAR, "ركبت النخلة", "climb palm*"], [CAR, "لفيت السيارة بالبلاستيك", "cover pickup"], [CAKE, "لحست الكيكة من الأرض", "eat cake @mouth"],
+  [HOLE, "رميت سنارة وصدت الجوال", "throw | take phone"], [FRIDGE, "خليت الثلاجة تركض في البيت", "run fridge"], [CAR, "نفخت عليها وطارت السيارة", "blow | fly pickup"], [CAKE, "عملت من نفسي كيكة", "become → cake"], [AC, "فكيت المكيف", "remove ac"],
   [FRIDGE, "ارميها في المسبح", "throw fridge ⇄ pool*"], [FRIDGE, "ارميها على القرد", "throw fridge ⇄ monkey*"], [FRIDGE, "صغّر الثلاجة وحطها في جيبي", "shrink fridge | put fridge"],
 ];
 test("6.2: the plan is acted literally, in Saudi, formal Arabic, Egyptian and Levantine", () => {
   assert.deepEqual(SAYS.map(([s, t]) => t + " ⟶ " + acted(s, t)), SAYS.map(([, t, w]) => t + " ⟶ " + w));
+});
+test("6.2.1: creatures and storms come and do it themselves, he gets on their backs, and a hat goes on whatever he says", () => {
+  // («who» does «what» to «whom»; mount: he is up on it)
+  const who = (title, text, steps) => { const W = set(title); return CF.readPlan(Object.assign({ text, props: [] }, steps ? { steps } : {}), W, []).map(o => o.rig === "act" ? o.a.k + " " + o.do + (o.b ? " " + nm(W, o.b) : "") : o.rig === "appear" ? "+" + o.a.k : o.rig === "mount" ? "up " + o.a.k : o.rig === "drag" ? o.b.k + " drags " + o.a.k : o.rig === "effect" ? "fx " + o.fx + (o.tgt ? " " + nm(W, o.tgt) : "") : o.k + (o.it && !o.it.quiet ? " «" + o.it.label + "»" : "") + (o.tgt ? " " + nm(W, o.tgt) : "") + (o.rel ? " @" + o.rel : "")).join(" | "); };
+  const L = [[CAR, "جا إعصار وشال السيارة", "+tornado | tornado lift pickup"], [CAR, "جبت زرافة ترفع السيارة", "+giraffe | giraffe lift pickup"], [CAR, "جا الديناصور وشال السيارة", "+dino | dino lift pickup"], [CAR, "الفيل سحب السيارة", "+elephant | elephant drags pickup"],
+    [CAR, "خليت الدب يدف السيارة", "+bear | bear push pickup"], [CAR, "انادي بطريق عملاق يجلس فوق السيارة", "+penguin | penguin sit pickup"], [HOLE, "نزلت فار يجيب الجوال", "+mouse | mouse take phone"], [CAR, "الديناصور يرقص", "+dino | dino dance"],
+    [CAR, "ركبت الفيل", "up elephant"], [CAR, "ركبت على ظهر النسر", "up eagle"], [CAR, "طلعت فوق الجبل", "up mountain"], [CAR, "رميت القرد على السيارة", "throw monkey*"], [CAR, "القدر فار", "shout"],
+    [FRIDGE, "البس الثلاجة قبعة", "put «قبعة» fridge @on"], [CAR, "لبست تاج", "wear «تاج»"], [CAR, "ضربت السيارة بالسيف", "hit «سيف» pickup"]];
+  assert.deepEqual(L.filter(q => q[2] !== "shout").map(([s, t]) => t + " ⟶ " + who(s, t)), L.filter(q => q[2] !== "shout").map(([, t, w]) => t + " ⟶ " + w));
+  assert.ok(!/mouse/.test(who(CAR, "القدر فار")));   // («the pot boiled over» is no mouse)
+  // the same from the server's steps: what is said of a thing is the thing's doing; the weather happens; nobody is called who is there already
+  const S = [[[{ do: "fly", a: "pickup" }], "pickup fly"], [[{ do: "come", by: "wind" }, { do: "hit", by: "lightning", a: "pickup" }], "fx whirl | fx electric pickup"], [[{ do: "sleep", by: "pickup" }], "pickup sleep"], [[{ do: "come", by: "hurricane" }, { do: "lift", by: "hurricane", a: "pickup" }], "+tornado | tornado lift pickup"],
+    [[{ do: "wear", a: "pickup", with: "hat" }], "put «قبعة» pickup @on"], [[{ do: "ride", a: "bear" }, { do: "dance", by: "bear" }], "up bear | bear dance"]];
+  assert.deepEqual(S.map(([s]) => who(CAR, "سويت شي ما ينفهم", s)), S.map(q => q[1]));
 });
 test("what the game did not understand is told to the server, with what is on the set and its state", () => {
   const ask = (s, t) => { const u = CF.unread(D.sc.find(x => x.t.startsWith(s)), t, []); return u; };

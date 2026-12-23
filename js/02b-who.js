@@ -12,6 +12,13 @@ const WHO=(()=>{
     plan says nothing more · names in Arabic (without ال; + = only with ال), and in English */
  const C=(g,m,e,l,a,ar,en)=>({g,m,e,l,a,ar:ar.split("|"),en:en.split("|")});
  const CAST={
+  // (m "odd": creatures the cast has no players for; they stand on the set as models of odds3d.js and act there themselves)
+  dino:C("m","odd","🦖","الديناصور","scare","ديناصور|دينصور|تنين","dinosaur|dino|dragon"),elephant:C("m","odd","🐘","الفيل","pull","فيل|افيال","elephant"),monkey:C("m","odd","🐒","القرد","play","قرد|سعدان|غوريلا","monkey|gorilla"),
+  giraffe:C("f","odd","🦒","الزرافة","look","زرافه|زرافات","giraffe"),penguin:C("m","odd","🐧","البطريق","dance","بطريق|بطاريق","penguin"),bear:C("m","odd","🐻","الدب","push","+دب|باندا","bear|panda|polar bear"),
+  rabbit:C("m","odd","🐰","الأرنب","jump","ارنب|ارانب","rabbit|bunny"),duck:C("f","odd","🦆","البطة","dance","+بطه|+وزه","duck|goose|swan"),mouse:C("m","odd","🐭","الفار","take","+فار|+فيران|جرذ","mouse|rat|hamster"),frog:C("m","odd","🐸","الضفدع","jump","ضفدع|ضفادع","frog|toad"),
+  octopus:C("m","odd","🐙","الأخطبوط","hold","اخطبوط","octopus|squid"),spider:C("m","odd","🕷️","العنكبوت","scare","عنكبوت|عناكب","spider"),eagle:C("m","odd","🦜","الببغاء","say","ببغاء","parrot|owl"),bee:C("f","odd","🐝","النحلة","scare","نحله|+نحل","bee|wasp"),
+  turtle:C("f","odd","🐢","السلحفاة","help","سلحفاه|سلاحف","turtle|tortoise"),snake:C("m","odd","🐍","الثعبان","scare","ثعبان|ثعابين|افعي","snake"),shark:C("m","odd","🦈","القرش","eat","+قرش|+حوت|دلفين","shark|whale|dolphin"),
+  tornado:C("m","odd","🌪️","الإعصار","lift","اعصار|+زوبعه","tornado|hurricane|cyclone|twister"),snowman:C("m","odd","⛄","رجل الثلج","cool","رجل ثلج","snowman"),
   firetruck:C("x","car","🚒","سيارة الإطفاء","spray","سياره اطفاء|دفاع مدني|+اطفاء|مطافي|سياره مطافي|رجال اطفاء|فرقه اطفاء|اطفاييه|سياره دفاع مدني","fire truck|firetruck|fire engine|fire department|fire brigade|firefighters|firemen|civil defense|civil defence"),
   ambulance:C("x","car","🚑","الإسعاف","heal","اسعاف|سياره اسعاف|هلال احمر|مسعفين|مسعف","ambulance|paramedics|paramedic|medics|medic|red crescent"),
   towtruck:C("m","car","🛻","الونش","pull","ونش|سطحه|سياره سحب|ساحبه|سياره ونش","tow truck|towtruck|wrecker|flatbed|winch truck"),
@@ -71,10 +78,10 @@ const WHO=(()=>{
   ["drive","سوق","ساق","سقت سقنا","ساقت","drive drives drove ride rides rode"],["take","اخذ خطف سرق لقط صيد حمل نقل","اخذ خذا خطف سرق لقط صاد حمل نقل","خذيت صدت","خذت صادت","take takes took steal steals stole snatch snatched carry carries carried capture captured abduct abducts abducted kidnap"],
   ["bite","عض نبح نطح","عض نبح نطح","","عضت","bite bites bit bark barks barked"],["order","نظم رتب صفر حرس وجه","نظم رتب صفر حرس وجه","","","organize organized direct directs directed guard guards guarded whistle whistled"],
   ["pour","مطر","امطر مطر","","امطرت مطرت","rain rains rained"],["magic","سحر حقق","سحر حقق","","","grant grants granted"],["lift","","شال","شلنا","شالت",""],["shout","","صاح","صحنا","صاحت",""],["crash","صدم دعم","صدم دعم","","","crash crashes crashed"]];
- const SELF=/^(fly|dance|jump|spin|shake|rise|fall|leave|vanish|grow|shrink|blast|burn|freeze|melt|sink|split|copy|sing)$/,UNTIL=/^(?:لين|الين|حتي|لما|عشان|علشان|كي|لكي|قبل|بعد|ما|لا|لن|لم|ان|لو|اذا|يمكن|بدل)$/;
+ const SELF=/^(fly|dance|jump|spin|shake|rise|fall|leave|run|vanish|grow|shrink|blast|burn|freeze|melt|sink|split|copy|sing)$/,UNTIL=/^(?:لين|الين|حتي|لما|عشان|علشان|كي|لكي|قبل|بعد|ما|لا|لن|لم|ان|لو|اذا|يمكن|بدل)$/;
  const INTR=new Set(["come","leave","fly","fall","stand","wake","cry","laugh","cheer","clap","look","angry","panic","faint","dance","sing","jump","run","hide","sleep","sit","climb","rise","shout","pray","play","drive","help","film"]);
  /* what each kind of creature or machine can do at all: «ضحك» is never the truck's */
- const CAN={car:/^(come|leave|run|pull|push|lift|take|suck|spray|pour|extinguish|fill|cool|wash|repair|help|heal|dig|bury|crash|hit|smash|remove|open|order|shout|go|cover|sweep|scare|chase|put|give|throw|bring|drive|spin|rise|whistle|stop|move|blast|burn|expel|tidy|build|wait|seek|check|swap|connect|fetch)$/,
+ const CAN={odd:/^(come|leave|run|go|jump|climb|sit|sleep|stand|wake|eat|drink|pull|push|lift|take|hit|kick|bite|scare|shout|say|sing|dance|cheer|clap|laugh|cry|fall|look|chase|hide|hold|dig|help|fly|rise|panic|angry|sweep|smash|remove|calm|bring|fetch|throw|spin|play|repair|heal|build|blast|burn|blow|spray|cool|open|carry|move|crash|shake|swim|insert|enter|seek|swallow|clean|wash|drive|order|hug)$/,car:/^(come|leave|run|pull|push|lift|take|suck|spray|pour|extinguish|fill|cool|wash|repair|help|heal|dig|bury|crash|hit|smash|remove|open|order|shout|go|cover|sweep|scare|chase|put|give|throw|bring|drive|spin|rise|whistle|stop|move|blast|burn|expel|tidy|build|wait|seek|check|swap|connect|fetch)$/,
   fly:/^(come|leave|fly|rise|run|pull|push|lift|take|remove|spray|pour|extinguish|cool|film|look|help|repair|heal|put|give|throw|spin|scare|chase|hold|crash|hit|smash|heat|blow|suck|bring|dance|drive|switch|cover)$/,
   beast:/^(come|leave|run|jump|climb|sit|sleep|stand|wake|eat|drink|pull|push|lift|take|hit|kick|bite|scare|shout|dance|cheer|fall|look|chase|hide|hold|dig|help|fly|panic|angry|sweep|smash|remove|calm|bring|throw|spin|play)$/};
  /* ---- the forms: every form of a verb -> who it can be ----
@@ -139,7 +146,10 @@ const WHO=(()=>{
    if(FROM.test(w)){T.push({t:"from",w:i});continue}if(ON.test(w)){T.push({t:"on",w:i});continue}if(AND.test(w)){T.push({t:"and",w:i});continue}
    const wa=/^[وف]/.test(w);if(HERO.test(w)){T.push({t:"n",hero:1,w:i,wa});continue}if(WE.test(w)){T.push({t:"n",we:1,w:i,wa});continue}if(ALL.test(w)){T.push({t:"n",all:"all",w:i,wa});continue}if(PRO.test(w)){T.push({t:"pro",w:i});continue}
    const it=item.get(i);if(it!=null&&!/^(زميل|ناقه|ناقة)$/.test(it)){if(!(T.length&&T[T.length-1].t==="item"&&T[T.length-1].nm===it))T.push({t:"item",nm:it,w:i});continue}
-   const v=verb(w,lex.get(i)),q=noun(ws,i,loose||it!=null),plain=v&&/^[a-z]/.test(w);
+   // («على ظهر الفيل»: his back, nobody appeared · «نزلت فار يجيبه»: he sent it down · «بطريق عملاق»: a huge one)
+   if(w==="ظهر"&&i&&ON.test(ws[i-1].w))continue;const lt=T[T.length-1];if(/^(?:عملاق|عملاقه)$/.test(w)&&lt&&lt.t==="n"&&lt.c&&lt.c!=="giant"&&lt.w+(lt.n||1)===i||w==="عملاقه"&&i&&!/^(?:ال)?(?:امراه|حرمه|بنت|عجوز)$/.test(ws[i-1].w)||w==="عملاق"&&i&&!T.some(x=>x.w===i-1)&&!lex.has(i-1)&&!/^(?:مارد|رجل|شخص|واحد|و|ثم)$/.test(ws[i-1].w)){R.own.add(i);continue}
+   const sent=/^[وف]?(?:نزل|دخل|طلع|رسل|ارسل|اطلق|فلت)(?:ت|نا)$/.test(w)&&ws[i+2]&&/^[يت]/.test(ws[i+2].w)&&(noun(ws,i+1,true)||{}).c&&!/^ال/.test(ws[i+1].w);
+   const v=sent?verb("جبت","bring"):verb(w,lex.get(i)),q=noun(ws,i,loose||it!=null),plain=v&&/^[a-z]/.test(w);
    // both a verb and a name (قط، طير، جيب، اسد): with ال, in two words, or right after «جبت» it is the name
    if(q&&(!v||q.al||q.n>1||loose&&!v.suf||plain&&q.c)){T.push(Object.assign({t:"n",w:i,it},q));for(let j=i;j<i+q.n;j++)if(lex.has(j))R.take.add(j);i+=q.n-1;loose=false;continue}
    if(v){T.push(Object.assign({t:"v",w:i},v));loose=/^(come|bring|call|say)$/.test(v.k)&&v.p!=="e"||v.k==="shout"&&v.p==="1";continue}
@@ -193,8 +203,9 @@ const WHO=(()=>{
     if(!s&&(v.p==="3"||v.p==="b"&&joined)&&B&&ok(B)&&!(v.p==="b"&&after)){s=B;how="obj"}
     if(!s&&!intr&&after&&live(after)&&ok(after)&&fits(after)&&(direct.filter(q=>q.t==="n").length>1||after.c&&/^[3f]$/.test(v.p)||v.p==="3")){s=after;how="vso"}
     // the car, the tent: it is what became of it, nobody's action («السيارة طلعت»)
-    if(!s&&nearN&&!joined&&!v.suf&&!itemS&&!live(nearN)&&(intr||/^[3f]$/.test(v.p))&&fits(nearN)&&!direct.length){R.take.add(v.w);/* («السيارة تطير»، «خليت السيارة ترقص»: that it does itself, before our eyes) */if(SELF.test(v.k)&&!v.wa&&/^[يت]/.test(ws[v.w].w)&&!(j>1&&UNTIL.test((ws[nearN.w-1]||{}).w||""))&&!UNTIL.test((ws[v.w-1]||{}).w||"")&&ref(nearN)&&ref(nearN).i!=null)R.ev.push({k:v.k,by:ref(nearN),to:null,w:v.w,a:nearN.w,e:endOf(j,nx),self:1});return}}
-   if(!s&&!E&&/^[يت]/.test(ws[v.w].w.replace(/^[وف](?=...)/,""))&&SELF.test(v.k)&&after&&!live(after)&&fits(after)&&ref(after)&&ref(after).i!=null&&!UNTIL.test((ws[v.w-1]||{}).w||"")){R.take.add(v.w);R.ev.push({k:v.k,by:ref(after),to:null,w:v.w,a:v.w,e:endOf(j,nx),self:1});return}
+    if(!s&&nearN&&!joined&&!v.suf&&!itemS&&!live(nearN)&&(intr||/^[3f]$/.test(v.p))&&fits(nearN)&&!direct.length){if(v.k==="run"&&/مش|جري/.test(ws[v.w].w))return;R.take.add(v.w);/* («السيارة تطير»، «خليت السيارة ترقص»: that it does itself, before our eyes) */if(SELF.test(v.k)&&!v.wa&&/^[يت]/.test(ws[v.w].w)&&!(j>1&&UNTIL.test((ws[nearN.w-1]||{}).w||""))&&!UNTIL.test((ws[v.w-1]||{}).w||"")&&ref(nearN)&&ref(nearN).i!=null)R.ev.push({k:v.k,by:ref(nearN),to:null,w:v.w,a:nearN.w,e:endOf(j,nx),self:1});return}}
+   // («تطير السيارة»; «… وطارت السيارة»: after something he did, it is what came of it)
+   if(!s&&!E&&(/^[يت]/.test(ws[v.w].w.replace(/^[وف](?=...)/,""))||(v.wa||n>0)&&/^[3f]$/.test(v.p)&&!/طلع|مش|جري/.test(ws[v.w].w))&&SELF.test(v.k)&&after&&!live(after)&&fits(after)&&ref(after)&&ref(after).i!=null&&!UNTIL.test((ws[v.w-1]||{}).w||"")){R.take.add(v.w);R.ev.push({k:v.k,by:ref(after),to:null,w:v.w,a:v.w,e:endOf(j,nx),self:1});return}
    // «قلت للعروس ارقصي وغني»: an order is for whoever it was given to
    if(!s&&order){if(told&&(joined||V[n-1]===j-1)){s=told;how="last"}else if(pv&&pv.k==="say"&&/^(1|w)$/.test(pv.p)&&!v.wa){const q=pre.filter(x=>x.to||live(x)).slice(-1)[0];if(q&&live(q)&&!q.hero){s=q;how="told"}}}
    // «طلبت هليكوبتر … وصورتها بالجوال»: what is done with an item he picked is his own doing, if the one who came has no hands
@@ -220,7 +231,7 @@ const WHO=(()=>{
    if(k==="come")L0.forEach((q,i)=>{const r=ref(q);if(r&&r.c!=null)comeAt(q,v.w+i*.1,a,e,true);else if(r&&typeof r==="object"&&!i){const x=R.ev[R.ev.length-1];// (called, and now said to come: he comes once)
      if(x&&x.k==="go"&&x.called&&x.by.i===r.i){x.w=v.w;x.a=a;x.e=e}else R.ev.push({k:"go",by:r,to:to&&!same(to,q)?ref(to):null,w:v.w,a,e})}});
    else{L0.forEach((q,i)=>comeAt(q,Math.min(a,q.w)-.5+i*.1,Math.min(a,q.w),how==="svo"||how==="let"?q.w+(q.n||1)-1:e,false));
-    if(k!=="bring")R.ev.push({k,by:by.length>1?by:by[0],to:to&&!same(to,s)?ref(to):null,w:v.w,a,e,told:how==="told"||told?1:0});else if(to){comeAt(to,v.w,v.w,e,true);own(to)}}
+    if(k!=="bring")R.ev.push({k,by:by.length>1?by:by[0],to:to&&!same(to,s)?ref(to):null,w:v.w,a,e,told:how==="told"||told?1:0});else if(to){comeAt(to,v.w,v.w,e,true);own(to)}else if(v.suf&&s.c&&(info(s.c)||{}).m==="odd")R.ev.push({k:"take",by:by[0],to:null,w:v.w,a,e})}
    S=s;S.grp=L0;S.lastV=n;if(to&&live(to))B=to});
   // «الجمل والحصان سحبوا», «جا الجمل والحصان»: everybody named in one breath
   function gang(s,how,pre,post,v){const L=[s],put=q=>q&&q.t==="n"&&live(q)&&!q.hero&&!q.we&&!q.all&&ref(q)&&!L.includes(q);if(s.all)return L;

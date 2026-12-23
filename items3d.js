@@ -25,6 +25,9 @@ K("wrench","wrench",.48,"tool",[-.28,.03,0]);K("briefcase","bag",.48,"bag",[0,.6
 K("torch","flashlight",.46,"aim",[-.14,.1,0]);K("lantern","lantern",.42,"bag",[0,.76,0]);K("candle","candle",.44,"up",[.2,.08,0]);K("compass","compass",.4,"card",[0,.03,.2],{face:1});K("rope","rope",.32,"bag",[-.1,.2,0]);
 K("shoe","shoe",.46,"up",[0,.06,-.2]);K("bakhoor","incense",.56,"up",[0,.2,.1]);K("karak","cup",.7,"up",[.16,.2,0]);K("wood","firewood",.42,"mid",[0,.36,0],{turn:1});K("stone","rock",.3,"up",[.3,.2,0]);
 K("ladder","ladder",.38,"up",[.2,.8,.1]);K("chair","chair",.46,"up",[.16,.8,0]);K("camel","camel",.28,"up",[0,.6,.05]);K("bread","bread",.42,"up",[.32,.08,0]);K("plate","plate",.52,"up",[.3,.05,0]);K("knife","knife",.46,"tool",[-.28,.04,0]);
+/* (not in the bag: held, worn and put like the rest when the plan names them; the words are in odds3d.js) */
+K("hat","hat",.42,"up",[.34,.06,0],{wear:"head"});K("crown","crown",.5,"up",[.32,.08,0],{wear:"head"});K("bomb","bomb",.4,"up",[.3,.2,0]);
+I("sword","tool",[-.42,.05,0],B=>{B.rb(1.5,.05,.17,.02,0xdfe6ee,[.52,.06,0],null,"s");B.cn(.09,.28,0xdfe6ee,[1.39,.06,0],[0,0,-PI/2],"s",4);B.bx(1.45,.062,.03,STEEL,[.5,.06,0]);B.rb(.09,.1,.52,.03,GOLD,[-.24,.06,0],null,"s");B.cy(.05,.05,.36,0x7a1f2e,[-.44,.06,0],[0,0,PI/2]);B.sp(.075,GOLD,[-.65,.07,0],null,"s")});
 /* ---- the workshop ---- */
 I("plank","mid",[0,.05,0],(B,g,q)=>{B.rb(2.1,.1,.46,.02,(x,y,z)=>{const n=sin(z*46+sin(x*3.1)*1.5)*.5+.5;return q.mixC(0xd9a662,0xb27a3e,n*.75)},[0,.05,0]);[[-.62,.08],[.38,-.1],[.8,.12]].forEach(([x,z])=>B.sp(.045,0x7a4c22,[x,.1,z],[1.5,.12,.8]));
  [-.94,.94].forEach(x=>[-.14,.14].forEach(z=>B.cy(.022,.022,.02,STEEL,[x,.103,z],null,"s",8)))});

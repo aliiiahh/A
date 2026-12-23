@@ -60,7 +60,8 @@ const Gem={why:"",last:"",off:0,dg:null,sent:null,
  /* the director: the server sees the scenario, all that stands on the set and his words, and writes the steps of the film in the language the
     engine runs (cine3d-rig.js, direct). readPlan sets them against the game's own reading of the words and takes the one that has it all */
  sOff:0,async steps(sc,items,text){let u=null;try{if(this.sOff>Date.now()||typeof CF==="undefined"||text.replace(/\s/g,"").length<3)return null;u=CF.unread(sc,text,items.map(i=>({id:i.id,label:i.n,icon:i.sp||i.id})),typeof curZ==="function"?curZ():null)}catch(e){console.warn("unread: "+e.message);return null}
-  if(!u)return null;const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),7000);
+  // (at a party everybody sends a plan in the same minute and the free server has only so many answers a minute: it is asked where a word was not understood)
+  if(!u||N.code&&u.n&&!u.miss.length)return null;const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),7000);
   try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"steps",room:(N.code||"solo").toLowerCase(),sc:{t:sc.t,s:sc.s},cast:u.cast.slice(0,16),items:items.map(i=>({n:i.n})),text:text.slice(0,160)}),signal:ac.signal}),j=await r.json().catch(()=>null);
    if(!r.ok||!j||!j.ok){this.sOff=Date.now()+(r.status===400?600000:20000);return null}return AI.steps(j.data)}catch(e){this.sOff=Date.now()+20000;return null}finally{clearTimeout(tm)}},
  async plan(sc,items,text){const loc=AI.validate(AI.gen(sc,items,text));if(!loc||loc.timeline.some(x=>x.type==="stamp"))return null;

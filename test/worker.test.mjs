@@ -274,9 +274,16 @@ test("steps: the film's prompt carries the plan, the set and the fixed vocabular
   assert.equal((await post({ mode: "steps", sc: { t: "x" }, text: "" }, "31.1.1.2")).status, 400);
 });
 test("steps: only words he wrote are captions, made-up things are drawn within bounds, nothing usable is refused", () => {
-  const d = { steps: [{ do: "put", a: "penguin", b: "ac", rel: "over", cap: "كلام ما قاله" }, { do: "become", a: "ac" }, { do: "say", cap: "احط بطريق" }], things: [{ n: "penguin", parts: [{ g: "blob", s: [99, 1, 1], p: [0, -5, 0], c: "blue" }, { g: "ball", s: [1, 1], p: [0, 0, 0] }] }, { n: "ghost", parts: [{ g: "box", s: [1, 1, 1], p: [0, 0, 0] }] }] };
+  const d = { steps: [{ do: "put", a: "skateboard", b: "ac", rel: "over", cap: "كلام ما قاله" }, { do: "become", a: "ac" }, { do: "say", cap: "احط بطريق" }], things: [{ n: "skateboard", parts: [{ g: "blob", s: [99, 1, 1], p: [0, -5, 0], c: "blue" }, { g: "ball", s: [1, 1], p: [0, 0, 0] }] }, { n: "ghost", parts: [{ g: "box", s: [1, 1, 1], p: [0, 0, 0] }] }] };
   assert.equal(_test.validSteps(d, { text: "احط بطريق فوق المكيف" }), null);
-  assert.deepEqual(d, { steps: [{ do: "put", a: "penguin", b: "ac", rel: "on" }, { do: "say", cap: "احط بطريق", say: "احط بطريق" }], things: [{ n: "penguin", parts: [{ g: "box", s: [5, 1, 1], p: [0, 0, 0], c: "#b9b2a4" }] }] });
+  assert.deepEqual(d, { steps: [{ do: "put", a: "skateboard", b: "ac", rel: "on" }, { do: "say", cap: "احط بطريق", say: "احط بطريق" }], things: [{ n: "skateboard", parts: [{ g: "box", s: [5, 1, 1], p: [0, 0, 0], c: "#b9b2a4" }] }] });
   assert.equal(_test.validSteps({ steps: [{ do: "nuke" }] }, { text: "x" }), "no usable step"); assert.equal(_test.validSteps({}, { text: "x" }), "no steps");
   for (const e of _test.EX_STEPS) { const c = JSON.parse(JSON.stringify(e[4])); assert.equal(_test.validSteps(c, { text: e[3] }), null); assert.deepEqual(c, e[4], e[3]); }
+});
+
+test("steps: the film has its own models, so the judge's tokens a minute are never spent on it; alone, the judge's model helps out", async () => {
+  _test.deadModels.clear(); const used = [], was = reply; reply = () => { used.push(JSON.parse(calls[calls.length - 1].opt.body).model); return new Response(JSON.stringify({ error: { type: "tokens", message: "Rate limit reached" } }), { status: 429 }); };
+  await post(Object.assign({}, film, { room: "abc234", text: "اربط السيارة بالنخلة" }), "31.1.2.1"); assert.deepEqual(used, ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]);
+  used.length = 0; await post(Object.assign({}, film, { room: "solo", text: "اربط السيارة بالجدار" }), "31.1.2.2"); assert.deepEqual(used, ["openai/gpt-oss-120b", "openai/gpt-oss-20b", _test.DEFAULT_MODEL]);
+  reply = was;
 });

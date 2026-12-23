@@ -100,9 +100,10 @@ async function watch(part) {
 
   // literally what he wrote: the rope goes from the car to the pole, and whatever is named is changed, moved or danced as said
   if (part === "literal") {
-    const CAR = "السيارة غرزت", FR = "الثلاجة", AC = "المكيف", L = [[CAR, "اربط السيارة بالعمود", "tie", "pole"], [CAR, "سوف أقوم بربط المركبة بالشجرة", "tie", "tree"], [CAR, "اربط السيارة بالجمل وخليه يسحبها", 0, "camel"], [FR, "اربط الثلاجة بالعمود", "tie", "column"],
+    const HOLE1 = "الجوال طاح", CAR = "السيارة غرزت", FR = "الثلاجة", AC = "المكيف", L = [[CAR, "اربط السيارة بالعمود", "tie", "pole"], [CAR, "سوف أقوم بربط المركبة بالشجرة", "tie", "tree"], [CAR, "اربط السيارة بالجمل وخليه يسحبها", 0, "camel"], [FR, "اربط الثلاجة بالعمود", "tie", "column"],
       [CAR, "شلت السيارة وحطيتها فوق القارب", "bring", "boat"], [FR, "صغّر الثلاجة وحطها في جيبي", "size"], [CAR, "حوّل السيارة إلى ديناصور", "become"], [CAR, "اقلب السيارة", "flip"], [CAR, "قسمت السيارة نصين", "split"], [AC, "كبّر المكيف", "size"], [FR, "ارم الثلاجة في المسبح", "toss", "pool"],
-      [CAR, "خليت السيارة ترقص", "act"], [CAR, "انسخ السيارة", "dup"], [FR, "جمّد الثلاجة", "colour"], [AC, "اخفِ المكيف", "vanish"], ["الكيكة طاحت", "ضع الكعكة فوق المائدة", "bring", "round_table"], [CAR, "ادفعوا السيارة نحو البحر", 0, "sea"]];
+      [CAR, "خليت السيارة ترقص", "act"], [CAR, "انسخ السيارة", "dup"], [FR, "جمّد الثلاجة", "colour"], [AC, "اخفِ المكيف", "vanish"], ["الكيكة طاحت", "ضع الكعكة فوق المائدة", "bring", "round_table"], [CAR, "ادفعوا السيارة نحو البحر", 0, "sea"],
+      [CAR, "جا إعصار وشال السيارة", "act", "tornado"], [CAR, "جبت زرافة ترفع السيارة", "act", "giraffe"], [CAR, "خليت الدب يدف السيارة", "act", "bear"], [HOLE1, "نزلت فار يجيب الجوال", "act", "mouse"], [CAR, "ركبت على الديناصور", "mount", "dino"], [FR, "طلعت فوق البيت", "mount", "house"], [CAR, "السيارة تطيح", "act"], [CAR, "نفخت عليها وطارت السيارة", 0], [CAR, "ركبت النخلة", "mount", "palm"], [FR, "طلعت الثلاجة فوق السطح", "bring", "house"], [FR, "خليت الثلاجة تركض في البيت", "act"]];
     L.forEach(([t, text, rig, k], i) => {
       const name = "«" + text + "»: ", v = film(titles.find(x => x.startsWith(t)), { outcome: OC[i % 2 ? 3 : 0], props: [], text }); if (!v) return; const out = v.audit(.2), F = v.film, W = v.W;
       if (rig && !F.ops.some(o => o.rig === rig)) out.push("acted as " + F.ops.map(o => o.rig || o.k)); const B = k && W.A.find(a => a.k === k); if (k && !B) out.push("there is no " + k);
@@ -111,7 +112,7 @@ async function watch(part) {
       if (out.length) bad.push(name + out.slice(0, 3).join("; ")); v.dispose(); });
     // the steps the server writes are acted as they are, with something it drew itself
     const T0 = [{ n: "penguin", parts: [{ g: "ball", s: [1, 1.5, 1], p: [0, .75, 0], c: "#222222" }, { g: "ball", s: [.6, .6, .6], p: [0, 1.7, 0], c: "#ffffff" }] }];
-    [[CAR, [{ do: "tie", a: "pickup", b: "pole", cap: "اربطها" }, { do: "tow", a: "pickup" }]], [AC, [{ do: "put", a: "penguin", b: "ac", rel: "under", cap: "بطريق تحت المكيف" }]], [FR, [{ do: "swallow", by: "dino", a: "fridge" }, { do: "dance", by: "dino" }, { do: "fx", fx: "fireworks" }]], [CAR, [{ do: "fly", by: "pickup" }, { do: "say", say: "وداعاً" }]]].forEach(([t, steps], i) => {
+    [[CAR, [{ do: "tie", a: "pickup", b: "pole", cap: "اربطها" }, { do: "tow", a: "pickup" }]], [AC, [{ do: "put", a: "penguin", b: "ac", rel: "under", cap: "بطريق تحت المكيف" }]], [FR, [{ do: "swallow", by: "dino", a: "fridge" }, { do: "dance", by: "dino" }, { do: "fx", fx: "fireworks" }]], [CAR, [{ do: "fly", by: "pickup" }, { do: "say", say: "وداعاً" }]], [FR, [{ do: "wear", a: "fridge", with: "hat" }, { do: "sleep", by: "fridge" }]], [CAR, [{ do: "hit", by: "lightning", a: "pickup" }, { do: "ride", a: "bear" }, { do: "dance", by: "bear" }]]].forEach(([t, steps], i) => {
       const v = film(titles.find(x => x.startsWith(t)), { outcome: OC[i % 4], props: [], text: "كلام ما ينفهم أبداً", steps, things: T0 }); if (!v) return; const out = v.audit(.2); if (v.film.ops.length < steps.length) out.push("only " + v.film.ops.length + " of " + steps.length + " steps");
       if (out.length) bad.push("steps " + JSON.stringify(steps).slice(0, 60) + ": " + out.slice(0, 3).join("; ")); v.dispose(); });
   }

@@ -1,6 +1,7 @@
 // worker/ai-worker.mjs
 // Cloudflare Worker ("ai-faz3ah") = the ONE AI backend of "فزعة" (single source of truth).
 // Chain (fail-fast, 4 s per provider): Groq (GROQ_MODEL, default qwen/qwen3.8-27b, then openai/gpt-oss-120b) -> Gemini Flash (only if GEMINI_API_KEY) -> the game's local bank.
+// The film's steps go to openai/gpt-oss-120b, then gpt-oss-20b (the judge's model only when somebody plays alone): the free plan counts tokens per minute per model.
 // Secrets/vars (set in Cloudflare, never in code): GROQ_API_KEY (secret, required), GROQ_MODEL, GEMINI_API_KEY (secret, optional), GEMINI_MODEL, ALLOWED_ORIGIN.
 // Plan mode is only a JUDGE: {verdict, comment, understanding}. The timeline is built locally in the browser.
 // Scene3d mode is the 3D DIRECTOR: it turns a disaster title into a SceneSpec (real 3D model kinds + states + positions) that the
@@ -347,6 +348,7 @@ function bankScene(o) {
 
 // ===== BANK END =====
 const DEFAULT_MODEL = "qwen/qwen3.8-27b";   // override with env.GROQ_MODEL (alternative: openai/gpt-oss-120b)
+const FILM_MODEL = "openai/gpt-oss-20b";   // the film's steps: every model has its own tokens-per-minute bucket, and the judge's is never spent on the film
 const ALT_MODEL = "openai/gpt-oss-120b";   // used when the default model answers 404 (not available on this account)
 const GEMINI_DEFAULT = "gemini-2.0-flash";   // override with env.GEMINI_MODEL
 const PROVIDER_MS = 4000;   // fail-fast budget PER provider, so the TV screen and the players never hang
@@ -587,7 +589,7 @@ const ACT = {
     "hit smash kick cut repair clean cover open close pour spray extinguish blow dry heat cook burn blast connect switch insert remove swap shake squeeze touch dig climb jump dance sing pray sleep sit cry laugh cheer clap panic faint run hide wait look " +
     "film call magic hug scare sell pay give eat drink wear say shout come leave help trip fetch build write ride fly swim go spin fall fx").split(" "),
   fx: "fire smoke steam rain water bubbles foam sparks electric stars hearts confetti dust sand leaves money music light wind explosion fireworks snow".split(" "),
-  extra: "pole sea hole house mountain boat moon sun fence generator battery tank statue fountain safe chest trampoline ramp cannon catapult cage net bath toilet swing slide snowman dino shark elephant monkey turtle snake cactus throne antenna windmill anchor magnet curb roof volcano pyramid gate column",
+  extra: "pole sea hole house mountain boat moon sun fence generator battery tank statue fountain safe chest trampoline ramp cannon catapult cage net bath toilet swing slide snowman dino shark elephant monkey turtle snake giraffe penguin bear rabbit duck mouse frog octopus spider eagle bee tornado crown sword bomb bell hat cactus throne antenna windmill anchor magnet curb roof volcano pyramid gate column",
   cast: "firetruck ambulance towtruck crane bulldozer helicopter plane drone ufo rocket robot genie superhero doctor firefighter taxi horse cow lion parachutist giant cloud tanker crowd",
   rel: "on in under beside front behind against hang".split(" ")
 };
@@ -599,9 +601,9 @@ const SYSTEM_STEPS =
   "A step is {do, a, b, rel, with, by, say, n, col, fx, cap}; leave out every field that is not needed. " +
   "do = ONE of: " + ACT.do.join(" ") + ". " +
   "Meaning: tie a to b; tow a (he pulls it with a rope); drag a (b, a vehicle or animal, pulls it); put/carry/stack/hang/stick a rel b; throw a at or into b; push/crash/roll a against or into b; enter b (he goes inside b); become: a turns into b; copy a, n times; paint a, col = #hex; trip = he goes to a and comes back; fetch/build a; ride a; write say; come = by arrives; go = by goes to b. " +
-  "Things act by themselves too: {do: dance|jump|spin|shake|fly|fall|leave|go|hit|swallow|say|sit…, by: \"fridge\"}. fx = something that just happens at a (or everywhere): fx is ONE of " + ACT.fx.join(" ") + ". A verb the list lacks = the one or two steps that would show it best to somebody watching without sound. " +
+  "Things act by themselves too: {do: dance|jump|spin|shake|fly|fall|leave|go|hit|swallow|say|sit…, by: \"fridge\"}. fx = something that just happens at a (or everywhere): fx is ONE of " + ACT.fx.join(" ") + " (rain, wind and lightning are fx; a storm that comes is by: \"tornado\"). A verb the list lacks = the one or two steps that would show it best to somebody watching without sound. " +
   "a = what it is done to, b = the other thing. by = who does it, ONLY when it is not the player himself (any person, animal, machine or thing you draw can act). with = the tool he uses. " +
-  "a, b, by, with = \"me\" for the player himself, or ONE word of KINDS (choose the nearest one), or the Arabic name of a picked item. Only when nothing in KINDS is near: one short English word of your own, and draw it in things. " +
+  "a, b, by, with = \"me\" for the player himself, or ONE word of KINDS (choose the nearest one), or the Arabic name of a picked item. When nothing in KINDS is really that thing: one short English word of your own, and ALWAYS draw it in things. " +
   "KINDS: " + S3.kinds + " " + ACT.extra + " " + ACT.cast + ". " +
   "rel = ONE of: " + ACT.rel.join(" ") + ". say = the words spoken or written, in his language, under 40 characters. " +
   "cap = the words of the plan this step acts out, copied letter by letter. " +
@@ -609,7 +611,7 @@ const SYSTEM_STEPS =
   "1 to 6 steps, in his order, one for each thing he does. No comment. ";
 const EX_STEPS = [
   ["السيارة غرزت في الرمل", "pickup man camel", "", "اربط السيارة بالعمود واسحبها", { steps: [{ do: "tie", a: "pickup", b: "pole", cap: "اربط السيارة بالعمود" }, { do: "tow", a: "pickup", cap: "واسحبها" }] }],
-  ["المكيف خربان والجو نار", "ac man", "مروحة", "انادي بطريق عملاق يجلس فوق المكيف", { steps: [{ do: "put", a: "penguin", b: "ac", rel: "on", cap: "انادي بطريق عملاق يجلس فوق المكيف" }], things: [{ n: "penguin", parts: [{ g: "ball", s: [1.5, 2.2, 1.4], p: [0, 1.2, 0], c: "#22262e" }, { g: "ball", s: [1.1, 1.7, 0.6], p: [0, 1.1, 0.5], c: "#f4f4f4" }, { g: "ball", s: [1, 0.9, 1], p: [0, 2.6, 0], c: "#22262e" }, { g: "cone", s: [0.3, 0.4, 0.3], p: [0, 2.6, 0.6], c: "#ff9a1f" }] }] }],
+  ["الثلاجة خربانة والأكل يفسد", "fridge:open woman", "", "احط زلاجة تحت الثلاجة وانادي بطريق عملاق يدفها", { steps: [{ do: "put", a: "skateboard", b: "fridge", rel: "under", cap: "احط زلاجة تحت الثلاجة" }, { do: "come", by: "penguin", cap: "وانادي بطريق عملاق" }, { do: "push", by: "penguin", a: "fridge", cap: "يدفها" }], things: [{ n: "skateboard", parts: [{ g: "box", s: [2.2, 0.12, 0.7], p: [0, 0.35, 0], c: "#e0402f" }, { g: "cyl", s: [0.3, 0.3, 0.8], p: [-0.7, 0.15, 0], c: "#22262e" }, { g: "cyl", s: [0.3, 0.3, 0.8], p: [0.7, 0.15, 0], c: "#22262e" }] }] }],
   ["الجوال طاح في البالوعة", "phone manhole man", "حبل", "اصغر نفسي وانزل البالوعة واطلع الجوال", { steps: [{ do: "shrink", a: "me", cap: "اصغر نفسي" }, { do: "enter", b: "manhole", cap: "وانزل البالوعة" }, { do: "lift", a: "phone", cap: "واطلع الجوال" }] }],
   ["المدير زعلان", "boss desk", "عسل", "ادهن المدير وردي واقول له آسف", { steps: [{ do: "paint", a: "boss", col: "#ff7ab8", cap: "ادهن المدير وردي" }, { do: "say", a: "boss", say: "آسف يا مدير!", cap: "واقول له آسف" }] }],
   ["الثلاجة خربانة", "fridge woman", "", "launch the fridge at the moon with a cannon", { steps: [{ do: "put", a: "fridge", b: "cannon", rel: "in", cap: "with a cannon" }, { do: "throw", a: "fridge", b: "moon", cap: "launch the fridge at the moon" }] }],
@@ -666,7 +668,7 @@ function stepsRequest(b) {
     "\n\nNow direct this one:\n" + ask(sc + (scs ? " — " + scs : ""), cast.join(" "), items.join(" + "), text.replace(/"/g, "'"));
   const str = { type: "STRING" }, nums = { type: "ARRAY", items: { type: "NUMBER" } };
   const schema = { type: "OBJECT", properties: { steps: { type: "ARRAY", items: { type: "OBJECT", properties: { do: str, a: str, b: str, rel: str, with: str, by: str, say: str, n: { type: "INTEGER" }, col: str, fx: str, cap: str }, required: ["do", "cap"] } }, things: { type: "ARRAY", items: { type: "OBJECT", properties: { n: str, parts: { type: "ARRAY", items: { type: "OBJECT", properties: { g: str, s: nums, p: nums, c: str } } } } } } }, required: ["steps"] };
-  return { prompt, system: SYSTEM_STEPS, schema, temperature: 0.4, text, maxTokens: 1100, cacheKey: "st|" + sc + "|" + cast.join(",") + "|" + items.join(",") + "|" + text };
+  return { prompt, system: SYSTEM_STEPS, schema, temperature: 0.4, text, maxTokens: 1000, film: b.room && b.room !== "solo" ? "party" : "solo", cacheKey: "st|" + sc + "|" + cast.join(",") + "|" + items.join(",") + "|" + text };
 }
 
 function planRequest(b) {
@@ -770,7 +772,7 @@ async function runChain(env, req, judge) {
   const model = clean(env.GROQ_MODEL, 60).replace(/[^a-zA-Z0-9._\/-]/g, "") || DEFAULT_MODEL;
   let a = { r: {} };
   if (env.GROQ_API_KEY) {
-    const models = [model]; if (model !== ALT_MODEL) models.push(ALT_MODEL);
+    const models = req.film ? [ALT_MODEL, FILM_MODEL].concat(req.film === "solo" ? model : []) : [model]; if (!req.film && model !== ALT_MODEL) models.push(ALT_MODEL);
     for (const m of models) {
       if (deadModels.has(m)) { chain.push({ p: "groq", model: m, ms: 0, r: "skipped (404 earlier)" }); continue; }
       a = await attempt("groq", m, () => callGroq(env, req, m, PROVIDER_MS));
