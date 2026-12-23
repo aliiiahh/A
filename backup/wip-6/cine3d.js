@@ -118,6 +118,11 @@ function cine(T,plan,sc,opt){
   const sl=CW.slabsOf(I),fp=sl.reduce((a,b)=>!b?a:!a?Object.assign({},b):{x0:Math.min(a.x0,b.x0),x1:Math.max(a.x1,b.x1),z0:Math.min(a.z0,b.z0),z1:Math.max(a.z1,b.z1),y0:Math.min(a.y0,b.y0),y1:Math.max(a.y1,b.y1)},null);
   I.g.visible=false;scene.add(I.g);GL.push(I.g);
   return{i:900+(gear.n=(gear.n||0)+1),I,k:"gear",gk:m?m[0]:id,fam:"gear",gear:true,board:!!board,per:false,ani:false,x:0,z:0,y:0,yaw:0,riders:[],sup:null,st0:"idle",o:{},sl,fp,top,s0:I.g.scale.x,stc:new Map([["idle",sl]])}}
+ /* ---- what he brings, builds, writes or dives into himself (cine3d-moves.js): real things of the set, at their real size ---- */
+ function thing(o){let I=null;try{I=MD3.inst({k:o.k,st:"idle",seed:o.seed||17,c:o.c,txt:o.txt},W.ctx)}catch(e){}if(!I||I.err)return null;if(o.s)I.g.scale.setScalar(I.g.scale.x*o.s);if(I.R.grow)I.R.grow(1);
+  const sl=CW.slabsOf(I),fp=sl.reduce((a,b)=>!b?a:!a?Object.assign({},b):{x0:Math.min(a.x0,b.x0),x1:Math.max(a.x1,b.x1),z0:Math.min(a.z0,b.z0),z1:Math.max(a.z1,b.z1),y0:Math.min(a.y0,b.y0),y1:Math.max(a.y1,b.y1)},null)||{x0:-.5,x1:.5,z0:-.5,z1:.5,y0:0,y1:.1};
+  I.g.visible=false;scene.add(I.g);GL.push(I.g);
+  return{i:900+(gear.n=(gear.n||0)+1),I,k:o.k,fam:typeof SSPEC!=="undefined"&&SSPEC.FAMOF[o.k]||"thing",gear:true,made:true,board:false,per:false,ani:false,x:0,z:0,y:0,yaw:0,riders:[],sup:null,st0:"idle",o:{k:o.k},sl,fp,top:fp.y1,s0:I.g.scale.x,stc:new Map([["idle",sl]])}}
  /* ---- helpers: whoever he sends for (cast3d.js: the fire truck, the helicopter, the genie, the lion…) ----
     built when the film needs one, out of sight until he comes, and measured like everybody of the set: he is an actor like any other */
  const HLP=new Map(),SMALL={helicopter:.6,plane:.42,ufo:.75,rocket:.62,balloon:.5};
@@ -134,7 +139,7 @@ function cine(T,plan,sc,opt){
  else{// the fix starts where the disaster left everyone (the intro is compiled, never played, to know where that is)
   try{const pre=CF.intro(W,sc,{});(pre.moves||[]).forEach(m=>{m.A.x=m.x;m.A.z=m.z;m.A.yaw=m.yaw;m.A.I.g.position.set(m.x,m.A.y,m.z)})}catch(e){}
   const I=MD3.inst({k:"man",st:"stand",x:0,z:0,seed:1,hero:opt.col||0x2f7fd6},W.ctx);I.ph=0;scene.add(I.g);W.hero={A:{I,k:"man",per:true,ani:false,fam:"person",y:0,riders:[],x:-11,z:W.ST.lane,yaw:0,st0:"stand",o:{k:"man"}}};
-  F=CF.fix(W,plan||{},sc,Object.assign({},opt,{gear,help}))}
+  F=CF.fix(W,plan||{},sc,Object.assign({},opt,{gear,help,thing}))}
  if(F.side&&W.env.side)W.env.side.visible=false;   // (a car comes in where the dune beside the set is)
  const DUR=F.dur;if(!intro&&DUR>50)rescale(F,50/DUR);else if(!intro&&DUR<10)rescale(F,10/DUR);
  F.shots.sort((a,b)=>a.t0-b.t0);F.sfx.sort((a,b)=>a.t-b.t);
@@ -348,10 +353,12 @@ function cine(T,plan,sc,opt){
   for(const c of F.cues){const A=c.A,I=A.I,p=CF.posAt(c,t);I.g.position.set(p.x,p.y,p.z);if(A.sup)I.g.rotation.set(0,CF.yawAt(c,t),0);else I.g.rotation.y=CF.yawAt(c,t);
    if(c.shr){A.s0=A.s0||I.g.scale.x;I.g.scale.setScalar(A.s0*(1-.84*sm01((t-c.shr[0])/(c.shr[1]-c.shr[0]))))}                  // (up the beam it goes, smaller and smaller)
    if(c.bob)I.g.position.y+=Math.sin(t*1.9)*c.bob;                                        // (what hangs in the air is never quite still)
+   if(c.hid){I.g.visible=!c.hid.some(h=>t>=h[0]&&t<h[1]);if(!I.g.visible)continue}   // (he is away: at home, at the shop…)
    if(!A.gear&&!c.pop){if(A.help||c.on){I.g.visible=!!c.on&&t>=c.on[0]&&t<=c.on[1];if(!I.g.visible)continue}}
    else if(c.on){const a=(t-c.on[0])/.34,b=(c.on[1]-t)/.2,g=I.g;g.visible=a>0&&b>0;if(!g.visible)continue;
     const k=Math.min(a<1?1+2.7*Math.pow(a-1,3)+1.7*Math.pow(a-1,2):1,b<1?b*b*(3-2*b):1);g.scale.setScalar(A.s0*Math.max(.02,k));
     if(A.board){const up=Math.max(0,Math.min(1,(p.y-.05)/.8));I.model.rotation.set(-Math.PI/2+up*.24,0,Math.sin(t*2.4)*.05*up)}}   // (in the air it tips toward us: we see what he is standing on)
+   if(c.grow){const u=Math.max(0,Math.min(1,(t-c.grow[0])/(c.grow[1]-c.grow[0])));if(I.R.grow)I.R.grow(u);else{const n=6,k=Math.min(n,u*n),i=Math.floor(k),f=k-i;I.g.scale.y*=Math.max(.05,Math.min(1,(i+Math.min(1,f*2.6))/n))}}   // (it goes up piece by piece)
    const sk=CF.stepAt(c.S,t);if(sk&&sk!==c._sk){c._sk=sk;if(A.per||A.ani){if(I.st!==sk.v)I.set(sk.v)}else applyState(c,sk,t)}
    if(A.per){// the pose (and the blend into it from the pose before) is a pure function of time: seeking shows the same frame as playing
     const Q=c.Q;let qi=0;for(let i=0;i<Q.length;i++){if(Q[i].t<=t)qi=i;else break}const q=Q[qi],R=I.R,nm=v=>v==="sit"&&I.sitF?"sitf":v;I.mood=q.v;
@@ -364,7 +371,7 @@ function cine(T,plan,sc,opt){
    if(!A.per&&!A.ani){premorph(c);if(!intro&&!A.gear&&!A.help){// what is wrong with it shows as much as the meter says: right steps make a fire, smoke or a leak die down before our eyes, wrong ones feed it
      I.heal=hl;for(const e of I.emit){if(!e)continue;if(e.s1==null)e.s1=e.s;e.s=e.s1*hl}}}
    if(I.R.can)I.R.air=Math.max(0,Math.min(1,(p.y-.25)/1.1));   // (his parachute, as long as he is in the air)
-   MD3.upd(I,t);if(!A.per&&!A.ani)morph(c,t);if(A.help)machine(c,t,p);if(I.heal!=null&&I.anim&&I.anim.flick)I.anim.flick.intensity*=hl}
+   MD3.upd(I,t);if(!A.per&&!A.ani)morph(c,t);if(A.help)machine(c,t,p);else if(c.roll!=null&&I.R.wheels&&I.R.wr){const a=CF.posAt(c,c.roll),y=I.g.rotation.y,d=(p.x-a.x)*Math.cos(y)-(p.z-a.z)*Math.sin(y);if(t>=c.roll)I.R.wheels.forEach(w=>{w.rotation.z=-d/(I.R.wr*(I.g.scale.x||1))})}if(I.heal!=null&&I.anim&&I.anim.flick)I.anim.flick.intensity*=hl}
   // whoever is up on something that rocks or skids goes with it, tilt and all (the man on the slipping ladder)
   for(const c of RID){const A=c.A,S=A.sup,a=S.I.anim;const kf=c.off?Math.max(0,Math.min(1,1-(t-c.offT+.5)/.2)):1;if(!a||!(a.slip||a.shake)||!kf)continue;/* (he lets go of it as he jumps) */const m=S.I.model,g=A.I.g,sg=S.I.g,ya=g.rotation.y,sy=sg.rotation.y;
    TV.copy(g.position).sub(sg.position).applyAxisAngle(YUP,-sy).applyEuler(m.rotation).add(m.position).applyAxisAngle(YUP,sy).add(sg.position);g.position.lerp(TV,kf);
@@ -425,10 +432,17 @@ function cine(T,plan,sc,opt){
      HC.set(i,W.A.concat(W.hero?[W.hero.A]:[]).map(A=>{const e=A.per&&mouthOf(A);return e&&e.x>-120&&e.x<W2+120?{A,x:e.x,y:e.y,r:e.r,K:0}:null}).filter(Boolean))}return m.get(k)}};
   if(F.stamp){const w=lay(cc,F.stamp.txt,420,1,42,24).w+52,y=fx?96:92;put(F.stamp,F.stamp.t+.1,Math.min(F.stamp.t+6,intro?F.acted+4:F.dur),w,64,()=>({x:400,y}),()=>[[0,0,0],[0,-14,.15],[-90,0,.4],[90,0,.4],[-170,0,.7],[170,0,.7],[-230,0,1],[230,0,1],[0,236,1.3],[-150,236,1.5],[150,236,1.5]],1)}
   if(!intro&&opt.who&&F.clap&&W.hero){for(let q=F.clap[1]+.15;q<F.clap[1]+12;q+=.1){const e=heads(q).find(e=>e.A===W.hero.A);if(e&&e.x>46&&e.x<W2-46&&e.y>30&&e.y<H2-50){NT={t0:q,t1:q+2.6,who:W.hero.A};break}}}
+  (F.cards||[]).forEach(q=>{const w=cardW(cc,q);BX.push({t0:q.t0,t1:q.t1,at:()=>({x:400,y:78,w:w+20,h:62})})});
   F.bubs.slice().sort((a,b)=>a.t0-b.t0).forEach(b=>{const L=lay(cc,b.txt,190,2,16,11),w=Math.min(220,L.w+24),h=L.Ls.length*L.z*1.3+14;put(b,b.t0,b.t1,w,h,hAt(b.who),over(w,h))});
   if(NT){const w=Math.min(230,lay(cc,opt.who,200,1,18,12).w+30);put(NT,NT.t0,NT.t1,w,30,hAt(W.hero.A),over(w,30))}
-  (F.tags||[]).forEach(g=>{const w=Math.min(220,lay(cc,g.txt,200,1,16,11).w+26);actAt(g.t0+Math.min(.8,(g.t1-g.t0)*.5));(g.L&&hcue.A.I.R.handL||hcue.A.I.R.hand).getWorldPosition(TV);g.at={a:"world",p:[TV.x,TV.y+.4,TV.z]};put(g,g.t0,g.t1,w,28,live(g.at,1),()=>[[0,-44,0],[-w/2-20,-20,.3],[w/2+20,-20,.3],[0,44,.35],[-w/2-24,16,.4],[w/2+24,16,.4],[-w*.4,-60,.5],[w*.4,-60,.5],[-w*.4,54,.5],[w*.4,54,.5],[-w/2-70,-10,.6],[w/2+70,-10,.6],[-w/2-60,40,.65],[w/2+60,40,.65],[0,84,.7],[-w/2-120,0,.8],[w/2+120,0,.8],[0,124,.9]])});
+  (F.tags||[]).forEach(g=>{const w=Math.min(220,lay(cc,g.txt,200,1,16,11).w+26);actAt(g.t0+Math.min(.8,(g.t1-g.t0)*.5));(g.L&&hcue.A.I.R.handL||hcue.A.I.R.hand).getWorldPosition(TV);if(!g.at)g.at={a:"world",p:[TV.x,TV.y+.4,TV.z]};put(g,g.t0,g.t1,w,28,live(g.at,1),()=>[[0,-44,0],[-w/2-20,-20,.3],[w/2+20,-20,.3],[0,44,.35],[-w/2-24,16,.4],[w/2+24,16,.4],[-w*.4,-60,.5],[w*.4,-60,.5],[-w*.4,54,.5],[w*.4,54,.5],[-w/2-70,-10,.6],[w/2+70,-10,.6],[-w/2-60,40,.65],[w/2+60,40,.65],[0,84,.7],[-w/2-120,0,.8],[w/2+120,0,.8],[0,124,.9]])});
   F.pops.forEach(q=>{const w=lay(cc,q.txt,260,1,26,14).w+10;put(q,q.t,q.t+.9,w,34,live(q.at),()=>[[0,0,0],[0,-34,.2],[-70,-10,.3],[70,-10,.3],[-w/2-40,-24,.5],[w/2+40,-24,.5],[0,-70,.5],[0,60,.6]])})}
+ // «بعد شوي…»: a card at the top while he is away, its clock racing round
+ const cardW=(c,q)=>Math.min(430,Math.max(lay(c,q.txt,330,1,24,16).w,q.sub?lay(c,q.sub,330,1,17,12).w:0)+92);
+ function card(c,q,t){const v=t-q.t0,a=Math.max(0,Math.min(1,v/.18,(q.t1-t)/.2)),w=cardW(c,q),h=q.sub?58:44,x=400,y=52+h/2-(1-a)*14,cx=x+w/2-30,r=16;c.save();c.globalAlpha=a;panel(c,x,y,w,h,"rgba(10,10,20,.88)","#7ff0ff");
+  c.fillStyle="#f4f1e6";c.strokeStyle="#000";c.lineWidth=3;c.beginPath();c.arc(cx,y,r,0,7);c.fill();c.stroke();c.fillStyle="#8a8f9c";for(let i=0;i<4;i++)c.fillRect(Math.round(cx+Math.cos(i*Math.PI/2)*(r-5)-1),Math.round(y+Math.sin(i*Math.PI/2)*(r-5)-1),3,3);
+  const hand=(g,l,k,z)=>{c.strokeStyle=z;c.lineWidth=k;c.lineCap="round";c.beginPath();c.moveTo(cx,y);c.lineTo(cx+Math.sin(g)*l,y-Math.cos(g)*l);c.stroke()};hand(v*1.15,8,4,"#1a1a22");hand(v*13.8,12,3,"#d3262b");
+  txt(c,q.txt,x-24,q.sub?y-11:y+1,24,"#fff",null,330,1);if(q.sub)txt(c,q.sub,x-24,y+14,17,"#ffe14d",null,330,1);c.restore();seenAs("card",{x,y,w,h})}
  function hud(c,t){if(typeof txt!=="function")return;const fixm=!intro;
   if(fixm){// letterbox bars slide in, and back out once the verdict is in
    const bin=Math.min(1,t/.6),bout=F.stamp&&t>F.stamp.t+2.4?Math.max(0,1-(t-F.stamp.t-2.4)/.6):1,bh=Math.round(38*bin*bout);c.fillStyle="#000";c.fillRect(0,0,W2,bh);c.fillRect(0,H2-bh,W2,bh)}
@@ -440,6 +454,7 @@ function cine(T,plan,sc,opt){
    c.fillStyle="#1a1a22";c.fillRect(-150,-60,300,130);c.strokeStyle="#fff";c.lineWidth=4;c.strokeRect(-150,-60,300,130);
    c.save();c.translate(-150,-62);c.rotate(Math.min(0,arm));for(let i=0;i<8;i++){c.fillStyle=i%2?"#fff":"#1a1a22";c.beginPath();c.moveTo(i*37.5,0);c.lineTo(i*37.5+37.5,0);c.lineTo(i*37.5+22,-26);c.lineTo(i*37.5-15,-26);c.closePath();c.fill()}c.restore();
    txt(c,"فزعة "+(opt.who?"«"+opt.who+"»":""),0,-10,30,"#fff",null,280,1);txt(c,"لقطة ١ · أكشن!",0,36,18,"#ffe14d",null,280,1);c.restore()}
+  (F.cards||[]).forEach(q=>{if(t>=q.t0&&t<q.t1)card(c,q,t)});
   // subtitles: the player's own words for what is happening now
   if(fixm){const cp=F.caps.find(q=>t>=q.t0&&t<q.t1&&q.txt);if(cp){const a=Math.min(1,(t-cp.t0)/.25,(cp.t1-t)/.25),s=cp.txt.length>46?cp.txt.slice(0,44)+"…":cp.txt;c.save();c.globalAlpha=Math.max(0,a);
     const r=txt(c,"«"+s+"»",400,H2-19,19,"#fff","#000",640,1);const ic=cp.ic&&F.items.find(i=>i.p.id===cp.ic),sp=ic&&sprite(icOf(ic.p)||"bulb");if(sp){c.imageSmoothingEnabled=false;c.drawImage(sp,400+r.w/2+10,H2-33,28,28)}c.restore()}}
@@ -447,7 +462,7 @@ function cine(T,plan,sc,opt){
   (F.tags||[]).forEach(g=>{if(t<g.t0||t>g.t1)return;const p=atPos(g.at||{a:g.L?"handL":"hand",c:hcue},t);if(!p||!p.ok)return;const a=Math.min(1,(t-g.t0)/.2,(g.t1-t)/.3),w=Math.min(220,lay(c,g.txt,200,1,16,11).w+26),k=labAt(g,t),b=box2(p.x+k.dx,p.y+k.dy-Math.min(1,(t-g.t0)/.3)*10+10,w,28,fixm);c.save();c.globalAlpha=Math.max(0,a);
    panel(c,b.x,b.y,w,28,"rgba(10,10,20,.85)","#ffe14d");txt(c,g.txt,b.x,b.y,16,"#ffe14d",null,200,1);c.restore();seenAs("tag",b)});
   // whose fazaa this is: the name over the hero's head on the way in
-  if(NT&&t>NT.t0&&t<NT.t1&&!F.bubs.some(b=>b.who===W.hero.A&&t>=b.t0-.1&&t<=b.t1+.1)){const k=labAt(NT,t),p=headAt(W.hero.A,t,k.K);if(p&&p.ok){const u=t-NT.t0,a=Math.min(1,u/.2,(NT.t1-t)/.35),nc="#"+("00000"+(opt.col||0xffe14d).toString(16)).slice(-6),w=Math.min(230,lay(c,opt.who,200,1,18,12).w+30),b=box2(p.x+k.dx,p.y+k.dy+8-Math.min(1,u/.25)*8,w,30,fixm);
+  if(NT&&t>NT.t0&&t<NT.t1&&W.hero.A.I.g.visible&&!F.bubs.some(b=>b.who===W.hero.A&&t>=b.t0-.1&&t<=b.t1+.1)){const k=labAt(NT,t),p=headAt(W.hero.A,t,k.K);if(p&&p.ok){const u=t-NT.t0,a=Math.min(1,u/.2,(NT.t1-t)/.35),nc="#"+("00000"+(opt.col||0xffe14d).toString(16)).slice(-6),w=Math.min(230,lay(c,opt.who,200,1,18,12).w+30),b=box2(p.x+k.dx,p.y+k.dy+8-Math.min(1,u/.25)*8,w,30,fixm);
    c.save();c.globalAlpha=Math.max(0,a);panel(c,b.x,b.y,w,30,"rgba(10,10,20,.88)",nc);txt(c,opt.who,b.x,b.y+1,18,"#fff",null,200,1);c.restore();seenAs("name",b)}}
   // speech bubbles: the bubble keeps its place beside the speaker, its tail points at his mouth
   F.bubs.forEach(b=>{if(t<b.t0||t>b.t1)return;const k=labAt(b,t),p=headAt(b.who,t,k.K);if(!p||!p.ok)return;const v=t-b.t0,a=Math.min(1,v/.12,(b.t1-t)/.25),z=v<.2?.6+.4*(1+2.2*Math.pow(v/.2-1,3)+1.2*Math.pow(v/.2-1,2)):1,L=lay(c,b.txt,190,2,16,11),w=Math.min(220,L.w+24),h=L.Ls.length*L.z*1.3+14,q=box2(p.x+k.dx,p.y+k.dy,w,h,fixm),lv=mouthOf(b.who)||p;
@@ -470,14 +485,14 @@ function cine(T,plan,sc,opt){
   time:()=>t,seek(x){t=Math.max(0,x)},at(x){t=Math.max(0,x);evalAt(t)},rate:()=>1,hit:()=>F.hit,acted:()=>t>=F.acted,done:()=>!intro&&F.stamp&&t>=F.stamp.t+.4,dur:()=>intro?F.acted:F.dur,
   skip(){if(intro){t=Math.max(t,F.acted);return}const tc=F.hit-.7;t=t<tc?tc:Math.max(t,F.stamp.t+.4)},
   /* what the 2D layer writes over whom at time x: the boxes of the words and the heads as they really are */
-  words2d(c,x){t=Math.max(0,x);evalAt(t);cam.updateMatrixWorld();REC=[];hud(c,t);const r=REC;REC=null;const H=[];F.cues.forEach(q=>{const R=q.A.per&&q.A.I.R;if(!R||!R.head||q.on&&!q.A.I.g.visible)return;const m=mouthOf(q.A);if(m)H.push({A:q.A,hero:q===hcue,k:q.A.k,x:m.x,y:m.y,r:m.r})});return{words:r,heads:H}},
+  words2d(c,x){t=Math.max(0,x);evalAt(t);cam.updateMatrixWorld();REC=[];hud(c,t);const r=REC;REC=null;const H=[];F.cues.forEach(q=>{const R=q.A.per&&q.A.I.R;if(!R||!R.head||(q.on||q.hid)&&!q.A.I.g.visible)return;const m=mouthOf(q.A);if(m)H.push({A:q.A,hero:q===hcue,k:q.A.k,x:m.x,y:m.y,r:m.r})});return{words:r,heads:H}},
   objs:()=>W.A.map(A=>A.I),words:()=>F.ops||[],director:()=>F,focusK:()=>W.focus&&W.focus.k,
   /* the glitch audit: plays the whole film in steps and measures the REAL posed models at every step: anything inside anything,
      a camera inside a thing or under the floor, NaN, items left inside things, persons under the floor */
   audit(step){step=step||.2;const bad=[],end=intro?F.acted+1.2:F.dur,hA=W.hero&&W.hero.A,acts=[...new Set(W.A.concat(hA?[hA]:[],F.gear||[],F.cues.map(c=>c.A)))],add=s=>{if(bad.length<60)bad.push(s)};
    const cof=A=>F.cues.find(c=>c.A===A),offd=(A,t)=>{const c=cof(A);return c&&c.off&&t>=c.offT-.12};
    let tt0=0;const skip=(a,b)=>CW.FLAT.test(a.k)||CW.FLAT.test(b.k)||a.sup===b&&!offd(a,tt0)||b.sup===a&&!offd(b,tt0)||!!a.sup&&a.sup===b.sup&&!offd(a,tt0)&&!offd(b,tt0);
-   const slb=A=>{const g=A.I.g;if((A.gear||A.help)&&!g.visible)return[];return CW.slabsOf(A.I).map((q,k)=>q?Object.assign(CW.obbR(q,g.position.x,g.position.z,g.rotation.y,0,g.position.y),{k}):null).filter(Boolean)};
+   const slb=A=>{const g=A.I.g;if((A.gear||A.help||A===hA)&&!g.visible)return[];return CW.slabsOf(A.I).map((q,k)=>q?Object.assign(CW.obbR(q,g.position.x,g.position.z,g.rotation.y,0,g.position.y),{k}):null).filter(Boolean)};
    // anyone going somewhere goes head first (an animal is built looking +x, a person +z): no crab-walking, no moonwalking
    const PV=new Map();
    for(let tt=0;tt<=end+1e-6;tt+=step){evalAt(tt);tt0=tt;const at=" @"+tt.toFixed(1),cp=cam.position;
@@ -508,8 +523,8 @@ function cine(T,plan,sc,opt){
  try{planLabels()}catch(e){console.warn("labels: "+e.message)}
  evalAt(0);return api}
 /* stretch or squeeze a compiled film in time (it must last 10–50 s) */
-function rescale(F,k){const s=x=>x>1e8?x:x*k;F.cues.forEach(c=>{c.P.forEach(p=>p.t=s(p.t));c.Y.forEach(y=>{y.t=s(y.t);y.d*=Math.min(1,k)});c.Q.forEach(q=>q.t=s(q.t));c.S.forEach(q=>{q.t=s(q.t)});if(c.on)c.on=c.on.map(s);if(c.eng)c.eng=c.eng.map(s);if(c.offT!=null)c.offT=s(c.offT);if(c.shr)c.shr=c.shr.map(s);if(c.X)c.X.forEach(x=>{x.t0=s(x.t0);x.t1=s(x.t1)})});(F.ropes||[]).forEach(r=>{r.t0=s(r.t0);r.t1=s(r.t1)});
- (F.items||[]).forEach(it=>it.keys.forEach(q=>{q.t=s(q.t);if(q.t1!=null)q.t1=s(q.t1)}));F.fx.forEach(e=>{e.t0=s(e.t0);e.t1=s(e.t1)});F.shots.forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1);if(q.len)q.len*=k});
+function rescale(F,k){const s=x=>x>1e8?x:x*k;F.cues.forEach(c=>{c.P.forEach(p=>p.t=s(p.t));c.Y.forEach(y=>{y.t=s(y.t);y.d*=Math.min(1,k)});c.Q.forEach(q=>q.t=s(q.t));c.S.forEach(q=>{q.t=s(q.t)});if(c.on)c.on=c.on.map(s);if(c.eng)c.eng=c.eng.map(s);if(c.offT!=null)c.offT=s(c.offT);if(c.shr)c.shr=c.shr.map(s);if(c.hid)c.hid=c.hid.map(h=>h.map(s));if(c.grow)c.grow=c.grow.map(s);if(c.roll!=null)c.roll=s(c.roll);if(c.X)c.X.forEach(x=>{x.t0=s(x.t0);x.t1=s(x.t1)})});(F.ropes||[]).forEach(r=>{r.t0=s(r.t0);r.t1=s(r.t1)});
+ (F.items||[]).forEach(it=>it.keys.forEach(q=>{q.t=s(q.t);if(q.t1!=null)q.t1=s(q.t1)}));F.fx.forEach(e=>{e.t0=s(e.t0);e.t1=s(e.t1)});F.shots.forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1);if(q.len)q.len*=k;if(q.key)q.key=q.key.map(s)});(F.cards||[]).forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1)});
  F.caps.forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1)});F.pops.forEach(q=>q.t=s(q.t));F.bubs.forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1)});(F.tags||[]).forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1)});
  F.meter.forEach(q=>q[0]=s(q[0]));F.sfx.forEach(q=>q.t=s(q.t));F.slow.forEach(q=>{q[0]=s(q[0]);q[1]=s(q[1])});(F.dim||[]).forEach(q=>q[0]=s(q[0]));F.flash.forEach(q=>q[0]=s(q[0]));F.shk.forEach(q=>q[0]=s(q[0]));
  (F.patches||[]).forEach(q=>q.t=s(q.t));(F.wob||[]).forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1)});if(F.stamp)F.stamp.t=s(F.stamp.t);if(F.clap)F.clap=[0,F.clap[1]];if(F.patchEnd)F.patchEnd=s(F.patchEnd);

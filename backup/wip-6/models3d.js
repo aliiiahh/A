@@ -206,7 +206,7 @@ const ELEC=new Set("tv ac lamp chandelier fan phone laptop printer keyboard moni
 let SEED=0;
 function inst(o,ctx){ctx=ctx||{};const sd=o.seed!=null?o.seed|0:++SEED;// a caller's seed makes the same scene look and move the same on every build and every device
  const k=o.k,fam=(typeof SSPEC!=="undefined"?SSPEC.FAMOF[k]:null)||(typeof PPL!=="undefined"&&PPL.LOOK[k]?"person":typeof ANI!=="undefined"&&ANI.SP[k]?"animal":null),wrap=grp(),I={o,k,fam,g:wrap,st:o.st,ph:rnd(sd)*10,emit:[],t0:0};
- let R=null,model;const opt={c:o.c,s:1,seed:sd,parts:o.parts,n:o.n,hero:o.hero};
+ let R=null,model;const opt={c:o.c,s:1,seed:sd,parts:o.parts,n:o.n,hero:o.hero,txt:o.txt};
  try{if(fam==="person"){R=person(k,opt);model=R.root}
   else if(fam==="animal"){R=animal(k,opt);model=R.root}
   else{const f=KB[k]||KB.crate;R=f(H,opt)||{};model=R.g;if(!model)throw new Error("no model")}}

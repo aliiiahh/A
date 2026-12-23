@@ -249,6 +249,7 @@ const LEX=(()=>{
    return rode()?"ride":"repair"}
   if(k==="spin"&&/^[ايتن]?دور/.test(x)&&/^(?:علي|عن|ورا|وراء|في|تحت|داخل|بين)$/.test(n(1)))return"seek";
   if(k==="push"&&/^[ايتن]?دفع/.test(x)&&(CASH.test(n(1))||/^(?:له|لهم|لها|لل.*|كل)$/.test(n(1))&&(!n(2)||CASH.test(n(2)))))return"pay";
+  if(/^(?:remove|trip|climb)$/.test(k)&&/طلع/.test(x)&&/^(?:ال)?(?:شمس|قمر|فجر|صبح|صباح|نهار|نور|ضو|ريحه|روحي|روحه|دخان|موضه|سالفه)$/.test(n(1)))return null;
   if(k==="remove"&&/^[ان]?طلع(?:ت|نا)?$/.test(x)){if(!n(1)||/^و(?:رح|مشي|هرب|انطلق|ركض|جبت|شري|اشتري|نادي|اتصل|كلم)/.test(n(1)))return/^[وف]/.test(w)||!n(1)?"trip":k;if(/^(?:فوق|للسطح|السطح)$/.test(n(1))||/^(?:علي)$/.test(n(1))&&n(2))return"climb";if(OUT.test(n(1))&&(n(1)!=="من"||PLACE.test(n(2))&&!n(3).replace(/^(?:و|ثم|بعدين).*$/,"")))return"trip"}
   if(k==="fly"&&/حلق/.test(x)&&HAIR.test(n(1)))return"cut";
   return k}
@@ -264,7 +265,7 @@ const LEX=(()=>{
    if(a&&a.k==="hammer"&&/^[وف]?[ايتن]?دق/.test(w)&&typeof WHO!=="undefined"){if(L[i+1]&&/^(علي|لل?.*)$/.test(L[i+1].w)){const j=L[i+1].w==="علي"?i+2:i+1,q=L[j]&&WHO.noun(L,j,true);if(q&&(q.c||q.k&&WHO.KIN[q.k]&&WHO.KIN[q.k][1]!=="car"))a=byK.call}}
    const nx=L[i+1],isF=(q,F)=>!!q&&F.some(f=>meet(forms(q.w),forms(f),2));
    if(!a&&/^[وف]?كل$/.test(w)&&isF(nx,FOOD))a=byK.eat;   // «وكل السندويتش» = eat it; «كل الناس» = everyone
-   if(a){const k=sense(a.k,w,i,L);if(k!==a.k)a=byK[k]}
+   if(a){const k=sense(a.k,w,i,L);if(k!==a.k)a=k?byK[k]:null;if(!k)continue}
    else if(nx){const x=bare(w);
     if(/^[اينت]?ركب/.test(x)){const k=sense("ride",w,i,L);if(k!=="repair")a=byK[k]}
     else if(/^[وف]?(?:وصلت|وصلنا|وصلتها|وصلته)$/.test(w)&&WIRE.test(nx.w))a=byK.connect;

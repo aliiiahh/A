@@ -207,7 +207,7 @@ const WHO=(()=>{
    pre.concat(post).forEach(q=>{if(q.t==="n"&&!q.hero&&!q.we&&!q.all&&!SAID.includes(q))SAID.push(q)});
    if((me||we)&&!inst&&(v.k==="bring"||/^(call|shout|say)$/.test(v.k))){// he sends for somebody: they come (once he has called), and what is said next is theirs
     const L=post.filter(x=>x.t==="n"&&live(x)&&!x.hero&&!x.we&&!x.all).filter((x,i)=>!i||x.wa),q=L[0];L.forEach(x=>{const r=ref(x);if(r&&r.i!=null&&(v.k!=="say")){R.ev.push({k:"go",by:r,to:null,w:x.w,a:v.k==="bring"?v.w:x.w,e:x.w+(x.n||1)-1,called:1})}comeAt(x,v.k==="bring"?v.w:x.w,v.k==="bring"?v.w:x.w,x.w+(x.n||1)-1,false);own(x)});
-    if(q){if(ref(q)&&(ref(q).c!=null||v.k!=="say")){S=q;S.grp=L;S.lastV=n}B=q}if(v.k==="bring")R.take.add(v.w);return}
+    if(q){if(ref(q)&&(ref(q).c!=null||v.k!=="say")){S=q;S.grp=L;S.lastV=n}B=q;if(v.k==="bring")R.take.add(v.w)}return}
    if((me||we)&&inst){R.take.add(v.w);own(inst);comeAt(inst,v.w,v.w,e,false);R.ev.push({k:v.k,by:ref(inst),to:to?ref(to):null,w:v.w,a:v.w,e});S=inst;S.grp=null;S.lastV=n;return}
    if(we){if(v.k==="come")return;R.take.add(v.w);R.ev.push({k:v.k,by:"we",to:to?ref(to):null,w:v.w,a:v.w,e});return}
    if(me){const q=objs.find(x=>live(x)&&ref(x));if(q)B=q;if(!lex.has(v.w)&&/^(laugh|cry|cheer|clap|calm|fall|panic|help|heal|look|faint|chase|angry|fly|stand)$/.test(v.k)&&!R.take.has(v.w))R.ev.push({k:v.k,by:"hero",to:to?ref(to):null,w:v.w,a:v.w,e});return}
@@ -217,7 +217,7 @@ const WHO=(()=>{
    if(k==="come")L0.forEach((q,i)=>{const r=ref(q);if(r&&r.c!=null)comeAt(q,v.w+i*.1,a,e,true);else if(r&&typeof r==="object"&&!i){const x=R.ev[R.ev.length-1];// (called, and now said to come: he comes once)
      if(x&&x.k==="go"&&x.called&&x.by.i===r.i){x.w=v.w;x.a=a;x.e=e}else R.ev.push({k:"go",by:r,to:to&&!same(to,q)?ref(to):null,w:v.w,a,e})}});
    else{L0.forEach((q,i)=>comeAt(q,Math.min(a,q.w)-.5+i*.1,Math.min(a,q.w),how==="svo"||how==="let"?q.w+(q.n||1)-1:e,false));
-    if(k!=="bring")R.ev.push({k,by:by.length>1?by:by[0],to:to&&!same(to,s)?ref(to):null,w:v.w,a,e});else if(to){comeAt(to,v.w,v.w,e,true);own(to)}}
+    if(k!=="bring")R.ev.push({k,by:by.length>1?by:by[0],to:to&&!same(to,s)?ref(to):null,w:v.w,a,e,told:how==="told"||told?1:0});else if(to){comeAt(to,v.w,v.w,e,true);own(to)}}
    S=s;S.grp=L0;S.lastV=n;if(to&&live(to))B=to});
   // «الجمل والحصان سحبوا», «جا الجمل والحصان»: everybody named in one breath
   function gang(s,how,pre,post,v){const L=[s],put=q=>q&&q.t==="n"&&live(q)&&!q.hero&&!q.we&&!q.all&&ref(q)&&!L.includes(q);if(s.all)return L;

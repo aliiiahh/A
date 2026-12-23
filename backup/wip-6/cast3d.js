@@ -256,6 +256,37 @@ D("balloon",(H,o)=>{const g=grp(),C=[0xd3262b,0xffc020,0x2f7fd6,0xfaf6ec];
  const f=part(g,"flame",B=>{B.cn(.16,.72,0xff8a1e,[0,2.26,0],null,"e",12);B.cn(.09,.46,0xffe87a,[0,2.14,0],null,"e",10)});f.children.forEach(m=>{m.castShadow=false;m.userData.nb=1});
  const hook=grp(g);hook.position.y=.02;return{g,hook,h:7.3,tick(t){const u=(t*.45)%1;f.visible=u<.42;f.scale.set(1,.7+.3*sin(t*31),1);f.position.y=2*(.3-.3*f.scale.y)}}});
 /* =====================================================================================
+   A TAXI, AND WHAT HE BUILDS, WRITES OR DIVES INTO HIMSELF (cine3d-moves.js)
+     R.grow(u)   how much of it is there by now (0…1): a wall goes up course by course, writing appears word by word
+   ===================================================================================== */
+D("taxi",(H,o)=>{const q=MD3.KB.sedan(H,{c:o.c||0xf7c32c,seed:o.seed}),g=q.g;
+ part(g,"txs",B=>{B.rb(.72,.1,.6,.03,INK,[-1.12,2.13,0]);B.rb(.56,.34,.42,.08,0xfffbe8,[-1.12,2.33,0],null,"s");
+  two(s=>{for(let i=0;i<10;i++)for(let j=0;j<2;j++)B.bx(.24,.12,.03,(i+j)%2?INK:WHITE,[-1.2+i*.24,1.02+j*.12,s*1.165])})});
+ two(s=>TX(g,"txt","تاكسي",.54,.3,"#d3262b",[-1.12,2.33,s*.215],[0,s>0?0:PI,0]));q.wr=.56;return q});
+/* bricks in mortar, seven courses: each drops onto the one under it */
+D("bricks",(H,o)=>{const g=grp(),C=[0xb9603f,0xa9502f,0xc67a52,0x9c4a30],N=7,h=.29,W=2.7,L=[];
+ for(let r=0;r<N;r++)L.push(part(g,"course"+r,B=>{B.bx(W-.06,h-.02,.44,0xd8cbb4,[0,r*h+h/2,0]);const w=W/5;
+  for(let i=r%2?-1:0;i<5;i++){const x0=Math.max(-W/2,-W/2+(i+(r%2?.5:0))*w),x1=Math.min(W/2,-W/2+(i+(r%2?.5:0)+1)*w);if(x1-x0<.1)continue;B.rb(x1-x0-.05,h-.05,.54,.035,C[(r*5+i*3+7)%4],[(x0+x1)/2,r*h+h/2,0])}
+  if(r===N-1)B.rb(W+.08,.07,.6,.03,0xcfc2ab,[0,N*h+.03,0])}));
+ return{g,h:N*h+.07,c:C[0],grow(u){const k=u*N;L.forEach((q,i)=>{const v=cl(k-i,0,1);q.visible=v>.02;q.position.y=(1-v)*(1-v)*.7})}}});
+/* the player's own words on a board on a post: written line by line, from the side his language starts on */
+D("placard",(H,o)=>{const g=grp(),s=String(o.txt||"فزعة").slice(0,60),rtl=/[\u0600-\u06ff]/.test(s),w=2.5,h=1.5,y=2.35,W=500,Q=300,lay=[];
+ part(g,"post",B=>{B.rb(.16,2.7,.12,.03,0x94683c,[0,1.35,-.08]);two(q=>B.rb(.12,.1,.7,.03,0x7a5530,[q*.32,.06,-.08]));B.rb(.86,.1,.14,.03,0x7a5530,[0,.13,-.08]);B.rb(w,h,.09,.06,0xa87844,[0,y,0]);B.rb(w-.16,h-.16,.05,.04,0xfff9ea,[0,y,.035]);two(q=>two(r=>B.sp(.045,STEEL,[q*(w/2-.13),y+r*(h/2-.13),.065],[1,1,.6],"s")))});
+ // as big as it fits, in one, two or three lines
+ const c=document.createElement("canvas").getContext("2d"),ws=s.split(/\s+/).filter(Boolean),font=z=>"900 "+z+"px sans-serif";let best=null;
+ for(let n=1;n<=Math.min(3,ws.length);n++){const len=ws.join(" ").length/n,L=[];let cur="";ws.forEach((q,i)=>{if(cur&&L.length<n-1&&(cur+" "+q).length>len+2.5){L.push(cur);cur=q}else cur=cur?cur+" "+q:q});if(cur)L.push(cur);
+  let z=Math.min(150,(Q-70)/L.length/1.18);c.font=font(z);const m=Math.max(...L.map(q=>c.measureText(q).width));z=Math.floor(Math.min(z,z*(W-70)/m));if(!best||z>best.z)best={z,L}}
+ const z=best.z,L=best.L,lh=Math.min(z*1.2,(Q-50)/L.length),y0=Q/2-(L.length-1)*lh/2,px=(w-.2)/W;
+ decal(g,"pl|"+s,w-.2,h-.2,(x,CW2,CH2)=>{const k=CW2/W;x.fillStyle="#fff9ea";x.fillRect(0,0,CW2,CH2);x.save();x.scale(k,k);x.strokeStyle="#d3262b";x.lineWidth=8;x.strokeRect(13,13,W-26,CH2/k-26);x.direction=rtl?"rtl":"ltr";x.textAlign="center";x.textBaseline="middle";x.font=font(z);x.fillStyle="#1d2036";L.forEach((q,i)=>x.fillText(q,W/2,y0+i*lh+z*.05));x.restore()},[0,y,.066],null,{px:W/(w-.2)});
+ // what is not written yet is under a strip of blank paper, a line each
+ const sg=rtl?1:-1,cw=w-.36;L.forEach((q,i)=>{const m=part(g,"blank"+L.length+"_"+i,B=>B.bx(cw,(L.length>1?lh:Math.min(Q-60,z*1.4))*px,.012,0xfff9ea,[0,0,0]));m.position.set(0,y+(Q/2-(y0+i*lh))*px*(h-.2)/(Q*px),.076);m.traverse(e=>{e.userData.nb=1;e.castShadow=false});lay.push(m);m.visible=false});
+ return{g,h:3.1,c:0xfff9ea,grow(u){lay.forEach((m,i)=>{const v=cl(u*lay.length-i,0,1);m.visible=v<.995;m.scale.x=Math.max(.001,1-v);m.position.x=-sg*cw/2*v})}}});
+/* a pool that was not there a moment ago */
+D("pool",(H,o)=>{const g=grp(),c=0x39a7e6,q=part(g,"pool",B=>{const P=[];ring(20,(a,i)=>{const r=1+.05*sin(i*2.3)+.04*sin(i*5.1);P.push([cos(a)*r*3.3,sin(a)*r*1.12,.4])});const S=P.map(q=>[q[0]*1.05,q[1]*1.12,.4]);
+  B.pr(S,.014,0,0xdff4ff,[0,.012,0],[-PI/2,0,0],"s");B.pr(P,.02,0,c,[0,.026,0],[-PI/2,0,0],"w");[[-1.9,-.35,.9],[1.4,.3,1.1],[.1,-.5,.7],[-.7,.45,.8],[2.2,-.3,.5]].forEach(k=>B.cp(.035,k[2],mixC(c,0xffffff,.65),[k[0],.042,k[1]],[0,0,PI/2],"s"))});q.traverse(m=>{m.castShadow=false});return{g,c,h:.05,top:.05}});
+/* the way out through the roof of a car: its frame, and the lid leaning open behind it */
+D("hatch",(H,o)=>{const g=grp();part(g,"hatch",B=>{const a=1.02,b=1.12;two(s=>{B.rb(a+.12,.1,.1,.03,INK,[0,.03,s*b/2]);B.rb(.1,.1,b,.03,INK,[s*a/2,.03,0])});B.bx(a,.02,b,0x14151c,[0,.012,0]);if(o.lid!==0)B.rb(.07,.62,b-.06,.03,GLASS,[-a/2-.16,.32,0],[0,0,.42],"s")});g.traverse(m=>{m.userData.nb=1});return{g}});
+/* =====================================================================================
    PEOPLE: looks for people3d.js. A look may bring: wear(j, L) more clothes on any joint, hat(B, L, hair), skull(B, L) a whole head of its own,
    mask(L) a face of its own, rig(R, put, px) moving parts, anim(R, t), coat (cloth), hbox the box of its head
    ===================================================================================== */
@@ -405,5 +436,5 @@ SP.lion={s:1.1,y:1.3,f:[.56,-.1,.2],b:[-.62,-.02,.2],F:[.5,.45,.24],B:[.5,.52,.3
    f0:B=>sk(B,[[0,.12,.17,.12],[0,-.08,.155,.115],[-.01,-.28,.105,.09],[0,-.5,.08,.075]],12,c,"",{sub:2}),f1:B=>sk(B,[[0,0,.082,.076],[0,-.24,.068,.064],[0,-.45,.064,.062]],11,c,"",{sub:2}),f2:B=>sk(B,[[0,0,.066,.062],[0,-.12,.06,.058],[0,-.24,.07,.068]],10,c,"",{sub:2}),
    b0:B=>sk(B,[[-.02,.14,.2,.12],[0,-.05,.215,.135],[.02,-.28,.135,.1],[0,-.5,.08,.074]],13,c,"",{sub:3}),b1:B=>sk(B,[[0,.02,.084,.075],[0,-.2,.08,.068],[0,-.4,.056,.052],[0,-.52,.052,.05]],11,c,"",{sub:2}),b2:B=>sk(B,[[0,.01,.06,.055],[0,-.18,.052,.05],[0,-.38,.064,.062]],10,c,"",{sub:2}),
    pw:B=>{B.sp(.105,c,[.03,-.04,0],[1.2,.6,.95]);[-1,0,1].forEach(k=>B.sp(.05,wh,[.105-abs(k)*.02,-.062,k*.055],[1.15,.7,.9]));[-1,0,1].forEach(k=>B.sp(.014,INK,[.16-abs(k)*.02,-.07,k*.055]))}}}};
-if(typeof window!=="undefined")window.CAST3D={looks:["doctor","medic","firefighter","superhero","robot","genie","parachutist","giant"],beasts:["horse","cow","lion"],cars:["firetruck","ambulance","towtruck","crane","bulldozer"],flyers:["helicopter","plane","drone","ufo","rocket","balloon"]};
+if(typeof window!=="undefined")window.CAST3D={looks:["doctor","medic","firefighter","superhero","robot","genie","parachutist","giant"],beasts:["horse","cow","lion"],cars:["firetruck","ambulance","towtruck","crane","bulldozer","taxi"],flyers:["helicopter","plane","drone","ufo","rocket","balloon"]};
 })();

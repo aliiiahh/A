@@ -12,7 +12,7 @@
 const CW=(()=>{
 let T=null;
 const ST={x0:-9.6,x1:9.6,z0:-4.4,z1:1.85,lane:2.8,ox:2.1,kx:1.05,kz:.9,oz:-.5,r:.86};
-const SEAT=/^(sofa|chair|bed|cushion)$/,CLIMB=/^(ladder|crate|box|table|desk|round_table|chair|barrel|rock|tire|plank|bed|sofa|toolbox|cart|dune|podium|bus_stop)$/,FLAT=/^(carpet|puddle|manhole)$/;
+const SEAT=/^(sofa|chair|bed|cushion)$/,CLIMB=/^(ladder|crate|box|table|desk|round_table|chair|barrel|rock|tire|plank|bed|sofa|toolbox|cart|dune|podium|bus_stop)$/,FLAT=/^(carpet|puddle|manhole|pool)$/;
 /* states that move the model inside its spot (models3d upd): the footprint grows by that much */
 const SWAY={moving:[1.5,.12],flying:[1.35,.45],shaking:[.08,.03],spinning:[.12,.12],floating:[.06,.06]};
 /* what each state turns into when the plan worked / failed, and what it was a moment BEFORE the disaster */
