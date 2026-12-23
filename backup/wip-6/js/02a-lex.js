@@ -235,7 +235,7 @@ const LEX=(()=>{
  /* words that mean two things: the ones beside them decide.
     «ركبت الجمل» rides it, «ركبت الكفر» fits it · «دورت على المفتاح» searches, «دورت العجلة» turns it · «دفعت الحساب» pays, «دفعت السيارة» pushes ·
     «طلعت من البيت» leaves, «طلعت الغرض» takes it out · «حلقت شعره» shaves, «حلقت فوق» flies · «سويت كبسة» cooks · «وصلت السلك» connects it */
- const RIDES=new Set("سياره موتر ونيت جيب جمس شاص لاندكروزر باترول هايلوكس كامري باص حافله تاكسي تكسي اوبر كريم ليموزين دباب دبابه دراجه سيكل سكوتر قطار مترو طياره طايره هليكوبتر هيلوكوبتر مروحيه صاروخ منطاد درون سفينه قارب مركبه شاحنه تريله وايت اسعاف ونش سطحه شيول رافعه كرين حصان خيل فرس جمل ناقه بعير هجن حمار ثور بقره تيس خروف كلب اسد نعامه فيل زرافه بساط زلاجه عربيه عربه car taxi cab bus bike bicycle motorbike motorcycle truck pickup jeep suv helicopter plane rocket ufo balloon horse camel donkey cow bull goat sheep dog lion train boat scooter".split(" ").map(norm)),
+ const RIDES=new Set("بالون بالونه غيمه سحابه بساط طائر طاير ناقه سياره موتر ونيت جيب جمس شاص لاندكروزر باترول هايلوكس كامري باص حافله تاكسي تكسي اوبر كريم ليموزين دباب دبابه دراجه سيكل سكوتر قطار مترو طياره طايره هليكوبتر هيلوكوبتر مروحيه صاروخ منطاد درون سفينه قارب مركبه شاحنه تريله وايت اسعاف ونش سطحه شيول رافعه كرين حصان خيل فرس جمل ناقه بعير هجن حمار ثور بقره تيس خروف كلب اسد نعامه فيل زرافه بساط زلاجه عربيه عربه car taxi cab bus bike bicycle motorbike motorcycle truck pickup jeep suv helicopter plane rocket ufo balloon horse camel donkey cow bull goat sheep dog lion train boat scooter".split(" ").map(norm)),
   PARTS=new Set("كفر كفرات اطار اطارات عجل عجله عجلات لمبه لمبات بطاريه باب زجاجه زجاج مرايه مكيف قطعه قطع سلك كيبل حنفيه ماسوره انبوب انابيب محرك مكينه موتور سستم برنامج رف رفوف ستاره ستاير جرس قفل مسمار لوحه مروحه تيب شاشه كاميرا سماعه".split(" ").map(norm)),
   WIRE=/^(?:ال)?(?:سلك|اسلاك|كيبل|كيابل|فيش|كهرب|كهربا|كهرباء|شاحن|بطاري|بطاريه|خرطوم|هوز|انبوب|ليات|نت|واي|شبكه|انترنت|تيار|حبل|بلك|افياش)/,
   CASH=/^(?:ال|ب|بال|لل)?(?:حساب|فلوس|فاتوره|مبلغ|ريال|ريالات|غرامه|مخالفه|كاش|مصاري|قيمه|ثمن|رسوم|دراهم|رشوه|مليون|الف|الفين|ميه|دولار|[0-9]+)/,
@@ -299,4 +299,7 @@ const LEX=(()=>{
  // the actions, once each, in the order said: the verdict card and the live «اللعبة فاهمة» box show these
  const uniq=(text,low)=>{const seen=new Set();return acts(text,low).filter(x=>!seen.has(x.k)&&seen.add(x.k)).map(x=>x.k)};
  const chip=k=>byK[k]?byK[k].e+" "+byK[k].l:"";
- return{norm,words,peel,lev,forms,itemAt,item,keys,acts,uniq,chip,afford,ACTS,byK}})();
+ // another everyday name for an item («موية» = قارورة ماء); not the ones that mean something else just as often
+ const NOAL=new Set(["درج","علم","عيش","ليت","فلاش","اضاءه","سوني","كاس","حجر","خشب","خشبه","شفاط","سيفون","فرش","فرشه","ورق","اوراق","ملف","كتب","عظم","ايس","جمل","بعير","صوف","ماسك","لوح","تيب","box","tape","fan","key","bat","jack","plate","rice","tea","bag","light"].map(norm));
+ const alias=(name,w)=>{const P=new Set([w,...peel(w)].filter(x=>!NOAL.has(x))),H=keys(name).words;return SYN.some(g=>g.some(s=>H.has(s))&&g.some(s=>P.has(s)))};
+ return{norm,words,peel,lev,forms,itemAt,item,alias,keys,acts,uniq,chip,afford,ACTS,byK}})();

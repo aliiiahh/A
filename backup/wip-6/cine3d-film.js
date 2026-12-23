@@ -502,7 +502,7 @@ function readPlan(plan,W,props){const text=String(plan&&plan.text||"").slice(0,2
  // what he names and did not pick turns up all the same («ربطته بالحبل», «رميت الكرة»): what he does something WITH, three things at most
  const OBJ=/^(throw|shoot|roll|put|hang|give|use|pour|fill|spray|cover|wear|eat|drink|play|read|fetch|take|swap|connect|plug|insert|hold|bury|pay|sell|switch|blow|tape|tie|wrap|mix|shake|squeeze|open|lift|shade|sing|spin|extinguish|cool)$/,PRE=/^(من|علي|في|فوق|تحت|جنب|عند|عن|الي|قدام|ورا|حول|مع|بدون|غير|زي|مثل|on|in|into|from|under|near|with|of|at|to)$/;
  if(text.trim()&&typeof IC!=="undefined"&&IC.cat){const busy=i=>who&&(who.own.has(i)||who.take.has(i))||its.some(x=>x.w>=0&&i>=x.w&&i<x.w+x.n)||acts.some(a=>a.w===i)||obs.some(o=>o.w===i),L=[];
-  Object.keys(IC.cat).forEach(k=>{const n=IC.cat[k][0];if(props.some(p=>p.label===n))return;const at=LEX.item(text,{n},low);if(at<0)return;const i=wi(at);if(i<0||busy(i))return;const m=LEX.words(LEX.norm(n)).map(q=>q.w),w=ws[i].w,hit=m.filter((q,j)=>ws[i+j]&&(ws[i+j].w===q||[...LEX.peel(ws[i+j].w)].includes(q))).length;if(!hit&&!(m.length===1&&w.length>=6&&w.replace(/^[وف]?(?:ب?ال|لل|ب|ل)?/,"")[0]===m[0][0]))return;L.push({k,n,i,m:m.length,s:hit*3-m.length,w})});
+  Object.keys(IC.cat).forEach(k=>{const n=IC.cat[k][0];if(props.some(p=>p.label===n))return;const at=LEX.item(text,{n},low);if(at<0)return;const i=wi(at);if(i<0||busy(i))return;const m=LEX.words(LEX.norm(n)).map(q=>q.w),w=ws[i].w,hit=m.filter((q,j)=>ws[i+j]&&(ws[i+j].w===q||[...LEX.peel(ws[i+j].w)].includes(q))).length;if(!hit&&!LEX.alias(n,w)&&!(m.length===1&&w.length>=6&&w.replace(/^[وف]?(?:ب?ال|لل|ب|ل)?/,"")[0]===m[0][0]))return;L.push({k,n,i,m:m.length,s:hit*3-m.length,w})});
   L.sort((a,b)=>a.i-b.i||b.s-a.s);let last=-9;const got=[];
   for(const c of L){if(c.i<=last||got.length>2)continue;const w=c.w,by=/^[وف]?ب(?:ال)?..+/.test(w)&&(!/^ب/.test(LEX.norm(c.n))||/^[وف]?بال/.test(w)),a=acts.filter(a=>a.w<c.i).pop(),mid=a?ws.slice(a.w+1,c.i).map(q=>q.w):[],and=/^و/.test(w)&&got.some(q=>q.i+q.m===c.i),wit=/^with$/.test((ws[c.i-1]||{}).w||"")||/^(the|a|my)$/.test((ws[c.i-1]||{}).w||"")&&/^with$/.test((ws[c.i-2]||{}).w||"");
    const gap=a&&low.slice(ws[a.w].at,ws[c.i].at),far=a&&(/[،,.;!؟?\n]/.test(gap)||mid.length>3||mid.some(q=>PRE.test(q))||EV.some(v=>v.w>a.w&&v.w<c.i&&v.by!=="hero"));
@@ -559,15 +559,16 @@ function readPlan(plan,W,props){const text=String(plan&&plan.text||"").slice(0,2
  const join1=(p,o)=>{p.cap=[p.cap,o.cap].filter(Boolean).join(" ");return true},BACKW=/^[وف]?(?:[اني]?رجع|عدت|عدنا|came|come|return)/;
  const tidy=R=>{const L=[];for(const o of R){const p=L[L.length-1];if(p&&!p.by&&!o.by&&!o.it&&(p.k==="ride"&&o.k==="ride"&&!o.bring&&(!o.tgt||!p.tgt||o.tgt===p.tgt)||p.k==="ride"&&o.k==="trip"&&!o.dest&&/^[وف]?(?:[اني]?طلع|[اني]?مشي|[اني]?نطلق|انطلق|هرب|left|go|went|drove)/.test(ws[Math.floor(o.w+.001)].w)&&!(p.tgt&&p.tgt.c)||p.k==="seek"&&o.found||/^(trip|fetch)$/.test(p.k)&&o.k==="trip"&&BACKW.test(ws[Math.floor(o.w+.001)].w))&&join1(p,o))continue;if(p&&p.k==="write"&&o.w<=p.upto&&!o.by)continue;if(p&&p.k==="trip"&&p.via&&!p.dest&&!o.by&&/^(trip|ride)$/.test(o.k)&&!o.tgt){p.dest=o.dest||"";join1(p,o);continue}L.push(o)}return L};
  // «ركبت التاكسي»: what he rides, if it is here; else it comes first
- function rideWhat(o,at){const L=noun(at,RIDEON,2);if(!L.length||typeof CM==="undefined")return;let q=null;try{q=WHO.noun(ws,L[0],true)}catch(e){}const key=q&&(q.c||q.k)||kindAt(L[0]);if(!key){if(!o.tgt)o.no=1;return}
+ function rideWhat(o,at){const L=noun(at,RIDEON,2);if(typeof CM==="undefined")return;if(!L.length||/^(?:في|علي|مع|عند|ب|ل|من)?(?:ه|ها|هم|هن)$|^(?:it|him|her|them)$/.test(ws[L[0]].w)){const e=EV.filter(v=>v.k==="come"&&v.w<at&&CM.rides(v.c)).pop();if(e&&!(o.tgt&&!o.tgt.per))o.tgt={c:e.c};return}let q=null;try{q=WHO.noun(ws,L[0],true)}catch(e){}const key=q&&(q.c||q.k)||kindAt(L[0]);if(!key){if(!o.tgt)o.no=1;return}
   const A=!(q&&q.c)&&(W.A.find(A=>A.k===key)||LIKER[key]&&W.A.find(A=>LIKER[key].test(A.k)))||null;if(A&&CM.rides(A.k)){o.tgt=A;return}
-  if(CM.rides(key)){if(/^(bike|motorbike|cart)$/.test(key)){o.tgt=null;o.th=key;return}if(W.env.indoor&&!(CM.SEATS[key]&&/^(animal)$/.test(SSPEC.FAMOF[key]||""))&&!/^(horse|cow|lion)$/.test(key)&&!CM.AIRS.test(key)){o.k="trip";o.tgt=null;o.via=bareW(W0[L[0]]);return}o.tgt={c:key};o.bring=key;return}
+  if(CM.rides(key)){if(/^(bike|motorbike|cart)$/.test(key)){o.tgt=null;o.th=key;return}if(W.env&&W.env.indoor&&!(CM.SEATS[key]&&/^(animal)$/.test(SSPEC.FAMOF[key]||""))&&!/^(horse|cow|lion)$/.test(key)&&!CM.AIRS.test(key)){o.k="trip";o.tgt=null;o.via=bareW(W0[L[0]]);return}o.tgt={c:key};o.bring=key;return}
   if(A&&(CW.CLIMB.test(A.k)||CW.SEAT.test(A.k))){o.k=CW.SEAT.test(A.k)?"sit":"climb";o.tgt=A;return}if(!o.tgt)o.no=1}
  const RIDEON=/^(الي|الى|علي|علا|ل|من|في|فوق|ظهر|عند|بسرعه|لي|لنا|معه|معهم|انا|احنا|to|the|a|an|my|his|her|our|some|in|into|on|onto|up|back|of|quickly)$/;
  const done=L=>{let R=tidy(L.map(enrich).filter(o=>VB[o.k]&&!(o.k==="use"&&!o.it)));const E=[],cap=v=>v.a>=0?words(v.a,v.e):"";
   EV.forEach(v=>{if(v.by==="hero")return;if(v.k==="come"){const l=E[E.length-1];if(l&&l.k==="come"&&!R.some(o=>o.w>l.w&&o.w<v.w)){l.cs.push(v.c);if(v.said||!l.cap)l.cap=cap(v)||l.cap;l.w=v.w;return}E.push({k:"come",cs:[v.c],cap:cap(v),w:v.w});return}
    E.push({k:v.k,by:v.by,to:v.to||null,cap:cap(v),w:v.w,auto:v.auto?1:0,called:v.called?1:0})});
   R.forEach((o,i)=>{if(o.k!=="trip"||o.by||i&&R[i-1].k==="ride")return;const e=E.filter(e=>e.k==="come"&&e.w<o.w).pop();if(e&&e.cs.includes("taxi")&&!R.some(q=>q.w>e.w&&q.w<o.w))R.push({k:"ride",it:null,tgt:{c:"taxi"},cap:o.cap,w:o.w-.2})});R.sort((p,q)=>p.w-q.w);
+  if(W.env&&W.env.indoor)R.forEach(o=>{if(o.k!=="trip"||o.by||o.via)return;const e=E.filter(e=>e.k==="come"&&e.w<o.w&&e.cs.includes("taxi")).pop();if(!e)return;const nm=(EV.find(v=>v.k==="come"&&v.c==="taxi")||{}).nm;o.via=nm?bareW(W0[nm.w]):"تاكسي";e.cs=e.cs.filter(c=>c!=="taxi");for(let i=E.length;i--;)if(E[i].by&&E[i].by.c==="taxi")E.splice(i,1);if(!e.cs.length)E.splice(E.indexOf(e),1);for(let i=R.length;i--;)if(R[i].k==="ride"&&R[i].tgt&&R[i].tgt.c==="taxi")R.splice(i,1);if(!R.some(q=>q.k==="call"))R.push({k:"call",it:null,tgt:null,cap:e.cap,w:e.w})});R.sort((p,q)=>p.w-q.w);
   R.forEach(o=>{if(!o.bring)return;const e=E.find(e=>e.k==="come"&&e.cs.includes(o.bring));if(e){if(e.w>o.w){e.w=o.w-.3;e.cap=o.cap}return}E.push({k:"come",cs:[o.bring],cap:o.cap,w:o.w-.3})});
   // (whoever came to be ridden has nothing else to do first)
   for(let i=E.length;i--;)if(E[i].auto&&E[i].by&&E[i].by.c&&R.some(o=>o.k==="ride"&&(o.tgt?o.tgt.c===E[i].by.c:!o.no)))E.splice(i,1);
@@ -740,23 +741,23 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
   else if(fl){sp={x:fl.x,z:fl.z,yaw:fl.a};act={x:fl.x,z:fl.z,yaw:fl.a}}
   else if(T&&V.m==="on"){const sit=op.k==="sit",pz=sit?"sit":V.p==="climb"?"cheer":V.p;const sa=sit&&W.SEAT.test(T.k)&&Math.abs(angL(0,T.yaw,1))<1.3?angL(0,T.yaw,1):0;if(sit)HI.R.seat=Math.max(0,W.topAt(T,T.x,T.z)-.38);onSpot=W.standOn(T,W.poseSl(HI,pz),sa,[],sit);if(onSpot)onSpot.a=sa;if(onSpot){onSpot.p=pz;sp=W.spot(T,{d:.1,from})}else{T=null}}
   else if(T&&!onSpot&&!gp&&!fl){// every place around the target, every pose from the verb's own down to a plain one: the first that fits without touching anything
-   const d0=V.m==="proj"?V.d:V.m==="touch"||V.m==="give"?.5:Math.max(.5,V.d-.3),hunt=()=>{const cands=W.spots(T,{d:d0,from}).concat(V.m==="proj"?W.spots(T,{d:Math.max(1.4,V.d-.8),from}):[]),
+   const d0=V.m==="proj"?V.d:V.m==="touch"||V.m==="give"?.5:Math.max(.5,V.d-.3),hunt=()=>{const all=W.spots(T,{d:d0,from}).concat(V.m==="proj"?W.spots(T,{d:Math.max(1.4,V.d-.8),from}):[]),back=V.m==="self"?all.filter(c=>c.z<T.z-.6):[],cands=back.length?all.filter(c=>!back.includes(c)):all,
    // (what it stands on, and what stands there with it, is not in the way of what flies at it; nor is anything low: it goes over that)
    thru=[T].concat(T.riders,T.sup||[],T.sup?T.sup.riders:[],V.m==="proj"&&!V.roll?W.A.filter(A=>!A.per&&!A.ani&&W.box(A).y1<1.1):[]);
    const tries=V.m==="proj"?[["windup",V.p],["windup","put"]]:V.m==="touch"||V.m==="give"||V.m==="near"?[[V.p],["give"],["put"]]:[[V.p],["give"],["stand"]];
    const gap=V.m==="near"?V.d:V.m==="give"?.14:(it&&V.h?.26:.04);const no=(x,z)=>tried(vr,x,z,1);
    // (hands on it means on it: a place where somebody stops him an arm's length short of it is only for when there is no other)
    const PASS=V.m==="touch"||V.m==="give"?[[tries[0],.4],[tries[0],.8]].concat(tries.slice(1).map(p=>[p,.4]),tries.map(p=>[p,9])):V.m==="near"?[[tries[0],1]].concat(tries.map(p=>[p,9])):tries.map(p=>[p,9]);
-   search:for(const [ps,sh] of PASS)for(const c of cands){
+   const look=cands=>{for(const [ps,sh] of PASS)for(const c of cands){
     if(V.m==="proj"){if(!W.clear(c.x,c.z,T.x,T.z,.2,thru))continue;const a=Math.atan2(T.x-c.x,T.z-c.z);if(ps.every(q=>W.posedFree(c.x,c.z,a,W.actSl(HI,q)))){if(no(c.x,c.z))continue;
-      sp=c;act={x:c.x,z:c.z};P=ps[1];more=true;break search}}
-    else if(V.m==="touch"||V.m==="give"||V.m==="near"){const r=W.approach(T,c,W.actSl(HI,ps[0]),gap,[]);if(r&&r.short<=sh&&W.posedFree(r.x,r.z,r.yaw,W.poseSl(HI,"stand"))){if(no(c.x,c.z))continue;sp=c;act=r;P=ps[0];more=true;break search}}
-    else{const a=selfYaw(c.x,c.z);if(W.posedFree(c.x,c.z,a,W.actSl(HI,ps[0]))){if(no(c.x,c.z))continue;sp=c;act={x:c.x,z:c.z};P=ps[0];more=true;break search}}}
+      sp=c;act={x:c.x,z:c.z};P=ps[1];more=true;return}}
+    else if(V.m==="touch"||V.m==="give"||V.m==="near"){const r=W.approach(T,c,W.actSl(HI,ps[0]),gap,[]);if(r&&r.short<=sh&&W.posedFree(r.x,r.z,r.yaw,W.poseSl(HI,"stand"))){if(no(c.x,c.z))continue;sp=c;act=r;P=ps[0];more=true;return}}
+    else{const a=selfYaw(c.x,c.z);if(W.posedFree(c.x,c.z,a,W.actSl(HI,ps[0]))){if(no(c.x,c.z))continue;sp=c;act={x:c.x,z:c.z};P=ps[0];more=true;return}}}};look(cands);
    // nowhere round it: anywhere in the set with room for it and a clear line to it, the nearest to the right distance (and to him) first
    if(!sp&&!/^(touch|give)$/.test(V.m)){const ps=tries[0],G=[];for(let x=-8.6;x<8.7;x+=.55)for(let z=ST.z0+.5;z<ST.lane+1;z+=.55){const d=Math.hypot(T.x-x,T.z-z)-.5;if(d<Math.max(1,gap)||d>gap+3.4)continue;G.push({x,z,s:Math.abs(d-gap)+Math.hypot(x-from.x,z-from.z)*.3+(z<T.z-.4?2:0)})}
     G.sort((a,b)=>a.s-b.s);for(const c of G){if(no(c.x,c.z)||!W.free(c.x,c.z,.5,[])||V.m!=="self"&&!W.clear(c.x,c.z,T.x,T.z,.2,thru))continue;const a=V.m==="proj"||V.m==="near"?Math.atan2(T.x-c.x,T.z-c.z):selfYaw(c.x,c.z);
      if(!ps.every(q=>W.posedFree(c.x,c.z,a,W.actSl(HI,q)))||!W.path(from,c,[]))continue;sp=c;act={x:c.x,z:c.z};P=ps[ps.length-1];more=true;break}}
-   return cands};
+   if(!sp&&back.length)look(back);return all};
    let cands=hunt();
    // (out of reach in the middle of what it stands on: it is that he goes at)
    if(!sp&&T.sup&&!T.per&&!T.ani){const T1=T;T=T.sup;const c2=hunt();if(sp)cands=c2;else T=T1}
