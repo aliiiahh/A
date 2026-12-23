@@ -588,7 +588,7 @@ let s=1;const hc=W.hero&&F.cueOf(W.hero.A);
      const sa=S.get(a),sb=S.get(b),fl=x=>x.length>0&&x.every(q=>q.y1<=.16);if(fl(sa)||fl(sb))continue;   // (flat on the floor: stepped on)
      const m=W.sepA(null,null,0,0,sa,sb),tol=a.per||b.per||a.ani||b.ani?.1:.06;if(m&&m.o>tol)add((a===hA?"hero":a.k)+" inside "+(b===hA?"hero":b.k)+" "+m.o.toFixed(2)+at)}
     ITM.forEach(x=>{if(!x.g.visible)return;const k=CF.stepAt(x.it.keys,tt);if(!k||k.m!=="at"||tt<k.t+.2)return;const q=x.g.position;
-     for(const A of W.A){if(k.T===A&&(k.pr||k.rs&&W.topAt(A,q.x,q.z)<q.y-.2))continue;/* (it stands on it, or is laid on its side: measured on the real surface) */for(const s of S.get(A))if(q.y>s.y0+.12&&q.y<s.y1-.12&&W.cdist(s,q.x,q.z)<-.25){add("item inside "+A.k+at);break}}})}
+     for(const A of W.A){if(k.T===A&&(k.sink||k.pr||k.rs&&(tt<k.t+(k.d||.2)+.1||[[0,0],[.2,0],[-.2,0],[0,.2],[0,-.2]].some(([a,b])=>W.topAt(A,q.x+a,q.z+b)<q.y+.06))))continue;/* (it stands on it, or is laid on its side: measured on the real surface) */for(const s of S.get(A))if(q.y>s.y0+.12&&q.y<s.y1-.12&&W.cdist(s,q.x,q.z)<-.25){add("item inside "+A.k+at);break}}})}
    if(!intro){(F.ops||[]).forEach(o=>{if(CF.VB[o.k]&&CF.VB[o.k].m==="proj"&&!/^(throw|shoot|roll|kick)$/.test(o.k))add("throw without a throw verb: "+o.k)})}
    evalAt(t);return[...new Set(bad)]},
   dispose(){if(disposed)return;disposed=true;try{W.dispose()}catch(e){}ITM.forEach(x=>{scene.remove(x.g);if(x.br)scene.remove(x.br)});patches.forEach(q=>{if(q.g&&q.g.parent)q.g.parent.remove(q.g)});if(W.hero){scene.remove(W.hero.A.I.g);if(W.hero.A.I.R.dispose)W.hero.A.I.R.dispose()}GL.forEach(g=>scene.remove(g));fx.dispose();own.forEach(o=>o&&o.dispose&&o.dispose());
