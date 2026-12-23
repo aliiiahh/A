@@ -238,7 +238,8 @@ function MORE(E){
  function headroom(T,max){if(FIXED.test(T.k))return 0;const L=load(T),ceil=IN?9.2:99,top=topOf(T);let y=0;for(let h=.15;h<=max+.001;h+=.15){if(top+h>ceil)break;if(!withHim(()=>L.every(A=>W.posedFree(A.x,A.z,A.yaw,A.sl.map(b=>b),L,(A.y||0)+h))))break;y=h}return y}
  const tug=(T,t0,t1,k)=>{if(T&&!T.per&&!T.ani)F.wob=(F.wob||[]).concat([{A:T,t0,t1,k:k||"pull"}])};
  /* the effect of a deed, timed with the pose of whoever does it */
- function fxOf(k,c,V,T,cp,ta,te,i){const u=te-ta,hand={a:"hand",c},head={a:"head",c},X1=V.x,B=T&&W.box(T),top=T?B.y1:1,at={a:"world",p:cp},P=(s,d,col)=>F.pop(ta+Math.min(.5,u*.3),s,{a:"head",c,dy:d||.9},col);
+ function fxOf(k,c,V,T,cp,ta,te,i){if(CF.FX2[V.x]){const B=T&&W.box(T),p=posAt(c,ta);CF.FX2[V.x](F,{c,k,T,tc:T&&(T.per||T.ani)&&!T.sup&&!lying(T)?cq(T):null,cp,mid:B?[B.x,cl((B.y0+B.y1)/2,.5,2.4),B.z]:cp,n:B?[p.x-B.x,0,p.z-B.z]:[0,0,1],ta,te,i:(h0>>>i)%97,good:win});return}
+  const u=te-ta,hand={a:"hand",c},head={a:"head",c},X1=V.x,B=T&&W.box(T),top=T?B.y1:1,at={a:"world",p:cp},P=(s,d,col)=>F.pop(ta+Math.min(.5,u*.3),s,{a:"head",c,dy:d||.9},col);
   if(V.hz){for(let n=Math.ceil(ta*V.hz-V.hp);n<=Math.floor(te*V.hz-V.hp);n++){const q=(n+V.hp)/V.hz;if(q<ta+.15||q>te)continue;F.addFx(X1==="fix"?"spark1":"debris",q,q+(X1==="fix"?.7:1.5),at,{s:.45});F.snd(q,"snap");F.shk.push([q,.08,.2])}F.pop(ta+u*.5,word(k,i,"طق!"),at)}
   else if(X1==="stream"||X1==="foam"||X1==="cold"||X1==="paint"){F.addFx("stream",ta+.25,te,hand,{to:cp,col:{stream:0x6fc3ff,foam:0xf4f8ff,cold:0xbfe8ff,paint:0x3a86ff}[X1],s:1});F.addFx(X1==="foam"?"foam":"splash1",ta+.5,ta+1.8,at,{s:.9});F.addFx("steam",ta+.7,te+.8,at,{s:.9});F.snd(ta+.25,"water")}
   else if(X1==="suck"){F.addFx("whirl",ta+.25,te,at,{to:null,s:.8});P(word(k,i,"شفففط!"))}

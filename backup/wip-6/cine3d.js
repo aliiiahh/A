@@ -391,7 +391,8 @@ function cine(T,plan,sc,opt){
  const sfxL=(n,d,f)=>{for(let i=0;i<n;i++)setTimeout(()=>{if(!disposed)f(i)},i*d)},SFX={
   siren(){sfxL(6,210,i=>Snd.beep(i%2?620:930,.2,"triangle",.07,i%2?300:-300))},horn(){sfxL(2,230,()=>{Snd.beep(330,.17,"square",.05);Snd.beep(415,.17,"square",.04)})},
   chop(){sfxL(12,95,()=>Snd.beep(95,.06,"sawtooth",.07,-45))},whoosh(){Snd.beep(240,.7,"sawtooth",.045,620)},hum(){Snd.beep(170,1.1,"sine",.1,210);Snd.beep(176,1.1,"sine",.08,190)},
-  water(){sfxL(9,70,i=>Snd.beep(1500+(i*379)%900,.05,"triangle",.03,-700))},magic(){[660,880,1174,1568].forEach((f,i)=>setTimeout(()=>Snd.beep(f,.2,"sine",.07,60),i*85))},roar(){Snd.beep(190,.8,"sawtooth",.13,-120);Snd.beep(143,.8,"square",.05,-80)}};
+  water(){sfxL(9,70,i=>Snd.beep(1500+(i*379)%900,.05,"triangle",.03,-700))},magic(){[660,880,1174,1568].forEach((f,i)=>setTimeout(()=>Snd.beep(f,.2,"sine",.07,60),i*85))},roar(){Snd.beep(190,.8,"sawtooth",.13,-120);Snd.beep(143,.8,"square",.05,-80)},
+  tick(){Snd.beep(1250,.035,"square",.05,-300)},scrib(){sfxL(3,45,i=>Snd.beep(420+i*70,.04,"sawtooth",.025,-160))},cash(){[988,1319].forEach((f,i)=>setTimeout(()=>Snd.beep(f,.16,"square",.05,0),i*90))},toot(){Snd.beep(1500,.16,"sine",.07,700);setTimeout(()=>Snd.beep(2100,.24,"sine",.07,-600),170)}};
  function sounds(t){if(t<lastT){sfxI=F.sfx.findIndex(s=>s.t>=t);if(sfxI<0)sfxI=F.sfx.length}while(sfxI<F.sfx.length&&F.sfx[sfxI].t<=t){const s=F.sfx[sfxI++];if(t-s.t<.25&&!opt.mute)try{if(Snd[s.n])Snd[s.n]();else if(SFX[s.n])SFX[s.n]()}catch(e){}}lastT=t}
  const sprite=id=>{try{return sprC(id)}catch(e){return null}};
  /* ---- where words go: a bubble, the name of a thing, the player's name, a pop and the verdict never sit on anybody's face, nor on
@@ -501,7 +502,7 @@ function cine(T,plan,sc,opt){
    scene.traverse(o=>{if(o.isMesh&&o.geometry&&!o.geometry.userData.keep)o.geometry.dispose()})}};
  if(typeof PATCH!=="undefined")ITM.forEach(x=>{if(!x.it.keys.some(k=>k.m==="shade"))return;try{const c=x.it.p.c;x.br=PATCH.brolly(c&&BK3.gy?BK3.mixC(c,0xd3262b,.45):0xd3262b,own);x.br.visible=false;scene.add(x.br)}catch(e){console.warn("patch: "+e.message)}});
  if(patches.length){patches.sort((a,b)=>a.p.t-b.p.t);patches.forEach(q=>{try{const p=q.p,it=ITM.find(x=>x.it.p.id===p.id),c=F.cueOf(p.A);patches.forEach(o=>{if(o.g)o.g.visible=true});actAt(p.t+(p.md||0)+.02);
-   const col=it&&it.it.p.c!=null?it.it.p.c:null;p.col=p.kind==="tape"?(col!=null?BK3.mixC(col,0xaab4c8,.6):0xaab4c8):p.kind==="cover"?(col!=null?col:0xa83232):col!=null&&!/rope/.test(it.id)?BK3.mixC(col,0xb88a4c,.25):0xa8743c;
+   const col=it&&it.it.p.c!=null?it.it.p.c:null;p.col=p.kind==="sew"?0xe8423f:p.kind==="tape"?(col!=null?BK3.mixC(col,0xaab4c8,.6):0xaab4c8):p.kind==="cover"?(col!=null?col:0xa83232):col!=null&&!/rope/.test(it.id)?BK3.mixC(col,0xb88a4c,.25):0xa8743c;
    if(p.kind==="cover"){const w=p.A.per?p.A:(p.A.riders||[]).find(r=>r.per);if(w){const z=CF.posAt(F.cueOf(w),p.t);p.slim=W.A.some(B=>B!==w&&B!==w.sup&&!CW.FLAT.test(B.k)&&W.box(B).y0<1.2&&W.cdist(W.box(B),z.x,z.z)<.95)}}
    q.g=PATCH.make(p,p.A,CF.yawAt(c,p.t),own)}catch(e){console.warn("patch: "+e.message)}});patches.forEach(o=>{if(o.g)o.g.visible=false})}
  try{planLabels()}catch(e){console.warn("labels: "+e.message)}

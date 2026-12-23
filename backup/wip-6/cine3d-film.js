@@ -188,16 +188,72 @@ const VB={
  // what people do to themselves and to each other (his own verbs from js/02b-who.js; everybody else uses them all)
  laugh:{m:"self",p:"laugh",h:0,d:1.4,u:1.7,f:"k",x:"lol"},cry:{m:"self",p:"cry",h:0,d:1.4,u:1.8,f:"k",x:"none"},cheer:{m:"self",p:"cheer",h:0,d:1.4,u:1.6,f:"k",x:"cheer"},clap:{m:"self",p:"clap",h:0,d:1.4,u:1.7,f:"k",x:"cheer"},
  panic:{m:"self",p:"panic",h:0,d:1.4,u:1.7,f:"k",x:"none"},faint:{m:"self",p:"sitf",h:0,d:1.2,u:2,f:"k",x:"stars"},fall:{m:"self",p:"sitf",h:0,d:1.2,u:1.8,f:"k",x:"stars"},stand:{m:"self",p:"stand",h:0,d:1.4,u:1,f:"k",x:"none"},wake:{m:"self",p:"cheer",h:0,d:1.4,u:1.3,f:"k",x:"cheer"},
- look:{m:"face",p:"point",h:0,d:1.4,u:1.5,f:"k",x:"none"},angry:{m:"face",p:"angry",h:0,d:1.3,u:1.7,f:"k",x:"grr"},order:{m:"face",p:"point",h:0,d:1.4,u:1.7,f:"k",x:"order"},magic:{m:"face",p:"spray",h:0,d:1.7,u:1.9,f:"k",x:"magic"},
+ look:{m:"face",p:"look",h:0,d:1.4,u:1.6,f:"k",x:"look"},angry:{m:"face",p:"angry",h:0,d:1.3,u:1.7,f:"k",x:"grr"},order:{m:"face",p:"point",h:0,d:1.4,u:1.7,f:"k",x:"order"},magic:{m:"face",p:"spray",h:0,d:1.7,u:1.9,f:"k",x:"magic"},
  calm:{m:"touch",p:"give",h:0,d:.35,u:1.7,f:"k",x:"calm"},heal:{m:"touch",p:"give",h:"R",d:.35,u:1.9,f:"k",x:"calm"},help:{m:"touch",p:"push",h:0,d:.25,u:1.8,f:"k",x:"push"},take:{m:"touch",p:"pull",h:0,d:.25,u:1.7,f:"k",x:"pull"},
  chase:{m:"run",p:"shout",h:0,d:.7,u:1,f:"k",x:"none"},
+ // the second wave: what he says, smells, checks, mends, swaps, blows up… (FX2 below)
+ seek:{m:"face",p:"seek",h:0,d:1,u:2.1,f:"k",x:"seek"},wait:{m:"self",p:"wait",h:0,d:1.4,u:2.3,f:"k",x:"wait"},expel:{m:"face",p:"point",h:0,d:1.1,u:1.8,f:"k",x:"expel"},
+ say:{m:"face",p:"talk",h:0,d:1.1,u:2.3,f:"k",x:"say"},sorry:{m:"face",p:"sorry",h:0,d:1,u:2.1,f:"k",x:"sorry"},hug:{m:"give",p:"hug",h:0,d:.3,u:2.1,f:"k",x:"hug"},bite:{m:"touch",p:"bite",h:0,d:.25,u:1.8,f:"k",x:"bite"},
+ sew:{m:"touch",p:"sew",h:0,d:.2,u:2.3,f:"k",x:"sew"},swap:{m:"touch",p:"push",h:"R",d:.25,u:1.8,f:"p",x:"swap"},connect:{m:"touch",p:"press",h:"R",d:.25,u:1.8,f:"p",x:"connect"},
+ tidy:{m:"touch",p:"wipe",h:0,d:.2,u:2.1,f:"k",x:"tidy"},move:{m:"touch",p:"push",h:0,d:.2,u:2,f:"k",x:"push"},burn:{m:"near",p:"give",h:"R",d:.75,u:2.1,f:"k",x:"burn"},blast:{m:"near",p:"ears",h:0,d:2.3,u:2.3,f:"k",x:"blast"},
+ smell:{m:"touch",p:"smell",h:0,d:.35,u:1.9,f:"k",x:"smell"},touch:{m:"touch",p:"press",h:0,d:.2,u:1.5,f:"k",x:"touch"},check:{m:"touch",p:"think",h:0,d:.35,u:2.1,f:"k",x:"check"},stop:{m:"face",p:"stop",h:0,d:1.1,u:1.8,f:"k",x:"stop"},
+ whistle:{m:"face",p:"whistle",h:0,d:1.2,u:1.8,f:"k",x:"whistle"},breathe:{m:"self",p:"breathe",h:0,d:1.4,u:2.3,f:"k",x:"breathe"},pay:{m:"give",p:"give",h:0,d:.35,u:1.7,f:"g",x:"pay"},sell:{m:"face",p:"talk",h:0,d:1,u:2,f:"k",x:"sell"},
+ tickle:{m:"touch",p:"tickle",h:0,d:.3,u:2,f:"k",x:"tickle"},
+ // (these have scenes of their own, cine3d-moves.js; this is what is left of them where there is no room for that)
+ trip:{m:"self",p:"wait",h:0,d:1.4,u:1.7,f:"k",x:"wait"},fetch:{m:"self",p:"cheer",h:"R",d:1.4,u:1.4,f:"k",x:"cheer"},build:{m:"touch",p:"hammer",h:"R",d:.2,u:2.4,f:"k",x:"hit",hz:3.6,hp:.82},write:{m:"self",p:"write",h:0,d:1.3,u:2.2,f:"k",x:"write"},
+ ride:{m:"on",p:"cheer",h:0,d:.3,u:2,f:"k",x:"climb"},fly:{m:"on",p:"climb",h:0,d:.3,u:2,f:"k",x:"rise"},swim:{m:"self",p:"swim",h:0,d:1.6,u:2.2,f:"k",x:"wet"},crawl:{m:"self",p:"crawl",h:0,d:1.6,u:2,f:"k",x:"dust"},
  kickit:{m:"proj",p:"kick",h:"R",d:2.6,u:1.4,f:"t",x:"impact",roll:1}};
 /* words people say (Arabic is the source; English comes from scripts/i18n) */
 const GRR=["يا خي!","خلاص!","والله ما يصير!"];
 const SAY={good:["يا سلام!","كفو!","ذيب!","هذا الكلام!","والله إنها فكرة!"],bad:["وش يسوي ذا؟!","لا لا لا!","يا ساتر!","الله يهديك!","هذا وش دخله؟!"],
  saved:["كفو والله!","يا بطل!","فزعة ولا أحلى!","الله يعطيك العافية!"],absurd_win:["صدفة؟!","معقولة؟!","كيف صارت؟!","والله ما فهمت بس كفو!"],
  chaotic_fail:["خربتها!","الحقوا!","يا ويلي!","وش سويت؟!"],backfire:["هههههه!","تستاهل!","ارتدّت عليك!","الله لا يضرّك!"],eat:["بالعافية!","وقت أكل هذا؟!"],call:["ألو؟ تعال بسرعة!","ألو! الحقنا!"],read:["مكتوب هنا…","أول خطوة: افزع!","آها، فهمت!"],
- oh:["يا ويلي!","وش صار؟!","يا ساتر!","الحقونا!","لا لا لا!","راحت علينا!"],ohfire:["نار! نار!","الحقوا النار!"],ohwet:["غرقنا!","الموية! الموية!"],ohman:["بسم الله عليك!","وش فيك؟!"],ohlol:["هههههه!"]};
+ say:["يا جماعة اسمعوني!","عندي فكرة!","الموضوع بسيط!","هدّوا، هدّوا!"],oh:["يا ويلي!","وش صار؟!","يا ساتر!","الحقونا!","لا لا لا!","راحت علينا!"],ohfire:["نار! نار!","الحقوا النار!"],ohwet:["غرقنا!","الموية! الموية!"],ohman:["بسم الله عليك!","وش فيك؟!"],ohlol:["هههههه!"]};
+/* ---------- the second wave's effects: one table for the hero and for everybody else (cine3d-help.js) ----------
+   q: who does it (c), to what (T; tc: its track, if it is somebody who can answer), where his hands meet it (cp), from ta to te; i: a number that
+   changes the words from film to film; good: it is the right thing to do; say: his own words, if he gave any */
+const wd2=(k,i)=>{const w=typeof LEX!=="undefined"&&LEX.byK[k]&&LEX.byK[k].w;return w?w[i%w.length]:""};
+const FX2=(()=>{
+ const at=q=>({a:"world",p:q.cp}),head=(q,dy)=>({a:"head",c:q.c,dy:dy||.9}),hand=q=>({a:"hand",c:q.c}),T0=(q,u)=>q.ta+(q.te-q.ta)*u;
+ // what somebody makes of it (sitting or lying down he only listens)
+ const does=(q,u,v)=>{if(q.tc)pose(q.tc,T0(q,u),v)},pop=(F,q,u,s,col,dy)=>F.pop(T0(q,u),s,head(q,dy),col);
+ // a thing in pieces, torn, flat, off… is right again under his hands (the plan fails in the end? then it comes apart again); not if it would grow into him
+ const mend=(F,q,u,re,md,to)=>{const A=q.T;if(!A||A.per||A.ani||(A.riders||[]).length||!q.good)return false;const c=F.cueOf(A);if(!c)return false;const s=stepAt(c.S,q.ta),st=s?s.v:A.st0;if(!re.test(st))return false;
+  const t=T0(q,u),n0=c.S.length,W=F.W,CK=mkCheck(F,W);state(c,t,to||W.RES.ok[st]||"idle",md==null?.4:md);let bad=false;for(let x=t;x<q.te+.4&&!bad;x+=.08)bad=CK.clash(q.c,x,CK.at(q.c,x));if(bad)c.S.length=n0;return!bad};
+ const BAD=/^(broken|exploded|torn|flat|fallen|dirty|spill|leaking|melted|jammed|off|empty|smoking|burning|hot|frozen)$/;
+ return{
+ seek(F,q){pop(F,q,.1,wd2("seek",q.i),"#7ff0ff");pop(F,q,.46,"؟","#ffe14d",1.1);F.snd(T0(q,.46),"pop");pop(F,q,.8,q.good?"لقيته!":"ما لقيت شي!",q.good?"#3ddc84":"#ff8a1e");if(q.good)F.addFx("sparkle",T0(q,.8),T0(q,.8)+1.2,at(q),{s:.7})},
+ wait(F,q){[.1,.36,.62].forEach((u,k)=>{pop(F,q,u,k%2?"توك…":"تك…","#cfd8ff",.9+k%2*.2);F.snd(T0(q,u),"tick")});pop(F,q,.86,"صبرررر!","#ff8a1e")},
+ expel(F,q){pop(F,q,.14,wd2("expel",q.i),"#ff4b5c");F.addFx("wave1",q.ta+.2,q.ta+1.5,{a:"head",c:q.c},{s:.9});F.snd(q.ta+.2,"boom");does(q,.3,q.T&&q.T.ani?"scared":"shocked")},
+ say(F,q){F.bub(q.ta+.1,q.te+.15,q.c.A,q.say||SAY.say[q.i%SAY.say.length]);F.snd(q.ta+.1,"pop");does(q,.72,q.T&&q.T.ani?"idle":q.good?"clap":"angry")},
+ sorry(F,q){F.bub(q.ta+.15,q.te+.1,q.c.A,q.say||wd2("sorry",q.i));F.snd(q.ta+.15,"pop");F.addFx("sweat",q.ta+.2,q.te-.2,{a:"head",c:q.c},{s:.6});does(q,.7,q.T&&q.T.ani?"happy":q.good?"laugh":"angry");if(q.good&&q.tc)F.addFx("hearts",T0(q,.7),q.te+.5,{a:"head",c:q.tc},{s:.9})},
+ hug(F,q){F.addFx("hearts",T0(q,.16),q.te+.4,{a:"head",c:q.c,dy:.5},{s:1.15});pop(F,q,.3,wd2("hug",q.i),"#ff8ad8",1.2);F.snd(T0(q,.2),"magic");does(q,.24,q.T&&q.T.ani?"happy":q.good?"laugh":"shocked")},
+ bite(F,q){const soft=q.T&&(q.T.per||q.T.ani||q.T.fam==="food");[.3,.55,.8].forEach((u,k)=>{F.snd(T0(q,u),"snap");F.addFx("debris",T0(q,u),T0(q,u)+1.5,at(q),{s:.35})});F.pop(T0(q,.28),wd2("bite",q.i),at(q),"#ffe14d");does(q,.4,q.T&&q.T.ani?"scared":"panic");
+  if(q.tc&&q.T.per)F.pop(T0(q,.52),"آآآخ!",{a:"head",c:q.tc,dy:.9},"#ff4b5c");else if(!soft){pop(F,q,.78,"أي! سنّي!","#ff4b5c");F.addFx("stars",T0(q,.8),q.te+.5,{a:"head",c:q.c},{s:.6})}else if(q.T.fam==="food")pop(F,q,.78,"😋")},
+ sew(F,q){for(let u=.12;u<.72;u+=.15){F.addFx("spark1",T0(q,u),T0(q,u)+.5,at(q),{s:.18});F.snd(T0(q,u),"tick")}F.pop(T0(q,.25),wd2("sew",q.i),at(q),"#ff8ad8");if(q.T)F.patches.push({t:T0(q,.72),kind:"sew",A:q.T,p:q.cp,n:q.n||[0,0,1],id:null,md:mend(F,q,.72,/^(broken|torn|exploded)$/,.35)?.37:0});F.addFx("sparkle",T0(q,.72),T0(q,.72)+1.2,at(q),{s:.7})},
+ swap(F,q){const t=T0(q,.5),c=q.mid||q.cp;F.addFx("puff1",t,t+1.7,{a:"world",p:c},{s:1.25,col:0xffffff});F.addFx("sparkle",t+.2,t+1.4,{a:"world",p:c},{s:1.4});F.snd(t,"whoosh");mend(F,q,.56,BAD,.3);F.pop(T0(q,.68),wd2("swap",q.i),{a:"world",p:c},"#3ddc84");F.snd(T0(q,.68),"magic")},
+ connect(F,q){const t=T0(q,.45);F.addFx("zap1",t,t+1,at(q),{s:.6});F.snd(t,"snap");F.pop(t,wd2("connect",0),at(q),"#7ff0ff");if(mend(F,q,.62,/^(off|jammed|empty|broken)$/,.2,"on"))F.pop(T0(q,.75),"اشتغل!",at(q),"#3ddc84");F.addFx("sparkle",T0(q,.7),T0(q,.7)+1.2,at(q),{s:.7})},
+ tidy(F,q){const B=q.T&&F.W.box(q.T),y=q.cp[1];[[0,0],[-.6,.3],[.6,.5],[0,.8]].forEach(([d,h],k)=>{const p=B?[B.x+d*Math.min(1.2,F.W.ext(B,1,0)+.2),y+h,q.cp[2]]:q.cp;F.addFx("sparkle",T0(q,.15+k*.2),T0(q,.15+k*.2)+1.2,{a:"world",p},{s:.55});F.snd(T0(q,.15+k*.2),"pop")});mend(F,q,.7,/^(dirty|spill|fallen|torn|empty)$/,.4);pop(F,q,.6,wd2("tidy",q.i),"#ffe14d")},
+ burn(F,q){F.addFx("fire",q.ta+.4,q.te+.7,at(q),{s:.55});F.addFx("smoke",q.ta+.8,q.te+1.4,{a:"world",p:[q.cp[0],q.cp[1]+.5,q.cp[2]]},{s:.5});F.addFx("flare",q.ta+.35,q.ta+1.5,at(q),{s:.6});F.snd(q.ta+.35,"whoosh");F.pop(q.ta+.5,wd2("burn",q.i),at(q),"#ff8a1e");does(q,.3,q.T&&q.T.ani?"scared":"panic")},
+ blast(F,q){const t=T0(q,.6),B=q.T&&F.W.box(q.T),p=B?[B.x,Math.max(.6,Math.min(2,(B.y0+B.y1)/2)),B.z]:q.cp,h=posAt(q.c,q.ta),c=q.cp,dx=c[0]-h.x,dz=c[2]-h.z,l=Math.hypot(dx,dz)||1;
+  F.addFx("fuse",q.ta+.1,t,{a:"world",p:[h.x+dx/l*.75,.06,h.z+dz/l*.75]},{to:[c[0],.06,c[2]],d:t-q.ta-.1});["٣","٢","١"].forEach((s,k)=>{pop(F,q,.06+k*.17,s,"#ffe14d");F.snd(T0(q,.06+k*.17),"tick")});
+  F.addFx("flare",t,t+1.2,{a:"world",p},{s:1.25});F.addFx("burst",t,t+.7,{a:"world",p},{s:1.4,col:0xff8a1e});F.addFx("debris",t,t+1.5,{a:"world",p},{s:1.2});F.addFx("shock",t,t+.6,{a:"world",p:[p[0],.2,p[2]]},{s:1.5});F.addFx("puff1",t+.1,t+1.9,{a:"world",p},{s:1.5,col:0x8f8f98});F.addFx("smoke",t+.2,q.te+1.6,{a:"world",p},{s:.7});
+  F.flash.push([t,.7]);F.shk.push([t,.45,.8]);F.snd(t,"boom");F.snd(t+.08,"roar");F.pop(t,wd2("blast",q.i),{a:"world",p:[p[0],p[1]+1,p[2]]},"#ff4b5c");if(q.T&&!q.T.per&&!q.T.ani&&!(q.T.riders||[]).length)F.wob=(F.wob||[]).concat([{A:q.T,t0:t,t1:q.te+.1,k:"push",s:.8}]);
+  F.W.A.forEach(A=>{if(A===q.c.A||A.sup||!(A.per||A.ani)||/^(faint|sleep)$/.test(A.st0))return;const o=F.cueOf(A);if(o&&(!o.on||t<o.on[1]))pose(o,t+.12,A.ani?"scared":"panic")})},
+ smell(F,q){F.addFx("smell",q.ta+.1,q.te+.3,at(q),{s:.7});pop(F,q,.1,"شم شم!","#b5dc5a");[.1,.22,.34].forEach(u=>F.snd(T0(q,u),"tick"));pop(F,q,.68,q.good?"ريحة طيبة!":"وععععع!",q.good?"#3ddc84":"#b5dc5a");does(q,.3,q.T&&q.T.ani?"idle":"shocked")},
+ touch(F,q){const s=q.T?(stepAt((F.cueOf(q.T)||{S:[]}).S,q.ta)||{v:q.T.st0}).v:"",t=T0(q,.5),hot=/^(hot|burning|smoking)$/.test(s),el=/^(off|jammed)$/.test(s)&&q.T.I.elec;F.addFx("ring",t,t+.7,at(q),{s:.5});F.snd(t,"pop");F.pop(t,hot?"أححح! حار!":el?"زززت!":wd2("touch",q.i),at(q),hot||el?"#ff4b5c":"#ffe14d");
+  if(hot)F.addFx("steam",t,q.te+.6,hand(q),{s:.4});if(el)F.addFx("zap1",t,t+1,at(q),{s:.6});does(q,.55,q.T&&q.T.ani?"happy":"laugh")},
+ check(F,q){pop(F,q,.1,"همممم…","#cfd8ff");F.addFx("ring",T0(q,.35),T0(q,.6),at(q),{s:.5});F.snd(T0(q,.35),"tick");pop(F,q,.7,q.good?"عرفت العلّة!":"ما فهمت شي!",q.good?"#3ddc84":"#ff8a1e");if(q.good)F.pop(T0(q,.7),"💡",head(q,1.6),"#ffe14d");F.snd(T0(q,.7),"pop")},
+ stop(F,q){F.addFx("wave1",q.ta+.2,q.ta+1.5,{a:"head",c:q.c},{s:1});F.snd(q.ta+.2,"horn");pop(F,q,.14,wd2("stop",q.i),"#ff4b5c");if(q.tc)does(q,.42,q.T.ani?"idle":"stand");else mend(F,q,.45,/^(moving|shaking|spinning|ringing|flying|floating)$/,.5)},
+ whistle(F,q){F.addFx("notes",q.ta+.2,q.te,{a:"head",c:q.c},{s:.8});F.addFx("wave1",q.ta+.15,q.ta+1.45,{a:"head",c:q.c},{s:.8});F.snd(q.ta+.15,"toot");F.snd(T0(q,.55),"toot");pop(F,q,.14,wd2("whistle",q.i),"#7ff0ff");
+  F.W.A.forEach(A=>{if(!A.ani||A.sup||A.st0==="sleep")return;const o=F.cueOf(A);if(o&&(!o.on||q.ta<o.on[1]))pose(o,T0(q,.4),"idle")});if(q.tc&&q.T.per)does(q,.45,"shocked")},
+ breathe(F,q){pop(F,q,.12,"شهيييق…","#7ff0ff");pop(F,q,.55,"زفيييير…","#cfd8ff");F.addFx("breath",T0(q,.55),q.te,{a:"head",c:q.c},{s:1.1});F.addFx("sparkle",T0(q,.75),T0(q,.75)+1.2,{a:"head",c:q.c},{s:.8});F.snd(T0(q,.1),"whoosh")},
+ pay(F,q){F.addFx("bills",q.ta+.25,q.te+.2,hand(q),{s:.8});F.snd(T0(q,.4),"cash");pop(F,q,.3,wd2("pay",q.i),"#3ddc84");does(q,.6,q.T&&q.T.ani?"happy":"clap")},
+ sell(F,q){F.bub(q.ta+.1,T0(q,.72),q.c.A,q.say||"من يشتري؟ لقطة!");F.pop(T0(q,.76),wd2("sell",q.i),at(q),"#3ddc84");F.snd(T0(q,.76),"cash");F.addFx("bills",T0(q,.72),q.te+.4,at(q),{s:.8});does(q,.5,"laugh")},
+ tickle(F,q){pop(F,q,.1,wd2("tickle",0),"#ff8ad8");F.snd(q.ta+.15,"pop");if(q.tc){does(q,.12,q.T.ani?"happy":"laugh");F.pop(T0(q,.42),q.T.ani?"هع هع!":"هههه! بس بس!",{a:q.T.per?"head":"top",c:q.tc,dy:.9},"#ffe14d");F.addFx("tears",T0(q,.4),q.te,{a:q.T.per?"head":"top",c:q.tc},{s:.5})}else pop(F,q,.6,"ما يضحك!","#ff8a1e")},
+ look(F,q){pop(F,q,.12,wd2("look",q.i),"#7ff0ff");F.addFx("ring",T0(q,.4),T0(q,.7),at(q),{s:.6});F.snd(T0(q,.12),"pop")},
+ write(F,q){for(let u=.08;u<.85;u+=.11)F.snd(T0(q,u),"scrib");pop(F,q,.15,wd2("write",0),"#ffe14d");pop(F,q,.8,"مكتوب!","#3ddc84")},
+ wet(F,q){F.addFx("splash",q.ta+.1,q.te,{a:"feet",c:q.c},{s:.7});F.addFx("splash1",q.ta+.15,q.ta+1.4,{a:"feet",c:q.c},{s:.9});F.snd(q.ta+.1,"water");pop(F,q,.15,wd2("swim",q.i),"#7ff0ff")}}})();
 const OUT={saved:["انحلّت!","#3ddc84","#063d1e"],absurd_win:["انحلّت بالحظ!","#ffd23a","#4a3a06"],chaotic_fail:["خربت!","#ff4b5c","#3d060c"],backfire:["ارتدّت عليه!","#ff9a3a","#3d1c06"]};
 /* the hit of the disaster: what bursts out when it happens */
 function nature(st){return({burning:[["flare",1.15],["burst",.7,{col:0xff8a1e}]],exploded:[["flare",1.15],["burst",.7],["debris",1.5]],smoking:[["puff1",1.6,{col:0x8f8f98}]],
@@ -289,6 +345,8 @@ function faceShot(F,W,A,t,O,ly,dist,pitch,turn,lead){const c=F.cueOf(A),p=posAt(
    they really have then) is replaced by a narrower one of the same feeling: shocked → crying, cheering → clapping, ... */
 const FALL={give:["stand"],sitf:["oops","stand"],faint:["sitf","stand"],sleep:["sitf","stand"],shocked:["cry","angry","sweat","stand"],panic:["sweat","cry","stand"],cheer:["clap","laugh","stand"],clap:["laugh","stand"],kick:["angry","stand"],
  wave:["phone","stand"],hop:["stand"],film:["phone","stand"],point:["angry","stand"],laugh:["stand"],dance:["clap","stand"],hammer:["angry","stand"],angry:["stand"],
+ seek:["look","stand"],wait:["stand"],talk:["give","stand"],sorry:["pray","stand"],hug:["give","clap","stand"],bite:["shout","stand"],write:["read","stand"],stop:["push","stand"],whistle:["phone","stand"],ears:["oops","stand"],fly:["float","stand"],swim:["sitf","stand"],crawl:["sitf","stand"],
+ breathe:["pray","stand"],smell:["give","stand"],think:["phone","stand"],ride:["cheer","stand"],sew:["tie","stand"],tickle:["give","stand"],look:["point","stand"],
  cry:["stand"],sweat:["stand"],phone:["stand"],spin:["stand"],shout:["stand"],oops:["stand"],hide:["stand"],cough:["stand"],shiver:["stand"],sing:["stand"],scare:["shout","stand"]};
 /* the checker: where every actor's real body is at any moment (a person in its pose or on its way between two poses, an animal in its mood,
    a thing in its state or morphing between two) and whether one of them touches another */
@@ -587,7 +645,9 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
  const step=(op,oi,vr)=>{more=false;where=null;lost=0;view=0;const V0=VB[op.k]||VB.use,it=op.it,good=it?fits0(it.id):win;let V=op.k==="kick"&&it?VB.kickit:it&&!V0.h?Object.assign({},V0,{h:"R"}):V0,T=op.tgt&&op.tgt.c?W.A.find(A=>A.help===op.tgt.c)||f:op.tgt||f;
   if(op.k==="shade"&&!op.tgt)T=ppl.find(A=>!A.sup&&/^(shiver|sweat|cry|panic|stand|hot|phone)$/.test(A.st0))||T;
   if(op.k==="lift"&&liftable(T))V=Object.assign({},V,{p:W.box(T).y1>1.9?"give":"put"});// (his hands on it, not over his head)
-  if(V.m==="give"&&!T.per){T=ppl.find(A=>/^(cry|panic|shiver|sweat|stuck|angry|shocked)$/.test(A.st0))||ppl[0]||T}
+  // (what is said, or done to somebody, is said to somebody: whoever is most in need of it, if he named nobody)
+  if(!op.tgt&&!T.per&&!T.ani&&/^(say|sorry|expel|tickle|calm|sell)$/.test(op.k)){const L=op.k==="expel"?W.A.filter(A=>A.ani):[];T=L[0]||ppl.find(A=>!A.sup&&/^(cry|panic|angry|shocked|sweat|point|film|laugh)$/.test(A.st0))||ppl.find(A=>!A.sup&&!/^(faint|sleep)$/.test(A.st0))||T}
+  if(V.m==="give"&&!T.per&&!(op.k==="hug"&&op.tgt)){T=ppl.find(A=>/^(cry|panic|shiver|sweat|stuck|angry|shocked)$/.test(A.st0))||ppl[0]||T}
   // the item itself is what he gets on, or what carries him (only when he does not name something of the scene to get on)
   const T0=T,at0=posAt(hc,t),fr0={x:at0.x,z:at0.z},mk=(b)=>{const k=oi+"|"+b;if(!GC.has(k)){let g=null;try{g=opt.gear?opt.gear(it,b):null;if(g)g.itid=it.id}catch(e){}GC.set(k,g)}return GC.get(k)};let G=null,gp=null,fl=null;
   if(V.m==="on"&&it){const sit=op.k==="sit",named=op.tgt&&(W.CLIMB.test(op.tgt.k)||W.SEAT.test(op.tgt.k));
@@ -717,7 +777,8 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
   else{pose(hc,ta,P);
    // the effect on (or toward) the target, timed with the pose
    if(op.k==="hide"&&it){const psl=W.poseSl(hero.A.I,P);let zf=.6;psl.forEach(q=>{if(q)zf=Math.max(zf,q.z1)});ik(it.id,ta+.2,{m:"front",c:hc,s:2.5,d:zf+.2});ik(it.id,te-.05,{m:"poof"});held=null;F.pop(ta+.5,(LEX.byK.hide&&LEX.byK.hide.w[0])||"وين راح؟",{a:"head",c:hc,dy:.9})}
-   const X=V.x,hand={a:"hand",c:hc},col=(it&&it.c)||0x6fc3ff;
+   const X=V.x==="connect"&&it?"plug":V.x==="swap"&&it?"top":V.x==="pay"&&it?"give":V.x,hand={a:"hand",c:hc},col=(it&&it.c)||0x6fc3ff;
+   if(FX2[V.x])FX2[V.x](F,{c:hc,k:op.k,T,tc:T&&(T.per||T.ani)&&!T.sup&&!/^(faint|sleep)$/.test(T.st0)?F.cueOf(T):null,cp,mid:TB?[cx,cl((TB.y0+TB.y1)/2,.5,2.4),cz]:cp,n:[sp.x-cx,0,sp.z-cz],ta,te,i:(h0>>>oi)%97,good,say:op.say});
    if(V.hz){const n0=Math.ceil(ta*V.hz-V.hp),n1=Math.floor(te*V.hz-V.hp);for(let n=n0;n<=n1;n++){const ti=(n+V.hp)/V.hz;if(ti<ta+.15||ti>te)continue;F.addFx(X==="fix"?"spark1":"debris",ti,ti+(X==="fix"?.7:1.5),{a:"world",p:cp},{s:.45});F.snd(ti,"snap");F.shk.push([ti,.08,.2])}
     F.pop(ta+u*.55,(LEX.byK[op.k]&&LEX.byK[op.k].w[(h0>>>oi)%LEX.byK[op.k].w.length])||"طق!",{a:"world",p:cp})}
    else if(X==="stream"||X==="foam"||X==="cold"||X==="paint"){const C={stream:0x6fc3ff,foam:0xf4f8ff,cold:0xbfe8ff,paint:it&&IT[it.id]?0x3a86ff:0x3a86ff}[X];F.addFx("stream",ta+.25,te,hand,{to:cp,col:C,s:1});F.addFx(X==="foam"?"foam":"steam",ta+.6,te+.8,{a:"world",p:cp},{s:.9});F.snd(ta+.25,"pop")}
@@ -879,6 +940,6 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
     const gone=k.rs&&c.A===k.T&&(()=>{let y=-1;for(const o of W.stateSl(c.A,sk.v)){if(!o)continue;const b=W.obbR(o,p.x,p.z,a,0,p.y||0);if(W.cdist(b,q[0],q[2])<.12)y=Math.max(y,b.y1)}return Math.abs(y-k.p[1])>.2})();
     if(gone||sl.some(o=>q[1]>o.y0-.1&&q[1]<o.y1+.1&&W.cdist(o,q[0],q[2])<.2)){L.splice(i+1,0,{t:sk.t,m:"poof"});F.addFx("puff1",sk.t,sk.t+.9,{a:"world",p:q},{col:0xffffff,s:.5,d:.8});break}}}});
  return legalize(F,W)}
-return{intro,fix,readPlan,legalize,mkCheck,FALL,VB,SAY,OUT,cue,posAt,yawAt,stepAt,walks,gait,trot,aim,fitD,blocked,goodShot,nature,hsh,
+return{intro,fix,readPlan,legalize,mkCheck,FALL,VB,FX2,SAY,OUT,cue,posAt,yawAt,stepAt,walks,gait,trot,aim,fitD,blocked,goodShot,nature,hsh,
  // (what cine3d-help.js builds with)
  K:{face,gaze,pose,state,walk,hop,holdP,lastP,turnWay,actShot,faceShot,pts3,grpPts,grpC,faceY,castPts,angL,ease,cl,lerp,FW,bodySl}}})();
