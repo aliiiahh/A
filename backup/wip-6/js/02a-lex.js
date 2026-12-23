@@ -4,7 +4,7 @@
    «الملعقه» / «ملعقة» / «معلقة», «ارميها» / «أرمي» / «برمي» / «رميته». Everything goes through one normaliser, then each
    word is tried with its prefixes (و ف ب ل ك ال لل س) and suffixes (ها ه هم ك ي ات ين…) peeled off, against:
    - the picked items: their own words, a synonym table, broken plurals, and one typo of slack for longer words;
-   - ACTS: 55 actions, each with its present stem (أ/ي/ت/ن + stem are generated), its other forms and English words.
+   - ACTS: 100-odd actions, each with its present stem (أ/ي/ت/ن + stem are generated), its other forms and English words.
    Every action has a 3D base move (t: launch/attach/pull/jump/spray/spin) and its own flavour (k), which the stage acts out. */
 const LEX=(()=>{
  const norm=x=>String(x||"").toLowerCase().replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/ؤ/g,"و").replace(/ئ/g,"ي")
@@ -90,12 +90,14 @@ const LEX=(()=>{
    if(ok){best=T[i].at;break}}
   return best}
  /* ---- the actions ----  k: id · t: the 3D base move · e: emoji · l: chip label · p: present stems (ا/ي/ت/ن are added) · x: other forms · en: English · w: the pop word in 3D */
- const A=(k,t,e,l,p,x,en,w)=>({k,t,e,l,p:p?p.split(" "):[],x:x?x.split(" "):[],en:en?en.split(" "):[],w:w.split("|")});
+ //   a form ending in + is a stem as «I» and «we» say it, now and then: «ضحك+» = اضحك نضحك ضحكت ضحكنا (what somebody else does is read by WHO, 02b)
+ const PLUS=f=>{if(!/\+$/.test(f))return[f];f=f.slice(0,-1);const q=f.length===2?f+"ي":f;return["ا"+f,"ن"+f,q+"ت",q+"نا"]};
+ const A=(k,t,e,l,p,x,en,w)=>({k,t,e,l,p:p?p.split(" "):[],x:x?x.split(" ").flatMap(PLUS):[],en:en?en.split(" "):[],w:w.split("|")});
  const ACTS=[
-  A("throw","launch","🎯","ترمي","رمي قط حذف","ارم ارمي رميت رمينا رماها رمي رميه رمى قط قطيت قطها اقط حذف احذف حذفت حذفها طير طيرت","throw toss fling chuck lob hurl","خذها!|طيّر!"),
-  A("hit","launch","👊","تضرب","ضرب طق","اضرب ضربت ضربه ضربها ضرب طق طقيت اطق طقها لطم اكف","hit smack whack punch slap bonk strike beat","طااخ!|كفّ!"),
-  A("kick","launch","🦶","ترفس","رفس ركل شوت","ارفس رفست اركل ركلت ركله شوت شوت اشوت شوتت ادعس دعس دعست","kick boot punt stomp","شوووت!|رفسة!"),
-  A("smash","launch","💥","تكسّر","كسر حطم دمر","اكسر كسرت تكسير كسرها حطم حطمت تحطيم دمر دمرت تدمير","smash break shatter wreck crush destroy","تكسّر!|كراش!"),
+  A("throw","launch","🎯","ترمي","رمي قط حذف","ارم ارمي رميت رمينا رماها رمي رميه رمى قط قطيت قطها اقط حذف احذف حذفت حذفها طير طيرت رجم+ زتيت زتينا","throw toss fling chuck lob hurl","خذها!|طيّر!"),
+  A("hit","launch","👊","تضرب","ضرب طق","اضرب ضربت ضربه ضربها ضرب طق طقيت اطق طقها لطم اكف لكمت لكمنا صفع+ كفخ+ جلد+","hit smack whack punch slap bonk strike beat","طااخ!|كفّ!"),
+  A("kick","launch","🦶","ترفس","رفس ركل شوت","ارفس رفست اركل ركلت ركله شوت شوت اشوت شوتت ادعس دعس دعست دست دسنا ادوس ندوس","kick boot punt stomp","شوووت!|رفسة!"),
+  A("smash","launch","💥","تكسّر","كسر حطم دمر","اكسر كسرت تكسير كسرها حطم حطمت تحطيم دمر دمرت تدمير هدم+ فقع+ فرقع+","smash break shatter wreck crush destroy","تكسّر!|كراش!"),
   A("shoot","launch","🏹","تطلق","طلق صوب قذف نشن","اطلق اطلقت صوب صوبت قذف اقذف قذفت نشن نشنت انشن","shoot launch aim snipe","بيووو!|نشّن!"),
   A("roll","launch","🎳","تدحرج","دحرج","دحرج دحرجت دحرجه","roll bowl","دحرجة!"),
   A("tape","attach","🩹","تلزق","لزق لصق شطرطن","الزق الصق لزقت لصقت لزقها لصقها لزق لصق تلزيق","tape glue stick","زززق!|لزّق!"),
@@ -104,61 +106,106 @@ const LEX=(()=>{
   A("plug","attach","⛔","تسدّ","سد","سد سديت سدها اسد سدينا","plug block seal clog","سدّيناها!"),
   A("insert","attach","📥","تدخّل","دخل","ادخل دخلت دخلها ادخال ادخاله دخل","insert stuff","دخلت!|بلوب!"),
   A("hang","attach","🪝","تعلّق","علق","علق علقت علقها تعليق","hang hook","علّقناها!"),
-  A("repair","attach","🔧","تصلّح","صلح ركب صين","صلح صلحت صلحها تصليح ركب ركبت ركبها تركيب صين صينت صيانه","fix repair patch mend install","صلّحناها!|تك تك!"),
-  A("hold","attach","✊","تمسك","مسك ثبت ضغط","امسك مسكت مسكها اثبت ثبت ثبتها تثبيت اضغط ضغطت اكبس كبست","hold grab press catch pin","امسك!|ثبّت!"),
+  A("repair","attach","🔧","تصلّح","صلح ركب صين","صلح صلحت صلحها تصليح ركب ركبت ركبها تركيب صين صينت صيانه عدل+ ضبط+ زبط+ ظبط+","fix repair patch mend install","صلّحناها!|تك تك!"),
+  A("hold","attach","✊","تمسك","مسك ثبت ضغط","امسك مسكت مسكها اثبت ثبت ثبتها تثبيت اضغط ضغطت اكبس كبست حبس+ سند+ قبضت قبضنا","hold grab press catch pin","امسك!|ثبّت!"),
   A("wrap","attach","🎁","تغلّف","غلف لفلف طوق","غلف غلفت تغليف لفلف لفلفت طوق","wrap","غلّفناها!"),
   A("hammer","attach","🔨","تدق","دق طرق سمر","دق دقيت ادق دقها طرق اطرق طرقت سمر سمرت","hammer nail knock","دق دق!|طق طق!"),
   A("close","attach","🔒","تسكّر","سكر قفل","سكر سكرت اسكر سكرها قفل قفلت اقفل قفلها","close lock shut","سكّرناها!"),
   A("bury","attach","⛏","تدفن","دفن","ادفن دفنت دفنها","bury","دفنّاها!"),
-  A("put","attach","📦","تحط","حط","حط حطيت حطها حطه حطينا حطيناها","put place set","حطّيناها!"),
-  A("give","attach","🤲","تعطي","عطي","اعط اعطي عطيت اعطيه عطه اكله اوكله","give feed offer","تفضّل!"),
+  A("put","attach","📦","تحط","حط","حط حطيت حطها حطه حطينا حطيناها رصيت رصينا فرش+ كوم+","put place set","حطّيناها!"),
+  A("give","attach","🤲","تعطي","عطي","اعط اعطي عطيت اعطيه عطه اكله اوكله قدمت قدمنا اقدم نقدم وزع+ ضيفت ضيفنا اهديت اهدينا","give feed offer","تفضّل!"),
   A("pull","pull","🪢","تسحب","سحب جر شد","اسحب سحبت سحبها جر اجر جريت جرها شد اشد شديت شدها","pull drag tug yank haul tow","هيييلا!|شدّ!"),
   A("push","pull","🫸","تدف","دف دفع زق","دف ادف دفيت دفها ادفع دفعت دفعها زق ازق زقيت زقها","push shove nudge","دفّة!|يلا!"),
   A("lift","pull","🏋️","ترفع","رفع شيل","ارفع رفعت رفعها شيل اشيل شلت شيلها شالها","lift raise carry pick","هوووب!|ارفع!"),
-  A("remove","pull","📤","تطلّع","طلع خرج","طلع طلعت طلعها اطلع اخرج خرجت اخرجها","remove extract","طلعت!"),
-  A("open","pull","🚪","تفتح","فتح فك","افتح فتحت فتحها فك فكيت فكها","open unlock untie","انفتحت!"),
+  A("remove","pull","📤","تطلّع","طلع خرج","طلع طلعت طلعها اطلع اخرج خرجت اخرجها نزع+ خلع+ قلع+ شلع+ استخرجت","remove extract","طلعت!"),
+  A("open","pull","🚪","تفتح","فتح فك","افتح فتحت فتحها فك فكيت فكها حرر+","open unlock untie","انفتحت!"),
   A("sweep","pull","🧹","تكنس","كنس","اكنس كنست كنسها","sweep","كنس كنس!"),
   A("dig","pull","🪣","تحفر","حفر","احفر حفرت حفرها","dig shovel","حفر حفر!"),
   A("jump","jump","🦘","تنطّ","نط قفز","نط انط نطيت اقفز قفزت نطه","jump hop leap bounce","هوب!|نطّة!"),
-  A("run","jump","🏃","تركض","ركض شرد هرب","اركض ركضت اشرد شردت اهرب هربت ركض","run escape flee dash sprint","يا فكّة!|شرود!"),
+  A("run","jump","🏃","تركض","ركض شرد هرب","اركض ركضت اشرد شردت اهرب هربت ركض هرول+ انحشت انحشنا نحشت","run escape flee dash sprint","يا فكّة!|شرود!"),
   A("climb","jump","🪜","تتسلّق","تسلق","تسلق اتسلق تسلقت","climb","تسلّق!"),
   A("dance","jump","🕺","ترقص","رقص دبك","ارقص رقصت رقص ادبك دبكت دبكه","dance","يا سلام!|رقصة!"),
-  A("hide","jump","🙈","تتخبّى","تخبي تخبا","اختبي اختبيت تخبيت تخبيت اتخبى","hide","وين راح؟"),
+  A("hide","jump","🙈","تتخبّى","تخبي تخبا","اختبي اختبيت تخبيت تخبيت اتخبى خبيت خبينا اخبي نخبي دسيت دسينا","hide","وين راح؟"),
   A("scare","jump","😱","تخوّف","خوف خرع","خوف خوفت خرع خرعت","scare spook frighten","بخ!|فززززع!"),
-  A("spray","spray","💦","ترش","رش بخ","رش رشيت ارش رشها بخ بخيت ابخ رشه","spray squirt mist sprinkle hose","فششش!|رشّة!"),
-  A("pour","spray","🫗","تصب","صب كب سكب دلق","صب صبيت اصب صبها كب كبيت اكب كبها اسكب سكبت دلق ادلق دلقت","pour dump spill","شلّخ!|بلق بلق!"),
+  A("spray","spray","💦","ترش","رش بخ","رش رشيت ارش رشها بخ بخيت ابخ رشه بخر+ عطر+","spray squirt mist sprinkle hose","فششش!|رشّة!"),
+  A("pour","spray","🫗","تصب","صب كب سكب دلق","صب صبيت اصب صبها كب كبيت اكب كبها اسكب سكبت دلق ادلق دلقت نثر+ فضيت فضينا افضي نفضي فرغ+","pour dump spill","شلّخ!|بلق بلق!"),
   A("extinguish","spray","🧯","تطفي","طفي","طف اطف اطفي طفيت طفها اطفاء","extinguish douse","انطفت!|ششش!"),
   A("dry","spray","🧽","تنشّف","نشف مسح","نشف نشفت نشفها امسح مسحت مسحها","dry wipe mop dab","نشّفناها!"),
-  A("wash","spray","🫧","تغسل","غسل نظف","اغسل غسلت غسلها نظف نظفت نظفها تنظيف","wash clean rinse scrub","بلبلة!|نظيف!"),
-  A("cool","spray","❄️","تبرّد","برد ثلج","برد بردت بردها ثلج ثلجت تبريد","cool freeze chill ice","برّدت!|تشششش!"),
+  A("wash","spray","🫧","تغسل","غسل نظف","اغسل غسلت غسلها نظف نظفت نظفها تنظيف شطف+ عقم+ طهر+ لمع+","wash clean rinse scrub","بلبلة!|نظيف!"),
+  A("cool","spray","❄️","تبرّد","برد ثلج","برد بردت بردها ثلج ثلجت تبريد جمد+","cool freeze chill ice","برّدت!|تشششش!"),
   A("blow","spray","🌬️","تنفخ","نفخ هوي","انفخ نفخت نفخها هوي هويت تهويه","blow","فووووو!"),
   A("suck","spray","🌪️","تشفط","شفط","اشفط شفطت شفطها","suck vacuum","شفط!|سلللورب!"),
   A("paint","spray","🎨","تدهن","دهن لون صبغ","ادهن دهنت دهنها لون لونت اصبغ صبغت","paint color colour coat","دهان!"),
   A("squeeze","spray","🍋","تعصر","عصر","اعصر عصرت عصرها","squeeze wring","اعصر!"),
   A("fill","spray","🫗","تعبّي","عبي ملي","عب عبي عبيت عبها املي ملي","fill refill","عبّيناها!"),
-  A("spin","spin","🌀","تدوّر","دور لف","دور دورت دورها لف لفيت الف لفها","spin turn twirl rotate swing","ووووش!|دوّر!"),
+  A("spin","spin","🌀","تدوّر","دور لف","دور دورت دورها لف لفيت الف لفها قلبت قلبنا اقلب نقلب","spin turn twirl rotate swing","ووووش!|دوّر!"),
   A("switch","spin","💡","تشغّل","شغل نور ولع","شغل شغلت شغلها نور نورت ولع ولعت ولعها","switch light ignite start","تشغيل!|نوّرت!"),
   A("unplug","spin","🔌","تفصل","فصل","افصل فصلت فصلها","unplug disconnect","فصلنا!"),
-  A("shake","spin","🎲","تهز","هز خض حرك","هز هزيت هزها خض خضيت حرك حركت حركها","shake jiggle wiggle","هززز!"),
-  A("heat","spin","🔥","تسخّن","سخن دفي","سخن سخنت سخنها دفي دفيت","heat warm","سخّنّاها!"),
-  A("cut","spin","✂️","تقص","قص قطع نشر","قص قصيت اقص قصها قطع قطعت قطعها نشر","cut saw slice chop","قص قص!|تشك!"),
+  A("shake","spin","🎲","تهز","هز خض حرك","هز هزيت هزها خض خضيت حرك حركت حركها نفض+","shake jiggle wiggle","هززز!"),
+  A("heat","spin","♨️","تسخّن","سخن دفي","سخن سخنت سخنها دفي دفيت ذوب+","heat warm","سخّنّاها!"),
+  A("cut","spin","✂️","تقص","قص قطع نشر","قص قصيت اقص قصها قطع قطعت قطعها نشر شقيت شقينا مزق+ خرم+ ثقب+ قصقص+","cut saw slice chop","قص قص!|تشك!"),
   A("mix","spin","🥄","تخلط","خلط","اخلط خلطت خلطها","mix stir","خلطة!"),
-  A("call","spin","📞","تتصل","تصل كلم","اتصل اتصلت كلم كلمت اكلم","call phone ring dial","ألو؟!"),
+  A("call","spin","📞","تتصل","تصل كلم","اتصل اتصلت كلم كلمت اكلم ارسلت ارسلنا ارسل نرسل راسلت","call phone ring dial","ألو؟!"),
   A("shout","spin","📢","تصرخ","صرخ صيح ناد","اصرخ صرخت صيح صيحت نادي ناديت ناد","shout yell scream","يا ناااس!"),
-  A("sing","spin","🎵","تغنّي","غني طبل زمر","غن غنيت طبل طبلت زمر زمرت","sing drum honk","🎵 لا لا!|دم دم!"),
-  A("pray","spin","🙏","تدعي","دعي توكل","ادعي دعيت توكل اتوكل توكلت","pray","يا رب!"),
-  A("eat","jump","😋","تاكل","اكل","اكلت اكلها اكلناها اكلوا كلوا التهم التهمت التهمها","eat munch bite chew devour","يمّي!|هام هام!"),
+  A("sing","spin","🎵","تغنّي","غني طبل زمر","غن غنيت طبل طبلت زمر زمرت عزف+","sing drum honk","🎵 لا لا!|دم دم!"),
+  A("pray","spin","🙏","تدعي","دعي توكل","ادعي دعيت توكل اتوكل توكلت صليت صلينا نصلي رقيت رقينا سجدت استغفرت","pray","يا رب!"),
+  A("eat","jump","😋","تاكل","اكل","اكلت اكلها اكلناها اكلوا كلوا التهم التهمت التهمها","eat munch chew devour","يمّي!|هام هام!"),
   A("drink","jump","🥤","تشرب","شرب","شربت شربها شربه اشربها","drink sip gulp","قلب قلب!|آآه!"),
   A("play","spin","🎮","تلعب","لعب","لعبت لعبنا لعبها","play gaming","قيم أون!|لعبة!"),
-  A("use","attach","🛠️","تستعمل","ستعمل ستخدم","استعمل استعملت استعملها استعمال استخدم استخدمت استخدمها استخدام بواسطه واسطه","use using utilize","شغل معلّمين!"),
+  A("use","attach","🛠️","تستعمل","ستعمل ستخدم","استعمل استعملت استعملها استعمال استخدم استخدمت استخدمها استخدام بواسطه واسطه جرب+","use using utilize","شغل معلّمين!"),
   A("wear","jump","👕","تلبس","لبس","لبست لبسها البسها","wear","كشخة!"),
   A("read","spin","📖","تقرا","قرا","قريت قراها اقراها قراءه","read","اقرا!"),
   A("film","spin","📸","تصوّر","صور","صورت صورها تصوير","film photo record selfie","كليك!|تصوير!"),
   A("distract","jump","🤹","تلهّي","","لهيت لهيه لهيها الهيه الهيها تلهيه يلهيه الهاء شتت شتته اشتت يشتت","distract","هيه! هنا!"),
   A("sit","jump","🪑","تجلس","جلس قعد","جلست جلسنا قعدت قعدنا","sit","جلسة!"),
-  A("sleep","jump","😴","تنام","نام","نمت نمنا","sleep nap","خخخخ…"),
-  A("cook","spin","🍳","تطبخ","طبخ","طبخت طبخها","cook fry bake","تششش!"),
-  A("rise","jump","⏫","ترتفع","رتفع صعد","ارتفاع الارتفاع ارتفعت ارتفعنا صعدت صعدنا","rise ascend","فوووق!")];
+  A("sleep","jump","😴","تنام","نام","نمت نمنا انسدح ننسدح انسدحت انسدحنا تمددت تمددنا اتمدد نتمدد","sleep nap","خخخخ…"),
+  A("cook","spin","🍳","تطبخ","طبخ","طبخت طبخها عجن+ اشوي نشوي شويت شوينا اقلي نقلي قليت قلينا اغلي نغلي غليت غلينا سلق+","cook fry bake","تششش!"),
+  A("rise","jump","⏫","ترتفع","رتفع صعد","ارتفاع الارتفاع ارتفعت ارتفعنا صعدت صعدنا","rise ascend","فوووق!"),
+  /* the second wave: where he goes, what he brings, what he says and feels, and more ways to work on a thing */
+  A("ride","jump","🐎","تركب","","اسوق نسوق سقت سقنا قدت قدنا اقود ركوب","ride rode drive drove mount","هيييا!|يلااا!"),
+  A("trip","jump","🚶","تروح","","اروح نروح رحت رحنا رايح رايحين مشيت مشينا امشي نمشي تمشيت تمشينا اتمشي نتمشي توجه+ اتوجه انطلق+ انطلقت سافر+ اذهب نذهب ذهبت ذهبنا ارجع نرجع رجعت رجعنا","go goes went walk walked travel return","جاي جاي!|دقيقة وأرجع!"),
+  A("fetch","jump","🛍️","تجيب","","اجيب نجيب جبت جبنا احضر نحضر احضرت احضرنا اشتري نشتري اشتريت اشترينا شريت شرينا لقيت لقينا استعرت استعرنا تسلفت","bring brought fetch buy bought","جبته!|تفضّلوا!"),
+  A("take","pull","🤏","تاخذ","","ناخذ اخذت اخذنا خذيت خذينا سرق+ خطف+ نلقط لقطت لقطنا صدت صدنا","take took steal stole snatch","خذيته!|لي أنا!"),
+  A("seek","jump","🔍","تفتّش","","بحث+ فتش+ تفتيش","search seek find found","وينه؟|همممم…"),
+  A("wait","spin","⏳","تنتظر","","انتظر ننتظر انتظرت انتظرنا انتظار استني نستني استنيت استنينا صبر+","wait waited","تك… تك…|صبرررر!"),
+  A("expel","spin","👉","تطرد","","طرد+ هش+ كش+ ابعد نبعد ابعدت ابعدنا","expel shoo banish evict","برّا!|يلا برّا!"),
+  A("say","spin","💬","تقول","","اقول نقول قلت قلنا خبر+ اخبرت اخبرنا اقنع نقنع اقنعت اقنعنا نصح+ شرح+ سولف+ احكي نحكي حكيت حكينا وصيت وصينا همس+ رديت","say said tell told talk talked speak spoke explain convince persuade","اسمعني!|الزبدة…"),
+  A("sorry","spin","🥺","تعتذر","","اعتذر نعتذر اعتذرت اعتذرنا اعتذار تاسفت اتاسف اسف اسفين سامحني سامحوني سامحونا","apologize apologise apologized sorry","آسف!|سامحوني!"),
+  A("hug","attach","🤗","تحضن","","حضن+ ضم+ عانق+ ابوس نبوس بست بسنا بوسه","hug hugged kiss cuddle","يا قلبي!|موواه!"),
+  A("calm","spin","😌","تهدّي","","اهدي نهدي هديت هدينا طمن+ اواسي نواسي واسيت واسينا طبطب+ اراضي نراضي راضيت راضينا","calm comfort soothe console","هدّ أعصابك!|كل شي تمام!"),
+  A("bite","launch","🦷","تعض","عض","عضيت عضينا عضه","bite","كرششش!|عضّة!"),
+  A("write","spin","✍️","تكتب","","كتب+ رسم+ رسمه طبع+","write wrote draw drew","خربش خربش!|مكتوب!"),
+  A("sew","attach","🧵","تخيّط","","اخيط نخيط خيطت خيطنا خياطه رقع+ ترقيع","sew sewed stitch","غرزة غرزة!|خيّطناها!"),
+  A("swap","attach","🔄","تبدّل","","ابدل نبدل بدلت بدلنا تبديل اغير نغير غيرت غيرنا تغيير استبدل نستبدل استبدلت استبدلنا","swap change replace","جديد لنج!|تم التبديل!"),
+  A("connect","attach","🔋","توصّل","","شبك+ تشبيك شحن+ اوصل نوصل توصيل","connect charge","زززت!|اتوصّل!"),
+  A("build","attach","🧱","تبني","","نبني بنيت بنينا شيد+","build built","طق طق!|ابنيها!"),
+  A("move","pull","🚚","تنقل","","انقل ننقل نقلت نقلنا حمل+ اودي نودي وديت ودينا","move relocate transport","وسّعوا!|طريق طريق!"),
+  A("tidy","spin","✨","ترتّب","","ارتب نرتب رتبت رتبنا ترتيب انظم ننظم نظمت نظمنا نلم لميت لمينا","tidy organize organise arrange","مرتّب!|يلمع!"),
+  A("burn","spray","🔥","تحرق","","حرق+ احرقت احرقنا","burn burnt","ولعت!|فوووش!"),
+  A("blast","launch","💣","تفجّر","","افجر نفجر فجرت فجرنا تفجير نسف+","explode blast detonate bomb","بوووم!|طرررااخ!"),
+  A("smell","jump","👃","تشم","","شم+ شمه","smell sniff","شم شم!|وش هالريحة؟!"),
+  A("touch","attach","👆","تلمس","","لمس+ لمسه تحسست تلمست قرص+ نكز+ نغز+","touch poke","بوب!|لمسة!"),
+  A("check","spin","📋","تشيّك","","شيك+ تشييك فحص+ اكشف نكشف كشفت كشفنا تفقد+ اتفقد اقيس نقيس قست قسنا","check inspect examine measure","همممم…|كله تمام؟"),
+  A("stop","spin","🛑","توقّف","","اوقف نوقف وقفت وقفنا اوقفت منع+","stop halt prevent","قف!|ستووووب!"),
+  A("whistle","spin","😗","تصفّر","","نصفر صفرت صفرنا تصفير","whistle","فيييت!|فووويت!"),
+  A("fly","jump","🪽","تطير","","اطير نطير طرت طرنا احلق نحلق حلقت حلقنا","fly flew hover","وييييي!|أنا أطير!"),
+  A("swim","jump","🏊","تسبح","","سبح+ سباحه غطس+ اغوص نغوص غصت غصنا","swim swam dive","بلبلبل!|شلّب شلّب!"),
+  A("crawl","jump","🐛","تزحف","","زحف+ تسلل+ اتسلل انبطح ننبطح انبطحت انبطحنا تسحبت","crawl sneak creep","بهدوووء…|زحف زحف!"),
+  A("breathe","jump","🧘","تتنفّس","","اتنفس نتنفس تنفست تنفسنا استرخي نسترخي استرخيت استرخينا اتامل تاملت","breathe relax meditate","هووووف…|شهيييق…"),
+  A("pay","spin","💵","تدفع الحساب","","حاسب+ اسدد نسدد سددت سددنا رشوه","pay paid bribe","كاش!|الحساب عليّ!"),
+  A("sell","spin","💰","تبيع","","ابيع نبيع بعت بعنا","sell sold","مبيوع!|صفقة!"),
+  A("laugh","jump","😂","تضحك","","ضحك+ نكت+ استهبلت","laugh giggle joke","هههههه!"),
+  A("cry","jump","😭","تبكي","","ابكي نبكي بكيت بكينا","cry cried weep sob","اهئ اهئ!|يا حسافة!"),
+  A("clap","jump","👏","تصفّق","","صفق+ تصفيق","clap applaud","كفو كفو!"),
+  A("cheer","jump","🎉","تحتفل","","احتفل نحتفل احتفلت احتفلنا احتفال فرحت فرحنا شجع+ انبسطت انبسطنا زغرطت","cheer celebrate","يا سلام!|كفو!"),
+  A("angry","jump","😡","تعصّب","","عصب+ زعل+ هاوش+ هدد+ خاصم+ تهاوشت","argue threaten","يا خي!|خلاص!"),
+  A("look","spin","👀","تطالع","","اشوف نشوف شفت شفنا طالع+ ناظر+ راقب+ اتفرج نتفرج تفرجت تفرجنا","look watch stare","همم؟|أشوفك!"),
+  A("chase","jump","🐾","تلحق","","نلحق لحقت لحقنا طارد+ لاحق+","chase follow","تعال هنا!|امسكوه!"),
+  A("help","attach","🤝","تساعد","","ساعد+ عاون+ افزع نفزع فزعت فزعنا انقذ ننقذ انقذت انقذنا مساعده","help rescue assist","فزعة!|معك معك!"),
+  A("fall","jump","🤕","تطيح","","اطيح طحت طحنا تزحلقت تزحلقنا انزلقت انزلقنا تعثرت","fall fell slip","طاااح!|آخ!"),
+  A("heal","attach","💊","تعالج","","عالج+ اداوي نداوي داويت داوينا ضمد+ اسعف نسعف اسعفت اسعفنا","heal treat cure","سلامات!|ما تشوف شر!"),
+  A("tickle","attach","🪶","تدغدغ","","دغدغ+ كركر+","tickle","غرغر غرغر!|هههاااي!"),
+  A("panic","jump","😨","تخاف","","اخاف خفت خفنا ارتبكت ارتعبت انفجعت","panic panicked","يمّه!|بسم الله!")];
  /* how the HERO acts each action out in 3D (m): proj = the item flies (throw/shoot/roll), kick = he kicks it, melee = he walks up and
     works on the problem with the item in his hand, place = he presses the item onto it, drag = he pushes/lifts it, body = his own body
     does it (dance, jump, pray, shout…), stream = a jet from the item, orbit = the item whirls. p: his pose while doing it. */
@@ -168,7 +215,11 @@ const LEX=(()=>{
   wrap:["place","tie"],close:["place","push"],bury:["place","dig"],put:["place","put"],give:["place","give"],pull:["drag","pull"],push:["drag","push"],lift:["drag","lift"],remove:["drag","pull"],open:["drag","pull"],
   jump:["body","hop"],run:["body","run"],climb:["body","climb"],dance:["body","dance"],hide:["body","hide"],scare:["body","scare"],call:["body","phone"],shout:["body","shout"],sing:["body","sing"],pray:["body","pray"],
   spray:["stream","spray"],pour:["stream","pour"],extinguish:["stream","spray"],cool:["stream","spray"],blow:["stream","shout"],suck:["stream","spray"],paint:["stream","spray"],fill:["stream","pour"],spin:["orbit","spin"],
-  eat:["body","eat"],drink:["body","eat"],play:["body","press"],use:["melee","give"],wear:["body","put"],read:["body","phone"],film:["body","film"],distract:["body","wave"],sit:["body","sit"],sleep:["body","sleep"],cook:["melee","stir"],rise:["body","climb"]};
+  eat:["body","eat"],drink:["body","eat"],play:["body","press"],use:["melee","give"],wear:["body","put"],read:["body","phone"],film:["body","film"],distract:["body","wave"],sit:["body","sit"],sleep:["body","sleep"],cook:["melee","stir"],rise:["body","climb"],
+  ride:["body","climb"],trip:["body","run"],fetch:["body","run"],take:["drag","pull"],seek:["body","wave"],wait:["body","phone"],expel:["body","point"],say:["body","point"],sorry:["body","pray"],hug:["melee","give"],calm:["melee","give"],
+  bite:["melee","give"],write:["body","phone"],sew:["place","tie"],swap:["place","push"],connect:["place","push"],build:["melee","hammer"],move:["drag","push"],tidy:["melee","wipe"],burn:["melee","give"],blast:["body","shout"],smell:["melee","give"],
+  touch:["melee","press"],check:["melee","give"],stop:["body","point"],whistle:["body","sing"],fly:["body","climb"],swim:["body","dance"],crawl:["body","hide"],breathe:["body","pray"],pay:["place","give"],sell:["place","give"],laugh:["body","dance"],
+  cry:["body","hide"],clap:["body","dance"],cheer:["body","dance"],angry:["body","shout"],look:["body","point"],chase:["body","run"],help:["drag","push"],fall:["body","sleep"],heal:["melee","give"],panic:["body","scare"],tickle:["melee","shake"]};
  ACTS.forEach(a=>{const h=HOW[a.k]||["proj"];a.m=h[0];a.pose=h[1]||null});
  const byK={},FORM=new Map(),EN=new Map();ACTS.forEach(a=>{byK[a.k]=a;const put=f=>{f=norm(f);if(f.length>=2&&!FORM.has(f))FORM.set(f,a)};
   a.p.forEach(s=>{s=norm(s);put(s);["ا","ي","ت"].concat(/^(قط|طق)$/.test(s)?[]:["ن"]).forEach(q=>put(q+s));if(/..ي$/.test(s)){const b=s.slice(0,-1);[b+"و","ي"+b+"ون","ي"+b+"و"].forEach(put)}   // (نحط، نجر; رموها، يرمونها. «نقط، نطق» are words of their own)
@@ -179,18 +230,52 @@ const LEX=(()=>{
  const STOPV=new Set(["علي","عليه","عليها","عليهم","فيه","فيها","منه","منها","معه","معها","عنه","عنها","لين","بعد","بعدين","عشان","هذا","هذي","كذا","كل","كله","كلها","شوي","زين","طيب","بس","يعني","مره","ثم","اذا","لو","وش","ليش","هنا","هناك","حيل","مافي","يوم","الحين","الى","الي","اللي","عصري","عصريه","فزعه","فزعتك","فزعتي"].map(norm));
  const FOOD=["سندويتش","سندويش","ساندويتش","برجر","همبرجر","شاورما","بيتزا","كبسه","رز","عيش","تمر","تمره","تمور","خبز","بيض","بيضه","عسل","موز","موزه","تفاح","تفاحه","برتقال","كيك","كيكه","بسكويت",
   "شوكولاته","شوكولا","حلاوه","حلا","لقمه","اكل","وجبه","عشا","غدا","فطور","سمك","سمكه","دجاج","لحم","بصل","بصله","فول","جبن","لبنه","كريمه","حلوى","حلويات","مكسرات","فصفص","شيبس","بطاطس","سلطه","تميس","صامولي","كعك","علكه","صبار"].map(norm);
+ const DRINK=["شاي","شاهي","كرك","قهوه","عصير","حليب","نسكافيه","كابتشينو","لبن","سحلب","زنجبيل"].map(norm);
+ /* words that mean two things: the ones beside them decide.
+    «ركبت الجمل» rides it, «ركبت الكفر» fits it · «دورت على المفتاح» searches, «دورت العجلة» turns it · «دفعت الحساب» pays, «دفعت السيارة» pushes ·
+    «طلعت من البيت» leaves, «طلعت الغرض» takes it out · «حلقت شعره» shaves, «حلقت فوق» flies · «سويت كبسة» cooks · «وصلت السلك» connects it */
+ const RIDES=new Set("سياره موتر ونيت جيب جمس شاص لاندكروزر باترول هايلوكس كامري باص حافله تاكسي تكسي اوبر كريم ليموزين دباب دبابه دراجه سيكل سكوتر قطار مترو طياره طايره هليكوبتر هيلوكوبتر مروحيه صاروخ منطاد درون سفينه قارب مركبه شاحنه تريله وايت اسعاف ونش سطحه شيول رافعه كرين حصان خيل فرس جمل ناقه بعير هجن حمار ثور بقره تيس خروف كلب اسد نعامه فيل زرافه بساط زلاجه عربيه عربه car taxi cab bus bike bicycle motorbike motorcycle truck pickup jeep suv helicopter plane rocket ufo balloon horse camel donkey cow bull goat sheep dog lion train boat scooter".split(" ").map(norm)),
+  PARTS=new Set("كفر كفرات اطار اطارات عجل عجله عجلات لمبه لمبات بطاريه باب زجاجه زجاج مرايه مكيف قطعه قطع سلك كيبل حنفيه ماسوره انبوب انابيب محرك مكينه موتور سستم برنامج رف رفوف ستاره ستاير جرس قفل مسمار لوحه مروحه تيب شاشه كاميرا سماعه".split(" ").map(norm)),
+  WIRE=/^(?:ال)?(?:سلك|اسلاك|كيبل|كيابل|فيش|كهرب|كهربا|كهرباء|شاحن|بطاري|بطاريه|خرطوم|هوز|انبوب|ليات|نت|واي|شبكه|انترنت|تيار|حبل|بلك|افياش)/,
+  CASH=/^(?:ال|ب|بال|لل)?(?:حساب|فلوس|فاتوره|مبلغ|ريال|ريالات|غرامه|مخالفه|كاش|مصاري|قيمه|ثمن|رسوم|دراهم|رشوه|مليون|الف|الفين|ميه|دولار|[0-9]+)/,
+  OUT=/^(?:برا|بره|خارج|للشارع|للسوق|للبيت|الشارع|ادور|اجيب|من)$/,PLACE=/^(?:ال|لل)?(?:سياره|بيت|مكتب|مجلس|باب|غرفه|مول|خيمه|مطبخ|شباك|نافذه|مكان|محل|مدرسه|دوام|قاعه|ورشه|مزرعه|حديقه|هنا|موقف|باركنق)$/,HAIR=/^(?:ال)?(?:شعر|ذقن|لحيه|راس|شنب|شنبه|شوشه)/;
+ const isRide=w=>{for(const v of peel(w))if(RIDES.has(v)||/ت.?$|تي$/.test(v)&&RIDES.has(v.replace(/ت(?:ي|ه|ها|نا|هم|ك)?$/,"ه")))return true;return false},isPart=w=>{for(const v of peel(w))if(PARTS.has(v))return true;return false},
+  bare=w=>w.replace(/^[وف](?=...)/,"").replace(/^(?:راح|ب(?=[اين])|س(?=[اين]))/,"");
+ function sense(k,w,i,L){const n=j=>L[i+j]?L[i+j].w:"",x=bare(w);
+  if((k==="repair"||k==="ride")&&/^[ايتن]?ركب/.test(x)){const rode=()=>{for(let j=i-1;j>=0;j--){if(isPart(L[j].w))return false;if(isRide(L[j].w))return true}return false};
+   if(/^[ايتن]?ركب(?:ت|نا|ناه?|وا?)?(?:ها|ه|هم)$/.test(x))return rode()?"ride":"repair";
+   for(let j=1;j<4&&n(j);j++){const q=n(j);if(/^(?:علي|في|مع|فوق|ظهر|ب|انا|احنا|علي ظهر)$/.test(q))continue;if(/^(?:علي|في|مع|فوق|ل)(?:ه|ها|هم)$/.test(q))return rode()?"ride":"repair";
+    if(isPart(q))return"repair";if(isRide(q))return"ride";if(j>1&&/^(?:علي|فوق)$/.test(n(j-1)))return"climb";if(/^و/.test(q)&&j===1)return rode()||/^و(?:رح|مشي|هرب|انطلق|طل?ع|سق)/.test(q)?"ride":"repair";return"repair"}
+   return rode()?"ride":"repair"}
+  if(k==="spin"&&/^[ايتن]?دور/.test(x)&&/^(?:علي|عن|ورا|وراء|في|تحت|داخل|بين)$/.test(n(1)))return"seek";
+  if(k==="push"&&/^[ايتن]?دفع/.test(x)&&(CASH.test(n(1))||/^(?:له|لهم|لها|لل.*|كل)$/.test(n(1))&&(!n(2)||CASH.test(n(2)))))return"pay";
+  if(k==="remove"&&/^[ان]?طلع(?:ت|نا)?$/.test(x)){if(!n(1)||/^و(?:رح|مشي|هرب|انطلق|ركض|جبت|شري|اشتري|نادي|اتصل|كلم)/.test(n(1)))return/^[وف]/.test(w)||!n(1)?"trip":k;if(/^(?:فوق|للسطح|السطح)$/.test(n(1))||/^(?:علي)$/.test(n(1))&&n(2))return"climb";if(OUT.test(n(1))&&(n(1)!=="من"||PLACE.test(n(2))&&!n(3).replace(/^(?:و|ثم|بعدين).*$/,"")))return"trip"}
+  if(k==="fly"&&/حلق/.test(x)&&HAIR.test(n(1)))return"cut";
+  return k}
+ const PAIRS=[[/\b(?:turn|turned|switch|switched) on\b|\blight up\b|\blit up\b/,"switch"],[/\b(?:turn|turned|switch|switched) off\b/,"unplug"],[/\bput out\b/,"extinguish"],[/\b(?:blow|blew|blows) up\b/,"blast"],[/\b(?:look|looked|looking) for\b/,"seek"],[/\b(?:kick|kicked|chase|chased|send|sent) (?:(?:him|her|it|them|the \w+) )?(?:out|away)\b/,"expel"],
+  [/\b(?:get|got|hop|hopped|jump|jumped|climb|climbed) (?:in|into|on) (?:the |a |my )?(?:car|taxi|cab|bus|bike|truck|pickup|jeep|helicopter|plane|horse|camel|rocket|balloon)\b/,"ride"],[/\b(?:plug|plugged) (?:it |them )?in\b/,"connect"],[/\b(?:take|took) a (?:deep )?breath\b/,"breathe"],[/\b(?:take|took) (?:a |some )?(?:photo|photos|picture|pictures|selfie)\b/,"film"],[/\b(?:make|made|cook|cooked) (?:some |a )?(?:tea|coffee|food|lunch|dinner|rice|kabsa|sandwich)\b/,"cook"]];
  // the actions a plan says, in the order it says them (one entry per action word)
- function acts(text,low){low=low||norm(text);const out=[];
-  for(const {w,at} of words(low)){let a=null;
+ function acts(text,low){low=low||norm(text);const out=[],L=words(low);
+  for(let i=0;i<L.length;i++){const {w,at}=L[i];let a=null;
    if(/^[a-z]+$/.test(w)){for(const s of enStem(w))if(EN.has(s)){a=EN.get(s);break}}
    else if(!STOPV.has(w)){for(const v of peel(w,true))if(FORM.has(v)){a=FORM.get(v);break}
     if(!a&&w.length>=6)for(const v of peel(w,true)){if(v.length<6)continue;const f=LONG.find(f=>f[0]===v[0]&&lev(v,f)<=1);if(f){a=FORM.get(f);break}}}
    // «دقيت على الباب» knocks, «دقيت على الشرطة» rings them up
-   if(a&&a.k==="hammer"&&/^[وف]?[ايتن]?دق/.test(w)&&typeof WHO!=="undefined"){const L=words(low),i=L.findIndex(q=>q.at===at);if(L[i+1]&&/^(علي|لل?.*)$/.test(L[i+1].w)){const j=L[i+1].w==="علي"?i+2:i+1,q=L[j]&&WHO.noun(L,j,true);if(q&&(q.c||q.k&&WHO.KIN[q.k]&&WHO.KIN[q.k][1]!=="car"))a=byK.call}}
-   if(!a&&/^[وف]?كل$/.test(w)){const nx=words(low).find(q=>q.at>at);if(nx&&FOOD.some(f=>meet(forms(nx.w),forms(f),2)))a=byK.eat}   // «وكل السندويتش» = eat it; «كل الناس» = everyone
+   if(a&&a.k==="hammer"&&/^[وف]?[ايتن]?دق/.test(w)&&typeof WHO!=="undefined"){if(L[i+1]&&/^(علي|لل?.*)$/.test(L[i+1].w)){const j=L[i+1].w==="علي"?i+2:i+1,q=L[j]&&WHO.noun(L,j,true);if(q&&(q.c||q.k&&WHO.KIN[q.k]&&WHO.KIN[q.k][1]!=="car"))a=byK.call}}
+   const nx=L[i+1],isF=(q,F)=>!!q&&F.some(f=>meet(forms(q.w),forms(f),2));
+   if(!a&&/^[وف]?كل$/.test(w)&&isF(nx,FOOD))a=byK.eat;   // «وكل السندويتش» = eat it; «كل الناس» = everyone
+   if(a){const k=sense(a.k,w,i,L);if(k!==a.k)a=byK[k]}
+   else if(nx){const x=bare(w);
+    if(/^[اينت]?ركب/.test(x)){const k=sense("ride",w,i,L);if(k!=="repair")a=byK[k]}
+    else if(/^[وف]?(?:وصلت|وصلنا|وصلتها|وصلته)$/.test(w)&&WIRE.test(nx.w))a=byK.connect;
+    else if(/^(?:اخذت|اخذنا|اخذ|ناخذ|خذيت|خذينا|خذ)$/.test(x)&&/^(?:نفس|انفاس)$/.test(nx.w))a=byK.breathe;
+    else if(/^(?:سويت|سوينا|اسوي|نسوي|جهزت|جهزنا|اجهز|نجهز|حضرت|حضرنا|عملت|عملنا|اعمل|نعمل)$/.test(x)){
+     if(/^(?:نفسي|حالي|روحي|انفسنا)$/.test(nx.w)&&L[i+2])a=byK[/^(?:نايم|نايمه|نايمين)$/.test(L[i+2].w)?"sleep":/^(?:ميت|ميته|مغمي|دايخ|تعبان|مريض)$/.test(L[i+2].w)?"fall":"distract"];
+     else if(isF(nx,FOOD)||isF(nx,DRINK)||/^(?:له|لهم|لها|للضيوف|للناس)$/.test(nx.w)&&(isF(L[i+2],FOOD)||isF(L[i+2],DRINK)))a=byK.cook}}
+   if(a&&a.k==="take"&&nx&&/^(?:نفس|انفاس)$/.test(nx.w))a=byK.breathe;
    if(a)out.push({k:a.k,t:a.t,a,at})}
-  if(/turn on|switch on|light up/.test(low)){const at=low.search(/turn on|switch on|light up/);for(let i=out.length;i--;)if(out[i].at===at)out.splice(i,1);out.push({k:"switch",t:"spin",a:byK.switch,at})}
-  const off=low.search(/turn off|switch off|put out/);if(off>=0){for(let i=out.length;i--;)if(out[i].at===off)out.splice(i,1);const a=byK[/put out/.test(low)?"extinguish":"unplug"];out.push({k:a.k,t:a.t,a,at:off})}
+  // English in two words («turn on», «look for»): the pair is one action, not what its first word says
+  if(/[a-z]/.test(low))for(const [re,k] of PAIRS){const m=low.match(re);if(!m)continue;const at=m.index,e=at+m[0].length;for(let i=out.length;i--;)if(out[i].at>=at&&out[i].at<e)out.splice(i,1);out.push({k,t:byK[k].t,a:byK[k],at})}
   return out.sort((x,y)=>x.at-y.at)}
  // where the plan names a picked item: its Arabic name, or (playing in English) the English name the player sees
  function item(text,it,low){low=low||norm(text);const n=it&&(it.n||it.label);if(!n)return-1;let at=itemAt(text,n,low);

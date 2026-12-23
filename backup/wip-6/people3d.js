@@ -473,6 +473,28 @@ const POSE={
  steer(P,t){const k=S(t*2.6);arms(P,"pad","f");P.L[1]+=k*.05;P.Rr[1]-=k*.05;P.sp=[.1,0,k*.07];P.hd=[.05,k*.12,0];P.px=-k*.04;feet(P,.26,.18,.26,-.16,-.12+k*.02);P.ex=["h","grin","up"]},
  surf(P,t){const k=S(t*2.4);P.L=[1.3+k*.16,.15,0];P.Rr=[1.3-k*.16,.15,0];P.eL=P.eR=.2;P.hL=P.hR="o";P.sp=[.12,0,k*.1];P.hd[0]=-.1;P.px=-k*.05;feet(P,.25,.26,.25,-.24,-.18+k*.03);P.ex=["h","grin","up"]},
  float(P,t){const k=S(t*2);P.gr=0;P.Rr=[.1,3+k*.04,0];P.eR=.06;P.hR="f";P.L=[.7+k*.2,.2,0];P.eL=.3;P.hL="o";P.sp=[-.04,0,k*.08];P.hd[0]=-.15;legA(P,1,.35+k*.18,.05,.5+k*.1,.6);legA(P,-1,-.05+k*.18,.05,.75-k*.1,.6);P.ex=["h","grin","up"]},
+ /* the second wave: looking round for something · waiting · talking · sorry · a hug · a bite · writing · halt! · a whistle · hands over his ears ·
+    flying, swimming, crawling · a deep breath · smelling · thinking it over · riding · a needle and thread · tickling · a pair of binoculars */
+ seek(P,t){const q=S(t*2.1);armR(P,"brow","o");armL(P,"hip","f");P.sp=[.24,q*.26,0];P.hd=[.06,q*.42,0];P.px=q*.05;feet(P,.23,.2,.23,-.14,-.1);P.ex=["w","o","up"]},
+ wait(P,t){const q=mx(S(t*9));armL(P,"hug","f");armR(P,"hug2","f");P.sp=[-.05,0,-.03];P.hd=[-.07,S(t*.9)*.3,.09];P.px=-.04;P.pr=.025;feet(P,.2,-.02,.23,.16,-.03,0,0,0,-.34*q);P.ex=["o","frown","n"]},
+ talk(P,t){const q=S(t*5.5),w=S(t*2.1);P.Rr=[.3,.72+q*.2,.42,1.15];P.L=[.3,.72-q*.2,.42,1.15];P.eR=1.2-q*.22;P.eL=1.2+q*.22;P.hL=P.hR="o";P.sp=[.05,w*.09,0];P.hd=[.02+A(q)*.07,w*.1,0];feet(P,.21,.08,.21,-.06,-.04);P.ex=["o",S(t*13)>-.4?"talk":"n","up"]},
+ sorry(P,t){const q=ez(cl(.5+.75*S(t*2.6),0,1));arms(P,"clap0","o");P.sp=[.1+q*.46,0,0];P.hd=[.12+q*.12,0,S(t*7)*.03];P.pz=-q*.13;P.toe=.04;feet(P,.15,.03,.15,-.03,-.05-q*.05);P.ex=["c","frown","sad"]},
+ hug(P,t){const q=S(t*3);P.L=[.62,1.42,1.05,0];P.Rr=[.62,1.3,1.05,0];P.eL=.92+q*.05;P.eR=.98+q*.05;P.hL=P.hR="o";P.sp=[.1,0,q*.05];P.hd=[.02,.1,.2];P.px=q*.03;feet(P,.2,.14,.2,-.12,-.04);P.ex=["c","smile","up"]},
+ bite(P,t){const q=A(S(t*8));P.L=[.22,1.3,.35];P.Rr=[.22,1.3,.35];P.eL=P.eR=.72;P.hL=P.hR="f";P.sp=[.5+q*.06,0,S(t*4)*.05];P.hd=[-.28+q*.16,S(t*4)*.12,0];P.pz=-.16;feet(P,.24,.24,.24,-.26,-.16,0,0,0,.35);P.ex=["c",S(t*16)>0?"grin":"o","angry"]},
+ write(P,t){const k=S(t*15),w=S(t*1.7);armL(P,"pad","o");P.L[3]=.7;armR(P,"stir","f");P.Rr[0]+=.02+k*.035+w*.07;P.Rr[1]+=.1+cos(t*15)*.03;P.sp=[.12,0,0];P.hd=[.34,w*.07,k*.01];feet(P,.21,.1,.21,-.06,-.04);P.ex=["o",S(t*.8)>.4?"o":"n","n"]},
+ stop(P,t){const q=S(t*10)*.05;P.L=[.16,1.5+q,0,0,1.15];P.Rr=[.16,1.5+q,0,0,1.15];P.eL=P.eR=.12;P.hL=P.hR="o";P.sp=[-.05,0,0];P.hd=[-.04,S(t*5)*.07,0];feet(P,.31,.12,.31,-.12,-.13);P.ex=["w","o","angry"]},
+ whistle(P,t){const q=A(S(t*4));armR(P,"mouth","f");armL(P,"hip","f");P.sp=[-.1-q*.06,0,0];P.hd=[-.14-q*.1,0,.04];feet(P,.21,.1,.21,-.06,-.04+q*.02);P.ex=[q>.4?"c":"o","o","up"];P.fx="notes"},
+ ears(P,t){const q=S(t*22)*.02;arms(P,"ear","o");P.sp=[.34,0,q];P.hd=[.2,0,-q];P.pz=-.16;P.jit=.012;feet(P,.24,.08,.24,-.02,-.4,0,0,.2,.2);P.ex=["c","frown","up"]},
+ fly(P,t){const k=S(t*2.3);P.gr=0;P.rx=1.22+k*.03;P.y=-1.72;P.ly=.62;P.Rr=[.12,3.02+k*.05,0];P.eR=.06;P.hR="f";P.L=[.18,-.12+k*.06,0];P.eL=.25;P.hL="f";P.sp=[-.1,0,k*.05];P.hd=[-.78,0,0];legA(P,1,-.05+S(t*5)*.09,.03,.12,1.1);legA(P,-1,-.02-S(t*5)*.09,.03,.2,1.1);P.ex=["h","grin","angry"]},
+ swim(P,t){const u=(t*1.05)%1,o=u<.5?ez(u/.5):1-ez((u-.5)/.5),kk=u<.5?0:Math.sin((u-.5)*2*PI);P.gr=0;P.rx=PI/2-.05;P.y=-1.62;P.ly=.52;for(const a of["L","Rr"])P[a]=[.12+o*1.15,3.0-o*.5,0,0];P.eL=P.eR=.1+(u<.5?0:Math.sin((u-.5)*2*PI)*1.1);P.hL=P.hR="o";P.sp=[-.16,0,0];P.hd=[-.95,0,S(t*2)*.05];legA(P,1,-.04+kk*.5,.08+kk*.55,kk*1.1,1.25);legA(P,-1,-.04+kk*.5,.08+kk*.55,kk*1.1,1.25);P.ex=[u<.5?"o":"c",u<.5?"o":"grin","up"]},
+ crawl(P,t){const q=S(t*5);P.gr=0;P.y=-.73;P.sp=[1.28,q*.05,0];P.hd=[-1.02,S(t*1.6)*.25,0];P.L=[.12,1.46+q*.34,0,0,1.2];P.Rr=[.12,1.46-q*.34,0,0,1.2];P.eL=.1+mx(q)*.35;P.eR=.1+mx(-q)*.35;P.hL=P.hR="o";for(const s of[1,-1]){const z=-s*q*.2;legKA(P,s,[s*.23,-.7,z],[s*.23,-.66+mx(s*q)*.08,z-.68]);const g=s>0?P.gL:P.gR;g[5]=1.35}P.ex=["w","n","up"]},
+ breathe(P,t){const q=ez(.5+.5*S(t*2.2));P.L=[.22+q*.85,.35+q*.25,0,.9];P.Rr=[.22+q*.85,.35+q*.25,0,.9];P.eL=P.eR=.5-q*.2;P.hL=P.hR="o";P.sp=[.04-q*.16,0,0];P.hd=[.06-q*.26,0,0];feet(P,.21,.02,.21,-.02,-.05+q*.04);P.ex=["c",q>.5?"o":"smile","up"]},
+ smell(P,t){const q=S(t*9);P.Rr=[.34,1.12+q*.1,.7,1.2];P.eR=1.35+q*.18;P.hR="o";armL(P,"hip","f");P.sp=[.46,.08,0];P.hd=[-.16+A(S(t*5))*.08,0,.05];P.pz=-.12;feet(P,.22,.2,.22,-.18,-.09,0,0,0,.2);P.ex=["c","n","up"]},
+ think(P,t){const q=S(t*1.4);armR(P,"mouth","f");P.Rr[1]-=.16;armL(P,"belly","o");P.sp=[.14,q*.14,.03];P.hd=[.1,q*.22,.12];P.px=.03;feet(P,.21,.12,.21,-.08,-.04);P.ex=["o","n",S(t*2.7)>0?"up":"angry"]},
+ ride(P,t,R){P.gr=0;const b=A(S(t*7));P.y=-.95+b*.07;arms(P,"pad","f");P.L[1]+=.2+b*.1;P.Rr[1]+=.2+b*.1;P.sp=[.12-b*.06,0,S(t*3.5)*.05];P.hd=[-.04+b*.05,S(t*1.3)*.12,0];legA(P,1,1.05,.52,1.25-b*.12,.25);legA(P,-1,1.05,.52,1.25-b*.12,.25);P.ex=["h","grin","up"]},
+ sew(P,t){const q=S(t*6);armL(P,"press","f");P.Rr=[.2+mx(q)*.75,1.2+mx(q)*.5,.55-mx(q)*.35,0];P.eR=1.25-mx(q)*.55;P.hR="f";P.sp=[.2,-mx(q)*.08,0];P.hd=[.24,0,0];feet(P,.21,.12,.21,-.1,-.06);P.ex=["o","n","n"]},
+ tickle(P,t){const q=S(t*24)*.09;P.L=[.26+q,1.28-q,.25,.3];P.Rr=[.26-q,1.28+q,.25,.3];P.eL=.55+q;P.eR=.55-q;P.hL=P.hR="o";P.sp=[.26,0,S(t*8)*.05];P.hd=[-.02,0,S(t*8)*.08];feet(P,.23,.2,.23,-.18,-.12);P.ex=["h","grin","angry"]},
+ look(P,t){const q=S(t*1.7);arms(P,"eye","f");P.sp=[.12,q*.22,0];P.hd=[0,q*.26,0];feet(P,.22,.18,.22,-.12,-.06);P.ex=["o","o","up"]},
  oops(P,t){const q=S(t*10);arms(P,"temple","o");P.sp=[.12,0,q*.02];P.hd=[.14,S(t*5)*.1,0];P.toe=0;feet(P,.18,.03,.18,-.03,-.09-A(q)*.02);P.ex=["w","o","sad"];P.fx="sweat"}};
 /* walking and running: the arms swing against the legs (as far as the steps are long: a little shuffle hardly moves them), the shoulders turn against the hips */
 function gaitPose(P,G,t){const q=gaitLegs(P,G),r=G.run||0,a=q.a*mix(min(1,G.l*G.l*1.9),1,r),k=mix(.5,1.05,r);P.L=[mix(.1,.16,r*q.w),.02-a*k+r*.12*q.w,r*.2*q.w];P.Rr=[mix(.1,.16,r*q.w),.02+a*k+r*.12*q.w,r*.2*q.w];P.eL=mix(.18,mix(.3-a*.18,1.5,r),q.w);P.eR=mix(.18,mix(.3+a*.18,1.5,r),q.w);
@@ -503,7 +525,7 @@ function solve(R,st,t,G){const P=raw(R,st,t,G);
   poseLerp(P,F,e,legs);const b=S(PI*e);if(dR>.6)P.eR=min(2.3,P.eR+b*min(1.6,(dR-.4)*.8));if(dL>.6)P.eL=min(2.3,P.eL+b*min(1.6,(dL-.4)*.8));if(e<.5){P.hL=F.hL||P.hL;P.hR=F.hR||P.hR}}}
  return P}
 const M={meas:0};let q1,q2,q3,qz,qP,qF;
-const NOCANE=/^(sit|sitf|sleep|faint|hide|stuck|run|dance|sweep)$/,LAG=.085;
+const NOCANE=/^(sit|sitf|sleep|faint|hide|stuck|run|dance|sweep|fly|swim|crawl|ride)$/,LAG=.085;
 function pose(R,st,t,ph){t+=ph||0;
  // a new pose blends in from the last one shown (no snapping: the fainting man falls over, the crying boy lifts his head)
  if(R._ps!==st){if(R._lp&&R._ps!=null){R._bf=R._lp;R._bt=t;R._bfs=R._ps}R._ps=st}

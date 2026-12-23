@@ -85,7 +85,7 @@ const WHO=(()=>{
   const pst=(put,s,weak,two,b)=>{put(s,"b");put(b+"و","3");put(b+"وا","3");if(weak){put(s+"ت","1");put(b+"ت","f");put(s+"نا","w")}else{put(s+"ت",two?"f":"t");put(s+"يت","1");put(s+"نا","w");put(s+"ينا","w")}};
   const hollow=/^.[يو].$/,L=(f,p)=>{f=N(f);if(f.length>=2&&!LEXF.has(f))LEXF.set(f,p)};
   LEX.ACTS.forEach(a=>{a.p.forEach(s=>{s=N(s);gen(L,s,!(hollow.test(s)&&/^(شيل|صيح)$/.test(s)));if(/^(شيل|صيح)$/.test(s)){L(s,"1")}});
-   a.x.forEach(f=>{f=N(f);L(f,/نا$/.test(f)?"w":/يت$/.test(f)||/^(شلت|بعت)$/.test(f)?"1":/ت$/.test(f)?"t":/^ا[^نست]..$/.test(f)||/^ا.$/.test(f)?"1":"b")})});
+   const X=new Set(a.x.map(N));a.x.forEach(f=>{f=N(f);L(f,/^ن..+/.test(f)&&X.has("ا"+f.slice(1))?"w":/^ا..+/.test(f)&&X.has("ن"+f.slice(1))?"1":/نا$/.test(f)?"w":/يت$/.test(f)||/^..ت$/.test(f)?"1":/ت$/.test(f)?"t":/^ا[^نست]..$/.test(f)||/^ا.$/.test(f)?"1":"b")})});
   SV.forEach(([k,p,q,me,she,en])=>{const put=(f,pp)=>{f=N(f);if(f.length>=2&&!STO.has(f))STO.set(f,{k,p:pp})};
    me.split(" ").forEach(f=>f&&put(f,/نا$/.test(f)?"w":"1"));she.split(" ").forEach(f=>f&&put(f,"f"));
    q.split(" ").forEach(s=>{if(!s)return;s=N(s);const weak=/ي$/.test(s);pst(put,s,weak,false,weak?s.slice(0,-1):s.replace(/ا$/,""))});p.split(" ").forEach(s=>s&&gen(put,N(s),false));en.split(" ").forEach(w=>w&&!ENV.has(w)&&ENV.set(w,k))})}
@@ -128,7 +128,7 @@ const WHO=(()=>{
            the hero), "we" (him and whoever came), "hero"; to: {i} | {c} | null; w: the verb's word, a…e: the words that tell it
        take: words that are not the hero's verbs · own: words that name those people (not what the hero works on) */
  function read(text,o){o=o||{};init();const low=N(text),ws=LEX.words(low),cast=o.cast||[],R={ev:[],take:new Set(),own:new Set(),low,ws};if(!ws.length)return R;
-  const lex=new Map();LEX.acts(text,low).forEach(a=>{let k=-1;for(let i=0;i<ws.length;i++)if(ws[i].at<=a.at)k=i;if(k>=0&&!lex.has(k))lex.set(k,a.k)});
+  const lex=new Map();LEX.acts(text,low).forEach(a=>{let k=-1;for(let i=0;i<ws.length;i++)if(ws[i].at<=a.at)k=i;if(k>=0&&!lex.has(k))lex.set(k,a.k==="fetch"?"bring":a.k)});
   const item=new Map();(o.items||[]).forEach(nm=>{const at=LEX.item(text,{n:nm},low);if(at<0)return;let k=-1;for(let i=0;i<ws.length;i++)if(ws[i].at<=at)k=i;const n=String(nm).split(/\s+/).length;for(let i=k;i<Math.min(ws.length,k+n);i++)if(i===k||!lex.has(i))item.set(i,nm)});
   /* words -> tokens */
   const T=[];let loose=false;
