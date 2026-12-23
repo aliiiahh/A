@@ -336,4 +336,4 @@ function surfP(A,x,y,z){const I=A.I,p=A.st0==="sit"&&!A.sup?"sitf":A.st0,g=I.g,L
 function surf(A,x,y,z){if(A.per)return surfP(A,x,y,z);if(!RC.r){RC.r=new T.Raycaster();RC.o=new T.Vector3();RC.d=new T.Vector3(0,-1,0)}A.I.g.updateMatrixWorld(true);const dx=A.x-x,dz=A.z-z,L=Math.hypot(dx,dz)||1,d=new T.Vector3(dx/L,0,dz/L);
  RC.o.set(x,y,z);RC.r.set(RC.o,d);RC.r.far=L+3;const h=RC.r.intersectObject(A.I.model,true).find(q=>q.object.isMesh&&vis(q.object,A.I.g)&&!q.object.userData.nb);RC.r.far=Infinity;
  return h?{d:h.distance,p:[h.point.x,h.point.y,h.point.z]}:null}
-return{build,ST,RES,UPR,POSES,SEAT,CLIMB,SWAY,FLAT,BANDS,boxOf,slabsOf,poseBox,stateBox,sep,sepA,cdist,ext,obbR,approach,reset:()=>{PB=new Map()}}})();
+return{build,ST,RES,UPR,POSES,SEAT,CLIMB,SWAY,FLAT,BANDS,boxOf,slabsOf,poseBox,stateBox,sep,sepA,cdist,ext,obbR,approach,uni,uniS,reset:()=>{PB=new Map()}}})();

@@ -192,6 +192,8 @@ const WHO=(()=>{
     if(!s&&nearN&&!joined&&!v.suf&&!itemS&&!live(nearN)&&(intr||/^[3f]$/.test(v.p))&&fits(nearN)&&!direct.length){R.take.add(v.w);return}}
    // «قلت للعروس ارقصي وغني»: an order is for whoever it was given to
    if(!s&&order){if(told&&(joined||V[n-1]===j-1)){s=told;how="last"}else if(pv&&pv.k==="say"&&/^(1|w)$/.test(pv.p)&&!v.wa){const q=pre.filter(x=>x.to||live(x)).slice(-1)[0];if(q&&live(q)&&!q.hero){s=q;how="told"}}}
+   // «طلبت هليكوبتر … وصورتها بالجوال»: what is done with an item he picked is his own doing, if the one who came has no hands
+   if(s&&how==="last"&&v.p==="t"&&kind(s)!=="man"&&post.some(q=>q.t==="item")){s=null;how=""}
    told=how==="told"||order&&s&&s===told?s:null;
    const we=v.p==="w"||s&&s.we,me=!s||s.hero;
    /* what it is done to: the noun after «على» for what is poured, sprayed or put, else the first noun after the verb; «ـه / ـها»: whoever was named before */

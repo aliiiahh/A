@@ -17,7 +17,9 @@ const LEX=(()=>{
   const step=(re,min)=>{const n=[];s.forEach(x=>{const y=x.replace(re,"");if(y!==x&&y.length>=min){out.add(y);n.push(y)}});s=s.concat(n)};
   step(/^[وف]/,2);if(!verb)step(/^(?:بال|كال|فال|لل|ال)/,2);   // a verb never takes ال: «القطه» is a cat, not «قط» (throw)
   if(verb){s=s.filter(x=>!/^بال/.test(x));step(/^(?:ب|راح)/,2);step(/^س/,3)}else step(/^[بلك]/,3);
-  const suf=verb?/(?:وها|وهم|وه|ون|ين|وا|ها|هم|هن|كم|نا|ني|ه|ك|و)$/:/(?:ات|ين|ون|هم|ها|كم|نا|ه|ي|ك)$/;[...out].forEach(x=>{const y=x.replace(suf,"");if(y!==x&&y.length>=2)out.add(y)});
+  const suf=verb?/(?:وها|وهم|وه|ون|ين|وا|ها|هم|هن|كم|نا|ني|ه|ك|و)$/:/(?:ات|ين|ون|هم|ها|كم|نا|ه|ي|ك)$/;[...out].forEach(x=>{const y=x.replace(suf,"");if(y!==x&&y.length>=2)out.add(y);
+   // «سحبناها، ربطناه، يسحبونها»: whoever does it, and then what it is done to
+   if(verb){const o=x.replace(/(?:ها|هم|هن|كم|ني|ه|ك)$/,"");if(o!==x){if(/..و$/.test(o))out.add(o);const z=o.replace(/(?:نا|ون|ين|وا|و)$/,"");if(z!==o&&z.length>=3)out.add(z)}}});
   return out}
  /* ---- the items ----
     A name is found as a RUN of words: «يد ألعاب» is in «ويد الالعاب», «بيد الألعاب» and «يد حق الألعاب», although «يد» and «ألعاب»
@@ -169,7 +171,8 @@ const LEX=(()=>{
   eat:["body","eat"],drink:["body","eat"],play:["body","press"],use:["melee","give"],wear:["body","put"],read:["body","phone"],film:["body","film"],distract:["body","wave"],sit:["body","sit"],sleep:["body","sleep"],cook:["melee","stir"],rise:["body","climb"]};
  ACTS.forEach(a=>{const h=HOW[a.k]||["proj"];a.m=h[0];a.pose=h[1]||null});
  const byK={},FORM=new Map(),EN=new Map();ACTS.forEach(a=>{byK[a.k]=a;const put=f=>{f=norm(f);if(f.length>=2&&!FORM.has(f))FORM.set(f,a)};
-  a.p.forEach(s=>{s=norm(s);put(s);["ا","ي","ت"].concat(s.length>2?["ن"]:[]).forEach(q=>put(q+s));put(s+"ت");put(s+"ي");if(s.length>2)put("ا"+s+"ي")});a.x.forEach(put);a.en.forEach(w=>EN.set(w,a))});
+  a.p.forEach(s=>{s=norm(s);put(s);["ا","ي","ت"].concat(/^(قط|طق)$/.test(s)?[]:["ن"]).forEach(q=>put(q+s));if(/..ي$/.test(s)){const b=s.slice(0,-1);[b+"و","ي"+b+"ون","ي"+b+"و"].forEach(put)}   // (نحط، نجر; رموها، يرمونها. «نقط، نطق» are words of their own)
+   put(s+"ت");put(s+"ي");if(s.length>2)put("ا"+s+"ي")});a.x.forEach(f=>{put(f);f=norm(f);if(/^[\u0621-\u064a]{2,}ت$/.test(f))put(f.slice(0,-1)+"نا")});a.en.forEach(w=>EN.set(w,a))});   // (شلت، شلنا)
  const enStem=w=>[w,w.replace(/(?:ing|ed|es|s)$/,""),w.replace(/(?:ing|ed)$/,"e"),w.replace(/(.)\1(?:ing|ed)$/,"$1")];
  const LONG=[...FORM.keys()].filter(f=>f.length>=6);   // one typo of slack only for long words: «عليها» is not «علقها»
  // little words that look like a verb once peeled (عليها -> علي, لين, بعد…): never an action

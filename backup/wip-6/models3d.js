@@ -147,6 +147,9 @@ function FXSys(scene){const ico=n=>{const q=new T.IcosahedronGeometry(1,n),a=q.a
    for(let k=0;k<110;k++){const u=(t*(.5+rnd(k)*.4)+rnd(k*3))%1;put("t",-18+u*36,.12+Math.pow(rnd(k*5),1.5)*6.8+Math.sin(u*8+k)*.25,-7+rnd(k*7)*11,.02+rnd(k*13)*.012,C[k%3],0,0,16+rnd(k*11)*30,1,1)}
    for(let k=0;k<60;k++){const u=(t*(.42+rnd(k)*.2)+rnd(k*3))%1,b=(u*9+rnd(k*5))%1;put("t",-16+u*32,.04+Math.sin(b*Math.PI)*.28,-5+rnd(k*7)*8.5,.035,C[k%3],k,u*20)}},
   leaves:(o,t,x,y,z,s,i)=>{for(let k=0;k<40;k++){const u=(t*.25+rnd(k))%1;put("g",-14+u*30,.3+rnd(k*3)*5+Math.sin(t*3+k)*.5,-6+rnd(k*7)*12,.1,k%3?0x7a9a3a:0xc9a05e,t*5+k,t*3,1.4,.2,1)}},
+  // the rain of one small cloud: straight threads from its belly to the floor (h: how far that is, w: how wide it is), a crown where each lands
+  shower:(o,t,x,y,z,s,i)=>{const h=o.h||4,w=o.w||1.4;for(let k=0;k<64;k++){const u=(t*1.35+rnd(k))%1,X=x+(rnd(k*3)-.5)*2*w,Z=z+(rnd(k*7)-.5)*w*1.2,Y=y-u*h;put("t",X,Y,Z,.04,k%3?0xdcefff:0x8fc4ff,0,0,1,8+rnd(k*5)*6,1);
+    if(u>.86){const v=(u-.86)/.14;for(let j=0;j<3;j++)put("w",X+Math.cos(j*2.1+k)*v*.22,y-h+.06+Math.sin(v*Math.PI)*.16,Z+Math.sin(j*2.1+k)*v*.22,.07*(1-v*.5),0xbfe2ff)}}},
   starsky:(o,t,x,y,z,s,i)=>{for(let k=0;k<120;k++){const tw=.6+.4*Math.sin(t*2+k);put("g",-40+rnd(k)*80,9+rnd(k*3)*18,-34+rnd(k*5)*4,.06*tw+.02,0xffffff)}},
   burst:(o,t,x,y,z,s,i)=>{const u=Math.min(1,(t-(o.t0||0))*1.6);if(u>=1){o.done=1;return}if(u<0)return;for(let k=0;k<30;k++){const a=rnd(k+i)*6.28,b=rnd(k*3+i)*1.2,e=1-Math.pow(1-u,2.4);put("c",x+Math.cos(a)*e*1.7*s,y+.2+b*e*1.1*s,z+Math.sin(a)*e*1.05*s,s*(.14+u*.24)*Math.pow(1-u,.8)*(.7+rnd(k*7)*.6),o.col||0xe6dcc8,k,u)}},
   // one-shots (o.t0): impact sparks, success twinkles, a ground shock ring, flying debris
