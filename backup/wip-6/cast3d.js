@@ -268,7 +268,13 @@ D("bricks",(H,o)=>{const g=grp(),C=[0xb9603f,0xa9502f,0xc67a52,0x9c4a30],N=7,h=.
  for(let r=0;r<N;r++)L.push(part(g,"course"+r,B=>{B.bx(W-.06,h-.02,.44,0xd8cbb4,[0,r*h+h/2,0]);const w=W/5;
   for(let i=r%2?-1:0;i<5;i++){const x0=Math.max(-W/2,-W/2+(i+(r%2?.5:0))*w),x1=Math.min(W/2,-W/2+(i+(r%2?.5:0)+1)*w);if(x1-x0<.1)continue;B.rb(x1-x0-.05,h-.05,.54,.035,C[(r*5+i*3+7)%4],[(x0+x1)/2,r*h+h/2,0])}
   if(r===N-1)B.rb(W+.08,.07,.6,.03,0xcfc2ab,[0,N*h+.03,0])}));
- return{g,h:N*h+.07,c:C[0],grow(u){const k=u*N;L.forEach((q,i)=>{const v=cl(k-i,0,1);q.visible=v>.02;q.position.y=(1-v)*(1-v)*.7})}}});
+ return{g,h:N*h+.07,c:C[0],grow(u){const k=u*N;L.forEach((q,i)=>{const v=cl(k-i,0,1);q.visible=v>.02;q.position.y=(1-v)*(1-v)*Math.min(.7,(N-1-i)*h+.06)})}}});
+/* a wooden bridge: the beams, plank after plank from end to end, then the rails. R.deck(x): how high one walks at x; R.len: half its length */
+D("bridge",(H,o)=>{const g=grp(),C=[0xb9824a,0xa87240,0xc48f57,0x9c6836],DK=0x7a5530,HL=2.3,Z=.88,H0=.86,N=15,w=2*HL/N,dk=x=>.1+H0*(1+cos(PI*cl(x/HL,-1,1)))/2,L=[];
+ const bm=part(g,"beams",B=>{two(s=>{const P=[];for(let i=0;i<=14;i++){const x=-HL+.1+i*(2*HL-.2)/14;P.push([x,dk(x)-.15,s*(Z-.2)])}B.tu(P,.085,DK,null,null,"",3,8);[-.52,0,.52].forEach(k=>{const y=dk(k*HL)-.14;B.rb(.17,y,.17,.04,DK,[k*HL,y/2,s*(Z-.2)])})});[-.52,0,.52].forEach(k=>B.rb(.1,.12,Z*2-.3,.03,0x6b4926,[k*HL,(dk(k*HL)-.14)*.45,0]))});
+ for(let i=0;i<N;i++){const x=-HL+(i+.5)*w,a=at2(dk(x+.04)-dk(x-.04),.08);L.push(part(g,"plank"+i,B=>{B.rb(w/cos(a)-.035,.1,Z*2,.03,C[(i*3+1)%4],[x,dk(x)-.05,0],[0,0,a]);two(s=>B.sp(.03,DK,[x,dk(x)+.004,s*(Z-.2)],[1,.4,1]))}))}
+ const RL=[-1,1].map(s=>part(g,"rail"+s,B=>{const f=u=>{const P=[];for(let i=0;i<=14;i++){const x=(-HL+.2)+i*(2*HL-.4)/14;P.push([x,dk(x)+u,s*(Z-.07)])}return P};B.tu(f(.8),.055,0xc48f57,null,null,"",3,8);B.tu(f(.42),.035,0xa87240,null,null,"",3,6);[-.91,-.46,0,.46,.91].forEach(k=>{const x=k*HL;B.rb(.13,.94,.13,.03,DK,[x,dk(x)+.4,s*(Z-.07)]);B.sp(.09,0xd9a834,[x,dk(x)+.93,s*(Z-.07)],null,"s")})}));
+ return{g,h:H0+1.06,c:C[0],deck:dk,len:HL,grow(u){bm.visible=u>.01;bm.position.y=.5*Math.pow(1-cl(u*8,0,1),2);const k=cl((u-.08)/.72,0,1)*N;L.forEach((q,i)=>{const v=cl(k-i,0,1);q.visible=v>.02;q.position.y=(1-v)*(1-v)*.45});RL.forEach((q,i)=>{const v=cl((u-.76-i*.1)/.13,0,1);q.visible=v>.02;q.scale.y=Math.max(.02,ez(v))})}}});
 /* the player's own words on a board on a post: written line by line, from the side his language starts on */
 D("placard",(H,o)=>{const g=grp(),s=String(o.txt||"فزعة").slice(0,60),rtl=/[\u0600-\u06ff]/.test(s),w=2.5,h=1.5,y=2.35,W=500,Q=300,lay=[];
  part(g,"post",B=>{B.rb(.16,2.7,.12,.03,0x94683c,[0,1.35,-.08]);two(q=>B.rb(.12,.1,.7,.03,0x7a5530,[q*.32,.06,-.08]));B.rb(.86,.1,.14,.03,0x7a5530,[0,.13,-.08]);B.rb(w,h,.09,.06,0xa87844,[0,y,0]);B.rb(w-.16,h-.16,.05,.04,0xfff9ea,[0,y,.035]);two(q=>two(r=>B.sp(.045,STEEL,[q*(w/2-.13),y+r*(h/2-.13),.065],[1,1,.6],"s")))});

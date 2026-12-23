@@ -26,7 +26,7 @@ const stepAt=(L,t)=>{let r=null;for(const k of L){if(k.t<=t)r=k;else break}retur
    path (where his body passes over it, facing the way he faces then), and the foot that lands there stays there until it is lifted.
    So feet never slide, whatever the speed, the curve or the slowing down. Turning on the spot is done in small steps too.
    c.gs: the walks of a track, worked out once: {t0,t1,n (steps),K:[{t0,t1,a,b,s0,s1}] (its straight pieces, with the steps done by then)} */
-const onFloor=p=>!(p.y>.06);
+const onFloor=p=>!(p.y>.06)||!!p.up;   // (up: a slope he walks on)
 function walks(c){const P=c.P,Q=c.Q,key=P.length+"|"+P[P.length-1].t+"|"+Q.length+"|"+c.Y.length;if(c.gs&&c.gs.key===key)return c.gs;
  const I=c.A.I,sc=(I.g.scale.x||1)*(I.R&&I.R.root?I.R.root.scale.x:1),out=[];out.key=key;out.sc=sc;let g=null;
  for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1],d=Math.hypot(b.x-a.x,b.z-a.z),dt=b.t-a.t;
@@ -531,7 +531,7 @@ function readPlan(plan,W,props){const text=String(plan&&plan.text||"").slice(0,2
  const bareW=w=>String(w||"").replace(/^[وف](?=..)/,"").replace(/^لل(?=..)/,"ال").replace(/[^\p{L}\p{N}\p{M}\- ]/gu,"");
  const TOSK=/^(الي|الى|علي|ل|لين|حتي|عند|من|في|عن|بسرعه|ركض|طيران|لي|لنا|له|لهم|معي|بنفسي|انا|to|the|a|an|my|some|for|back|quickly|me|us|new|spare|big|small|old|fresh)$/,NOWH=/^(برا|بره|خارج|هناك|فوق|تحت|قدام|ورا|بعيد|معه|معهم|اليه|عليه|شوي|out|outside|away|there)$/,
   SIGNW=/^(?:و?ال)?(?:لوحه|ورقه|رساله|يافطه|يافطات|اعلان|منشور|ملصق|كرتون|كرتونه|جدار|بوست|تغريده|كلام|شي|اسم|علي|في|له|لهم|لها|فيها|عليها|عليه|بالقلم|بخط|كبير|كبيره|عريض|مكتوب|a|an|the|sign|note|on|it|saying|that|says|big)$/,
-  BRICK=/جدار|سور|حيط|حاجز|سد|طوب|بلوك|برج|قلعه|كوخ|غرفه|قصر|wall|fence|tower|castle|hut|house|بيت/;
+  BRIDGE=/^(?:ال)?(?:جسر|كوبري|كبري|قنطره)$|^bridges?$/,BRICK=/جدار|سور|حيط|حاجز|سد|طوب|بلوك|برج|قلعه|كوخ|غرفه|قصر|wall|fence|tower|castle|hut|house|بيت/;
  let la=null;const CARS=/^(sedan|suv|pickup|police_car|taxi)$/,LIKER={sedan:CARS,truck:/^(pickup|tanker)$/,bike:/^motorbike$/,motorbike:/^bike$/,suv:CARS,pickup:/^suv$/},QUIET=(k,l)=>({id:"x:"+k,label:l,icon:"c_"+k,ext:1,quiet:1}),
   ONE=/^(?:وحده|واحد|واحده|غيره|غيرها|بداله|بدالها|بدله|بدلها|جديد|جديده|ثاني|ثانيه|another|new|one|replacement)$/;
  const enrich=o=>{if(o.by||!(o.w>=0)||o.un)return o;const at=Math.floor(o.w+.001),vb=acts.some(a=>a.w===at);
@@ -539,7 +539,7 @@ function readPlan(plan,W,props){const text=String(plan&&plan.text||"").slice(0,2
    if(o.k==="say"&&!o.say){const x=ws[at].w;o.say=/شكر/.test(x)?"مشكور يا الغالي!":/ودع/.test(x)?"مع السلامة!":/سلم/.test(x)?"السلام عليكم!":/بارك|هن[اي]/.test(x)?"مبروك!":/نصح/.test(x)?"اسمع نصيحتي!":/سال/.test(x)?"وش صار هنا؟":/حلف/.test(x)?"والله العظيم!":/عزم/.test(x)?"تفضّلوا، حيّاكم الله!":/رحب/.test(x)?"يا هلا ومرحبا!":/وعد/.test(x)?"أوعدك تنحل!":/اقنع/.test(x)?"صدقني، ما راح تندم!":""}}
   if(vb&&o.k==="trip"){const L=noun(at,TOSK,2);if(L.length&&!NOWH.test(ws[L[0]].w)&&!L.some(i=>i===L[0]&&obs.some(q=>q.w===i))){const a=bareW(W0[L[0]]),w1=L.length>1&&!/^ال/.test(a)&&!/^[a-z]/i.test(a)?" "+W0[L[1]]:"";o.dest=(/^ل(?!ل)..+/.test(a)&&!/^لوحه?/.test(a)?a.slice(1):a)+w1}}
   if(vb&&o.k==="write"){const L=noun(at,SIGNW,7,1),t=(L.length===1&&ws.slice(at+1,L[0]).some(q=>/^رساله$/.test(q.w))?"رسالة ":"")+L.map(i=>W0[i]).join(" ").replace(/^[:\-–—"«»'“”\s]+|["«»'“”\s]+$/g,"");const cq=/[:：«"“]\s*([^»"”\n،.]+)/.exec(text);if(cq&&(text.slice(0,cq.index).match(/[a-zA-Z0-9\u0621-\u0652\u0640\u0670\u0671\u0660-\u0669]+/g)||[]).length>at)o.txt=cq[1].trim().split(/\s+/).slice(0,9).join(" ");o.txt=o.txt||t||"تنبيه: فزعة شغّالة!";o.upto=L.length?L[L.length-1]:at;if(o.upto>at)o.cap=words(at,o.upto);if(!o.it)o.it=QUIET("brush","فرشاة")}
-  if(vb&&o.k==="build"){const L=noun(at,TOSK,3);let k=null;for(const i of L){if(BRICK.test(ws[i].w)){k="bricks";break}k=kindAt(i);if(k)break}o.th=k&&!/^(person|animal)$/.test(SSPEC.FAMOF[k]||"")?k:"bricks";o.what=bareW(L.slice(0,2).map(i=>W0[i]).join(" "));o.dest=L.length?bareW(W0[L[0]]):"";if(!o.it)o.it=QUIET("hammer","مطرقة")}
+  if(vb&&o.k==="build"){const L=noun(at,TOSK,3);let k=null;for(const i of L){if(BRIDGE.test(ws[i].w)){k="bridge";break}if(BRICK.test(ws[i].w)){k="bricks";break}k=kindAt(i);if(k)break}o.th=k&&!/^(person|animal)$/.test(SSPEC.FAMOF[k]||"")?k:"bricks";o.what=bareW(L.slice(0,2).filter((i,n)=>!n||!/^و/.test(ws[i].w)).map(i=>W0[i]).join(" "));o.dest=L.length?bareW(W0[L[0]]):"";if(!o.it)o.it=QUIET("hammer","مطرقة")}
   if(vb&&o.k==="ride"&&!o.it)rideWhat(o,at);
   if(vb&&o.k==="fetch"&&!o.it){let L=noun(at,TOSK,2),k=L.length?kindAt(L[0]):null;const lq=/^[وف]?لقي/.test(ws[at].w);
    if(lq&&(!L.length||/^(?:ال)?(?:حل|سبب|طريقه|فكره|مشكله|خلل|عطل|عله)/.test(ws[L[0]].w))){o.k="seek";o.found=1;return o}
