@@ -80,6 +80,9 @@ const CAR = "السيارة غرزت", CAKE = "الكيكة طاحت", SAYS = [
   [FRIDGE, "طلعت الثلاجة فوق السطح", "put fridge ⇄ house* @on"], [CAR, "علقت السيارة في النخلة", "put pickup ⇄ palm* @hang"], [CAR, "ركبت النخلة", "climb palm*"], [CAR, "لفيت السيارة بالبلاستيك", "cover pickup"], [CAKE, "لحست الكيكة من الأرض", "eat cake @mouth"],
   [HOLE, "رميت سنارة وصدت الجوال", "throw | take phone"], [FRIDGE, "خليت الثلاجة تركض في البيت", "run fridge"], [CAR, "نفخت عليها وطارت السيارة", "blow | fly pickup"], [CAKE, "عملت من نفسي كيكة", "become → cake"], [AC, "فكيت المكيف", "remove ac"],
   [FRIDGE, "ارميها في المسبح", "throw fridge ⇄ pool*"], [FRIDGE, "ارميها على القرد", "throw fridge ⇄ monkey*"], [FRIDGE, "صغّر الثلاجة وحطها في جيبي", "shrink fridge | put fridge"],
+  // 6.2.2: a thing the set has not is that very thing, not what the trouble is about; and words that only look like others
+  [CAR, "كبرت المظلة", "grow umbrella*"], [AC, "قسمت البيتزا نصين", "split pizza*"], [CAKE, "لونت المظلة احمر", "paint umbrella*"], [HOLE, "صغرت المفتاح", "shrink c_key*"], [AC, "كسرت التلفزيون", "smash tv*"],
+  [HOLE, "ارسلت قطة تجيب الجوال", "call | come | [cat]take"], [HOLE, "نزلت حبل فيه مغناطيس وطلعت الجوال", "put manhole @in | put | remove phone"], [CAR, "لبست بدلة فضاء وشلت السيارة", "wear | lift pickup"], [FRIDGE, "حطيت الثلاجة فوق جبل ثلج", "put fridge ⇄ mountain* @on"], [CAR, "صبيت صابون تحت الكفرات ودفيتها", "pour | push"], [CAKE, "ضربت الكيكة برجلي", "kick cake"],
 ];
 test("6.2: the plan is acted literally, in Saudi, formal Arabic, Egyptian and Levantine", () => {
   assert.deepEqual(SAYS.map(([s, t]) => t + " ⟶ " + acted(s, t)), SAYS.map(([, t, w]) => t + " ⟶ " + w));
@@ -100,8 +103,8 @@ test("6.2.1: creatures and storms come and do it themselves, he gets on their ba
 });
 test("what the game did not understand is told to the server, with what is on the set and its state", () => {
   const ask = (s, t) => { const u = CF.unread(D.sc.find(x => x.t.startsWith(s)), t, []); return u; };
-  const a = ask(CAR, "اربط السيارة بالعمود"), b = ask(CAR, "حطيت زلاجة تحت السيارة");
-  assert.deepEqual([...a.miss], []); assert.match(b.miss.join(" "), /زلاجة/); assert.ok(a.cast.every(c => /^[a-z_]+(:[a-z]+)?$/.test(c)), a.cast.join()); assert.ok(a.cast.includes("pickup:stuck"), a.cast.join());
+  const a = ask(CAR, "اربط السيارة بالعمود"), b = ask(CAR, "حطيت زقرطانة تحت السيارة");
+  assert.deepEqual([...a.miss], []); assert.match(b.miss.join(" "), /زقرطانه?ة?/); assert.ok(a.cast.every(c => /^[a-z_]+(:[a-z]+)?$/.test(c)), a.cast.join()); assert.ok(a.cast.includes("pickup:stuck"), a.cast.join());
 });
 test("the steps the server writes: every deed of its vocabulary is acted, every thing and helper it can name exists", () => {
   const { ODD, CRG, WHO, AI } = vm.runInContext("({ODD, CRG, WHO, AI: null})", ctx), W0 = set(CAR);

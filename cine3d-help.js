@@ -224,7 +224,7 @@ function MORE(E){
  const word=(k,i,d)=>{const a=typeof LEX!=="undefined"&&LEX.byK[k];return a&&a.w&&a.w.length?a.w[(h0>>>i)%a.w.length]:d};
  const NOUSE=/^(look|stand|help|calm|heal|order|magic|angry|laugh|cry|cheer|clap|panic|faint|fall|wake|chase|take|bite)$/;
  // the point of a thing's real surface that faces somebody, at the height of his hands
- function contact(T,x,z,y){const B=W.box(T),ty=cl(y,B.y0+.12,Math.max(B.y0+.15,B.y1-.08));let h=null;try{h=W.surf(T,x,ty,z)}catch(e){}if(h)return h.p;const dx=x-B.x,dz=z-B.z,l=hyp(dx,dz)||1,e=W.ext(B,dx/l,dz/l);return[B.x+dx/l*Math.min(e,l-.3),ty,B.z+dz/l*Math.min(e,l-.3)]}
+ function contact(T,x,z,y){const B=W.box(T),ty=cl(y,B.y0+.12,Math.max(B.y0+.15,B.y1-.08));let h=null;/* (nothing at that height, between the ropes of a balloon: a little lower, or higher) */for(const d of[0,-.3,-.6,-.9,.3,.6]){const y1=ty+d;if(d&&(y1<B.y0+.12||y1>B.y1-.08))continue;try{h=W.surf(T,x,y1,z)}catch(e){}if(h)return h.p}const dx=x-B.x,dz=z-B.z,l=hyp(dx,dz)||1,e=W.ext(B,dx/l,dz/l);return[B.x+dx/l*Math.min(e,l-.3),ty,B.z+dz/l*Math.min(e,l-.3)]}
  /* a thing is moved, with whoever and whatever is on it: K = [[seconds, dx, dy, dz], …], back where it was at the end */
  const load=T=>{const L=[T];for(let i=0;i<L.length;i++)L[i].riders.forEach(r=>{const c=F.cueOf(r);if(!(c&&c.off)&&!L.includes(r))L.push(r)});return L};
  function carry(T,t,K){load(T).forEach(A=>{const c=cq(A);if(!c)return;holdP(c,t);const p=lastP(c),b={x:p.x,y:p.y||0,z:p.z};let q=t;K.forEach(([d,dx,dy,dz])=>{q+=d;c.P.push({t:q,x:b.x+dx,y:b.y+dy,z:b.z+dz,ez:1})})})}

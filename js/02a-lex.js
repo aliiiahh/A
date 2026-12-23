@@ -53,6 +53,7 @@ const LEX=(()=>{
   "ملاكمه","مطبخ","ربط","انابيب","الكترونيه","بطاريه","the","of","and","with","pack","piece","big","small","old","new","spare","some","bit","a","an"].map(norm));
  const FILL=new Set(["من","في","على","مع","حق","حقت","تبع","مال","او"].map(norm));   // never part of a name: «كيس من الثلج» = كيس ثلج
  const GAP=new Set(["حق","حقت","حقه","حقها","حقي","حقنا","تبع","تبعت","تبعه","تبعي","مال","مالت","من","حقة","of","the"].map(norm));   // may sit inside a name: «يد حق الألعاب»
+ const SUIT=/^[وف]?(?:ب|ال|بال)?بدل(?:ه|تي|تين)$/,PLACEW=/^[وف]?(?:ب|ل|في)?(?:مكان|بدال|محل|عوض)(?:ه|ها|هم|ي|ك|نا)?$/;   // («مكانها» is no «مكنسة»)
  const fold=w=>w.replace(/ظ/g,"ض");
  const formCache=new Map();
  // every dictionary word a written word can stand for
@@ -84,7 +85,7 @@ const LEX=(()=>{
    if(G.some(m=>m.length>1?seq(m):heads.some(h=>exact(forms(h),forms(m[0]),3))||ws.length===1&&exact(forms(ws[0]),forms(m[0]),2)))G.forEach(m=>add(m))});
   const K={pats,words:new Set(heads)};keyCache.set(name,K);return K}
  // where (if anywhere) the plan names this item: -1 when it does not. The earliest place, so items line up in the order said.
- function itemAt(text,name,low){low=low||norm(text);const T=toks(low),K=keys(name);let best=-1;
+ function itemAt(text,name,low){low=low||norm(text);const T=toks(low).filter((t,i,Q)=>!PLACEW.test(t.w)&&!(SUIT.test(t.w)&&(/^[وف]?(?:[اني]?لبس|[اني]?خيط|[اني]?كوي)/.test((Q[i-1]||{}).w||"")||/^(?:ال)?(?:فضا|فضاء|رايد|غوص|سباحه|رسميه|عرس|حريق|سوبر|سبايدر|باتمان|عسكريه|مهرج)/.test((Q[i+1]||{}).w||"")))),K=keys(name);let best=-1;
   for(const P of K.pats)for(let i=0;i<T.length;i++){if(best>=0&&T[i].at>=best)break;if(!meet(T[i].f,P[0],P.min))continue;
    let j=i,ok=true;
    for(let q=1;q<P.length&&ok;q++){if(j+1<T.length&&meet(T[j+1].f,P[q],2)){j++;continue}
@@ -201,6 +202,7 @@ const LEX=(()=>{
   A("clap","jump","👏","تصفّق","","صفق+ تصفيق","clap applaud","كفو كفو!"),
   A("cheer","jump","🎉","تحتفل","","احتفل نحتفل احتفلت احتفلنا احتفال فرحت فرحنا شجع+ انبسطت انبسطنا زغرطت","cheer celebrate","يا سلام!|كفو!"),
   A("angry","jump","😡","تعصّب","","عصب+ زعل+ هاوش+ هدد+ خاصم+ تهاوشت","argue threaten","يا خي!|خلاص!"),
+  A("wave","jump","👋","تلوّح","","لوحت لوحنا نلوح تلويح","wave waving","ياااهووو!|شوفوني!"),
   A("look","spin","👀","تطالع","","اشوف نشوف شفت شفنا طالع+ ناظر+ راقب+ اتفرج نتفرج تفرجت تفرجنا","look watch stare","همم؟|أشوفك!"),
   A("chase","jump","🐾","تلحق","","نلحق لحقت لحقنا طارد+ لاحق+","chase follow","تعال هنا!|امسكوه!"),
   A("help","attach","🤝","تساعد","","ساعد+ عاون+ افزع نفزع فزعت فزعنا انقذ ننقذ انقذت انقذنا مساعده","help rescue assist","فزعة!|معك معك!"),
@@ -235,7 +237,7 @@ const LEX=(()=>{
   eat:["body","eat"],drink:["body","eat"],play:["body","press"],use:["melee","give"],wear:["body","put"],read:["body","phone"],film:["body","film"],distract:["body","wave"],sit:["body","sit"],sleep:["body","sleep"],cook:["melee","stir"],rise:["body","climb"],
   ride:["body","climb"],trip:["body","run"],fetch:["body","run"],take:["drag","pull"],seek:["body","wave"],wait:["body","phone"],expel:["body","point"],say:["body","point"],sorry:["body","pray"],hug:["melee","give"],calm:["melee","give"],
   bite:["melee","give"],write:["body","phone"],sew:["place","tie"],swap:["place","push"],connect:["place","push"],build:["melee","hammer"],move:["drag","push"],tidy:["melee","wipe"],burn:["melee","give"],blast:["body","shout"],smell:["melee","give"],
-  touch:["melee","press"],check:["melee","give"],stop:["body","point"],whistle:["body","sing"],fly:["body","climb"],swim:["body","dance"],crawl:["body","hide"],breathe:["body","pray"],pay:["place","give"],sell:["place","give"],laugh:["body","dance"],
+  wave:["body","wave"],touch:["melee","press"],check:["melee","give"],stop:["body","point"],whistle:["body","sing"],fly:["body","climb"],swim:["body","dance"],crawl:["body","hide"],breathe:["body","pray"],pay:["place","give"],sell:["place","give"],laugh:["body","dance"],
   cry:["body","hide"],clap:["body","dance"],cheer:["body","dance"],angry:["body","shout"],look:["body","point"],chase:["body","run"],help:["drag","push"],fall:["body","sleep"],heal:["melee","give"],panic:["body","scare"],tickle:["melee","shake"],
   grow:["stream","spray"],shrink:["stream","spray"],squash:["melee","hammer"],stretch:["drag","pull"],flip:["drag","lift"],split:["melee","hammer"],freeze:["stream","spray"],melt:["stream","spray"],vanish:["stream","spray"],become:["stream","spray"],
   copy:["stream","spray"],sink:["melee","dig"],enter:["body","hop"]};
@@ -388,12 +390,20 @@ const LEX=(()=>{
    let o="",p=0;for(const t of T){o+=s.slice(p,t.at)+t.w;p=t.at+t.n}return o+s.slice(p)}
   const u2=w=>/ستعمل/.test(w);ready=true;
  // the actions a plan says, in the order it says them (one entry per action word)
+ /* is the i-th word written with a ة at its end? */
+ const TAA=(text,w,i,n)=>{const R=String(text).match(/[\p{L}\p{N}\p{M}\u0640]+/gu)||[];return R.length===n?/ة[\p{M}]*$/u.test(R[i]):R.some(q=>/ة[\p{M}]*$/u.test(q)&&norm(q)===w)};
  function acts(text,low){low=low||norm(text);const out=[],L=words(low);
   for(let i=0;i<L.length;i++){const {w,at}=L[i];let a=null;
    if(/^[a-z]+$/.test(w)){for(const s of enStem(w))if(EN.has(s)){a=EN.get(s);break}}
    else if(!STOPV.has(w)){for(const v of peel(w,true))if(FORM.has(v)){a=FORM.get(v);break}
     if(!a&&w.length>=6)for(const v of peel(w,true)){if(v.length<6)continue;const f=LONG.find(f=>f[0]===v[0]&&lev(v,f)<=1);if(f){a=FORM.get(f);break}}}
     if(!a&&!/^[a-z]/.test(w)&&!STOPV.has(w)){a=deed(w,i,L,low);if(!a&&w.length>=3&&!NOTSOON.test(w)&&!THING(w))a=soon(w)}
+   // «ارسلت قطة», «الدلة هدية», «شغلت شيلة»: what is written with a ة is a name, and nobody's order
+   if(a&&/^[وف]?(?:قطه|هديه|شيله)$/.test(w)&&(TAA(text,w,i,L.length)||i&&!/^[وف]/.test(w)&&(w==="قطه"&&BRING.test(L[i-1].w)||/^(?:قطه|هديه)$/.test(w)&&/^[وف]?(?:ارسلت|ارسلنا|خليت|شفت|عندي|فيه|في|هذي|هذه|الدله|كانت|هي|من|علي|شغلت|سمعت)$/.test(L[i-1].w)||w==="شيله"&&/^[وف]?(?:شغلت|شغلنا|شغل|اشغل|سمعت|غنيت|غنينا|سمعتهم|حطيت)$/.test(L[i-1].w))))continue;
+   // «نزلت حبل»: he lets it down, and stays where he is
+   if(a&&a.k==="enter"&&/^[وف]?[اني]?نزل(?:ت|نا)?$/.test(w)&&L[i+1]&&/^(?:ال)?(?:حبل|سلك|خيط|سلم|دلو|سطل|صناره|شبكه|مغناطيس|كاميرا|سله|كلاب|ملقط)$/.test(L[i+1].w))a=byK.put;
+   // «جبل ثلج», «صندوق ثلج»: ice, not «cool it»
+   if(a&&w==="ثلج"&&i&&!/[،,.;!؟?\n]/.test(low.slice(L[i-1].at,at))&&!/^(?:ثم|بعدين|بعدها)$/.test(L[i-1].w))continue;
    // «جبت طبل»: right after «جبت» comes a thing, whatever else that word can mean
    if(a&&i&&a.k!=="fetch"&&BRING.test(L[i-1].w)&&!/^[وف]|(?:ت|نا|وا|ها|هم)$/.test(w))continue;
    // «دقيت على الباب» knocks, «دقيت على الشرطة» rings them up

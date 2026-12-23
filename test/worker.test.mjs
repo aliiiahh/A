@@ -279,6 +279,9 @@ test("steps: only words he wrote are captions, made-up things are drawn within b
   assert.deepEqual(d, { steps: [{ do: "put", a: "skateboard", b: "ac", rel: "on" }, { do: "say", cap: "احط بطريق", say: "احط بطريق" }], things: [{ n: "skateboard", parts: [{ g: "box", s: [5, 1, 1], p: [0, 0, 0], c: "#b9b2a4" }] }] });
   assert.equal(_test.validSteps({ steps: [{ do: "nuke" }] }, { text: "x" }), "no usable step"); assert.equal(_test.validSteps({}, { text: "x" }), "no steps");
   for (const e of _test.EX_STEPS) { const c = JSON.parse(JSON.stringify(e[4])); assert.equal(_test.validSteps(c, { text: e[3] }), null); assert.deepEqual(c, e[4], e[3]); }
+  // a lifebuoy is a ring, by any name; to replace is to swap
+  const q = { steps: [{ do: "replace", a: "tire", b: "lifebuoy" }], things: [{ n: "lifebuoy", parts: [{ g: "torus", s: [1, .4, 1], p: [0, 0, 0], c: "#d99a55" }] }] };
+  assert.equal(_test.validSteps(q, { text: "بدلت الكفر بعوامة" }), null); assert.equal(q.steps[0].do, "swap"); assert.equal(q.things[0].parts[0].g, "ring");
 });
 
 test("steps: the film has its own models, so the judge's tokens a minute are never spent on it; alone, the judge's model helps out", async () => {

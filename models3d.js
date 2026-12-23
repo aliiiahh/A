@@ -237,7 +237,7 @@ function lyingRot(I,a){// rotate the model onto its side and lift it so its lowe
  const m=I.model,par=m.parent;if(par)par.remove(m);const z=a==null?-Math.PI/2*.97:a,b=new T.Box3();let best=0,bh=1e9;
  [0,Math.PI/2,-Math.PI/2,Math.PI].forEach((y,i)=>{m.rotation.set(0,y,z,"ZYX");m.position.set(0,0,0);mbox(m,b);const hh=b.isEmpty()?0:(b.max.y-b.min.y)*(i?1.12:1);if(hh<bh-1e-6){bh=hh;best=y}});
  m.rotation.set(0,0,0);m.position.set(0,0,0);mbox(m,b);const h0=b.isEmpty()?0:b.max.y-b.min.y;
- const flat=h0>0&&bh>h0*1.05;   // a plate, a tray, a sheet of papers is already lying down: it spills where it is, only tilted, never stood on its rim
+ const flat=h0>0&&bh>h0*1.25;   // a plate, a tray, a sheet of papers is already lying down: it spills where it is, only tilted, never stood on its rim
  m.rotation.set(0,flat?0:best,flat?Math.sign(z)*.09:z,"ZYX");m.position.set(0,0,0);mbox(m,b);if(!b.isEmpty()&&isFinite(b.min.y))m.position.set(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);if(par)par.add(m)}
 const isP=I=>I.fam==="person",isA=I=>I.fam==="animal",isV=I=>I.fam==="vehicle";
 function setState(I,st){clearLayer(I);const R=I.R,m=I.model,h=I.h,w=I.w,bs=I.bs||1;I.st=st;m.position.set(0,0,0);m.rotation.set(0,0,0,"XYZ");m.scale.setScalar(bs);

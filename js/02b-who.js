@@ -19,6 +19,14 @@ const WHO=(()=>{
   octopus:C("m","odd","🐙","الأخطبوط","hold","اخطبوط","octopus|squid"),spider:C("m","odd","🕷️","العنكبوت","scare","عنكبوت|عناكب","spider"),eagle:C("m","odd","🦜","الببغاء","say","ببغاء","parrot|owl"),bee:C("f","odd","🐝","النحلة","scare","نحله|+نحل","bee|wasp"),
   turtle:C("f","odd","🐢","السلحفاة","help","سلحفاه|سلاحف","turtle|tortoise"),snake:C("m","odd","🐍","الثعبان","scare","ثعبان|ثعابين|افعي","snake"),shark:C("m","odd","🦈","القرش","eat","+قرش|+حوت|دلفين","shark|whale|dolphin"),
   tornado:C("m","odd","🌪️","الإعصار","lift","اعصار|+زوبعه","tornado|hurricane|cyclone|twister"),snowman:C("m","odd","⛄","رجل الثلج","cool","رجل ثلج","snowman"),
+  wolf:C("m","odd","🐺","الذيب","scare","ذيب|ذيب بري|+ذيابه|ضبع","wolf|hyena|wolves"),crab:C("m","odd","🦀","السلطعون","hold","سلطعون|قبقب|كابوريا","crab|lobster"),snail:C("m","odd","🐌","الحلزون","look","حلزون","snail"),
+  hedgehog:C("m","odd","🦔","القنفذ","push","قنفذ","hedgehog|porcupine"),fruitbat:C("m","odd","🦇","الخفاش","scare","خفاش|وطواط|خفافيش","vampire bat|fruit bat"),peacock:C("m","odd","🦚","الطاووس","dance","طاووس|طاوس","peacock"),
+  kangaroo:C("m","odd","🦘","الكنغر","jump","كنغر|كنغرو","kangaroo"),rhino:C("m","odd","🦏","وحيد القرن","push","وحيد قرن|خرتيت|كركدن","rhino|rhinoceros"),hippo:C("m","odd","🦛","فرس النهر","push","فرس نهر|سيد قشطه","hippo|hippopotamus"),
+  lizard:C("m","odd","🦎","الضب","scare","+ضب|ضبان|سحليه|وزغ|حرباء","lizard|gecko|chameleon"),roach:C("m","odd","🪳","الصرصور","scare","صرصور|صراصير|صرصار","cockroach|roach|roaches"),butterfly:C("f","odd","🦋","الفراشة","dance","فراشه|فراشات","butterfly|butterflies"),
+  fish:C("f","odd","🐟","السمكة","dance","سمكه|اسماك","fish"),ghost:C("m","odd","👻","الشبح","scare","شبح|اشباح","ghost|spirit"),monster:C("m","odd","👾","الوحش","scare","وحش|وحوش|+غول","monster|ogre|beast"),
+  king:C("m","man","👑","الملك","order","ملك|سلطان|امبراطور","king|sultan|emperor"),princess:C("f","man","👸","الأميرة","calm","اميره|ملكه|حوريه","princess|queen|mermaid"),knight:C("m","man","🛡️","الفارس","push","+فارس|+فرسان|فارس مدرع","knight|knights"),
+  pirate:C("m","man","🏴‍☠️","القرصان","take","قرصان|قراصنه","pirate|pirates"),ninja:C("m","man","🥷","النينجا","jump","نينجا|ساموراي","ninja|ninjas|samurai"),astronaut:C("m","man","🧑‍🚀","رائد الفضاء","repair","رايد فضاء|رواد فضاء","astronaut|spaceman"),
+  clown:C("m","man","🤡","المهرج","dance","مهرج|مهرجين|بهلوان","clown|clowns|jester"),zombie:C("m","man","🧟","الزومبي","scare","زومبي|زومبيات|مومياء","zombie|zombies|mummy"),
   firetruck:C("x","car","🚒","سيارة الإطفاء","spray","سياره اطفاء|دفاع مدني|+اطفاء|مطافي|سياره مطافي|رجال اطفاء|فرقه اطفاء|اطفاييه|سياره دفاع مدني","fire truck|firetruck|fire engine|fire department|fire brigade|firefighters|firemen|civil defense|civil defence"),
   ambulance:C("x","car","🚑","الإسعاف","heal","اسعاف|سياره اسعاف|هلال احمر|مسعفين|مسعف","ambulance|paramedics|paramedic|medics|medic|red crescent"),
   towtruck:C("m","car","🛻","الونش","pull","ونش|سطحه|سياره سحب|ساحبه|سياره ونش","tow truck|towtruck|wrecker|flatbed|winch truck"),
@@ -43,14 +51,14 @@ const WHO=(()=>{
   giant:C("m","man","🧌","العملاق","lift","عملاق|رجل عملاق|مارد عملاق","giant"),
   cloud:C("f","fly","🌧️","المطر","pour","سحابه مطر|+مطر|غيمه|سحابه|سحاب","rain cloud|raincloud|rain|cloud"),
   tanker:C("m","car","🚚","وايت الموية","pour","وايت|وايت مويه|وايت ماء|صهريج|صهريج ماء","water tanker|tanker|water truck"),
-  crowd:C("m","man","💪","الشباب","push","شباب|ربع|اخويا|اخوياي|اصدقاء|اصدقايي|اصحاب|اصحابي|ربعي|زملاء|زملايي|جيراني|جيران|جماعه|عيال حاره|شباب حاره|عيال عم|عيال عمي|اخوان|رجاجيل|رجال حاره|عمال|عمال نظافه|جمهور|كشافه|فريق|فزعه|فزعه شباب|فزعه جيران","the guys|guys|friends|my friends|neighbors|neighbours|the boys|buddies|homies|crew|workers|squad|fellas|crowd")};
+  crowd:C("m","man","💪","الشباب","push","شباب|فرقه|فرقه موسيقيه|ربع|اخويا|اخوياي|اصدقاء|اصدقايي|اصحاب|اصحابي|ربعي|زملاء|زملايي|جيراني|جيران|جماعه|عيال حاره|شباب حاره|عيال عم|عيال عمي|اخوان|رجاجيل|رجال حاره|عمال|عمال نظافه|جمهور|كشافه|فريق|فزعه|فزعه شباب|فزعه جيران","the guys|guys|friends|my friends|neighbors|neighbours|the boys|buddies|homies|crew|workers|squad|fellas|crowd")};
  /* people, animals and cars the scenes have too (SSPEC kinds): in the scene it is that one, otherwise one comes. k: [gender, how, emoji, name, what it does, more names] */
  const KIN={
   police:["x","man","👮","الشرطي","order","شرطه|شرطي|عسكري|عساكر|مرور|رجل امن|ظابط|ضابط"],worker:["m","man","👷","العامل","repair","عامل|سباك|كهربايي|نجار|ميكانيكي|فني|مهندس|حداد|عامل نظافه|مبلط|دهان"],
   chef:["m","man","👨‍🍳","الشيف","mix","طباخ|شيف"],security:["m","man","💂","الأمن","order","حارس|حارس امن|سكيورتي|بواب"],dj:["m","man","🎧","الدي جي","sing","دي جي|ديجي"],boss:["m","man","🧑‍💼","المدير","order","مدير|مديري"],
   grandma:["f","man","👵","الجدة","calm","جده|جدتي|جدتنا|عجوز|حبوبه"],elder:["m","man","👴","العم","order","عم|عمي|جد|جدي|شايب|شيبه|ابو سعود|خال|خالي"],
-  woman:["f","man","👩","أمي","wash","ام|امي|والده|والدتي|اخت|اختي|زوجه|زوجتي|حرمه|مدام|مره|مرتي|خاله|خالتي|عمه|عمتي|شغاله|خدامه|عامله|بنت عمي|ملكه|اميره"],
-  man:["m","man","🧔","رجّال","push","رجال|رجل|زلمه|واحد|ابوي|ابويه|والد|والدي|اخوي|اخي|خوي|خويي|صديق|صديقي|صاحب|صاحبي|جار|جاري|جارنا|زميل|زميلي|سواق|راعي|ولد عمي|ولد خالي|موظف|زبون|رفيق|رفيقي|مسوول|ملك|امير|قرصان|نينجا|مهرج|زومبي|شبح|بطل"],
+  woman:["f","man","👩","أمي","wash","ام|امي|والده|والدتي|اخت|اختي|زوجه|زوجتي|حرمه|مدام|مره|مرتي|خاله|خالتي|عمه|عمتي|شغاله|خدامه|عامله|بنت عمي"],
+  man:["m","man","🧔","رجّال","push","رجال|رجل|زلمه|واحد|ابوي|ابويه|والد|والدي|اخوي|اخي|خوي|خويي|صديق|صديقي|صاحب|صاحبي|جار|جاري|جارنا|زميل|زميلي|سواق|راعي|ولد عمي|ولد خالي|موظف|زبون|رفيق|رفيقي|مسوول|امير|بطل"],
   guest:["m","man","🧕","الضيف","clap","ضيف|معزوم"],boy:["m","man","👦","الولد","jump","ولد|ولدي|طفل|بزر|ورع|جاهل"],girl:["f","man","👧","البنت","dance","بنت|بنتي|طفله|بنوته"],bride:["f","man","👰","العروس","dance","عروس|عروسه"],groom:["m","man","🤵","العريس","dance","عريس|معرس"],
   camel:["m","beast","🐪","الجمل","pull","جمل|ناقه|بعير|ابل|حاشي|جمال|نياق|هجن"],dog:["m","beast","🐕","الكلب","scare","كلب|كلاب|جرو|كلبي|سلوقي"],cat:["f","beast","🐈","القطوة","jump","قطوه|قطو|قطه|بسه|بسي|قطوتي|قطاوه|قطط|+قط"],
   goat:["m","beast","🐐","التيس","push","تيس|ماعز|عنز"],sheep:["m","beast","🐑","الخروف","eat","خروف|غنم|نعجه|طلي|خرفان"],fox:["m","beast","🦊","الثعلب","take","ثعلب|حصني"],chicken:["f","beast","🐔","الدجاجة","eat","دجاجه|دجاج|ديك"],
@@ -123,6 +131,10 @@ const WHO=(()=>{
  const NOT=new Set(["بس","جد","عم","ام","خال","ابو","اب","صغير","واحد","مره","امن","فريق","جماعه","ربع","عمال","فزعه"]);const NOV=new Set(["فزعه","فزعتي","فزعتك","مره","مرات","مرتين","مرته","مرتي"]);   // too short or too common to be somebody without ال (or a «جا / جبت» before it)
  // the noun that starts at word i: {c | k | all, n (words), al, by, to, wa}; loose: right after a verb that brings or comes, a bare name is enough
  function noun(ws,i,loose){nouns();const w=ws[i].w;
+  // («طيارة ورقية» is a kite: nobody flies it here)
+  if(/^[وف]?(?:ب|ل|ال|بال|لل)?(?:طياره|طايره|طيارات)$/.test(w)&&/^(?:ال)?(?:ورق|ورقيه|من)$/.test((ws[i+1]||{}).w||"")&&(ws[i+1].w!=="من"||/^(?:ال)?ورق$/.test((ws[i+2]||{}).w||"")))return null;
+  // («برجلي»: my foot, and not «my man»)
+  if(/^[وف]?ب?رج(?:لي|ولي|ليني)$/.test(w)&&!(i&&/^(?:هذا|يا|زوجي)$/.test(ws[i-1].w)))return null;
   if(/^[a-z0-9]/.test(w)){for(let n=3;n>0;n--){if(i+n>ws.length)continue;const s=ws.slice(i,i+n).map(q=>q.w).join(" ");for(const y of[s,s.replace(/s$/,"")]){const v=ME.get(y);if(v)return Object.assign({n,by:false},v)}}return null}
   const A=cand(w);
   for(let n=3;n>1;n--){if(i+n>ws.length)continue;const rest=ws.slice(i+1,i+n).map(q=>q.w.replace(/^ال(?=..)/,"")).join(" ");for(const q of A){const v=MA.get(q.s+" "+rest);if(v)return Object.assign({n},q,v)}}
@@ -148,8 +160,10 @@ const WHO=(()=>{
    const it=item.get(i);if(it!=null&&!/^(زميل|ناقه|ناقة)$/.test(it)){if(!(T.length&&T[T.length-1].t==="item"&&T[T.length-1].nm===it))T.push({t:"item",nm:it,w:i});continue}
    // («على ظهر الفيل»: his back, nobody appeared · «نزلت فار يجيبه»: he sent it down · «بطريق عملاق»: a huge one)
    if(w==="ظهر"&&i&&ON.test(ws[i-1].w))continue;const lt=T[T.length-1];if(/^(?:عملاق|عملاقه)$/.test(w)&&lt&&lt.t==="n"&&lt.c&&lt.c!=="giant"&&lt.w+(lt.n||1)===i||w==="عملاقه"&&i&&!/^(?:ال)?(?:امراه|حرمه|بنت|عجوز)$/.test(ws[i-1].w)||w==="عملاق"&&i&&!T.some(x=>x.w===i-1)&&!lex.has(i-1)&&!/^(?:مارد|رجل|شخص|واحد|و|ثم)$/.test(ws[i-1].w)){R.own.add(i);continue}
+   // («قلت له هذا مطر رزق»: that is what he says, no rain is coming)
+   if(i&&/^(?:هذا|هذي|هذه|هاذا|هاذي|هاي|هدا|هادي)$/.test(ws[i-1].w)&&T.some(x=>x.t==="v"&&/^(?:say|shout|sorry)$/.test(x.k))&&noun(ws,i,true)){R.own.add(i);if(lex.has(i))R.take.add(i);continue}
    const sent=/^[وف]?(?:نزل|دخل|طلع|رسل|ارسل|اطلق|فلت)(?:ت|نا)$/.test(w)&&ws[i+2]&&/^[يت]/.test(ws[i+2].w)&&(noun(ws,i+1,true)||{}).c&&!/^ال/.test(ws[i+1].w);
-   const v=sent?verb("جبت","bring"):verb(w,lex.get(i)),q=noun(ws,i,loose||it!=null),plain=v&&/^[a-z]/.test(w);
+   const v=sent?verb("جبت","bring"):/^[وف]?(?:قطه|هديه|شيله)$/.test(w)&&!lex.has(i)?null:verb(w,lex.get(i)),q=noun(ws,i,loose||it!=null),plain=v&&/^[a-z]/.test(w);
    // both a verb and a name (قط، طير، جيب، اسد): with ال, in two words, or right after «جبت» it is the name
    if(q&&(!v||q.al||q.n>1||loose&&!v.suf||plain&&q.c)){T.push(Object.assign({t:"n",w:i,it},q));for(let j=i;j<i+q.n;j++)if(lex.has(j))R.take.add(j);i+=q.n-1;loose=false;continue}
    if(v){T.push(Object.assign({t:"v",w:i},v));loose=/^(come|bring|call|say)$/.test(v.k)&&v.p!=="e"||v.k==="shout"&&v.p==="1";continue}
@@ -220,7 +234,7 @@ const WHO=(()=>{
    const inst=/^(bring|call|shout|say)$/.test(v.k)?null:post.find(q=>q.t==="n"&&q.by&&(q.c||q.k&&KIN[q.k])&&ok(q)&&ref(q)&&!(ref(q).i!=null&&fam(cast[ref(q).i].k)==="vehicle"&&(!to||same(q,to)))),e=endOf(j,nx);
    pre.concat(post).forEach(q=>{if(q.t==="n"&&!q.hero&&!q.we&&!q.all&&!SAID.includes(q))SAID.push(q)});
    if((me||we)&&!inst&&(v.k==="bring"||/^(call|shout|say)$/.test(v.k))){// he sends for somebody: they come (once he has called), and what is said next is theirs
-    const L=post.filter(x=>x.t==="n"&&live(x)&&!x.hero&&!x.we&&!x.all).filter((x,i)=>!i||x.wa),q=L[0];L.forEach(x=>{const r=ref(x);if(r&&r.i!=null&&(v.k!=="say")){R.ev.push({k:"go",by:r,to:null,w:x.w,a:v.k==="bring"?v.w:x.w,e:x.w+(x.n||1)-1,called:1})}comeAt(x,v.k==="bring"?v.w:x.w,v.k==="bring"?v.w:x.w,x.w+(x.n||1)-1,false);own(x)});
+    const L=post.filter(x=>x.t==="n"&&live(x)&&!x.hero&&!x.we&&!x.all&&!(v.k==="bring"&&x.w>v.w+1&&/^(?:لل|ل(?!اع))/.test(ws[x.w].w))).filter((x,i)=>!i||x.wa),q=L[0];L.forEach(x=>{const r=ref(x);if(r&&r.i!=null&&(v.k!=="say")){R.ev.push({k:"go",by:r,to:null,w:x.w,a:v.k==="bring"?v.w:x.w,e:x.w+(x.n||1)-1,called:1})}comeAt(x,v.k==="bring"?v.w:x.w,v.k==="bring"?v.w:x.w,x.w+(x.n||1)-1,false);own(x)});
     if(q){if(ref(q)&&(ref(q).c!=null||v.k!=="say")){S=q;S.grp=L;S.lastV=n}B=q;if(v.k==="bring")R.take.add(v.w)}return}
    if((me||we)&&inst){R.take.add(v.w);own(inst);comeAt(inst,v.w,v.w,e,false);R.ev.push({k:v.k,by:ref(inst),to:to?ref(to):null,w:v.w,a:v.w,e});S=inst;S.grp=null;S.lastV=n;return}
    if(we){if(v.k==="come")return;R.take.add(v.w);R.ev.push({k:v.k,by:"we",to:to?ref(to):null,w:v.w,a:v.w,e});return}

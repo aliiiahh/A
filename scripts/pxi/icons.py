@@ -616,6 +616,12 @@ def hands(c):
 def chain(c):
     c.ring(5.4, 10.4, 1.4, 3.2, "S"); c.ring(10.6, 5.6, 1.4, 3.2, "S"); c.shade(); c.line(7, 9, 9, 7, "s", 1.6); c.dots("w", [(4, 8), (9, 3)]); c.outline()
 @icon
+def wave(c):
+    # an open hand, and the swing of it drawn on both sides
+    for x0, y0 in ((4, 3), (7, 1), (10, 3)): c.rect(x0, y0, x0 + 1, 8, "l")
+    c.rrect(4, 7, 11, 13, "l"); c.line(11.6, 11, 13, 8.4, "l", 1.8); c.shade(); c.dots("e", [(6, 10), (9, 10)]); c.outline()
+    c.dots("c", [(1, 2), (0, 3), (0, 4), (14, 2), (15, 3), (15, 4), (1, 9), (0, 10), (1, 12), (15, 11), (14, 13)])
+@icon
 def palm(c):
     for x0, y0 in ((3, 3), (6, 1), (9, 1), (12, 3)): c.rect(x0, y0, x0 + 1, 8, "l")
     c.rrect(3, 7, 13, 14, "l"); c.line(2.4, 11, .8, 8, "l", 1.8); c.shade(); c.dots("e", [(6, 11), (9, 11)]); c.outline()
@@ -718,7 +724,7 @@ def rise(c):
     for y in (0, 6): c.poly([(8, 1.2 + y), (14.4, 7.6 + y), (11.8, 9.4 + y), (8, 5.6 + y), (4.2, 9.4 + y), (1.6, 7.6 + y)], "g")
     c.shade(); c.outline()
 
-ORDER = ["x","tick","band","rope","spring","splash","swirl","hmm","blank","sqg","sqy","sqr","sqk","dawn","dance","shake","heart","heartk","heartb","fire","trophy","bolt","bulb","crown","laugh","boom","cal","star","sparkle","check","target","clover","dice","skull","search","cycle","lock","timer","zip","mask","hourglass","save","tv","art","scream","clap","face","party","tornado","gift","mega","medal","bag","clapper","ballot","signal","sat","gem","game","book","brain","puzzle","share","hundred","pin","shuffle","wrench","monkey","facepalm","pen","bow","boomer","ladder","sofa","road","case","shop","tent","pan","chick","ext","hero","volcano","flag","bricks","turtle","hat","shirt","frame","tag","joker","fist","foot","ball","shield","stop","box","hook","hammer","pick","hands","chain","palm","arm","door","broom","runner","jug","sponge","bubbles","snow","wind","lemon","bucket","plug","scissors","spoon","phone","note","pray","yum","cup","tools","cam","juggle","chair","zzz","rise"]
+ORDER = ["x","tick","band","rope","spring","splash","swirl","hmm","blank","sqg","sqy","sqr","sqk","dawn","dance","shake","heart","heartk","heartb","fire","trophy","bolt","bulb","crown","laugh","boom","cal","star","sparkle","check","target","clover","dice","skull","search","cycle","lock","timer","zip","mask","hourglass","save","tv","art","scream","clap","face","party","tornado","gift","mega","medal","bag","clapper","ballot","signal","sat","gem","game","book","brain","puzzle","share","hundred","pin","shuffle","wrench","monkey","facepalm","pen","bow","boomer","ladder","sofa","road","case","shop","tent","pan","chick","ext","hero","volcano","flag","bricks","turtle","hat","shirt","frame","tag","joker","fist","foot","ball","shield","stop","box","hook","hammer","pick","hands","chain","palm","wave","arm","door","broom","runner","jug","sponge","bubbles","snow","wind","lemon","bucket","plug","scissors","spoon","phone","note","pray","yum","cup","tools","cam","juggle","chair","zzz","rise"]
 
 # ---------- 6.1: what the plan can say now (riding, going, bringing, feeling…) ----------
 def eyes(c, y=6, x0=5, x1=10, h=2):
