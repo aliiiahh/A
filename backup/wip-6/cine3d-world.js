@@ -201,6 +201,10 @@ function build(scene,spec,sc,fx,opt){T=MD3.T;opt=opt||{};
  W.actSl=(I,p)=>p==="stand"?poseBox(I,p).sl:uniS(uniS(poseBox(I,p).sl,blendSl(I,"stand",p)),blendSl(I,p,"stand"));W.obbR=obbR;
  W.stateSl=(A,st)=>{A.stc=A.stc||new Map();if(!A.stc.has(st)){const keep=A.I.st,t0=A.I.t0;A.stc.set(st,stateBox(A.I,st).sl);A.I.set(keep);A.I.t0=t0}return A.stc.get(st)};W.topAt=topAt;W.rideY=A=>rideY(W,A);W.sep=sep;W.cdist=cdist;W.ext=ext;W.obb=obb;
  W.nav=null;W.grid=ign=>grid(W,ign);W.path=(a,b,ign,rr)=>path(W,a,b,ign,rr);W.reach=(a,b,ign)=>reach(W,a,b,ign);W.free=(x,z,r,ign)=>free(W,x,z,r,ign);W.spot=(A,o)=>spot(W,A,o);W.spots=(A,o)=>spots(W,A,o);W.seen=(x,z,ign)=>seen(W,x,z,ign);W.standOn=(T,psl,a,ign,sit)=>standOn(W,T,psl,a,ign,sit);W.morphSl=(A,a,b)=>morphSl(A,a,b);W.posedFree=(x,z,a,psl,ign,y)=>posedFree(W,x,z,a,psl,ign,y);W.clear=(x0,z0,x1,z1,r,ign)=>segClear(W,x0,z0,x1,z1,r,ign);
+ W.ray=ray;
+ // (the top of everything that belongs to it at x, z, the sand heaped round it too)
+ W.rayAll=(A,x,y,z)=>{if(!RC.r){RC.r=new T.Raycaster();RC.o=new T.Vector3();RC.d=new T.Vector3(0,-1,0)}A.I.g.updateMatrixWorld(true);RC.o.set(x,y,z);RC.r.set(RC.o,new T.Vector3(0,-1,0));const h=RC.r.intersectObject(A.I.g,true).find(q=>q.object.isMesh&&!q.object.isInstancedMesh&&vis(q.object,A.I.g));return h?h.point.y:null};
+W.put=[];/* what he put down on the floor (cine3d-film.js) */
  W.dispose=()=>{W.all.forEach(A=>{scene.remove(A.I.g);if(A.I.R&&A.I.R.dispose)A.I.R.dispose()});env.dispose()};
  return W}
 /* where a rider's wrapper goes: on top of its support's real surface (a person sits with the hips on it) */
@@ -259,7 +263,7 @@ const GC=.25,GX0=-11.4,GZ0=-4.9,GNX=92,GNZ=40;
 // everything a walker (3.6 m tall) can bump into; at shoulder and head height he is still .75 wide (his head top alone is narrow)
 // (the slabs of somebody who has not moved are worked out once)
 const low=A=>{const q=A._lo,y=A.y||0;if(q&&q.x===A.x&&q.z===A.z&&q.a===A.yaw&&q.y===y&&q.sl===A.sl)return q.v;const v=slabs(A).filter(s=>s.y0<3.62);A._lo={x:A.x,z:A.z,a:A.yaw,y,sl:A.sl,v};return v};
-const obst=(W,ign)=>{const B=[];for(const A of W.A)if(!FLAT.test(A.k)&&!(ign&&ign.includes(A)))for(const s of low(A))B.push(s);return B};
+const obst=(W,ign)=>{const B=[];for(const A of W.A)if(!FLAT.test(A.k)&&!(ign&&ign.includes(A)))for(const s of low(A))B.push(s);if(W.put)B.push(...W.put);return B};
 const rOf=(s,r)=>s.y0<3?r:s.y0<3.5?Math.min(r,.78):Math.min(r,.5);
 function grid(W,ign,rr){const r=(rr||ST.r)+.06,B=obst(W,ign),g=new Uint8Array(GNX*GNZ);
  for(let j=0;j<GNZ;j++)for(let i=0;i<GNX;i++){const x=GX0+(i+.5)*GC,z=GZ0+(j+.5)*GC;let b=x<-11.2||x>11.2||z<ST.z0-.3||z>4.6?1:0;if(!b)for(const q of B)if(cdist(q,x,z)<rOf(q,r)){b=1;break}g[j*GNX+i]=b}
@@ -309,7 +313,8 @@ function spots(W,A,o){o=o||{};const B=body(A),d=o.d==null?.55:o.d,from=o.from,ig
  return out}
 /* a posed body (slabs psl) at x,z turned to a: does it touch anything? */
 function posedFree(W,x,z,a,psl,ign,y){const HS=psl.map((b,k)=>b?Object.assign(obbR(b,x,z,a,0,y||0),{k}):null).filter(Boolean);if(x<-11.2||x>11.2||z<ST.z0-.3||z>4.6)return false;
- for(const A of W.A){if(FLAT.test(A.k)||ign&&ign.includes(A))continue;const m=sepA(null,A,0,0,HS);if(m&&m.o>.005)return false}return true}
+ for(const A of W.A){if(FLAT.test(A.k)||ign&&ign.includes(A))continue;const m=sepA(null,A,0,0,HS);if(m&&m.o>.005)return false}
+ if(W.put&&W.put.length){const m=sepA(null,null,0,0,HS,W.put);if(m&&m.o>.005)return false}return true}
 /* where the hero stands to act on T: from sp, along the line to T, as close as the posed hero (slabs psl, turned to face T) can get
    without touching anything (its hands meet T's surface), then backed off by gap; never through anything */
 function approach(W,T,sp,psl,gap,ign){const dx=T.x-sp.x,dz=T.z-sp.z,L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L;

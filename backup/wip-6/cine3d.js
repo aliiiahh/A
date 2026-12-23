@@ -101,9 +101,18 @@ function cine(T,plan,sc,opt){
     and everything that checks who touches whom, and where the camera may stand, sees it. */
  const GMODEL={c_ladder:["ladder",.52],c_chair:["chair",1],c_box:["box",1.12],c_pillow:["cushion",.8]},
   GBLOCK={c_brick:1.7,c_stone:1.7,c_drum:1.7,c_briefcase:1.7,c_book:1.5,c_files:1.5,c_oven:1.7,c_stove:1.7,c_wood:1.7,c_tissue:1.5,c_ice:1.5};
+ // (where it is solid: the skin of the drum, not the sticks lying on it)
+ const SOLID={c_drum:.34,c_tissue:.22,c_stove:1.6*.42,c_sand:.36};
  const GL=[];
  function gear(p,board){const id=icOf(p)||"bulb",m=!board&&GMODEL[id],z=!board&&GBLOCK[id];let I;
   if(m){I=MD3.inst({k:m[0],st:"idle",seed:11},W.ctx);I.g.scale.setScalar(m[1])}
+  else if((board||z)&&typeof ITEM3D!=="undefined"&&ITEM3D.has(id)){// the thing itself, blown up: standing there to be climbed or sat on; to fly on, lying flat (what is taller than it is wide, on its back)
+   const M=ITEM3D.make(id),b=M.box,w=b.x1-b.x0,h=b.y1-b.y0,d=b.z1-b.z0,g=new T.Group(),model=new T.Group(),hold=new T.Group();M.g.traverse(o=>{delete o.userData.nb});hold.add(M.g);model.add(hold);g.add(model);let H;
+   M.g.position.set(-(b.x0+b.x1)/2,-b.y0,-(b.z0+b.z1)/2);
+   if(!board){const s=Math.min(1.5/Math.max(w,d),1.15/h);hold.scale.setScalar(s);H=(SOLID[id]||h)*s}
+   else if(h>Math.max(w,d)*.62){const s=1.95/Math.max(w,h),q=Math.min(1,.5/(d*s));hold.rotation.x=-Math.PI/2;hold.scale.set(s,s,s*q);hold.position.set(0,d*s*q/2,h*s/2);H=d*s*q}
+   else{const s=1.95/Math.max(w,d),q=Math.min(1,.5/(h*s)),n=Math.max(1,.62/(Math.min(w,d)*s));hold.scale.set(w<d?s*n:s,s*q,w<d?s:s*n);H=h*s*q}
+   I={o:{},k:"gear",fam:"gear",g,model,layer:new T.Group(),R:{},st:"idle",ph:0,t0:0,h:H,top:H,emit:[],ctx:W.ctx,bs:1,set(){}}}
   else if(board||z){// its picture, blown up: a block standing on the floor, or a slab lying flat (its top toward the back, so we read it the right way up)
    const size=board?1.95:z,L=sprList(id);let x0=1,x1=-1,y0=1,y1=-1;for(const b of L){x0=Math.min(x0,b[0]-b[3]/2);x1=Math.max(x1,b[0]+b[3]/2);y0=Math.min(y0,b[1]-b[4]/2);y1=Math.max(y1,b[1]+b[4]/2)}
    const dep=L.reduce((q,b)=>Math.max(q,b[2]+b[5]/2),0)*2,g=new T.Group(),model=new T.Group(),v=voxel(id,size),w=(x1-x0)*size,h=(y1-y0)*size,thick=board?.2:.95;
@@ -113,12 +122,14 @@ function cine(T,plan,sc,opt){
    I={o:{},k:"gear",fam:"gear",g,model,layer:new T.Group(),R:{},st:"idle",ph:0,t0:0,h:board?thick:h,emit:[],ctx:W.ctx,bs:1,set(){}}}
   else return null;
   // where his feet (or his hips) go on it: its top at the middle, where most of its width is solid (not the sticks lying on a drum)
-  let top=(I.top||1)*I.g.scale.x;if(z){const L=sprList(id),R=new Map();let zf=-1,y0=1;for(const b of L){zf=Math.max(zf,b[2]);y0=Math.min(y0,b[1]-b[4]/2)}for(const b of L)if(b[2]===zf&&Math.abs(b[0])<.2)R.set(b[1],(R.get(b[1])||0)+1);
+  let top=(I.top||1)*I.g.scale.x;if(z&&!I.top){const L=sprList(id),R=new Map();let zf=-1,y0=1;for(const b of L){zf=Math.max(zf,b[2]);y0=Math.min(y0,b[1]-b[4]/2)}for(const b of L)if(b[2]===zf&&Math.abs(b[0])<.2)R.set(b[1],(R.get(b[1])||0)+1);
    const full=Math.max(...R.values());let ty=-1;R.forEach((n,y)=>{if(n>=full*.7&&y>ty)ty=y});top=(ty+L[0][4]/2-y0)*z}
   const sl=CW.slabsOf(I),fp=sl.reduce((a,b)=>!b?a:!a?Object.assign({},b):{x0:Math.min(a.x0,b.x0),x1:Math.max(a.x1,b.x1),z0:Math.min(a.z0,b.z0),z1:Math.max(a.z1,b.z1),y0:Math.min(a.y0,b.y0),y1:Math.max(a.y1,b.y1)},null);
   I.g.visible=false;scene.add(I.g);GL.push(I.g);
   return{i:900+(gear.n=(gear.n||0)+1),I,k:"gear",gk:m?m[0]:id,fam:"gear",gear:true,board:!!board,per:false,ani:false,x:0,z:0,y:0,yaw:0,riders:[],sup:null,st0:"idle",o:{},sl,fp,top,s0:I.g.scale.x,stc:new Map([["idle",sl]])}}
  /* ---- what he brings, builds, writes or dives into himself (cine3d-moves.js): real things of the set, at their real size ---- */
+ // the measures of an item, for whoever has to find it a place
+ function dims(p){const id=icOf(p)||"bulb",M=typeof ITEM3D!=="undefined"?ITEM3D.make(id):null;return M?{key:M.key,box:M.box,hold:M.hold}:{key:"",box:{x0:-.35,x1:.35,y0:0,y1:.6,z0:-.1,z1:.1},hold:"up"}}
  function thing(o){let I=null;try{I=MD3.inst({k:o.k,st:"idle",seed:o.seed||17,c:o.c,txt:o.txt},W.ctx)}catch(e){}if(!I||I.err)return null;if(o.s)I.g.scale.setScalar(I.g.scale.x*o.s);if(I.R.grow)I.R.grow(1);
   const sl=CW.slabsOf(I),fp=sl.reduce((a,b)=>!b?a:!a?Object.assign({},b):{x0:Math.min(a.x0,b.x0),x1:Math.max(a.x1,b.x1),z0:Math.min(a.z0,b.z0),z1:Math.max(a.z1,b.z1),y0:Math.min(a.y0,b.y0),y1:Math.max(a.y1,b.y1)},null)||{x0:-.5,x1:.5,z0:-.5,z1:.5,y0:0,y1:.1};
   I.g.visible=false;scene.add(I.g);GL.push(I.g);
@@ -139,7 +150,7 @@ function cine(T,plan,sc,opt){
  else{// the fix starts where the disaster left everyone (the intro is compiled, never played, to know where that is)
   try{const pre=CF.intro(W,sc,{});(pre.moves||[]).forEach(m=>{m.A.x=m.x;m.A.z=m.z;m.A.yaw=m.yaw;m.A.I.g.position.set(m.x,m.A.y,m.z)})}catch(e){}
   const I=MD3.inst({k:"man",st:"stand",x:0,z:0,seed:1,hero:opt.col||0x2f7fd6},W.ctx);I.ph=0;scene.add(I.g);W.hero={A:{I,k:"man",per:true,ani:false,fam:"person",y:0,riders:[],x:-11,z:W.ST.lane,yaw:0,st0:"stand",o:{k:"man"}}};
-  F=CF.fix(W,plan||{},sc,Object.assign({},opt,{gear,help,thing}))}
+  F=CF.fix(W,plan||{},sc,Object.assign({},opt,{gear,help,thing,dims}))}
  if(F.side&&W.env.side)W.env.side.visible=false;   // (a car comes in where the dune beside the set is)
  const DUR=F.dur;if(!intro&&DUR>50)rescale(F,50/DUR);else if(!intro&&DUR<10)rescale(F,10/DUR);
  F.shots.sort((a,b)=>a.t0-b.t0);F.sfx.sort((a,b)=>a.t-b.t);
@@ -321,7 +332,8 @@ let s=1;const hc=W.hero&&F.cueOf(W.hero.A);
    let sgn=-1;const subj=()=>{if(sgn<0){SG.fill(0);sgn=0;for(const a of sm.acts)if(G.all.has(a.A))sgn+=fill(P,a.S,SG)}return sgn};
    for(const a of sm.acts){let dm=1e9;for(const q of a.S){const d=dist(q,E);if(d<dm)dm=d}
     if(dm<(lv||!(a.per||a.A.gear)?.45:.9))return 3;                                                                   // in somebody, or brushing him
-    if(dm<1.8&&cover(P,a.S)>0)return 4;                                                   // right in front of the lens
+    if(dm<(sh.place?1.3:1.8)&&cover(P,a.S)>0)return 4;if(sh.place)continue;   // (the picture of a place: legs and wheels round it are just what is round it)
+                                                     // right in front of the lens
     if(lv<3&&dm<dS+1.5){const cv=cover(P,a.S);
      if(!G.all.has(a.A)){                                                                 // somebody else taking the picture:
       if(a.per&&cv>(lv>1?.42:sh.cu&&dm>dS?lv?.45:.24:.3))return 5;                                                           //  somebody else filling half of it (a bus behind him is only the background)
@@ -336,6 +348,7 @@ let s=1;const hc=W.hero&&F.cueOf(W.hero.A);
       // (nor as a head poking up from the bottom of the picture, in front of what it is about)
       if(!a.lie&&dm<dS&&Math.abs(ux)<1.04&&uy>BOTY+.06&&uy<TOPY&&wy+(uy-wy)*.5<BOTY-.02)return 10;
       if(Math.abs(ux-wx)+Math.abs(uy-wy)>(lv?.6:.26)){let n=0;for(const k of[.1,.35,.6,.8])if(Math.abs(wx+(ux-wx)*k)<.97&&Math.abs(wy+(uy-wy)*k)<TOPY+.03)n++;if(n>1&&(Math.abs(ux)>(lv?1:.95)||uy>TOPY+.05||a.lie&&uy<BOTY-.04))return 10}}}}
+   if(sh.place){let n=0;for(const p of sh.pts){const k=P.c(p[0],p[1],p[2]);if(k[2]<.5||Math.abs(k[0]/(k[2]*P.th))>.94||Math.abs(k[1]/(k[2]*P.tv))>TOPY-.06||sm.acts.some(b=>b.S.some(q=>segHit(q,E,p))))n++}return n>sh.pts.length*(lv?.8:.55)?7:0}
    for(const a of keys){const k=P.c(a.key[0],a.key[1],a.key[2]);if(k[2]<.5)return 6;const X=k[0]/(k[2]*P.th),Y=k[1]/(k[2]*P.tv);
     if(a.top){const u=P.c(a.top[0],a.top[1],a.top[2]);if(u[2]<.5||u[1]/(u[2]*P.tv)>TOPY-.04||Math.abs(X)>.92||Y<BOTY+.05)return 6}  // a subject's whole head in the picture (clear of the bars)
     else if(Math.abs(X)>.9||Y>TOPY-.05||Y<BOTY+.05)return 6}                                 // a thing's middle in it
