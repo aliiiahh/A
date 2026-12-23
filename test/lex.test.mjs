@@ -71,3 +71,16 @@ test("actions: eat (also «كل» before a food), play, use, rise, drink, sit, a
   assert.deepEqual(A("ارمي الكورة"), ["throw"]);
   assert.ok(LEX.ACTS.every(a => a.m && a.l && a.e && a.w.length), "every action has a 3D move, a chip and a pop word");
 });
+
+test("the same deed in whichever Arabic: Saudi, formal, Egyptian, Levantine, the bare order and the name of the deed", () => {
+  const V = { tie: "ربطت السيارة|أقوم بربط السيارة|سوف أربط السيارة|هربط العربية|ربط السيارة بالحبل|اربطي السيارة|قيّد السيارة|عن طريق ربط السيارة", put: "حطيت الكرسي|ضع الكرسي|سأضع الكرسي|وضعت الكرسي|هحط الكرسي|ثم ضعه فوق السيارة",
+    pull: "سحبت السيارة|جذبت السيارة|سحب السيارة|يجب أن أسحب السيارة|حنسحب السيارة|جرّيت السيارة", throw: "رميت الثلاجة|ألقيت الثلاجة|ارموا الثلاجة|حدفت التلاجة|رمي الثلاجة من الشباك|ألقِ الثلاجة", become: "حولت السيارة إلى جمل|حوّل السيارة إلى جمل|تحويل السيارة إلى جمل",
+    grow: "كبرت الكفر|كبّر الكفر|تكبير الكفر", shrink: "صغّر الثلاجة|صغرت الثلاجة|قلصت الثلاجة", squash: "فعصت السيارة|سحقت السيارة", stretch: "مدّد السلم|مطيت السلم", flip: "اقلب السيارة|اقلبي السيارة|شقلبت السيارة", split: "قسمت السيارة نصين|شطرت السيارة",
+    freeze: "جمّد الماء|جمدت السيارة", melt: "ذوبت الحديد|أذبت الحديد|صهرت الحديد", vanish: "أخفيت السيارة|إخفاء السيارة", copy: "انسخ السيارة|استنسخت السيارة|سويت نسخة من السيارة", sink: "غرقت السيارة في البحر|أغرقت السيارة في البحر" };
+  const miss = []; for (const k in V) for (const t of V[k].split("|")) if (!LEX.uniq(t).includes(k)) miss.push(k + " ← " + t + " (" + LEX.uniq(t).join() + ")");
+  assert.deepEqual(miss, []);
+});
+test("a word that only looks like a deed stays what it is", () => {
+  assert.deepEqual(["الناس حول السيارة", "الوضع صعب", "الطرق زحمة", "سيارة أكبر من هذي", "بعد السيارة"].map(t => t + ": " + LEX.uniq(t).join()), ["الناس حول السيارة: ", "الوضع صعب: ", "الطرق زحمة: ", "سيارة أكبر من هذي: ", "بعد السيارة: "]);
+  assert.equal(LEX.norm("اربط").split(" ").length, 1); for (const t of ["سوف أقوم بسحب المركبة بواسطة الجمل", "أريد أن أضع اللوح تحت الإطار", "عايز أجيب ونش عشان يشيل العربية"]) assert.equal(LEX.norm(t).trim().split(/\s+/).length, t.split(" ").length);
+});

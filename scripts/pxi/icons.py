@@ -852,6 +852,48 @@ def fear(c):
     faceb(c); c.p = {k: ("x" if v in ("y", "h") and k[1] < 6 else v) for k, v in c.p.items()}
     c.circle(5, 7.4, 1.9, "w"); c.circle(11, 7.4, 1.9, "w"); c.dots("k", [(5, 7), (10, 7)]); c.ellipse(8, 12, 2.4, 1.5, "k"); c.outline()
 
+# ---------- 6.2: anything can be done to anything (bigger, upside down, in two, frozen, turned into…) ----------
+@icon
+def elephant(c):
+    c.ellipse(9.6, 8, 5.6, 5, "S"); c.rect(6, 11, 8, 14, "S"); c.rect(12, 11, 14, 14, "S"); c.circle(4.6, 6.4, 3.4, "S"); c.path([(2.4, 7), (1.8, 11), (3, 13)], "S", 1.9); c.shade()
+    c.ellipse(7, 6.6, 1.9, 2.8, "s"); c.dots("k", [(3, 6)]); c.dots("w", [(3, 10), (4, 10)]); c.outline()
+@icon
+def flipped(c):
+    faceb(c); c.p = {(x, 15 - y): v for (x, y), v in c.p.items()}; c.rect(5, 8, 5, 9, "k"); c.rect(10, 8, 10, 9, "k"); c.dots("k", [(4, 5), (5, 4), (6, 4), (7, 4), (8, 4), (9, 4), (10, 4), (11, 5)]); c.outline()
+@icon
+def icecube(c):
+    c.poly([(8, .8), (14.8, 4), (8, 7.4), (1.2, 4)], "w"); c.poly([(1.2, 4), (8, 7.4), (8, 15.2), (1.2, 11.6)], "c"); c.poly([(14.8, 4), (8, 7.4), (8, 15.2), (14.8, 11.6)], "C")
+    c.dots("a", [(2, 5), (2, 6), (3, 6), (3, 7), (4, 9), (9, 8), (10, 7)]); c.dots("w", [(2, 7), (3, 8), (12, 7)]); c.outline()
+@icon
+def wand(c):
+    c.line(2, 14, 9.6, 6.4, "d", 2.4); c.line(8.4, 7.6, 10, 6, "w", 2.4); c.shade(light=False); c.outline()
+    layer(c, lambda t: t.poly([(11.6, 0), (12.8, 2.6), (15.8, 3), (13.6, 5), (14.2, 7.8), (11.6, 6.4), (9, 7.8), (9.6, 5), (7.4, 3), (10.4, 2.6)], "y")); c.dots("c", [(4, 4), (13, 11), (5, 2)]); c.dots("m", [(2, 6), (11, 13)])
+@icon
+def axe(c):
+    c.line(3, 14.4, 11, 2.4, "n", 2); c.shade(); c.outline(); layer(c, lambda t: t.poly([(8, 1), (12, 3.4), (15, 8.4), (11.4, 9.4), (6.6, 6)], "s")); c.dots("w", [(13, 7), (12, 8)])
+@icon
+def ruler(c):
+    c.rrect(0, 5, 15, 11, "y"); c.shade()
+    for i, x in enumerate(range(2, 15, 2)): c.rect(x, 5, x, 8 if i % 2 else 7, "E")
+    c.outline()
+@icon
+def pancake(c):
+    for i, y in enumerate((12.4, 9.6, 6.8)): layer(c, lambda t, y=y: t.ellipse(8, y, 6.8, 2.5, "z"))
+    c.ellipse(8, 5.8, 4, 1.3, "y"); c.rect(11, 6, 12, 10, "y"); c.dots("h", [(6, 5), (7, 5)]); c.rrect(7, 3, 9, 5, "h")
+@icon
+def pages(c):
+    c.rrect(1, 1, 9, 11, "s"); c.shade(light=False); c.outline(); layer(c, lambda t: t.rrect(5, 4, 14, 15, "w"), light=False)
+    for y in (7, 9, 11): c.rect(7, y, 12, y, "C")
+@icon
+def anchor(c):
+    c.ring(8, 2.8, 1, 2.6, "S"); c.rect(7, 5, 8, 13, "S"); c.rect(4, 6, 11, 7, "S"); c.path([(1.8, 9), (3.4, 12.6), (8, 14.4), (12.6, 12.6), (14.2, 9)], "S", 2); c.shade(); c.outline()
+@icon
+def melt(c):
+    c.circle(8, 6.6, 6.4, "y"); c.poly([(1.6, 7), (14.4, 7), (15.4, 13), (11, 12), (9, 15), (6, 12.6), (3, 14.6), (.6, 12)], "y"); c.shade(); eyes(c, 5); c.dots("k", [(5, 9), (6, 10), (7, 10), (8, 10), (9, 10), (10, 9)]); c.outline()
+@icon
+def balloon(c):
+    c.ellipse(8, 6, 5, 5.8, "r"); c.poly([(8, 11), (9.8, 13), (6.2, 13)], "r"); c.shade(); c.dots("w", [(5, 3), (5, 4), (6, 3)]); c.path([(8, 13), (9, 14.4), (7.6, 16)], "S", 1); c.outline()
+
 ORDER = ORDER + [k for k in I if k not in ORDER]
 def build():
     out = {}

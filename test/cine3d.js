@@ -1,4 +1,4 @@
-// Run: node test/cine3d.js [part…]   (parts: intro fix verbs1 verbs2 places helpers looks; all of them, side by side, when none is named)
+// Run: node test/cine3d.js [part…]   (parts: intro fix verbs1 verbs2 places helpers literal looks; all of them, side by side, when none is named)
 // The 3D films, watched by a machine. Every disaster of the bank is played as an intro, every one gets a fix film, and every action a plan can
 // name is acted at least once. A film fails when: anything goes through anything, somebody walks or floats through the scenery, an item flies
 // although the plan never said throw, an action or an item of the plan is not shown, the film is shorter than 10 s or longer than 50 s,
@@ -7,7 +7,7 @@ const { chromium } = require("playwright"); const http = require("http"), fs = r
 const root = path.join(__dirname, "..");
 const TYPE = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html" };
 const srv = http.createServer((q, s) => { const f = q.url.split("?")[0] === "/" ? "index.html" : q.url.slice(1).split("?")[0]; try { const b = fs.readFileSync(path.join(root, f)); s.setHeader("content-type", TYPE[path.extname(f)] || "application/octet-stream"); s.end(b); } catch (e) { s.statusCode = 404; s.end(); } });
-const PARTS = ["intro", "fix", "verbs1", "verbs2", "places", "helpers", "looks"], want = process.argv.slice(2).filter(a => PARTS.includes(a)), RUN = want.length ? want : PARTS;
+const PARTS = ["intro", "fix", "verbs1", "verbs2", "places", "helpers", "literal", "looks"], want = process.argv.slice(2).filter(a => PARTS.includes(a)), RUN = want.length ? want : PARTS;
 
 /* runs in the page */
 async function watch(part) {
@@ -62,9 +62,9 @@ async function watch(part) {
     v.dispose(); }
 
   if (part === "verbs1" || part === "verbs2") {
-    const acts = Object.keys(LEX.byK), half = part === "verbs1" ? 0 : 1;
+    const acts = Object.keys(LEX.byK), half = part === "verbs1" ? 0 : 1, SAID = { grow: "كبرت", shrink: "صغرت", stretch: "مديت", melt: "ذوبت", copy: "نسخت", sink: "غرقت", freeze: "جمدت", flip: "قلبت", vanish: "اخفيت" };
     acts.forEach((k, i) => { if (i % 2 !== half) return; const a = LEX.byK[k], it = cat.find((x, j) => LEX.afford(x.id) === k && j % 3 === i % 3) || cat[(i * 37) % cat.length];
-      check(titles[(i * 7 + 5) % titles.length], { outcome: OC[i % 4], props: [{ id: it.id, label: it.n, icon: it.sp }], text: a.x[0] + " " + it.n }, { verbs: k === "use" ? [] : [k], cam: 1 }); });
+      check(titles[(i * 7 + 5) % titles.length], { outcome: OC[i % 4], props: [{ id: it.id, label: it.n, icon: it.sp }], text: (SAID[k] || a.x[0]) + " " + it.n }, { verbs: k === "use" ? [] : [k], cam: 1 }); });
   }
 
   // «حط اللوح تحت الكفر» puts it under the tire: whatever the item, the place he says is where it ends up, on the floor or on something, never in the air
@@ -96,6 +96,24 @@ async function watch(part) {
       ["المكيف", "صرخت على الضيف وطردته"], ["الكل نايم", "صحيت الكل"], ["الضيف جلس", "اعتذرت من الضيف وبست راسه"], ["الثلاجة", "وصل الدفاع المدني ورش الموية"], ["العروس", "العروس رقصت والكل صفق"], ["الجوال طاح", "جا الجني وطلع الجوال"], ["الكفر انفجر", "طلبت تاكسي ورحت الفندق"],
       ["الكنب", "كتبت رسالة وعلقتها على الجدار"], ["الشاي", "مسحت السفرة وضحكت"], ["الدراجة", "طرت فوق السجادة"], ["المصعد", "ضربت المصعد وبكيت"]];
     H.forEach(([t, text], i) => check(titles.find(x => x.startsWith(t)), { outcome: OC[i % 4], props: [], text }, { cam: i % 2 === 0 }));
+  }
+
+  // literally what he wrote: the rope goes from the car to the pole, and whatever is named is changed, moved or danced as said
+  if (part === "literal") {
+    const CAR = "السيارة غرزت", FR = "الثلاجة", AC = "المكيف", L = [[CAR, "اربط السيارة بالعمود", "tie", "pole"], [CAR, "سوف أقوم بربط المركبة بالشجرة", "tie", "tree"], [CAR, "اربط السيارة بالجمل وخليه يسحبها", 0, "camel"], [FR, "اربط الثلاجة بالعمود", "tie", "column"],
+      [CAR, "شلت السيارة وحطيتها فوق القارب", "bring", "boat"], [FR, "صغّر الثلاجة وحطها في جيبي", "size"], [CAR, "حوّل السيارة إلى ديناصور", "become"], [CAR, "اقلب السيارة", "flip"], [CAR, "قسمت السيارة نصين", "split"], [AC, "كبّر المكيف", "size"], [FR, "ارم الثلاجة في المسبح", "toss", "pool"],
+      [CAR, "خليت السيارة ترقص", "act"], [CAR, "انسخ السيارة", "dup"], [FR, "جمّد الثلاجة", "colour"], [AC, "اخفِ المكيف", "vanish"], ["الكيكة طاحت", "ضع الكعكة فوق المائدة", "bring", "round_table"], [CAR, "ادفعوا السيارة نحو البحر", 0, "sea"]];
+    L.forEach(([t, text, rig, k], i) => {
+      const name = "«" + text + "»: ", v = film(titles.find(x => x.startsWith(t)), { outcome: OC[i % 2 ? 3 : 0], props: [], text }); if (!v) return; const out = v.audit(.2), F = v.film, W = v.W;
+      if (rig && !F.ops.some(o => o.rig === rig)) out.push("acted as " + F.ops.map(o => o.rig || o.k)); const B = k && W.A.find(a => a.k === k); if (k && !B) out.push("there is no " + k);
+      if (F.dur < 10 || F.dur > 50) out.push(F.dur.toFixed(1) + " s long");
+      if (rig === "tie") { const r = F.ropes.find(r => r.keep); if (!r) out.push("no rope is left between them"); else { const A = r.a.A || r.a, C = r.b.A; if (C !== B) out.push("the other end is not on the " + k); if (!A || A === B) out.push("both ends are on the " + k); } }
+      if (out.length) bad.push(name + out.slice(0, 3).join("; ")); v.dispose(); });
+    // the steps the server writes are acted as they are, with something it drew itself
+    const T0 = [{ n: "penguin", parts: [{ g: "ball", s: [1, 1.5, 1], p: [0, .75, 0], c: "#222222" }, { g: "ball", s: [.6, .6, .6], p: [0, 1.7, 0], c: "#ffffff" }] }];
+    [[CAR, [{ do: "tie", a: "pickup", b: "pole", cap: "اربطها" }, { do: "tow", a: "pickup" }]], [AC, [{ do: "put", a: "penguin", b: "ac", rel: "under", cap: "بطريق تحت المكيف" }]], [FR, [{ do: "swallow", by: "dino", a: "fridge" }, { do: "dance", by: "dino" }, { do: "fx", fx: "fireworks" }]], [CAR, [{ do: "fly", by: "pickup" }, { do: "say", say: "وداعاً" }]]].forEach(([t, steps], i) => {
+      const v = film(titles.find(x => x.startsWith(t)), { outcome: OC[i % 4], props: [], text: "كلام ما ينفهم أبداً", steps, things: T0 }); if (!v) return; const out = v.audit(.2); if (v.film.ops.length < steps.length) out.push("only " + v.film.ops.length + " of " + steps.length + " steps");
+      if (out.length) bad.push("steps " + JSON.stringify(steps).slice(0, 60) + ": " + out.slice(0, 3).join("; ")); v.dispose(); });
   }
 
   if (part === "looks") {

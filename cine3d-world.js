@@ -12,7 +12,7 @@
 const CW=(()=>{
 let T=null;
 const ST={x0:-9.6,x1:9.6,z0:-4.4,z1:1.85,lane:2.8,ox:2.1,kx:1.05,kz:.9,oz:-.5,r:.86};
-const SEAT=/^(sofa|chair|bed|cushion)$/,CLIMB=/^(ladder|crate|box|table|desk|round_table|chair|barrel|rock|tire|plank|bed|sofa|toolbox|cart|dune|podium|bus_stop)$/,FLAT=/^(carpet|puddle|manhole|pool)$/;
+const SEAT=/^(sofa|chair|bed|cushion)$/,CLIMB=/^(ladder|crate|box|table|desk|round_table|chair|barrel|rock|tire|plank|bed|sofa|toolbox|cart|dune|podium|bus_stop)$/,FLAT=/^(carpet|puddle|manhole|pool|sea|hole)$/;
 /* states that move the model inside its spot (models3d upd): the footprint grows by that much */
 const SWAY={moving:[1.5,.12],flying:[1.35,.45],shaking:[.08,.03],spinning:[.12,.12],floating:[.06,.06]};
 /* what each state turns into when the plan worked / failed, and what it was a moment BEFORE the disaster */
@@ -196,9 +196,11 @@ function build(scene,spec,sc,fx,opt){T=MD3.T;opt=opt||{};
   if(W.lie!==best.q||W.A!==best.A){W.lie=best.q;W.A=best.A;W.lost=best.lost;all.forEach((A,i)=>{[A.x,A.z,A.yaw,A.riders,A.out]=best.at[i];A.I.g.visible=!A.out})}}
  W.A.forEach(A=>{A.I.g.position.set(A.x,A.y,A.z);A.I.g.rotation.y=A.yaw});
  W.A.forEach(A=>{if(A.sup)A.y=rideY(W,A)});W.A.forEach(A=>A.I.g.position.y=A.y);
- W.CLIMB=CLIMB;W.SEAT=SEAT;W.FLAT=FLAT;W.box=(A,pad)=>box(A,pad);W.body=(A,pad)=>body(A,pad);W.slabs=(A,pad,x,z,a)=>slabs(A,pad,x,z,a);W.sepA=sepA;W.surf=surf;W.pressOn=(A,cp,nx,nz,hw)=>pressOn(A,cp,nx,nz,hw||.28);W.restOn=(A,hw,y)=>restOn(W,A,hw||.33,y==null?2.6:y);W.seatOf=seatOf;W.approach=(T,sp,psl,gap,ign)=>approach(W,T,sp,psl,gap,ign);W.poseSl=(I,p)=>poseBox(I,p).sl;W.headP=(A,p)=>headP(A.I,p);W.LYING=LYING;W.headY=(A,p)=>(A.y||0)+headY(A.I,p==='sit'&&!A.sup?'sitf':p);W.blendSl=blendSl;
+ W.CLIMB=CLIMB;W.SEAT=SEAT;W.FLAT=FLAT;W.box=(A,pad)=>box(A,pad);W.body=(A,pad)=>body(A,pad);W.slabs=(A,pad,x,z,a)=>slabs(A,pad,x,z,a);W.sepA=sepA;W.surf=surf;W.pressOn=(A,cp,nx,nz,hw)=>pressOn(A,cp,nx,nz,hw||.28);W.restOn=(A,hw,y)=>restOn(W,A,hw||.33,y==null?2.6:y);W.seatOf=seatOf;W.approach=(T,sp,psl,gap,ign)=>approach(W,T,sp,psl,gap,ign);W.poseSl=(I,p)=>bigSl(I,poseBox(I,p).sl);W.headP=(A,p)=>headP(A.I,p);W.LYING=LYING;W.headY=(A,p)=>(A.y||0)+headY(A.I,p==='sit'&&!A.sup?'sitf':p);W.blendSl=(I,a,b)=>bigSl(I,blendSl(I,a,b));
  // a pose as the hero gets into it: the pose itself and the way there from standing (and back)
- W.actSl=(I,p)=>p==="stand"?poseBox(I,p).sl:uniS(uniS(poseBox(I,p).sl,blendSl(I,"stand",p)),blendSl(I,p,"stand"));W.obbR=obbR;
+ W.actSl=(I,p)=>bigSl(I,p==="stand"?poseBox(I,p).sl:uniS(uniS(poseBox(I,p).sl,blendSl(I,"stand",p)),blendSl(I,p,"stand")));
+ // (I.gk: he has grown (or shrunk) in the middle of the film, and from then on he is measured so. W.raw: as he was built)
+ const bigSl=(I,sl)=>{const k=I.gk;if(!k||k===1||W.raw||!sl)return sl;return CF.tfSl(sl,{s:[k,k,k],rx:0,rz:0,y:0}).sl};W.obbR=obbR;
  W.stateSl=(A,st)=>{A.stc=A.stc||new Map();if(!A.stc.has(st)){const keep=A.I.st,t0=A.I.t0;A.stc.set(st,stateBox(A.I,st).sl);A.I.set(keep);A.I.t0=t0}return A.stc.get(st)};W.topAt=topAt;W.rideY=A=>rideY(W,A);W.sep=sep;W.cdist=cdist;W.ext=ext;W.obb=obb;
  W.nav=null;W.grid=ign=>grid(W,ign);W.path=(a,b,ign,rr)=>path(W,a,b,ign,rr);W.reach=(a,b,ign)=>reach(W,a,b,ign);W.free=(x,z,r,ign)=>free(W,x,z,r,ign);W.spot=(A,o)=>spot(W,A,o);W.spots=(A,o)=>spots(W,A,o);W.seen=(x,z,ign)=>seen(W,x,z,ign);W.standOn=(T,psl,a,ign,sit)=>standOn(W,T,psl,a,ign,sit);W.morphSl=(A,a,b)=>morphSl(A,a,b);W.posedFree=(x,z,a,psl,ign,y)=>posedFree(W,x,z,a,psl,ign,y);W.clear=(x0,z0,x1,z1,r,ign)=>segClear(W,x0,z0,x1,z1,r,ign);
  W.ray=ray;

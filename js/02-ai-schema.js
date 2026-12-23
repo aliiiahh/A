@@ -12,7 +12,13 @@ const AI={
   const tl=(Array.isArray(j.timeline)?j.timeline:[]).slice(0,30).filter(s=>s&&this.TYPES.includes(s.type)).map(s=>({type:s.type,prop:ids.has(s.prop)?s.prop:null,x:cl(s.x,0,W,400),y:cl(s.y,0,H,250),dur:cl(s.dur,.15,3,.6),text:st(s.text,"!"),v:s.v&&LEX.byK[s.v]?s.v:undefined,fx:s.fx==null?null:cl(s.fx,-150,950,0),fy:s.fy==null?null:cl(s.fy,-150,600,0)}));
   if(!tl.length)return null;
   if(!tl.some(s=>s.type==="result"))tl.push({type:"result",dur:1,x:400,y:200,text:"!",prop:null});
-  return{summary:st(j.summary_ar,"فزعة غريبة!"),outcome:this.OUT.includes(j.outcome)?j.outcome:"chaotic_fail",props,timeline:tl,verdict:["logical","patch","illogical","empty_plan"].includes(j.verdict)?j.verdict:undefined,understanding:typeof j.understanding==="string"?j.understanding.slice(0,120):undefined,text:typeof j.text==="string"?j.text.slice(0,240):undefined}}catch(e){return null}},
+  const film=this.steps(j);
+  return{...(film?{steps:film.steps,things:film.things,ai:1}:{}),summary:st(j.summary_ar,"فزعة غريبة!"),outcome:this.OUT.includes(j.outcome)?j.outcome:"chaotic_fail",props,timeline:tl,verdict:["logical","patch","illogical","empty_plan"].includes(j.verdict)?j.verdict:undefined,understanding:typeof j.understanding==="string"?j.understanding.slice(0,120):undefined,text:typeof j.text==="string"?j.text.slice(0,240):undefined}}catch(e){return null}},
+ /* the steps the server wrote for the film (they reach the others through the room: nothing is taken as it comes) */
+ steps(j){const o=j&&typeof j==="object"?j:{},t=(v,n)=>typeof v==="string"?v.replace(/[\u0000-\u001f<>]/g,"").trim().slice(0,n):"",hx=/^#[0-9a-f]{6}$/i,num=(v,a,b)=>Number.isFinite(+v)?Math.min(b,Math.max(a,+v)):a;
+  const L=(Array.isArray(o.steps)?o.steps:[]).slice(0,6).map(s=>{if(!s||typeof s!=="object"||!/^[a-z]{2,12}$/.test(s.do||""))return null;const r={do:s.do};for(const k of["a","b","with","by"]){const v=t(s[k],24);if(v)r[k]=v}if(/^[a-z]{2,8}$/.test(s.rel||""))r.rel=s.rel;if(+s.n>0)r.n=Math.min(9,Math.round(+s.n));if(hx.test(s.col||""))r.col=s.col;if(/^[a-z]{2,12}$/.test(s.fx||""))r.fx=s.fx;const y=t(s.say,60),c=t(s.cap,120);if(y)r.say=y;if(c)r.cap=c;return r}).filter(Boolean);
+  if(!L.length)return null;const T=(Array.isArray(o.things)?o.things:[]).slice(0,3).map(q=>{const n=q&&t(q.n,24);if(!n||!Array.isArray(q.parts))return null;const parts=q.parts.slice(0,10).filter(p=>p&&Array.isArray(p.s)&&Array.isArray(p.p)).map(p=>({g:/^(box|cyl|ball|cone)$/.test(p.g)?p.g:"box",s:[0,1,2].map(i=>num(p.s[i],.06,5)),p:[num(p.p[0],-4,4),num(p.p[1],0,6),num(p.p[2],-2.5,2.5)],c:hx.test(p.c||"")?p.c:"#b9b2a4"}));return parts.length?{n,parts}:null}).filter(Boolean);
+  return{steps:L,things:T}},
  hash(s){let x=7;for(const c of s)x=(x*31+c.charCodeAt(0))>>>0;return x},
  gen(sc,items,text,force){
   const nz=this.norm,low=nz(text);

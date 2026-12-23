@@ -23,7 +23,7 @@ const WHO=(()=>{
   ufo:C("x","fly","🛸","الصحن الطائر","lift","صحن طاير|صحن فضايي|مركبه فضاييه|سفينه فضاييه|سفينه فضاء|يو اف او|كاين فضايي|كاينات فضاييه|مخلوق فضايي|مخلوقات فضاييه|فضايي|فضاييين|فضاييون","ufo|flying saucer|saucer|spaceship|space ship|alien|aliens|alien ship"),
   rocket:C("m","fly","🚀","الصاروخ","lift","صاروخ|صواريخ","rocket|missile"),
   robot:C("m","man","🤖","الروبوت","repair","روبوت|رجل الي|انسان الي|ربوت|روبوتات","robot|robots|android"),
-  genie:C("m","man","🧞","الجني","magic","جني|مارد|عفريت|جني مصباح|مارد مصباح","genie|djinn|jinn"),
+  genie:C("m","man","🧞","الجني","magic","جني|مارد|عفريت|ساحر|مشعوذ|جني مصباح|مارد مصباح","genie|djinn|jinn"),
   superhero:C("m","man","🦸","البطل الخارق","lift","سوبرمان|سوبر مان|باتمان|بات مان|سبايدرمان|سبايدر مان|بطل خارق|ابطال خارقين|هالك|ايرون مان","superman|batman|spiderman|spider man|superhero|super hero|hulk|iron man"),
   doctor:C("m","man","🩺","الدكتور","heal","دكتور|دكتوره|طبيب|طبيبه|ممرض|ممرضه|دكاتره","doctor|nurse|dr"),
   firefighter:C("m","man","🧑‍🚒","رجل الإطفاء","spray","اطفايي|رجل اطفاء","firefighter|fireman"),
@@ -36,14 +36,14 @@ const WHO=(()=>{
   giant:C("m","man","🧌","العملاق","lift","عملاق|رجل عملاق|مارد عملاق","giant"),
   cloud:C("f","fly","🌧️","المطر","pour","سحابه مطر|+مطر|غيمه|سحابه|سحاب","rain cloud|raincloud|rain|cloud"),
   tanker:C("m","car","🚚","وايت الموية","pour","وايت|وايت مويه|وايت ماء|صهريج|صهريج ماء","water tanker|tanker|water truck"),
-  crowd:C("m","man","💪","الشباب","push","شباب|ربع|اخويا|اخوياي|اصدقاء|اصحاب|جيران|جماعه|عيال حاره|شباب حاره|عيال عم|عيال عمي|اخوان|رجاجيل|رجال حاره|عمال|عمال نظافه|جمهور|كشافه|فريق|فزعه|فزعه شباب|فزعه جيران","the guys|guys|friends|my friends|neighbors|neighbours|the boys|buddies|homies|crew|workers|squad|fellas|crowd")};
+  crowd:C("m","man","💪","الشباب","push","شباب|ربع|اخويا|اخوياي|اصدقاء|اصدقايي|اصحاب|اصحابي|ربعي|زملاء|زملايي|جيراني|جيران|جماعه|عيال حاره|شباب حاره|عيال عم|عيال عمي|اخوان|رجاجيل|رجال حاره|عمال|عمال نظافه|جمهور|كشافه|فريق|فزعه|فزعه شباب|فزعه جيران","the guys|guys|friends|my friends|neighbors|neighbours|the boys|buddies|homies|crew|workers|squad|fellas|crowd")};
  /* people, animals and cars the scenes have too (SSPEC kinds): in the scene it is that one, otherwise one comes. k: [gender, how, emoji, name, what it does, more names] */
  const KIN={
   police:["x","man","👮","الشرطي","order","شرطه|شرطي|عسكري|عساكر|مرور|رجل امن|ظابط|ضابط"],worker:["m","man","👷","العامل","repair","عامل|سباك|كهربايي|نجار|ميكانيكي|فني|مهندس|حداد|عامل نظافه|مبلط|دهان"],
   chef:["m","man","👨‍🍳","الشيف","mix","طباخ|شيف"],security:["m","man","💂","الأمن","order","حارس|حارس امن|سكيورتي|بواب"],dj:["m","man","🎧","الدي جي","sing","دي جي|ديجي"],boss:["m","man","🧑‍💼","المدير","order","مدير|مديري"],
   grandma:["f","man","👵","الجدة","calm","جده|جدتي|جدتنا|عجوز|حبوبه"],elder:["m","man","👴","العم","order","عم|عمي|جد|جدي|شايب|شيبه|ابو سعود|خال|خالي"],
-  woman:["f","man","👩","أمي","wash","ام|امي|والده|والدتي|اخت|اختي|زوجه|زوجتي|حرمه|مدام|مره|مرتي|خاله|خالتي|عمه|عمتي|شغاله|خدامه|عامله|بنت عمي"],
-  man:["m","man","🧔","رجّال","push","رجال|رجل|زلمه|واحد|ابوي|ابويه|والد|والدي|اخوي|اخي|خوي|خويي|صديق|صديقي|صاحب|صاحبي|جار|جاري|جارنا|زميل|زميلي|سواق|راعي|ولد عمي|ولد خالي|موظف|زبون|رفيق|رفيقي|مسوول"],
+  woman:["f","man","👩","أمي","wash","ام|امي|والده|والدتي|اخت|اختي|زوجه|زوجتي|حرمه|مدام|مره|مرتي|خاله|خالتي|عمه|عمتي|شغاله|خدامه|عامله|بنت عمي|ملكه|اميره"],
+  man:["m","man","🧔","رجّال","push","رجال|رجل|زلمه|واحد|ابوي|ابويه|والد|والدي|اخوي|اخي|خوي|خويي|صديق|صديقي|صاحب|صاحبي|جار|جاري|جارنا|زميل|زميلي|سواق|راعي|ولد عمي|ولد خالي|موظف|زبون|رفيق|رفيقي|مسوول|ملك|امير|قرصان|نينجا|مهرج|زومبي|شبح|بطل"],
   guest:["m","man","🧕","الضيف","clap","ضيف|معزوم"],boy:["m","man","👦","الولد","jump","ولد|ولدي|طفل|بزر|ورع|جاهل"],girl:["f","man","👧","البنت","dance","بنت|بنتي|طفله|بنوته"],bride:["f","man","👰","العروس","dance","عروس|عروسه"],groom:["m","man","🤵","العريس","dance","عريس|معرس"],
   camel:["m","beast","🐪","الجمل","pull","جمل|ناقه|بعير|ابل|حاشي|جمال|نياق|هجن"],dog:["m","beast","🐕","الكلب","scare","كلب|كلاب|جرو|كلبي|سلوقي"],cat:["f","beast","🐈","القطوة","jump","قطوه|قطو|قطه|بسه|بسي|قطوتي|قطاوه|قطط|+قط"],
   goat:["m","beast","🐐","التيس","push","تيس|ماعز|عنز"],sheep:["m","beast","🐑","الخروف","eat","خروف|غنم|نعجه|طلي|خرفان"],fox:["m","beast","🦊","الثعلب","take","ثعلب|حصني"],chicken:["f","beast","🐔","الدجاجة","eat","دجاجه|دجاج|ديك"],
@@ -56,7 +56,7 @@ const WHO=(()=>{
  const info=k=>{const c=CAST[k];if(c)return{k,g:c.g,m:c.m,e:c.e,l:c.l,a:c.a,out:true};const q=KIN[k];return q?{k,g:q[0],m:q[1],e:q[2],l:q[3],a:q[4],out:false}:null};
  /* story verbs LEX has no use for (nobody needs an item for them) · [key, present stems, past (he), forms that are surely me or an order, surely she, English]
     INTR: verbs nobody does TO something, so the noun after one of them is who does it («رقص الضيف») */
- const SV=[["come","جي وصل حضر رجع نزل ظهر هبط طل وقف مر عدي","جا جاء وصل حضر رجع نزل ظهر هبط طل اقبل لفي مر عدي عدا","جيت تعال تعالي تعالو وصلنا رجعت","جت جات جاءت مرت عدت","come comes came coming arrive arrives arrived appear appears appeared land lands landed enter enters entered"],
+ const SV=[["come","جي اتي وصل حضر رجع نزل ظهر هبط طل وقف مر عدي","جا جاء اتي وصل حضر رجع نزل ظهر هبط طل اقبل لفي مر عدي عدا","جيت تعال تعالي تعالو وصلنا رجعت","جت جات جاءت اتت مرت عدت","come comes came coming arrive arrives arrived appear appears appeared land lands landed enter enters entered"],
   ["bring","جيب حضر ستدعي طلب رسل ستاجر حتاج بغي","جاب احضر استدعي طلب ارسل استاجر","جبت جبنا هات جيبو احضرت استدعيت استدع ارسلت استاجرت لقيت لقينا استعنت استعنا استنجدت استنجدنا جندت ابي ابغي ابغا ابا نبي نبغي نبغا بغيت احتجت كلفت وصيت وديت","جابت","bring brings brought order orders ordered hire hires hired summon summons summoned rent rents rented invite invites invited request requested need want send sent get got"],
   ["leave","روح غادر بتعد نصرف نحاش نقلع","راح مشي غادر ابتعد انصرف انحاش انقلع هج","رحت مشيت رحنا مشينا","راحت مشت","leave leaves left go goes went gone"],
   ["fly","طير حلق","طار حلق","طرت طرنا","طارت","fly flies flew flying hover hovers hovered circle circles circled"],
@@ -71,6 +71,7 @@ const WHO=(()=>{
   ["drive","سوق","ساق","سقت سقنا","ساقت","drive drives drove ride rides rode"],["take","اخذ خطف سرق لقط صيد حمل نقل","اخذ خذا خطف سرق لقط صاد حمل نقل","خذيت صدت","خذت صادت","take takes took steal steals stole snatch snatched carry carries carried capture captured abduct abducts abducted kidnap"],
   ["bite","عض نبح نطح","عض نبح نطح","","عضت","bite bites bit bark barks barked"],["order","نظم رتب صفر حرس وجه","نظم رتب صفر حرس وجه","","","organize organized direct directs directed guard guards guarded whistle whistled"],
   ["pour","مطر","امطر مطر","","امطرت مطرت","rain rains rained"],["magic","سحر حقق","سحر حقق","","","grant grants granted"],["lift","","شال","شلنا","شالت",""],["shout","","صاح","صحنا","صاحت",""],["crash","صدم دعم","صدم دعم","","","crash crashes crashed"]];
+ const SELF=/^(fly|dance|jump|spin|shake|rise|fall|leave|vanish|grow|shrink|blast|burn|freeze|melt|sink|split|copy|sing)$/,UNTIL=/^(?:لين|الين|حتي|لما|عشان|علشان|كي|لكي|قبل|بعد|ما|لا|لن|لم|ان|لو|اذا|يمكن|بدل)$/;
  const INTR=new Set(["come","leave","fly","fall","stand","wake","cry","laugh","cheer","clap","look","angry","panic","faint","dance","sing","jump","run","hide","sleep","sit","climb","rise","shout","pray","play","drive","help","film"]);
  /* what each kind of creature or machine can do at all: «ضحك» is never the truck's */
  const CAN={car:/^(come|leave|run|pull|push|lift|take|suck|spray|pour|extinguish|fill|cool|wash|repair|help|heal|dig|bury|crash|hit|smash|remove|open|order|shout|go|cover|sweep|scare|chase|put|give|throw|bring|drive|spin|rise|whistle|stop|move|blast|burn|expel|tidy|build|wait|seek|check|swap|connect|fetch)$/,
@@ -96,13 +97,13 @@ const WHO=(()=>{
   if(/^[a-z]/.test(w)){if(lexk)return{k:lexk,p:"e"};const k=ENV.get(w);return k?{k,p:"e"}:null}
   const seen=[];for(const wa of[false,true]){const x=wa?(/^[وف]..+/.test(w)?w.slice(1):null):w;if(!x)continue;for(const y of[x,x.replace(/^(?:راح|بي(?=.{2})|بت(?=.{3})|بن(?=.{3})|س(?=[يتن]..))/,m=>m==="بي"?"ي":m==="بت"?"ت":m==="بن"?"ن":"")]){if(y.length<2)continue;seen.push([y,wa,false]);const z=y.replace(OBJ,"");if(z!==y&&z.length>=2)seen.push([z,wa,true])}}
   if(lexk){for(const [y,wa,suf] of seen)if(LEXF.has(y))return{k:lexk,p:LEXF.get(y),wa,suf};
-   const x=w.replace(/^[وف](?=...)/,"");return{k:lexk,wa:x!==w,suf:OBJ.test(x),p:/^ي/.test(x)?"3":/^ت/.test(x)?"t":/^ن/.test(x)&&x.length>4?"w":/(?:نا)$/.test(x)?"w":/يت(?:ها|ه|هم)?$/.test(x)?"1":/ت(?:ها|ه|هم)?$/.test(x)?"t":/وا?$/.test(x)?"3":/^ا/.test(x)?"1":"b"}}
+   const x=w.replace(/^[وف](?=...)/,"");return{k:lexk,wa:x!==w,suf:OBJ.test(x),p:/^ي/.test(x)?"3":/^ت/.test(x)?"t":/^ن/.test(x)&&x.length>4?"w":/(?:نا)$/.test(x)?"w":/يت(?:ها|ه|هم)?$/.test(x)?"1":/ت(?:ها|ه|هم)?$/.test(x)?"t":/وا?$/.test(x)?"3":/^ا(?:خذ|خد|ست..+|نت..+|.ت..+)$/.test(x)?"b":/^ا/.test(x)?"1":"b"}}
   if(NOV.has(w)||NOV.has(w.replace(/^[وف]/,"")))return null;
   for(const [y,wa,suf] of seen){const f=STO.get(y);if(f)return{k:f.k,p:f.p,wa,suf}}
   return null}
  /* ---- the nouns ---- */
  let MA=null,ME=null;
- function nouns(){if(MA)return;MA=new Map();ME=new Map();const key=s=>N(s.replace(/_/g," ")).split(/\s+/).map(x=>x.replace(/^ال(?=..)/,"")).join(" ");
+ function nouns(){if(MA)return;MA=new Map();ME=new Map();const key=s=>LEX.base(s.replace(/_/g," ")).split(/\s+/).map(x=>x.replace(/^ال(?=..)/,"")).join(" ");
   const ar=(s,v)=>{const al=s[0]==="+",k=key(al?s.slice(1):s);if(k.length>=2&&!MA.has(k))MA.set(k,Object.assign({al},v))},en=(s,v)=>{s=s.trim();if(s&&!ME.has(s))ME.set(s,v)};
   for(const c in CAST){CAST[c].ar.forEach(s=>ar(s,{c}));CAST[c].en.forEach(s=>en(s,{c}))}
   for(const k in KIN){KIN[k][5].split("|").forEach(s=>ar(s,{k}));(ALSO[k]||"").split("|").forEach(s=>en(s,{k}))}
@@ -192,7 +193,8 @@ const WHO=(()=>{
     if(!s&&(v.p==="3"||v.p==="b"&&joined)&&B&&ok(B)&&!(v.p==="b"&&after)){s=B;how="obj"}
     if(!s&&!intr&&after&&live(after)&&ok(after)&&fits(after)&&(direct.filter(q=>q.t==="n").length>1||after.c&&/^[3f]$/.test(v.p)||v.p==="3")){s=after;how="vso"}
     // the car, the tent: it is what became of it, nobody's action («السيارة طلعت»)
-    if(!s&&nearN&&!joined&&!v.suf&&!itemS&&!live(nearN)&&(intr||/^[3f]$/.test(v.p))&&fits(nearN)&&!direct.length){R.take.add(v.w);return}}
+    if(!s&&nearN&&!joined&&!v.suf&&!itemS&&!live(nearN)&&(intr||/^[3f]$/.test(v.p))&&fits(nearN)&&!direct.length){R.take.add(v.w);/* («السيارة تطير»، «خليت السيارة ترقص»: that it does itself, before our eyes) */if(SELF.test(v.k)&&!v.wa&&/^[يت]/.test(ws[v.w].w)&&!(j>1&&UNTIL.test((ws[nearN.w-1]||{}).w||""))&&!UNTIL.test((ws[v.w-1]||{}).w||"")&&ref(nearN)&&ref(nearN).i!=null)R.ev.push({k:v.k,by:ref(nearN),to:null,w:v.w,a:nearN.w,e:endOf(j,nx),self:1});return}}
+   if(!s&&!E&&/^[يت]/.test(ws[v.w].w.replace(/^[وف](?=...)/,""))&&SELF.test(v.k)&&after&&!live(after)&&fits(after)&&ref(after)&&ref(after).i!=null&&!UNTIL.test((ws[v.w-1]||{}).w||"")){R.take.add(v.w);R.ev.push({k:v.k,by:ref(after),to:null,w:v.w,a:v.w,e:endOf(j,nx),self:1});return}
    // «قلت للعروس ارقصي وغني»: an order is for whoever it was given to
    if(!s&&order){if(told&&(joined||V[n-1]===j-1)){s=told;how="last"}else if(pv&&pv.k==="say"&&/^(1|w)$/.test(pv.p)&&!v.wa){const q=pre.filter(x=>x.to||live(x)).slice(-1)[0];if(q&&live(q)&&!q.hero){s=q;how="told"}}}
    // «طلبت هليكوبتر … وصورتها بالجوال»: what is done with an item he picked is his own doing, if the one who came has no hands

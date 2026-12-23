@@ -128,10 +128,16 @@ function cover(A,yaw,col,own){const L=tris(A),c=cos(yaw),s=sin(yaw),u=[c,0,-s],v
  for(let j=0;j<n2;j++)for(let i=0;i<n1;i++){const k=j*(n1+1)+i,m=k+n1+1;X.push(k,m,k+1,k+1,m,m+1)}
  const g=new T.Group();g.add(mesh(geo(P,C,X),"d",own));return g}
 /* what is left on A by the patch p {kind,p:[x,y,z] where he touched it,n: toward him,col}: made as A stands now and fastened to it. Its geometries go to own */
-function make(p,A,yaw,own){T=MD3.T;let q=p.n?[p.n[0],0,p.n[2]]:[0,0,1],l=hypot(q[0],q[2])||1;q=[q[0]/l,0,q[2]/l+.9];l=hypot(q[0],q[2])||1;q=[q[0]/l,0,q[2]/l];// (the side he is on, turned toward us)
+/* where a rope is made fast to something too big to go round: a steel ring on its skin, and the knot through it */
+function hook(at,side,col,own){const g=new T.Group(),B=new Bake(),u=[side[2],0,-side[0]],P=(a,up,o)=>[at[0]+u[0]*a+side[0]*o,max(.05,at[1]+up),at[2]+u[2]*a+side[2]*o],yw=Math.atan2(side[0],side[2]),c2=mixC(col,0xfff2d0,.34),lines=[];
+ B.to(.15,.035,0xc4cad2,P(0,-.06,.1),[0,yw+.5,0],0,"s");B.sp(.075,0x7c838f,P(0,.09,.03),[1,1,1],"s");B.sp(.1,mixC(col,0x20140c,.12),P(0,-.2,.12),[1.1,.95,1]);
+ for(const e of[1,-1]){const lp=[];for(let i=0;i<=14;i++){const a=i/14*PI*2,r=sin(a/2);lp.push(P(e*(.03+.2*r*r),-.2+.09*sin(a)-.06*r,.12+.05*r))}lines.push({p:lp,open:1,q:.034});const tl=[];for(let i=0;i<=8;i++){const a=i/8;tl.push(P(e*(.02+.1*sin(a*2.2)),-.22-.34*a,.13+.03*sin(a*PI)))}lines.push({p:tl,open:1,q:.034})}
+ const G=B.geos();for(const v in G)g.add(mesh(G[v],v,own));g.add(mesh(rope(lines,.034,col,c2),"",own));return g}
+function make(p,A,yaw,own){T=MD3.T;let q=p.sd?p.sd:p.n?[p.n[0],0,p.n[2]]:[0,0,1],l=hypot(q[0],q[2])||1;q=p.sd?q:[q[0]/l,0,q[2]/l+.9];l=hypot(q[0],q[2])||1;q=[q[0]/l,0,q[2]/l];// (the side he is on, turned toward us)
  const I=A.I,par=A.per?I.R.spine:I.model;let g=null;
  if(p.kind==="cover"){const w=A.per?A:(A.riders||[]).find(r=>r.per);if(w)return PPL.shawl(w.I.R,p.col,p.slim);g=cover(A,yaw,p.col,own)}
  else if(p.kind==="tape")g=tape(A,p.p,q,p.col,own,yaw)||tie(A,p.p[1],q,p.col,own);
+ else if(p.kind==="hook")g=hook(p.p,q,p.col,own);
  else if(p.kind==="sew"){g=tape(A,p.p,q,p.col,own,yaw,1);if(!g)return null}
  else g=tie(A,p.p[1],q,p.col,own);
  if(!g)return null;par.updateWorldMatrix(true,false);par.attach(g);(A.pt=A.pt||[]).push(g);return g}

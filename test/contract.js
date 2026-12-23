@@ -1,9 +1,9 @@
 // Run: node test/contract.js — the REAL game page talks to the REAL worker code (Groq upstream mocked). Fails on any 400/non-200 or hidden fallback.
 const { chromium } = require("playwright"); const http = require("http"), fs = require("fs"), path = require("path");
 const root = path.join(__dirname, "..");
-const { sceneFx, planFx, scene3dFx } = require("./fixtures.cjs");
+const { sceneFx, planFx, scene3dFx, stepsFx } = require("./fixtures.cjs");
 const groq = (url, opt) => { const b = JSON.parse(opt.body), isScene = /"items"/.test(b.messages[1].content) && !/"timeline"/.test(b.messages[1].content);
-  return Promise.resolve(new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(/3D scene director/.test(b.messages[0].content) ? scene3dFx(b.messages[1].content) : isScene ? sceneFx("كارثة تجريبية للعقد") : planFx()) } }] }))); };
+  return Promise.resolve(new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(/3D scene director/.test(b.messages[0].content) ? scene3dFx(b.messages[1].content) : /film director/.test(b.messages[0].content) ? stepsFx() : isScene ? sceneFx("كارثة تجريبية للعقد") : planFx()) } }] }))); };
 (async () => {
   const realFetch = global.fetch; global.fetch = (u, o) => String(u).includes("api.groq.com") ? groq(u, o) : realFetch(u, o);
   const { default: worker } = await import("../worker/ai-worker.mjs");
@@ -26,6 +26,6 @@ const groq = (url, opt) => { const b = JSON.parse(opt.body), isScene = /"items"/
   console.log(JSON.stringify({ seen, relative, errs, aist }));
   await b.close(); srv.close();
   const modes = new Set(seen.map(x => x.mode)), posts = seen.filter(x => x.mode);
-  if (errs.length || modes.has("scene") || !modes.has("plan") || !modes.has("scene3d") || !/المشهد ثلاثي الأبعاد: ai/.test(aist) || posts.some(x => x.status !== 200 || x.via !== "ai-faz3ah") || relative.length) { console.error("CONTRACT FAIL"); process.exit(1); }
+  if (errs.length || modes.has("scene") || !modes.has("plan") || !modes.has("scene3d") || !modes.has("steps") || !/المشهد ثلاثي الأبعاد: ai/.test(aist) || posts.some(x => x.status !== 200 || x.via !== "ai-faz3ah") || relative.length) { console.error("CONTRACT FAIL"); process.exit(1); }
   console.log("CONTRACT OK: scenarios are local (no scene call), plan is 200 through the worker code");
 })().catch(e => { console.error(e); process.exit(1); });

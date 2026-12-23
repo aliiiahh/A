@@ -11,3 +11,5 @@ exports.scene3dFx = (prompt) => { const m = /It MUST contain: (.*)\./.exec(promp
   objects.forEach(o => { if (!o.st) o.st = PPL.has(o.k) ? "stand" : "idle"; }); objects.push({ k: "man", st: "sweat", x: -3.2, z: 1.2 }, { k: "camel", st: "idle", x: 3.3, z: -1.6 });
   return { place: "desert", time: "day", weather: "clear", focus: 0, objects }; };
 exports.planFx = () => ({ verdict: "logical", comment: "لزّقت الفيوز بالشريط… ورجع النور قبل لا يحسون الضيوف!", understanding: "يلصق الفيوز المفصول بالشريط" });
+// the plan written as acting steps for the film (mode "steps")
+exports.stepsFx = () => ({ steps: [{ do: "stick", a: "tape", b: "wall", rel: "on", cap: "ارمي الشريط" }] });

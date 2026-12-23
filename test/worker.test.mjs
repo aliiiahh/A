@@ -261,3 +261,22 @@ test("announcements: a game that connects shortly after still gets the latest li
   assert.equal(await (await rq("https://w.test/live/ws", { upgrade: "websocket", origin: "https://aliiiahh.github.io" })).text(), "say-all");
   assert.equal((await worker.fetch(new Request("https://w.test/live/ws", { headers: { upgrade: "websocket" } }), {})).status, 503);
 });
+
+/* ===== the plan as acting steps for the 3D film ===== */
+const film = { mode: "steps", room: "f1", sc: { t: "السيارة غرزت في الرمل", s: "في البر" }, cast: ["pickup", "man", "nonsense"], items: [{ n: "حبل" }], text: "اربط السيارة بالعمود واسحبها" };
+test("steps: the film's prompt carries the plan, the set and the fixed vocabulary; the answer is cleaned", async () => {
+  calls.length = 0;
+  reply = () => ok({ steps: [{ do: "attach", a: "Pickup", b: "pole", rel: "to", cap: "اربط السيارة بالعمود" }, { do: "tow", a: "pickup", cap: "واسحبها", say: "<b>x</b>", n: 99, col: "red" }, { do: "nuke", a: "pickup" }], things: [{ n: "pickup", parts: [] }], verdict: "logical" });
+  const r = await post(film, "31.1.1.1"), b = await j(r); assert.equal(r.status, 200, JSON.stringify(b));
+  assert.deepEqual(b.data, { steps: [{ do: "tie", a: "pickup", b: "pole", rel: "beside", cap: "اربط السيارة بالعمود" }, { do: "tow", a: "pickup", n: 9, cap: "واسحبها" }] });
+  const sent = JSON.parse(calls[0].opt.body); assert.match(sent.messages[1].content, /On the set \(kind:state\): pickup man\./); assert.match(sent.messages[1].content, /اربط السيارة بالعمود واسحبها/); assert.match(sent.messages[0].content, /EXACTLY what is written/);
+  assert.equal((await j(await post(film, "31.1.1.1"))).cached, true); assert.equal(calls.length, 1);
+  assert.equal((await post({ mode: "steps", sc: { t: "x" }, text: "" }, "31.1.1.2")).status, 400);
+});
+test("steps: only words he wrote are captions, made-up things are drawn within bounds, nothing usable is refused", () => {
+  const d = { steps: [{ do: "put", a: "penguin", b: "ac", rel: "over", cap: "كلام ما قاله" }, { do: "become", a: "ac" }, { do: "say", cap: "احط بطريق" }], things: [{ n: "penguin", parts: [{ g: "blob", s: [99, 1, 1], p: [0, -5, 0], c: "blue" }, { g: "ball", s: [1, 1], p: [0, 0, 0] }] }, { n: "ghost", parts: [{ g: "box", s: [1, 1, 1], p: [0, 0, 0] }] }] };
+  assert.equal(_test.validSteps(d, { text: "احط بطريق فوق المكيف" }), null);
+  assert.deepEqual(d, { steps: [{ do: "put", a: "penguin", b: "ac", rel: "on" }, { do: "say", cap: "احط بطريق", say: "احط بطريق" }], things: [{ n: "penguin", parts: [{ g: "box", s: [5, 1, 1], p: [0, 0, 0], c: "#b9b2a4" }] }] });
+  assert.equal(_test.validSteps({ steps: [{ do: "nuke" }] }, { text: "x" }), "no usable step"); assert.equal(_test.validSteps({}, { text: "x" }), "no steps");
+  for (const e of _test.EX_STEPS) { const c = JSON.parse(JSON.stringify(e[4])); assert.equal(_test.validSteps(c, { text: e[3] }), null); assert.deepEqual(c, e[4], e[3]); }
+});

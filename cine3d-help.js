@@ -28,7 +28,7 @@ const FIXED=/^(tree|palm|escalator|elevator|manhole|puddle|carpet|traffic_light|
 const BEAST=(k,w)=>/^(pull|take|lift|remove|bring|help|repair|tie)$/.test(k)?(/^(falcon|bird|chicken)$/.test(w||"")?["angry","r"]:["walk","t"])/* (a bird swoops at it: nobody ties a rope to a falcon) */:/^(push|hit|kick|smash|crash|dig|open|bite|cut|chase|roll|throw|shoot)$/.test(k)?["angry","r"]:/^(scare|shout|angry|order|call|say|distract|panic)$/.test(k)?["angry","s"]:/^(eat|drink|mix|cook)$/.test(k)?["eat","n"]:/^(sit|hide|calm|heal|faint|fall|wear|read)$/.test(k)?["sit","n"]:k==="sleep"?["sleep","n"]:["happy","n"];
 function make(X){
  const {F,W,f,H,hc,win,h0,ops,yaw0,fC,opt,cast0,VB,SAY}=X,{face,gaze,pose,walk,hop,holdP,lastP,turnWay,actShot,faceShot,pts3,grpPts,angL,ease,cl,lerp,FW}=CF.K,{posAt,yawAt,stepAt,aim,fitD,goodShot,cue,mkCheck}=CF,ST=W.ST,IN=!!W.env.indoor;
- const cq=A=>A===H?hc:F.cueOf(A),big=A=>A.per?A.I.h*A.I.g.scale.x:A.fp.y1,headOf=(c,t)=>yawAt(c,t)-FW(c.A);
+ const cq=A=>A===H?hc:F.cueOf(A),big=A=>A.per?A.I.h*A.I.g.scale.x*(A.I.gk||1):A.fp.y1,headOf=(c,t)=>yawAt(c,t)-FW(c.A);
  const bump=()=>{W.gen=W.gmax=Math.max(W.gmax||0,W.gen||0)+1};
  /* the set with the hero in it, where he stands now (or will stand, HP): everybody else walks round him */
  const ghost={i:799,k:"man",per:true,ani:false,fam:"person",y:0,riders:[],sup:null,st0:"stand",o:{},w:1};let HP=null;

@@ -1,11 +1,12 @@
 // Run: node --test test/plan.test.mjs
 // What the 3D film understands of a plan: which item, what is done with it, to what, and WHERE it goes (under, on, beside, in front of,
 // behind, between, inside, at the wheel, at the head). From the bug report: «حط اللوح تحت الكفر» must end under the tire.
+import { _test as srv } from "../worker/ai-worker.mjs";
 import test from "node:test"; import assert from "node:assert"; import fs from "node:fs"; import vm from "node:vm";
 
 const ctx = { console, document: { documentElement: { classList: { contains: () => false } }, querySelector: () => null } };
 ctx.window = ctx; vm.createContext(ctx);
-for (const f of ["icons.js", "js/01-data.js", "js/02a-lex.js", "scenespec.js", "js/02b-who.js", "scenebank3d.js", "cine3d-world.js", "cine3d-film.js", "cine3d-moves.js"]) vm.runInContext(fs.readFileSync(new URL("../" + f, import.meta.url), "utf8"), ctx, { filename: f });
+for (const f of ["icons.js", "js/01-data.js", "js/02a-lex.js", "scenespec.js", "js/02b-who.js", "scenebank3d.js", "odds3d.js", "cine3d-world.js", "cine3d-film.js", "cine3d-moves.js", "cine3d-rig.js"]) vm.runInContext(fs.readFileSync(new URL("../" + f, import.meta.url), "utf8"), ctx, { filename: f });
 vm.runInContext("function getItem(id){return D.it.find(i=>i.id===id)||null}", ctx);
 const { CF, SSPEC, D, SCENES3D, LEX } = vm.runInContext("({CF, SSPEC, D, SCENES3D, LEX})", ctx);
 
@@ -58,4 +59,41 @@ test("the actions of 6.1, in the words people use", () => {
     "سبحت في الموية": "swim", "زحفت تحت الطاولة": "crawl", "دفعت الحساب": "pay", "بعت السيارة": "sell", "فجرت الصخرة": "blast", "حلقت شعري": "cut", "حلقت في السما": "fly", "وصلت السلك": "connect", "عالجت المصاب": "heal",
     "دغدغت الضيف": "tickle", "سجلت فيديو": "film", "سويت كبسة": "cook", "سويت نفسي نايم": "sleep", "ride the horse and call the police": "ride,call" };
   assert.deepEqual(Object.keys(V).map(t => t + " ⟶ " + LEX.uniq(t).join()), Object.entries(V).map(([t, w]) => t + " ⟶ " + w));
+});
+
+// ---- 6.2: literally what he wrote, whoever and whatever it names («*»: brought in for the film, it was not in the scene) ----
+function set(title) { const t = Object.keys(SCENES3D).find(x => x.startsWith(title)), spec = SSPEC.forScenario(D.sc.find(s => s.t === t) || { t, s: "" });
+  const W = { A: spec.objects.map((o, i) => ({ i, k: o.k, fam: SSPEC.FAMOF[o.k], per: SSPEC.FAMOF[o.k] === "person", ani: SSPEC.FAMOF[o.k] === "animal", st0: o.st, riders: [] })), spec, hero: null, env: { indoor: /majlis|office|party|mall|workshop|home|kitchen/.test(spec.place) } }; W.focus = W.A[spec.focus | 0]; W.n0 = W.A.length; return W; }
+const nm = (W, A) => !A ? "·" : A.c ? "<" + A.c + ">" : A.k + (A.i >= W.n0 || A.ext ? "*" : "");
+function acted(title, text) { const W = set(title);
+  return CF.readPlan({ text, props: [] }, W, []).map(o => (o.by ? "[" + (typeof o.by === "string" ? o.by : [].concat(o.by).map(b => b.c || b.k).join("+")) + "]" : "") + o.k + (o.tgt ? " " + nm(W, o.tgt) : "") + (o.b ? " ⇄ " + nm(W, o.b) : "") + (o.rel ? " @" + o.rel : "") + (o.th ? " → " + (o.th.k || o.th) : "")).join(" | "); }
+const CAR = "السيارة غرزت", CAKE = "الكيكة طاحت", SAYS = [
+  // from the bug report: the rope goes from the car TO the pole, it is not wound round the car
+  [CAR, "اربط السيارة بالعمود", "tie pickup ⇄ pole*"], [CAR, "أقوم بربط السيارة بالعمود", "tie pickup ⇄ pole*"], [CAR, "بربط العربية في العمود", "tie pickup ⇄ pole*"],
+  [CAR, "اربط السيارة بالعمود ثم أسحبها", "tie pickup ⇄ pole* | pull pickup"], [CAR, "خذ الحبل واربط السيارة بالشجرة", "take | tie pickup ⇄ tree*"],
+  // formal Arabic, Egyptian and Levantine say the same as Saudi
+  [CAR, "أستعين بالجمل ليسحب السيارة", "pull pickup ⇄ camel*"], [CAR, "بدي جيب ونش يسحب السيارة", "pull pickup ⇄ towtruck*"], [CAR, "عايز أجيب ونش يسحب العربية", "pull pickup ⇄ towtruck*"], [CAR, "يجب أن أدفع السيارة", "push pickup"],
+  [CAKE, "حط الكيكة فوق الطاولة", "put cake ⇄ round_table @on"], [CAKE, "ضع الكعكة فوق المائدة", "put cake ⇄ round_table @on"], [AC, "أنزع المكيف من الجدار", "remove ac"],
+  // things act, change and go where he says
+  [CAR, "خليت السيارة ترقص", "dance pickup"], [CAR, "السيارة تطير", "fly pickup"], [CAR, "اقلب السيارة", "flip pickup"], [CAR, "انسخ السيارة", "copy pickup"], [CAR, "جمّد السيارة", "freeze pickup"], [CAR, "حول السيارة إلى ديناصور", "become pickup → dino"],
+  [FRIDGE, "ارميها في المسبح", "throw fridge ⇄ pool*"], [FRIDGE, "ارميها على القرد", "throw fridge ⇄ monkey*"], [FRIDGE, "صغّر الثلاجة وحطها في جيبي", "shrink fridge | put fridge"],
+];
+test("6.2: the plan is acted literally, in Saudi, formal Arabic, Egyptian and Levantine", () => {
+  assert.deepEqual(SAYS.map(([s, t]) => t + " ⟶ " + acted(s, t)), SAYS.map(([, t, w]) => t + " ⟶ " + w));
+});
+test("what the game did not understand is told to the server, with what is on the set and its state", () => {
+  const ask = (s, t) => { const u = CF.unread(D.sc.find(x => x.t.startsWith(s)), t, []); return u; };
+  const a = ask(CAR, "اربط السيارة بالعمود"), b = ask(CAR, "حطيت زلاجة تحت السيارة");
+  assert.deepEqual([...a.miss], []); assert.match(b.miss.join(" "), /زلاجة/); assert.ok(a.cast.every(c => /^[a-z_]+(:[a-z]+)?$/.test(c)), a.cast.join()); assert.ok(a.cast.includes("pickup:stuck"), a.cast.join());
+});
+test("the steps the server writes: every deed of its vocabulary is acted, every thing and helper it can name exists", () => {
+  const { ODD, CRG, WHO, AI } = vm.runInContext("({ODD, CRG, WHO, AI: null})", ctx), W0 = set(CAR);
+  const run = (s, things) => { const W = set(CAR); return CF.readPlan({ text: "سويت شي", props: [], steps: [s], things: things || [] }, W, []); };
+  assert.deepEqual(srv.ACT.do.filter(k => !run({ do: k, a: "pickup", b: "wall", rel: "on", say: "هلا" }).length), []);
+  assert.deepEqual(srv.ACT.extra.split(" ").filter(k => !ODD.has(k)), []); assert.deepEqual(srv.ACT.cast.split(" ").filter(c => !WHO.CAST[c]), []);
+  const kinds = (srv.S3.kinds + " " + srv.ACT.extra + " " + srv.ACT.cast).split(" ").filter(Boolean);
+  assert.deepEqual(kinds.filter(k => { const o = run({ do: "put", a: "pickup", b: k, rel: "beside" })[0]; return !o || !o.b || (o.b.k !== k && o.b.c !== k); }), []);
+  // something nobody has a model for is built from the shapes the server drew
+  const o = run({ do: "put", a: "penguin", b: "pickup", rel: "on" }, [{ n: "penguin", parts: [{ g: "ball", s: [1, 1.4, 1], p: [0, .7, 0], c: "#222222" }] }])[0]; assert.ok(o && o.a && o.b && o.b.k === "pickup");
+  assert.ok(W0.focus && CRG);
 });

@@ -31,13 +31,13 @@ const Case={
 /* ===== AI (real-time scene via the Worker) ===== */
 function err(m,ok){const e=$("#err");e.style.background=ok?"#3a86ff":"#e8404f";e.textContent=m;e.style.display="block";clearTimeout(err.t);err.t=setTimeout(()=>e.style.display="none",6000)}
 window.addEventListener("error",e=>err(String(e.message)));window.addEventListener("unhandledrejection",e=>err(String(e.reason)));
-const enc=v=>({m:v.summary,o:v.outcome,V:v.verdict,U:v.understanding,X:v.text,P:v.props.map(p=>[p.id,p.label,p.icon]),T:v.timeline.filter(t=>!t._act).map(t=>[t.type,t.prop,Math.round(t.x),Math.round(t.y),+t.dur.toFixed(2),t.text,t.fx,t.fy].concat(t.v?[t.v]:[]))});   // [8]: the action (LEX.byK), so every phone acts out the same verb
-const dec=e=>({summary_ar:e.m,outcome:e.o,verdict:e.V,understanding:e.U,text:typeof e.X==="string"?e.X:undefined,props:e.P.map(a=>({id:a[0],label:a[1],icon:a[2]})),timeline:e.T.map(a=>({type:a[0],prop:a[1],x:a[2],y:a[3],dur:a[4],text:a[5],fx:a[6],fy:a[7],v:a[8]||undefined}))});
+const enc=v=>({...(v.steps?{S:v.steps}:{}),...(v.steps&&v.things&&v.things.length?{H:v.things}:{}),m:v.summary,o:v.outcome,V:v.verdict,U:v.understanding,X:v.text,P:v.props.map(p=>[p.id,p.label,p.icon]),T:v.timeline.filter(t=>!t._act).map(t=>[t.type,t.prop,Math.round(t.x),Math.round(t.y),+t.dur.toFixed(2),t.text,t.fx,t.fy].concat(t.v?[t.v]:[]))});   // [8]: the action (LEX.byK), so every phone acts out the same verb
+const dec=e=>({steps:e.S,things:e.H,summary_ar:e.m,outcome:e.o,verdict:e.V,understanding:e.U,text:typeof e.X==="string"?e.X:undefined,props:e.P.map(a=>({id:a[0],label:a[1],icon:a[2]})),timeline:e.T.map(a=>({type:a[0],prop:a[1],x:a[2],y:a[3],dur:a[4],text:a[5],fx:a[6],fy:a[7],v:a[8]||undefined}))});
 const PLC=["شارع","مكتب","مجلس","حفلة","مول","ورشة","كشتة","مطبخ"];   // index = envOf(); the server uses the same names for its Saudi few-shot bank
 const AIDS=()=>Object.keys(SPEC).filter(i=>!i.startsWith("c_")&&!["boom","check","hand","bag","case","pocket","fanny","crown","car","ac","washer","cake","lift","jeep"].includes(i));
 function fitPlan(pl){let t=pl.timeline.slice(),e=enc(Object.assign({},pl,{timeline:t}));const sz=()=>JSON.stringify(e).length;
  for(const ty of["comic_callout","shake","collide","aim","move_to","spin","spray"]){while(sz()>3400){const i=t.map(x=>x.type).lastIndexOf(ty);if(i<0)break;t.splice(i,1);e=enc(Object.assign({},pl,{timeline:t}))}}
- return sz()<=3400?e:null}
+ for(const k of["H","S"])if(sz()>3400)delete e[k];return sz()<=3400?e:null}
 const API="https://ai-faz3ah.ihavetobeali.workers.dev/api/ai";   // Cloudflare Worker (GitHub Pages has no redirects)
 let DEBUG=/[?&]debug=1/.test(location.search)||(()=>{try{return localStorage.getItem("fz_dbg")==="1"}catch(e){return false}})();
 const Gem={why:"",last:"",off:0,dg:null,sent:null,
@@ -57,8 +57,14 @@ const Gem={why:"",last:"",off:0,dg:null,sent:null,
     if(DEBUG)console.warn("AI error:",why);return null}
    this.last="";return j.data}
   catch(e){this.why=src()+": "+(e.name==="AbortError"?"انتهت المهلة":"تعذّر الاتصال");this.last=this.why;this.off=Date.now()+30000;return null}finally{clearTimeout(tm)}},
+ /* the director: the server sees the scenario, all that stands on the set and his words, and writes the steps of the film in the language the
+    engine runs (cine3d-rig.js, direct). readPlan sets them against the game's own reading of the words and takes the one that has it all */
+ sOff:0,async steps(sc,items,text){let u=null;try{if(this.sOff>Date.now()||typeof CF==="undefined"||text.replace(/\s/g,"").length<3)return null;u=CF.unread(sc,text,items.map(i=>({id:i.id,label:i.n,icon:i.sp||i.id})),typeof curZ==="function"?curZ():null)}catch(e){console.warn("unread: "+e.message);return null}
+  if(!u)return null;const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),7000);
+  try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"steps",room:(N.code||"solo").toLowerCase(),sc:{t:sc.t,s:sc.s},cast:u.cast.slice(0,16),items:items.map(i=>({n:i.n})),text:text.slice(0,160)}),signal:ac.signal}),j=await r.json().catch(()=>null);
+   if(!r.ok||!j||!j.ok){this.sOff=Date.now()+(r.status===400?600000:20000);return null}return AI.steps(j.data)}catch(e){this.sOff=Date.now()+20000;return null}finally{clearTimeout(tm)}},
  async plan(sc,items,text){const loc=AI.validate(AI.gen(sc,items,text));if(!loc||loc.timeline.some(x=>x.type==="stamp"))return null;
-  const d=await this.call({mode:"plan",sc:{t:sc.t,s:sc.s},items:items.map(i=>({id:i.id,n:i.n,d:String(i.d||"").slice(0,80)})),text:text.slice(0,120),outcome:loc.outcome,ids:AIDS(),place:PLC[envOf(sc)]||"",empty_plan:text.replace(/\s/g,"").length<3});
+  const film=this.steps(sc,items,text).catch(()=>null),d=await this.call({mode:"plan",sc:{t:sc.t,s:sc.s},items:items.map(i=>({id:i.id,n:i.n,d:String(i.d||"").slice(0,80)})),text:text.slice(0,120),outcome:loc.outcome,ids:AIDS(),place:PLC[envOf(sc)]||"",empty_plan:text.replace(/\s/g,"").length<3});
   if(!d)return null;
   // The model is only a JUDGE: verdict + one Saudi comment + what it understood. Props, timeline and the 3D scene are always local.
   const vd=d.verdict,cm=String(d.comment||"").trim().slice(0,80),un=String(d.understanding||"").trim().slice(0,120);
@@ -66,7 +72,7 @@ const Gem={why:"",last:"",off:0,dg:null,sent:null,
   const bad=vd==="illogical"||vd==="empty_plan",win=/saved|absurd_win/.test(loc.outcome),late=typeof N!=="undefined"&&N.late;
   const force=bad&&win?"chaotic_fail":vd==="logical"&&loc.outcome==="chaotic_fail"&&!late?"absurd_win":null;   // illogical never wins; a logical plan is not marked wrong
   const v=force?AI.validate(AI.gen(sc,items,text,force)):loc;if(!v){this.why="رد غير صالح";return null}
-  this.und=un;v.summary=I18N.en()?v.summary:cm;   /* English players get the local judge line (translated); the AI verdict still decides */v.verdict=vd;v.understanding=un;return v},
+  this.und=un;v.summary=I18N.en()?v.summary:cm;   /* English players get the local judge line (translated); the AI verdict still decides */v.verdict=vd;v.understanding=un;const fs=await film;if(fs)Object.assign(v,fs,{ai:1});return v},
  async scene(){const d=await this.call({mode:"scene",recent:D.sc.slice(-8).map(x=>x.t),ids:AIDS(),place:PLC[Math.floor(Math.random()*PLC.length)]});if(!d)return null;const o=cleanAi(d);if(!o)this.why="رد غير صالح";return o}};
 /* ===== 3D DIRECTOR: the AI writes the disaster as a SceneSpec (real 3D model kinds + states + positions).
    Accepted only after SSPEC.repair() and only if it contains the verified scene's core (the stuck car is stuck, the dallah is spilled…);

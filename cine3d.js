@@ -52,7 +52,7 @@ void main(){
 const V3={T:null,p:null,R:null,gl:null,P:null,
  load(){if(this.T)return Promise.resolve(true);if(this.p)return this.p;
   this.p=new Promise(res=>{const s=document.createElement("script");s.src="vendor/three.min.js";s.onload=()=>{this.T=window.THREE;if(this.T&&typeof MD3!=="undefined")MD3.init(this.T);res(!!this.T)};s.onerror=()=>res(false);document.head.appendChild(s)}).then(ok=>{if(!ok)this.p=null;return ok});return this.p},
- renderer(){const T=this.T;if(this.R)return this.R;try{const cv=document.createElement("canvas"),r=new T.WebGLRenderer({canvas:cv,antialias:false,alpha:false,powerPreference:"high-performance",preserveDrawingBuffer:false});
+ renderer(){const T=this.T;if(this.R)return this.R;try{const cv=document.createElement("canvas"),r=new T.WebGLRenderer({canvas:cv,antialias:false,alpha:false,powerPreference:"high-performance",preserveDrawingBuffer:false});r.localClippingEnabled=true;
   r.setPixelRatio(1);r.setSize(320,180,false);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.NoToneMapping;
   r.setClearColor(0x07070b,1);this.gl=cv;this.R=r;this.pixInit();return r}catch(e){return null}},
  pixInit(){const T=this.T,r=this.R,half=!!(r.capabilities.isWebGL2&&r.extensions.has("EXT_color_buffer_float"));
@@ -131,7 +131,10 @@ function cine(T,plan,sc,opt){
  /* ---- what he brings, builds, writes or dives into himself (cine3d-moves.js): real things of the set, at their real size ---- */
  // the measures of an item, for whoever has to find it a place
  function dims(p){const id=icOf(p)||"bulb",M=typeof ITEM3D!=="undefined"?ITEM3D.make(id):null;return M?{key:M.key,box:M.box,hold:M.hold}:{key:"",box:{x0:-.35,x1:.35,y0:0,y1:.6,z0:-.1,z1:.1},hold:"up"}}
- function thing(o){let I=null;try{I=MD3.inst({k:o.k,st:"idle",seed:o.seed||17,c:o.c,txt:o.txt},W.ctx)}catch(e){}if(!I||I.err)return null;if(o.s)I.g.scale.setScalar(I.g.scale.x*o.s);if(I.R.grow)I.R.grow(1);
+ // (any of the items as a thing of its own, standing there as big as a crate: «كبر الساندويتش», «حول السيارة الى دبدوب»)
+ function itemI(id){if(typeof ITEM3D==="undefined"||!ITEM3D.has(id))return null;const M=ITEM3D.make(id),b=M.box,w=b.x1-b.x0,h=b.y1-b.y0,d=b.z1-b.z0,g=new T.Group(),model=new T.Group(),hold=new T.Group(),s=Math.min(1.9/Math.max(w,d),1.9/h);M.g.traverse(o=>{delete o.userData.nb});M.g.position.set(-(b.x0+b.x1)/2,-b.y0,-(b.z0+b.z1)/2);hold.add(M.g);hold.scale.setScalar(s);model.add(hold);g.add(model);
+  return{o:{},k:"gear",fam:"thing",g,model,layer:new T.Group(),R:{},st:"idle",ph:0,t0:0,h:h*s,top:h*s,emit:[],ctx:W.ctx,bs:1,set(){}}}
+ function thing(o){let I=null;if(/^c_/.test(o.k))I=itemI(o.k);else try{I=MD3.inst({k:o.k,st:"idle",seed:o.seed||17,c:o.c,txt:o.txt,parts:o.parts},W.ctx)}catch(e){}if(!I||I.err)return null;if(o.s)I.g.scale.setScalar(I.g.scale.x*o.s);if(I.R.grow)I.R.grow(1);
   const sl=CW.slabsOf(I),fp=sl.reduce((a,b)=>!b?a:!a?Object.assign({},b):{x0:Math.min(a.x0,b.x0),x1:Math.max(a.x1,b.x1),z0:Math.min(a.z0,b.z0),z1:Math.max(a.z1,b.z1),y0:Math.min(a.y0,b.y0),y1:Math.max(a.y1,b.y1)},null)||{x0:-.5,x1:.5,z0:-.5,z1:.5,y0:0,y1:.1};
   I.g.visible=false;scene.add(I.g);GL.push(I.g);
   return{i:900+(gear.n=(gear.n||0)+1),I,k:o.k,fam:typeof SSPEC!=="undefined"&&SSPEC.FAMOF[o.k]||"thing",gear:true,made:true,board:false,per:false,ani:false,x:0,z:0,y:0,yaw:0,riders:[],sup:null,st0:"idle",o:{k:o.k},sl,fp,top:fp.y1,s0:I.g.scale.x,stc:new Map([["idle",sl]])}}
@@ -139,7 +142,7 @@ function cine(T,plan,sc,opt){
     built when the film needs one, out of sight until he comes, and measured like everybody of the set: he is an actor like any other */
  const HLP=new Map(),SMALL={helicopter:.6,plane:.42,ufo:.75,rocket:.62,balloon:.5};
  function help(key,n){const id=key+"|"+(n||0);if(!HLP.has(id)){let A=null;try{A=mkHelp(key,n||0)}catch(e){console.warn("cast: "+key+" "+e.message)}HLP.set(id,A)}return HLP.get(id)}
- function mkHelp(key,n){const k={crowd:"man",tanker:"truck"}[key]||key,I=MD3.inst({k,st:"idle",x:0,z:0,seed:61+n*37+key.length*13},W.ctx);if(!I||I.err)return null;
+ function mkHelp(key,n){const k={crowd:"man",tanker:"truck",twin:"man"}[key]||key,I=MD3.inst(key==="twin"?{k,st:"stand",x:0,z:0,seed:1,hero:opt.col||0x2f7fd6}:{k,st:"idle",x:0,z:0,seed:61+n*37+key.length*13},W.ctx);if(!I||I.err)return null;
   const fam=I.fam||"cast",per=fam==="person",ani=fam==="animal";if(per)I.set("stand");I.ph=n*.4;
   if(W.env.indoor&&SMALL[key])I.g.scale.setScalar(I.g.scale.x*SMALL[key]);   // (a flyer that comes indoors is a small one)
   let sl=null,fp=null;const add=q=>{sl=CW.uniS(sl,q.sl);fp=CW.uni(fp,q.all)};
@@ -400,7 +403,7 @@ let s=1;const hc=W.hero&&F.cueOf(W.hero.A);
  /* ---- the whole world at time t ---- */
  const hcue=W.hero?F.cueOf(W.hero.A):null;
  // (what a tug adds to a thing is taken off again before the next picture: it must never add up)
- const WB=[];function unwob(){while(WB.length){const [m,x,y,z]=WB.pop();m.position.x-=x;m.position.y-=y;m.rotation.z-=z}}
+ const WB=[];function unwob(){while(CUT.length){const[m,d]=CUT.pop();m.position.x+=d}while(WB.length){const [m,x,y,z]=WB.pop();m.position.x-=x;m.position.y-=y;m.rotation.z-=z}}
  function wobAt(t){(F.wob||[]).forEach(w=>{if(t<w.t0||t>w.t1)return;const m=w.A.I.model,s=w.s||1,up=w.k==="lift",x=w.k==="pull"?Math.sin(t*18)*.03*s:0,y=up?Math.max(0,Math.sin((t-w.t0)*3))*.06*s:0,z=up?0:Math.sin(t*26)*.035*s;m.position.x+=x;m.position.y+=y;m.rotation.z+=z;WB.push([m,x,y,z])})}
  /* what a helper's machine does: its wheels roll by the road it covers, its boom, its beam, its bucket and its flame go where the film sends them */
  const sm01=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
@@ -412,16 +415,24 @@ let s=1;const hc=W.hero&&F.cueOf(W.hero.A);
     R.aim({x:(dx*cs-dz*sn)/s,y:(P[1]-g.position.y)/s,z:(dx*sn+dz*cs)/s,top:e.top!=null?(e.top-g.position.y)/s:undefined},k)}
    else if(kd==="beam"){let L=e.len;if(e.c)L=Math.max(.2,g.position.y-CF.posAt(e.c,t).y-(e.dy||0));R.beam(k*(e.v||1),L/s,(e.r||1.6)/s)}
    else R[kd]((e.v0||0)+((e.v==null?1:e.v)-(e.v0||0))*k)}}
- // ropes: from a hook (or a hand) to a thing: a taut line between two places that move
- const ROPE=(F.ropes||[]).map(r=>{const ge=new T.CylinderGeometry(.045,.045,1,6),m=new T.Mesh(ge,MD3.std({color:r.col||0x6b4a2a}));own.push(ge,m.material);m.userData.nb=1;m.frustumCulled=false;m.visible=false;scene.add(m);return{r,m}}),RA=V(),RB=V(),RU=new T.Vector3(0,1,0);
- function endOf(e,t,v){if(!e.c)return v.set(e.p[0],e.p[1],e.p[2]);const I=e.c.A.I;if(e.a==="hook"&&I.R.hook)return I.R.hook.getWorldPosition(v);if(e.a==="hand"&&I.R.hand)return I.R.hand.getWorldPosition(v);const q=CF.posAt(e.c,t),p=e.p||[0,1,0];return v.set(q.x+p[0],q.y+p[1],q.z+p[2])}
- function ropesAt(t){for(const{r,m}of ROPE){m.visible=t>=r.t0&&t<r.t1;if(!m.visible)continue;[r.a,r.b].forEach(e=>{if(e.c)e.c.A.I.g.updateMatrixWorld(true)});endOf(r.a,t,RA);endOf(r.b,t,RB);const u=Math.min(1,(t-r.t0)/.3);RB.lerpVectors(RA,RB,u);const L=Math.max(.02,RA.distanceTo(RB));
-   m.position.addVectors(RA,RB).multiplyScalar(.5);m.scale.set(1,L,1);m.quaternion.setFromUnitVectors(RU,RB.sub(RA).normalize())}}
- const RID=F.cues.filter(c=>c.A.sup),YUP=new T.Vector3(0,1,0),QA=new T.Quaternion(),QB=new T.Quaternion();
+ // ropes between two places that move: a hook, a hand, or the very point of a thing where it is tied (A, w: there and then, tk). sl: how slack it
+ // hangs, [[when, how much], …] (slack enough, it lies on the ground); tw: when it is pulled tight and hums; snap: when it breaks in two
+ const RN=26,RM4=new T.Matrix4(),RS=new T.Vector3(),RQ=new T.Quaternion(),RP=Array.from({length:RN+1},()=>new T.Vector3());
+ const ROPE=(F.ropes||[]).map(r=>{const ge=new T.CylinderGeometry(.068,.068,1,7),mt=MD3.std({color:0xffffff}),m=new T.InstancedMesh(ge,mt,RN),k0=new T.Color(r.col||0x8a5c34),k1=new T.Color(r.col||0x8a5c34).lerp(new T.Color(0xffe6b8),.34);for(let i=0;i<RN;i++)m.setColorAt(i,i%2?k0:k1);own.push(ge,mt,m);m.userData.nb=1;m.frustumCulled=false;m.castShadow=true;m.visible=false;scene.add(m);return{r,m}}),RA=V(),RB=V(),RU=new T.Vector3(0,1,0);
+ function endOf(e,t,v){if(e.par){e.par.updateWorldMatrix(true,false);return v.copy(e.lo).applyMatrix4(e.par.matrixWorld)}if(e.w)return v.set(e.w[0],e.w[1],e.w[2]);if(!e.c)return v.set(e.p[0],e.p[1],e.p[2]);const I=e.c.A.I;if(e.a==="hook"&&I.R.hook)return I.R.hook.getWorldPosition(v);if(e.a==="hand"&&I.R.hand)return I.R.hand.getWorldPosition(v);const q=CF.posAt(e.c,t),p=e.p||[0,1,0];return v.set(q.x+p[0],q.y+p[1],q.z+p[2])}
+ const slackAt=(r,t)=>{const L=r.sl;if(!L||!L.length)return 0;let v=L[0][1];for(let i=1;i<L.length;i++){if(t>=L[i][0]){v=L[i][1];continue}v=L[i-1][1]+(L[i][1]-L[i-1][1])*sm01((t-L[i-1][0])/(L[i][0]-L[i-1][0]));break}return v};
+ // from P to Q, sagging s in the middle, never under the ground; the slack of it wanders a little on the floor
+ function line(P,Q,s,n0,n1,hum){const dx=Q.x-P.x,dz=Q.z-P.z,l=Math.hypot(dx,dz)||1,n=n1-n0;for(let i=0;i<=n;i++){const u=i/n,k=4*u*(1-u),w=k*(Math.sin(u*9.4)*Math.min(.34,s*.22)+hum*Math.sin(u*Math.PI));RP[n0+i].set(P.x+dx*u-dz/l*w,Math.max(Math.min(P.y,Q.y,.085),P.y+(Q.y-P.y)*u-k*s+hum*k*.5),P.z+dz*u+dx/l*w)}}
+ function ropesAt(t){for(const{r,m}of ROPE){m.visible=t>=r.t0&&t<r.t1;if(!m.visible)continue;[r.a,r.b].forEach(e=>{if(e.c)e.c.A.I.g.updateMatrixWorld(true)});endOf(r.a,t,RA);endOf(r.b,t,RB);const cut=r.snap!=null&&t>=r.snap;let gap=-1;
+   if(cut){// (it breaks: each half whips back and falls to the ground beside what it is tied to)
+    const u=Math.min(1,(t-r.snap)/.62),d=RA.distanceTo(RB),e=1-(1-u)*(1-u),H2=RN>>1;TV.lerpVectors(RA,RB,.5-.16*e);TV.y=Math.max(.075,(RA.y+RB.y)/2+Math.sin(u*Math.PI)*.55-(RA.y+RB.y)/2*u*u);TV2.lerpVectors(RB,RA,.5-.16*e);TV2.y=TV.y;line(RA,TV,.12*e*Math.min(3,d),0,H2,0);line(TV2,RB,.12*e*Math.min(3,d),H2,RN,0);gap=H2}
+   else{const u=r.g0?1:Math.min(1,(t-r.t0)/.3);if(u<1)RB.lerpVectors(RA,RB,u);const q=r.tw!=null&&t>r.tw?t-r.tw:-1;line(RA,RB,slackAt(r,t)*RA.distanceTo(RB),0,RN,q>=0&&q<1.4?.13*Math.exp(-3.6*q)*Math.sin(q*34):0)}
+   for(let i=0;i<RN;i++){const a=RP[i],b=RP[i+1],L=a.distanceTo(b);TV.addVectors(a,b).multiplyScalar(.5);if(i===gap||L<1e-4){RM4.makeScale(1e-5,1e-5,1e-5)}else{TV2.subVectors(b,a).normalize();RQ.setFromUnitVectors(RU,TV2);RM4.compose(TV,RQ,RS.set(1,L*1.12,1))}m.setMatrixAt(i,RM4)}m.instanceMatrix.needsUpdate=true}}
+ const RID=F.cues.filter(c=>c.A.sup&&!c.supT),YUP=new T.Vector3(0,1,0),QA=new T.Quaternion(),QB=new T.Quaternion();
  const healAt=t=>{const M=F.meter;if(intro||!M.length)return 1;let v=M[0][1],p=v;for(const m of M)if(m[0]<=t){p=v;v=t-m[0]<1.1?p+(m[1]-p)*(k=>k*k*(3-2*k))((t-m[0])/1.1):m[1]}return Math.max(.3,Math.min(1.25,.3+.7*v/9))};
  function actAt(t){const hl=healAt(t);
   unwob();
-  for(const c of F.cues){const A=c.A,I=A.I,p=CF.posAt(c,t);I.g.position.set(p.x,p.y,p.z);if(A.sup||c.ride)I.g.rotation.set(0,CF.yawAt(c,t),0);else I.g.rotation.y=CF.yawAt(c,t);
+  for(const c of F.cues){const A=c.A,I=A.I,p=CF.posAt(c,t);I.g.position.set(p.x,p.y,p.z);if(A.sup||c.ride||c.tf)I.g.rotation.set(0,CF.yawAt(c,t),0);else I.g.rotation.y=CF.yawAt(c,t);
    if(c.shr){A.s0=A.s0||I.g.scale.x;I.g.scale.setScalar(A.s0*(1-.84*sm01((t-c.shr[0])/(c.shr[1]-c.shr[0]))))}                  // (up the beam it goes, smaller and smaller)
    if(c.bob)I.g.position.y+=Math.sin(t*1.9)*c.bob;                                        // (what hangs in the air is never quite still)
    if(c.hid){I.g.visible=!c.hid.some(h=>t>=h[0]&&t<h[1]);if(!I.g.visible)continue}   // (he is away: at home, at the shop…)
@@ -447,11 +458,32 @@ let s=1;const hc=W.hero&&F.cueOf(W.hero.A);
   for(const c of RID){const A=c.A,S=A.sup,a=S.I.anim;const kf=c.off?Math.max(0,Math.min(1,1-(t-c.offT+.5)/.2)):1;if(!a||!(a.slip||a.shake)||!kf)continue;/* (he lets go of it as he jumps) */const m=S.I.model,g=A.I.g,sg=S.I.g,ya=g.rotation.y,sy=sg.rotation.y;
    TV.copy(g.position).sub(sg.position).applyAxisAngle(YUP,-sy).applyEuler(m.rotation).add(m.position).applyAxisAngle(YUP,sy).add(sg.position);g.position.lerp(TV,kf);
    QA.setFromAxisAngle(YUP,sy).multiply(QB.setFromEuler(m.rotation)).multiply(QB.setFromAxisAngle(YUP,ya-sy));g.quaternion.slerp(QA,kf)}
-  wobAt(t);for(const c of RDS)for(const r of c.ride){const k=Math.min(r.t1>r.t0?sm01((t-r.t0)/(r.t1-r.t0)):t>=r.t0?1:0,r.t3>r.t2?1-sm01((t-r.t2)/(r.t3-r.t2)):t<=r.t3?1:0);if(k>0)onIt(c,r.c,k,t,r.seat)}
+  shapeAt(t);if(TIN.length)tintsAt(t);wobAt(t);for(const c of RDS)for(const r of c.ride){const k=Math.min(r.t1>r.t0?sm01((t-r.t0)/(r.t1-r.t0)):t>=r.t0?1:0,r.t3>r.t2?1-sm01((t-r.t2)/(r.t3-r.t2)):t<=r.t3?1:0);if(k>0)onIt(c,r.c,k,t,r.seat)}
   for(const c of HLD){const h=c.held;if(t>=h.t2||!c.A.I.g.visible)continue;const R=h.c.A.I.R,g=c.A.I.g;h.c.A.I.g.updateMatrixWorld(true);R.hand.getWorldPosition(TV);R.handL.getWorldPosition(VP);VP.add(TV).multiplyScalar(.5);VP.y+=h.up;
    if(t<=h.t1)g.position.copy(VP);else{const k=sm01((t-h.t1)/(h.t2-h.t1)),q=c.P[c.P.length-1];g.position.set(VP.x+(q.x-VP.x)*k,VP.y+(q.y-VP.y)*k,VP.z+(q.z-VP.z)*k)}}
   if(ROPE.length)ropesAt(t)}
+ /* a thing turned over, blown up, shrunk… (c.tf), turned into another (c.skin) or cut in two (c.cut): done to the whole of it, last of all */
+ const TQ1=new T.Quaternion(),TQ2=new T.Quaternion(),XA=new T.Vector3(1,0,0),ZA=new T.Vector3(0,0,1),TO=V();
+ const SHP=F.cues.filter(c=>c.tf&&c.tf.length||c.skin||c.cut||c.wk);
+ SHP.forEach(c=>{const g=c.A.I.g;if(c.skin){const q=c.skin.A.I.g;scene.remove(q);const k=q.scale.x/(c.A.s0||g.scale.x||1);q.scale.setScalar(k);q.position.set(0,0,0);q.rotation.set(0,0,0);q.visible=false;g.add(q);c.sg=q}
+  if(c.cut){const m=c.A.I.model,tw=m.clone(true),pl=[new T.Plane(),new T.Plane()];[m,tw].forEach((M,i)=>M.traverse(o=>{if(!o.isMesh)return;const f=x=>{const y=x.clone();y.onBeforeCompile=x.onBeforeCompile;y.customProgramCacheKey=x.customProgramCacheKey;y.userData.keep=0;y.side=T.DoubleSide;y.clippingPlanes=[pl[i]];y.clipShadows=true;own.push(y);return y};o.material=Array.isArray(o.material)?o.material.map(f):f(o.material)}));tw.visible=false;g.add(tw);c.tw=tw;c.pl=pl}});
+ function shapeAt(t){for(const c of SHP){const A=c.A,I=A.I,g=I.g;if(!g.visible)continue;
+  if(c.sg){const on=t>=c.skin.t;c.sg.visible=on;I.model.visible=!on;if(on){const u=Math.min(1,(t-c.skin.t)/.45),e=1+2.7*Math.pow(u-1,3)+1.7*Math.pow(u-1,2);c.sg.scale.setScalar((c.sg.k0=c.sg.k0||c.sg.scale.x)*Math.max(.05,e));for(const x of I.emit)if(x&&x.s1!=null)x.s=0}}
+  if(c.wk&&I.R.wheels){const k=1+(c.wk.k-1)*sm01((t-c.wk.t)/c.wk.d);I.R.wheels.forEach(w=>w.scale.setScalar(k));g.position.y+=(I.R.wr||.6)*(k-1)*g.scale.y*.92}
+  const v=CF.tfAt(c,t);if(!v&&A.k0)g.scale.setScalar(A.k0);if(v){const S=c.S;let st=A.st0;for(const q of S)if(q.t<=t)st=q.v;const sl=c.skin&&t>=c.skin.t?c.skin.A.sl:A.per?W.poseSl(I,(CF.stepAt(c.Q,t)||{v:"stand"}).v):A.ani?W.stateSl(A,(CF.stepAt(c.Q,t)||{v:A.st0}).v):W.stateSl(A,st),o=CF.tfSl(sl,v).o;
+   const k=c.shr||c.on&&(A.gear||c.pop)?g.scale.x:(A.k0=A.k0||g.scale.x);g.scale.set(k*v.s[0],k*v.s[1],k*v.s[2]);g.position.add(TO.set(o[0],o[1],o[2]).applyAxisAngle(YUP,g.rotation.y));
+   if(v.rx||v.rz){TQ1.setFromAxisAngle(YUP,CF.yawAt(c,t)).multiply(TQ2.setFromAxisAngle(XA,v.rx)).multiply(TQ2.setFromAxisAngle(ZA,v.rz));g.quaternion.copy(TQ1)}}
+  if(c.cut){const u=sm01((t-c.cut.t)/c.cut.d),on=t>=c.cut.t,m=I.model,tw=c.tw;tw.visible=on&&m.visible;if(on){tw.position.copy(m.position);tw.quaternion.copy(m.quaternion);tw.scale.copy(m.scale);const d=c.cut.w*u/(g.scale.x||1);m.position.x-=d;tw.position.x+=d;g.updateMatrixWorld(true);
+    TO.set(1,0,0).applyQuaternion(g.quaternion);const e=TO.dot(g.position);c.pl[0].normal.copy(TO).negate();c.pl[0].constant=e-c.cut.w*u;c.pl[1].normal.copy(TO);c.pl[1].constant=-(e+c.cut.w*u);CUT.push([m,d])}else{c.pl[0].normal.set(0,1,0);c.pl[0].constant=99}}}}
+ const CUT=[];
  const HLD=F.cues.filter(c=>c.held);
+ /* a coat of paint that runs over the thing from one end to the other */
+ const TIN=(F.tints||[]).map(q=>{const U={uTC:{value:new T.Color(q.col)},uTF:{value:-99},uTD:{value:new T.Vector3(1,0,0)}},g=q.A.I.g;g.traverse(o=>{if(!o.isMesh||o.userData.nt)return;const f=x=>{if(x.transparent&&x.opacity<.5||x.isShaderMaterial)return x;const y=x.clone(),b=x.onBeforeCompile,key=x.customProgramCacheKey&&x.customProgramCacheKey!==T.Material.prototype.customProgramCacheKey?x.customProgramCacheKey():"";y.userData=Object.assign({},x.userData,{keep:0});if(x.clippingPlanes)y.clippingPlanes=x.clippingPlanes;
+   y.onBeforeCompile=(s,r)=>{if(b)b.call(x,s,r);Object.assign(s.uniforms,U);s.vertexShader="varying vec3 vTP;\n"+s.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\n vTP=(modelMatrix*vec4(position,1.)).xyz;");
+    s.fragmentShader="varying vec3 vTP;uniform vec3 uTC;uniform float uTF;uniform vec3 uTD;\n"+s.fragmentShader.replace("#include <color_fragment>","#include <color_fragment>\n{float tl=dot(diffuseColor.rgb,vec3(.299,.587,.114)),te=dot(vTP,uTD)+sin(vTP.y*5.)*.12+sin(vTP.x*3.+vTP.z*4.)*.08;diffuseColor.rgb=mix(diffuseColor.rgb,uTC*(.3+.8*tl)+.04*tl,step(te,uTF)*.94);}")};
+   y.customProgramCacheKey=()=>"tint"+key;own.push(y);return y};o.material=Array.isArray(o.material)?o.material.map(f):f(o.material)});
+  return{q,U}});
+ function tintsAt(t){for(const{q,U}of TIN){const g=q.A.I.g;if(t<q.t0){U.uTF.value=-999;continue}const s=q.dir||1,b=W.box(q.A),u=Math.min(1,(t-q.t0)/(q.t1-q.t0)),c=g.position.x*s,h=Math.max(b.hx,b.hz)+.6;U.uTD.value.set(s,0,0);U.uTF.value=u>=1?999:c-h+2*h*u}}
  /* somebody riding: however the car leans, sinks, rocks or skids (or the beast's back heaves), he goes with it. The film knows where he sits on it as it
     stands at rest; what the model does on top of that is added here (k: how far he is on it, while he is still leaping) */
  const RDS=F.cues.filter(c=>c.ride&&c.ride.length),EU=new T.Euler(),VP=V();
@@ -465,7 +497,7 @@ let s=1;const hc=W.hero&&F.cueOf(W.hero.A);
   if(hcue){const R=W.hero.A.I.R;if(R.phone&&ITM.some(x=>x.g.visible))R.phone.visible=false;if(R.box)R.box.visible=false}
   camAt(t);
   ITM.forEach(x=>itemAt(x,t));
-  patches.forEach(q=>{if(q.g)q.g.visible=t>=q.p.t&&!(F.patchEnd&&t>=F.patchEnd)});
+  patches.forEach(q=>{if(q.g)q.g.visible=t>=q.p.t&&!(F.patchEnd&&t>=F.patchEnd&&!q.p.keep)&&!(q.p.t1&&t>=q.p.t1)});
   fxAt(t);
   if(F.dim&&F.dim.length&&W.env.dim){let k=F.dim[0][1];for(let i=0;i<F.dim.length;i++){const a=F.dim[i],b=F.dim[i+1];if(t>=a[0]){k=b&&t<b[0]?a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]):a[1]}}W.env.dim(k)}
   W.env.update(t);fx.update(t)}
@@ -576,7 +608,7 @@ let s=1;const hc=W.hero&&F.cueOf(W.hero.A);
   audit(step){step=step||.2;const bad=[],end=intro?F.acted+1.2:F.dur,hA=W.hero&&W.hero.A,acts=[...new Set(W.A.concat(hA?[hA]:[],F.gear||[],F.cues.map(c=>c.A)))],add=s=>{if(bad.length<60)bad.push(s)};
    const cof=A=>F.cues.find(c=>c.A===A),offd=(A,t)=>{const c=cof(A);return c&&c.off&&t>=c.offT-.12};
    let tt0=0;const skip=(a,b)=>CW.FLAT.test(a.k)||CW.FLAT.test(b.k)||a.sup===b&&!offd(a,tt0)||b.sup===a&&!offd(b,tt0)||!!a.sup&&a.sup===b.sup&&!offd(a,tt0)&&!offd(b,tt0);
-   const slb=A=>{const g=A.I.g;if((A.gear||A.help||A===hA||(cof(A)||{}).gone)&&!g.visible)return[];return CW.slabsOf(A.I).map((q,k)=>q?Object.assign(CW.obbR(q,g.position.x,g.position.z,g.rotation.y,0,g.position.y),{k}):null).filter(Boolean)};
+   const slb=A=>{const g=A.I.g;if((A.gear||A.help||A===hA||(cof(A)||{}).gone||(cof(A)||{}).on)&&!g.visible)return[];return CW.slabsOf(A.I).map((q,k)=>q?Object.assign(CW.obbR(q,g.position.x,g.position.z,g.rotation.y,0,g.position.y),{k}):null).filter(Boolean)};
    // anyone going somewhere goes head first (an animal is built looking +x, a person +z): no crab-walking, no moonwalking
    const PV=new Map();
    for(let tt=0;tt<=end+1e-6;tt+=step){evalAt(tt);tt0=tt;const at=" @"+tt.toFixed(1),cp=cam.position;
@@ -586,7 +618,7 @@ let s=1;const hc=W.hero&&F.cueOf(W.hero.A);
      if(c<.5)add((A===hA?"hero":A.k)+(c<-.5?" moves backwards":" moves sideways")+" "+c.toFixed(2)+at)});
     if(!isFinite(cp.x+cp.y+cp.z))add("camera NaN"+at);if(cp.y<.3)add("camera under the floor"+at);
     const S=new Map();acts.forEach(A=>S.set(A,slb(A)));
-    for(const A of acts){if(!isFinite(A.I.g.position.x+A.I.g.position.y+A.I.g.position.z))add("NaN "+A.k+at);if(A.per&&A.I.g.position.y<-.03)add("under the floor "+A.k+at);
+    for(const A of acts){if(!isFinite(A.I.g.position.x+A.I.g.position.y+A.I.g.position.z))add("NaN "+A.k+at);if(A.per&&A.I.g.position.y<-.03&&!acts.some(B=>/^(sea|pool|hole)$/.test(B.k)&&Math.abs(B.I.g.position.x-A.I.g.position.x)<(B.fp?B.fp.x1:3)&&Math.abs(B.I.g.position.z-A.I.g.position.z)<(B.fp?B.fp.z1:3)))add("under the floor "+A.k+at);
      for(const q of S.get(A))if(q.y0<cp.y&&cp.y<q.y1&&W.cdist(q,cp.x,cp.z)<-.02){add("camera inside "+A.k+at);break}}
     for(let i=0;i<acts.length;i++)for(let j=i+1;j<acts.length;j++){const a=acts[i],b=acts[j];if(skip(a,b))continue;{const e=(x,y)=>{const c=cof(x);return!!c&&!!c.eng&&!!c.engT&&tt>=c.eng[0]&&tt<=c.eng[1]&&c.engT.includes(y)||!!c&&!!c.engs&&c.engs.some(q=>tt>=q[0]&&tt<=q[1]&&q[2].includes(y))};if(e(a,b)||e(b,a))continue}
      if(a.gear||b.gear){const G=a.gear?a:b,o=a.gear?b:a,c=cof(G);if(!G.I.g.visible||o===hA&&(G.board||c.eng&&tt>=c.eng[0]&&tt<=c.eng[1]))continue}   // (he is on it)
@@ -604,14 +636,16 @@ let s=1;const hc=W.hero&&F.cueOf(W.hero.A);
    const col=it&&it.it.p.c!=null?it.it.p.c:null;p.col=p.kind==="sew"?0xe8423f:p.kind==="tape"?(col!=null?BK3.mixC(col,0xaab4c8,.6):0xaab4c8):p.kind==="cover"?(col!=null?col:0xa83232):col!=null&&!/rope/.test(it.id)?BK3.mixC(col,0xb88a4c,.25):0xa8743c;
    if(p.kind==="cover"){const w=p.A.per?p.A:(p.A.riders||[]).find(r=>r.per);if(w){const z=CF.posAt(F.cueOf(w),p.t);p.slim=W.A.some(B=>B!==w&&B!==w.sup&&!CW.FLAT.test(B.k)&&W.box(B).y0<1.2&&W.cdist(W.box(B),z.x,z.z)<.95)}}
    q.g=PATCH.make(p,p.A,CF.yawAt(c,p.t),own)}catch(e){console.warn("patch: "+e.message)}});patches.forEach(o=>{if(o.g)o.g.visible=false})}
+ // (where a rope is tied: that very point of the thing, as it stands when the knot is made)
+ (F.ropes||[]).forEach(r=>[r.a,r.b].forEach(e=>{if(!e.A||!e.w)return;try{actAt(e.tk+.02);const I=e.A.I,par=e.A.per?I.R.spine:I.model;par.updateWorldMatrix(true,false);e.lo=par.worldToLocal(new T.Vector3(e.w[0],e.w[1],e.w[2]));e.par=par}catch(q){console.warn("rope: "+q.message)}}));
  // (what is put on a thing: its real top just when it lands there, whatever moment is looked at first)
  ITM.forEach(x=>{if(x.M)x.it.keys.forEach(k=>{if(k.m!=="at"||!k.T||!(k.rs||k.pr)||k.T.per||k.t>1e8)return;try{actAt(k.t+(k.d||.24));if(k.T.I.model){k.T.I.model.updateWorldMatrix(true,false);k.mi=k.T.I.model.matrixWorld.clone().invert()}if(k.rs&&k.p)k.ry=topUnder(k.T,x,k,new T.Vector3(k.p[0],k.p[1],k.p[2]))}catch(e){console.warn("top: "+e.message)}})});
  try{planLabels()}catch(e){console.warn("labels: "+e.message)}
  evalAt(0);return api}
 /* stretch or squeeze a compiled film in time (it must last 10–50 s) */
-function rescale(F,k){const s=x=>x>1e8?x:x*k;F.cues.forEach(c=>{c.P.forEach(p=>p.t=s(p.t));c.Y.forEach(y=>{y.t=s(y.t);y.d*=Math.min(1,k)});c.Q.forEach(q=>q.t=s(q.t));c.S.forEach(q=>{q.t=s(q.t)});if(c.on)c.on=c.on.map(s);if(c.eng)c.eng=c.eng.map(s);if(c.engs)c.engs=c.engs.map(q=>[s(q[0]),s(q[1]),q[2]]);if(c.offT!=null)c.offT=s(c.offT);if(c.shr)c.shr=c.shr.map(s);if(c.hid)c.hid=c.hid.map(h=>h.map(s));if(c.grow)c.grow=c.grow.map(s);if(c.roll!=null)c.roll=s(c.roll);if(c.held){c.held.t1=s(c.held.t1);c.held.t2=s(c.held.t2)}if(c.hush)c.hush=c.hush.map(s);if(c.ride)c.ride.forEach(r=>{for(const k of['t0','t1','t2','t3'])r[k]=s(r[k])});if(c.X)c.X.forEach(x=>{x.t0=s(x.t0);x.t1=s(x.t1)})});(F.ropes||[]).forEach(r=>{r.t0=s(r.t0);r.t1=s(r.t1)});
+function rescale(F,k){const s=x=>x>1e8?x:x*k;F.cues.forEach(c=>{c.P.forEach(p=>p.t=s(p.t));c.Y.forEach(y=>{y.t=s(y.t);y.d*=Math.min(1,k)});c.Q.forEach(q=>q.t=s(q.t));c.S.forEach(q=>{q.t=s(q.t)});if(c.on)c.on=c.on.map(s);if(c.eng)c.eng=c.eng.map(s);if(c.engs)c.engs=c.engs.map(q=>[s(q[0]),s(q[1]),q[2]]);if(c.offT!=null)c.offT=s(c.offT);if(c.shr)c.shr=c.shr.map(s);if(c.hid)c.hid=c.hid.map(h=>h.map(s));if(c.grow)c.grow=c.grow.map(s);if(c.roll!=null)c.roll=s(c.roll);if(c.held){c.held.t1=s(c.held.t1);c.held.t2=s(c.held.t2)}if(c.hush)c.hush=c.hush.map(s);if(c.supT)c.supT=s(c.supT);if(c.tf)c.tf.forEach(q=>{q.t=s(q.t);q.d*=k});for(const q of[c.skin,c.cut,c.wk])if(q){q.t=s(q.t);if(q.d)q.d*=k}if(c.ride)c.ride.forEach(r=>{for(const k of['t0','t1','t2','t3'])r[k]=s(r[k])});if(c.X)c.X.forEach(x=>{x.t0=s(x.t0);x.t1=s(x.t1)})});(F.ropes||[]).forEach(r=>{r.t0=s(r.t0);r.t1=s(r.t1);if(r.tw!=null)r.tw=s(r.tw);if(r.snap!=null)r.snap=s(r.snap);if(r.sl)r.sl=r.sl.map(q=>[s(q[0]),q[1]]);[r.a,r.b].forEach(e=>{if(e.tk!=null&&!e.done)e.tk=s(e.tk)})});
  (F.items||[]).forEach(it=>it.keys.forEach(q=>{q.t=s(q.t);if(q.t1!=null)q.t1=s(q.t1)}));F.fx.forEach(e=>{e.t0=s(e.t0);e.t1=s(e.t1)});F.shots.forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1);if(q.len)q.len*=k;if(q.key)q.key=q.key.map(s)});(F.cards||[]).forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1)});
  F.caps.forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1)});F.pops.forEach(q=>q.t=s(q.t));F.bubs.forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1)});(F.tags||[]).forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1)});
  F.meter.forEach(q=>q[0]=s(q[0]));F.sfx.forEach(q=>q.t=s(q.t));F.slow.forEach(q=>{q[0]=s(q[0]);q[1]=s(q[1])});(F.dim||[]).forEach(q=>q[0]=s(q[0]));F.flash.forEach(q=>q[0]=s(q[0]));F.shk.forEach(q=>q[0]=s(q[0]));
- (F.patches||[]).forEach(q=>q.t=s(q.t));(F.wob||[]).forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1)});if(F.stamp)F.stamp.t=s(F.stamp.t);if(F.clap)F.clap=[0,F.clap[1]];if(F.patchEnd)F.patchEnd=s(F.patchEnd);
+ (F.tints||[]).forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1)});(F.patches||[]).forEach(q=>{q.t=s(q.t);if(q.t1)q.t1=s(q.t1)});(F.wob||[]).forEach(q=>{q.t0=s(q.t0);q.t1=s(q.t1)});if(F.stamp)F.stamp.t=s(F.stamp.t);if(F.clap)F.clap=[0,F.clap[1]];if(F.patchEnd)F.patchEnd=s(F.patchEnd);
  F.hit=s(F.hit);F.acted=s(F.acted);F.dur=s(F.dur)}
