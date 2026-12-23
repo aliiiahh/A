@@ -422,7 +422,7 @@ function MORE(E){
    if(!L.length)return null;const tE=Math.max(...L.map(q=>q.te));return{bad:clean(L.map(q=>q.c),t0,tE),t0,tE,L}});if(!r)return false;
   const {t0,L}=r,c=L[0].c,te=Math.min(r.tE,t0+3.4);if(L[0].A.per)F.bub(t0+.1,t0+1.5,L[0].A,"مع السلامة!");follow(c,t0,te,30,1.1);
   L.forEach(q=>{q.c.on=[q.c.on?q.c.on[0]:0,te-.02];q.c.gone=1;const i=W.A.indexOf(q.A);if(i>=0)W.A.splice(i,1)});bump();X.t=te;return true}
- return{E:Object.assign(E,{word,contact,load,carry,loosen,settled,shift,headroom,tug,fxOf,act,overhead,towPlace,pullRoom,gapTo,leave,overhangs:OVER}),step(op,oi){const t0=X.t,l=F.caps[F.caps.length-1];let cap=null;if(op.cap||!l){cap={t0,t1:0,txt:op.cap||"",ic:null};F.caps.push(cap)}
+ return{E:Object.assign(E,{word,withHim,contact,load,carry,loosen,settled,shift,headroom,tug,fxOf,act,overhead,towPlace,pullRoom,gapTo,leave,overhangs:OVER}),step(op,oi){const t0=X.t,l=F.caps[F.caps.length-1];let cap=null;if(op.cap||!l){cap={t0,t1:0,txt:op.cap||"",ic:null};F.caps.push(cap)}
   const ok=op.k==="come"?E.come(op,oi):op.k==="leave"?leave(op,oi):op.k==="go"?act(Object.assign({},op,{k:"glance",auto:0}),oi):act(op,oi);
   if(!ok)return false;(cap||l).t1=X.t;X.prev=op;return true}}}
 return{make,HELLO,CRY,HORN,CREW,FIXED}})();

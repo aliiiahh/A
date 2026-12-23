@@ -118,6 +118,12 @@ async function watch(part) {
     heft("الثلاجة", "ناديت العامل يحط الثلاجة فوق السيارة", null, "worker", "fridge", "sedan");
     heft("السيارة غرزت", "جا العملاق ورمى السيارة في البحر", null, "giant", "pickup", "sea");
     heft("الثلاجة", "سويت شي ما ينفهم", [{ do: "put", a: "fridge", b: "car", rel: "on", by: "worker" }], "worker", "fridge", "sedan");
+    // (and what is done to a thing shows on it, whoever does it: it melts, freezes, turns into something else; into the hole he goes)
+    const done = (t, text, steps, ks) => { const v = film(titles.find(x => x.startsWith(t)), Object.assign({ outcome: "saved", props: [], text }, steps ? { steps, ai: 1 } : {})); if (!v) return; const O = v.film.ops, a = v.audit(.2); if (O.map(o => o.k + ":" + (o.rig || "")).filter(k => ks.includes(k)).length !== ks.length) bad.push(text + ": " + O.map(o => o.k + ":" + (o.rig || "")).join(" ")); else if (v.film.tries.some(t => t.rig && !t.ok)) bad.push(text + ": not shown"); const f = v.W.focus, c = v.film.cueOf(f); if (/ذوب/.test(text) && f.fp.y1 > 1.5) bad.push(text + ": it did not melt"); if (/حول/.test(text) && !c.skin) bad.push(text + ": it is what it was"); if (/جمد/.test(text) && !v.film.tints.some(t => t.A === f && t.col === 0xa8e4ff)) bad.push(text + ": no ice"); if (a.length) bad.push(text + ": " + a[0]); };
+    done("الكيكة طاحت", "استدعيت تنين يذوب الكيكة", [{ do: "come", by: "dragon", cap: "استدعيت تنين" }, { do: "melt", a: "cake", cap: "يذوب الكيكة" }], ["melt:act"]);
+    done("السيارة غرزت", "الروبوت حول السيارة إلى ديناصور", [{ do: "become", a: "pickup", b: "dino", by: "robot", cap: "الروبوت حول السيارة" }], ["become:works"]);
+    done("الثلاجة", "جا الجني وجمد الثلاجة", null, ["freeze:works"]);
+    done("الجوال طاح", "خليت البطريق ينزل البالوعة ويجيب الجوال ويحطه فوق الكرسي", [{ do: "come", by: "penguin", cap: "خليت البطريق" }, { do: "enter", b: "manhole", cap: "ينزل البالوعة" }, { do: "lift", a: "phone", cap: "ويجيب الجوال" }, { do: "put", a: "phone", b: "chair", rel: "on", cap: "ويحطه فوق الكرسي" }], ["enter:act", "lift:act", "put:act"]);
     ["جمدت نفسي", "لونت نفسي احمر", "ذوبت نفسي"].forEach((x, i) => run("السيارة غرزت", null, x, i, 1));
   }
 
