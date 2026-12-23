@@ -52,7 +52,7 @@ function make(X){
  const nextOf=(c,oi)=>{for(let i=oi+1;i<ops.length;i++)if(ops[i].by&&ops[i].k!=="leave"&&isBy(ops[i].by,c))return ops[i];return null};
  // what it is done to (nothing named: the problem itself; nobody does anything to himself)
  function light(T){return!FIXED.test(T.k)&&!T.sup&&!T.riders.some(r=>r.per||r.ani)&&!T.help&&!T.per&&!T.ani}
- const vOf=(op,T,D)=>/^(lift|take|remove)$/.test(op.k)&&T&&!T.per&&!T.ani?Object.assign({},VB[op.k]||VB.use,{p:topOf(T)-(T.y||0)>1.75*Math.max(...D.map(A=>A.I.g.scale.x))-.4?"give":"put",gap:light(T)&&D.some(A=>STRONG.test(A.help))?.36:0}/* (whoever is going to lift it over his head leaves it room to go up past him) */):VB[op.k]||VB.use;
+ const vOf=(op,T,D)=>/^(lift|take|remove)$/.test(op.k)&&T&&!T.per&&!T.ani?Object.assign({},VB[op.k]||VB.use,{p:topOf(T)-(T.y||0)>1.75*Math.max(...D.map(A=>A.I.g.scale.x))-.4?"give":"put",gap:light(T)&&D.some(A=>STRONG.test(A.help))?.36:T.k==="tent"?.36:0}/* (whoever is going to lift it over his head leaves it room to go up past him; a tent leans out at its foot) */):VB[op.k]||VB.use;
  function tgt(op,D){let T=null;if(op&&op.to){T=op.to.i!=null?cast0[op.to.i]:here(op.to.c)[0]||null;if(T&&!inFilm(T))T=null}const V=op&&(VB[op.k]||VB.use);if(!T&&(!V||V.m!=="self"))T=f;if(T&&D&&D.includes(T))T=D.includes(f)?null:f;return T}
  /* ---------- where ---------- */
  const hands=V=>/^(touch|give|near)$/.test(V.m),turned=sl=>sl.map(b=>b&&{x0:-b.z1,x1:-b.z0,z0:b.x0,z1:b.x1,y0:b.y0,y1:b.y1});
