@@ -52,7 +52,7 @@ function trot(c,t){const P=c.P,key=P.length+"|"+P[P.length-1].t+"|"+c.Y.length;i
  if(g){const K=g.K,k=K.find(q=>t<q.t1)||K[K.length-1],u=cl((t-k.t0)/((k.t1-k.t0)||1),0,1),e=k.b.ez?ease(u):k.b.eo?1-(1-u)*(1-u):u,px=lerp(k.a.x,k.b.x,e),pz=lerp(k.a.z,k.b.z,e),yw=yawAt(c,t),cs=Math.cos(yw),sn=Math.sin(yw);
   TROT.s=lerp(k.s0,k.s1,e)/sc;TROT.S=g.S/sc;TROT.run=g.run;TROT.v=(k.s1-k.s0)/((k.t1-k.t0)||1)/sc;const o={x:0,z:0};
   TROT.at=(d,x,z)=>{d*=sc;let q=K[0];for(const w of K){q=w;if(d<=w.s1+1e-9)break}const w=cl((d-q.s0)/((q.s1-q.s0)||1),0,1),tt=q.t0+(q.t1-q.t0)*(q.b.ez?unease(w):q.b.eo?1-Math.sqrt(Math.max(0,1-w)):w),ya=yawAt(c,d<=0?g.t0:d>=g.S?g.t1:tt),ca=Math.cos(ya),sa=Math.sin(ya);
-   const wx=lerp(q.a.x,q.b.x,w)+(x*ca+z*sa)*sc-px,wz=lerp(q.a.z,q.b.z,w)+(-x*sa+z*ca)*sc-pz;o.x=(wx*cs-wz*sn)/sc;o.z=(wx*sn+wz*cs)/sc;return o};
+   const wx=lerp(q.a.x,q.b.x,w)+(x*ca+z*sa)*sc-px,wz=lerp(q.a.z,q.b.z,w)+(-x*sa+z*ca)*sc-pz;o.x=(wx*cs-wz*sn)/sc;const sd=(wx*sn+wz*cs)/sc-z;o.z=z+.5*Math.tanh(sd/.5);return o};/* (round a sharp corner a long beast crosses its legs, it does not fling them out sideways) */
   return TROT}
  const Y=c.Y;let i=Y.length-1;while(i>0&&Y[i].t>t)i--;const k=Y[i];if(i>0&&k.d>0&&t<k.t+k.d){const v0=k.f!=null?k.f:Y[i-1].v,D=Math.abs(k.v-v0);if(D>.2&&onFloor(posAt(c,t))){const yw=yawAt(c,t);TTN.tn=D>1.7?2:1;TTN.u=ease((t-k.t)/k.d);TTN.a0=v0-yw;TTN.a1=k.v-yw;return TTN}}
  return null}
@@ -247,6 +247,18 @@ function goodShot(W,l,yaw,pitch,dist,fov,skip){
 /* does the line from the lens at E to the point K pass through the box q (its first .3 m and its last .12 m aside)? */
 function through(q,E,K){const len=Math.hypot(K[0]-E[0],K[1]-E[1],K[2]-E[2]);if(len<.7)return false;const ax=E[0]-q.x,az=E[2]-q.z,bx=K[0]-q.x,bz=K[2]-q.z,u0=ax*q.c-az*q.s,v0=ax*q.s+az*q.c,u1=bx*q.c-bz*q.s,v1=bx*q.s+bz*q.c;let t0=.3/len,t1=1-.12/len;
  for(const [o,d,lo,hi] of[[u0,u1-u0,-q.hx,q.hx],[v0,v1-v0,-q.hz,q.hz],[E[1],K[1]-E[1],q.y0,q.y1]]){if(Math.abs(d)<1e-9){if(o<lo||o>hi)return false;continue}let a=(lo-o)/d,b=(hi-o)/d;if(a>b){const w=a;a=b;b=w}t0=Math.max(t0,a);t1=Math.min(t1,b);if(t0>t1)return false}return true}
+/* the shot of everybody at once (P: what it frames): of all the sides the lens could stand on, the one from which the fewest faces, his first of
+   all, are hidden by somebody or something as they really stand at that moment, from as low as can be */
+function groupShot(F,W,hc,t,P,yaw,pitch,k,fov,only){const CK=mkCheck(F,W),f=W.focus,L=[],K=[];
+ F.cues.forEach(c=>{const A=c.A;if(W.FLAT.test(A.k)||A.board)return;const b=CK.at(c,t);if(!b||!b.length)return;L.push({c,b});const p=posAt(c,t),h=A.I.h*A.I.g.scale.x,me=c===hc;
+  if(A===f){const B=b.reduce((o,q)=>({y0:Math.min(o.y0,q.y0),y1:Math.max(o.y1,q.y1)}),{y0:9,y1:0});K.push([c,[p.x,Math.max(B.y0+.1,B.y1-.12),p.z],.16],[c,[p.x,(B.y0+B.y1)/2,p.z],.12])}
+  if(A.per&&(me||!only))K.push([c,[p.x,(p.y||0)+(A.sup||/^(faint|sleep|sit)$/.test((stepAt(c.Q,t)||{}).v)?h*.5:h*.87),p.z],me?.5:.17]);if(me)K.push([c,[p.x,(p.y||0)+h*.55,p.z],.2]);else if(A.ani&&!only)K.push([c,[p.x,(p.y||0)+h*.6,p.z],.08])});
+ let best=null;for(const pt of[pitch,pitch+7,pitch+15])for(const dy of[0,9,-9,18,-18,28,-28,40,-40,54,-54]){const y=yaw+dy,g=fitD(P,y,pt,fov),d=Math.min(15,Math.max(5.4,g.d*k)),s=aim([g.c[0],Math.min(g.c[1],2.6),g.c[2]],y,pt,d,g.d*k>15?Math.min(48,2*Math.atan(Math.tan(fov*PI/360)*g.d*k/15)*180/PI):fov),[ex,ey,ez]=s.e;
+  let q=Math.abs(dy)*.0022+(pt-pitch)*.009;if(W.env.indoor&&(Math.abs(ex)>14.5||ez<-6.5||ey>9.2))q+=2;if(ez<1.5)q+=.3;
+  for(const o of L)if(o.b.some(b=>ey>b.y0-.5&&ey<b.y1+.5&&W.cdist(b,ex,ez)<.8))q+=1;
+  for(const [c,p,w] of K)if(L.some(o=>o.c!==c&&o.b.some(b=>through(b,s.e,p))))q+=w;
+  if(!best||q<best.q-1e-6)best={q,y,pt,s,g}}
+ return best}
 /* the shot of somebody doing something to something: of all the sides the lens could stand on, the one from which his head, his chest and his
    hands, and what he is doing it to, are least hidden by anybody or anything as they really are at that moment, and his face is most toward
    us. q: how much is still hidden from there (0: nothing), which also tells how good the place he does it from is */
@@ -420,8 +432,8 @@ function readPlan(plan,W,props){const text=String(plan&&plan.text||"").slice(0,2
  const came=new Set(EV.filter(v=>v.it).map(v=>v.it));props=props.filter(p=>!came.has(p.label));
  const its=props.map(p=>{const at=text.trim()?LEX.item(text,{n:p.label},low):-1;return{p,w:at>=0?wi(at):-1,n:String(p.label||"").split(/\s+/).length}});
  for(let i=acts.length;i--;)if(its.some(x=>x.w>=0&&acts[i].w>=x.w&&acts[i].w<x.w+x.n))acts.splice(i,1);
- const obs=[];ws.forEach((q,i)=>{if(q.w.length<3||who&&who.own.has(i)||its.some(x=>x.w>=0&&i>=x.w&&i<x.w+x.n))return;let k=null;try{k=SSPEC.kindOf(q.w)}catch(e){}if(!k)return;const fam=SSPEC.FAMOF[k];
-  const A=W.A.find(A=>A.k===k)||(fam==="person"?W.A.find(A=>A.per&&A!==W.hero):fam&&fam!=="misc"?W.A.find(A=>A.fam===fam):null);if(A)obs.push({A,w:i})});
+ const obs=[];ws.forEach((q,i)=>{if(q.w.length<3||who&&who.own.has(i)||its.some(x=>x.w>=0&&i>=x.w&&i<x.w+x.n))return;let k=null;try{k=SSPEC.kindOf(q.w)}catch(e){}if(!k)return;
+  const j=SSPEC.pick(k,W.A.map(A=>A===W.hero?{}:A));if(j>=0)obs.push({A:W.A[j],w:i})});
  // clauses: punctuation, «ثم/بعدين/وبعدها», and every new verb once the clause already has one
  const SEPW=/^(ثم|وثم|بعدين|وبعدين|بعدها|وبعدها|then|after|afterwards|next)$/;const cw=new Array(ws.length).fill(0);let c=0,hasV=false;
  // (and wherever somebody else's doing begins; a name he only calls out stays in his own sentence)
@@ -445,10 +457,13 @@ function readPlan(plan,W,props){const text=String(plan&&plan.text||"").slice(0,2
   EV.forEach(v=>{if(v.by==="hero")return;if(v.k==="come"){const l=E[E.length-1];if(l&&l.k==="come"&&!R.some(o=>o.w>l.w&&o.w<v.w)){l.cs.push(v.c);if(v.said||!l.cap)l.cap=cap(v)||l.cap;l.w=v.w;return}E.push({k:"come",cs:[v.c],cap:cap(v),w:v.w});return}
    E.push({k:v.k,by:v.by,to:v.to||null,cap:cap(v),w:v.w,auto:v.auto?1:0,called:v.called?1:0})});
   lent.forEach(({x,v,j})=>{const b=bys(v)[0],m=b&&b.c?(WHO.info(b.c)||{}).m:null,A=b&&b.i!=null?W.A[b.i]:null,man=m==="man"||A&&A.per;E.push({k:man?"give":nat(x.p),it:x.p,tgt:man?A||{c:b.c}:null,cap:words(x.w,x.w+x.n-1,x.p),w:v.w-.2+j*.01})});
-  if(!E.length)return R.slice(0,7);
+  // (who came, by the name he gave them: «غيمة», «ربعي», «عيال الحارة»)
+  const said={};EV.forEach(v=>{if(v.k!=="come"||!v.nm)return;const {w,n,wa,by,al}=v.nm,W0=ow.length===ws.length?ow:ws.map(q=>q.w),L=W0.slice(w,w+n);if(!L.length)return;let a=L[0];if(/^[a-z]/i.test(a)){said[v.c]=L.join(" ");return}
+   if(wa)a=a.replace(/^[وف](?=..)/,"");if(by)a=a.replace(/^لل(?=..)/,"ال").replace(/^[بلك](?=..)/,"");L[0]=a;said[v.c]=L.join(" ").replace(/[^\p{L}\p{N}\p{M} ]/gu,"").trim()});
+  R.said=said;if(!E.length)return R.slice(0,7);
   R=R.concat(E).sort((p,q)=>p.w-q.w||(q.k==="come"?1:0)-(p.k==="come"?1:0));
   const pay=o=>o.k==="come"?3.6:o.k==="go"?2.4:o.by?4.5:5.4,sum=()=>R.reduce((s,o)=>s+pay(o),0),drop=f=>{for(let i=R.length;i--&&sum()>39;)if(f(R[i],i))R.splice(i,1)},last=()=>R.filter(o=>o.by&&o.k!=="go").pop();
-  drop(o=>o.k==="go"&&o.called);drop(o=>o.un);drop(o=>o.by&&o!==last()&&/^(laugh|clap|cheer|dance|look|cry|sing|panic|angry|film|jump)$/.test(o.k));drop(o=>o.by&&o!==last());drop(o=>o.k!=="come"&&!o.by&&!o.it);drop(o=>o.k!=="come"&&!o.by);return R};
+  drop(o=>o.k==="go"&&o.called);drop(o=>o.un);drop(o=>o.by&&o!==last()&&/^(laugh|clap|cheer|dance|look|cry|sing|panic|angry|film|jump)$/.test(o.k));drop(o=>o.by&&o!==last());drop(o=>o.k!=="come"&&!o.by&&!o.it);drop(o=>o.k!=="come"&&!o.by);R.said=said;return R};
  const ops=[];let lastV=null;const named=its.some(x=>x.w>=0);
  if(!named&&its.length&&acts.length){
   // (each verb takes the item made for it, «اتصلت» the phone; an item left over does what it is for, not what the phone did)
@@ -514,7 +529,7 @@ function placeFlight(W,HI,T,f,from,P,B,vr){const SL=W.actSl(HI,P),HOP=W.actSl(HI
  return alt}
 function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"fix")),R=W.RES,f=W.focus,ST=W.ST,hero=W.hero,H=hero.A;
  const oc=["saved","absurd_win","chaotic_fail","backfire"].includes(plan.outcome)?plan.outcome:"chaotic_fail",win=oc==="saved"||oc==="absurd_win",h0=hsh((plan.text||"")+"|"+(sc&&sc.t||""));
- const props=(plan.props||[]).filter(p=>p&&p.id).slice(0,6);let ops=readPlan(plan,W,props);
+ const props=(plan.props||[]).filter(p=>p&&p.id).slice(0,6);let ops=readPlan(plan,W,props);const said=ops.said||{};
  if(!ops.length)ops=props.slice(0,3).map(p=>{let k="use";try{k=LEX.afford(getItem(p.id)||{n:p.label})||"use"}catch(e){}return{k:VB[k]?k:"use",it:p,tgt:null,cap:"«"+p.label+"»"}});
  if(!ops.length)ops=[{k:"shout",it:null,tgt:null,cap:String(plan.text||"").slice(0,40)}];
  // items: one track each (hidden until it comes out of the hero's bag)
@@ -777,7 +792,7 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
  // (sixteen more goes for the whole film at most: a phone compiles it too)
  F.tries=[];let left=16;
  // whoever he sent for, and what the people of the scene do themselves (cine3d-help.js)
- const HX=opt.help&&typeof CH!=="undefined"&&ops.some(o=>o.k==="come"||o.by)?CH.make({F,W,f,H,hc,win,h0,ops,nOp,yaw0,fC,fp,IT,ik,cur,opt,cast0,LISTS,snap,back,SAY,VB,get t(){return t},set t(v){t=v},get m(){return m},set m(v){m=v},get held(){return held},set held(v){held=v},set prev(v){prev=v}}):null;
+ const HX=opt.help&&typeof CH!=="undefined"&&ops.some(o=>o.k==="come"||o.by)?CH.make({F,W,f,H,hc,win,h0,ops,said,nOp,yaw0,fC,fp,IT,ik,cur,opt,cast0,LISTS,snap,back,SAY,VB,get t(){return t},set t(v){t=v},get m(){return m},set m(v){m=v},get held(){return held},set held(v){held=v},set prev(v){prev=v}}):null;
  ops.forEach((op,oi)=>{if(op.k==="come"||op.by){const s0=snap();let r=false;try{r=!!HX&&HX.step(op,oi)}catch(e){console.warn("help: "+(e&&e.stack||e))}if(!r)back(s0);F.tries.push({k:op.k,by:1,ok:!!r});return}
   const s0=snap(),no=[];let bn=1e9,bl=[],bt=0,bw=0,v=0,ok=false;for(;v<8&&(!v||left-->0);v++){if(v)back(s0);const t0=t,L=no.slice();step(op,oi,L);if(!more&&v)break;const n=touch(t0,t),s=(n?10+n:0)+view;if(s<bn){bn=s;bl=L;bt=n;bw=view}if(s<.24){ok=true;break}if(!more)break;no.push(where)}
   if(!ok){back(s0);step(op,oi,bl)}F.tries.push({k:op.k,v,n:bt,q:+bw.toFixed(2),lost})});
@@ -787,7 +802,10 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
  const gP=grpPts(W,f);{const hh=H.I.h*H.I.g.scale.x;for(const q of[t,tc,tc+1.3]){const p=posAt(hc,q);gP.push([p.x-.6,p.y||0,p.z-.6],[p.x+.6,(p.y||0)+hh+.9,p.z+.6])}}
  const gC=grpC(gP),gS=[f,H].concat(f.riders||[],f.sup||[]),gY=cl(gC[1],1.3,2.4);
  const dwn=(q,k)=>{const d=Math.hypot(q.e[0]-q.l[0],q.e[1]-q.l[1],q.e[2]-q.l[2])*Math.tan(q.f*PI/360)*k;q.l[1]+=d;q.e[1]+=d;return q};// (the verdict is stamped over the picture's top: what it is about stands below it)
- const cd=Math.max(6.2,fitD(gP,yaw0*.5,8,32).d*1.16);F.shots.push({t0:t,t1:tc+1.3,len:1.75,who:[f,H],a:goodShot(W,[gC[0],gY,gC[2]],yaw0*.5-4,8,cd*1.1,32,gS),b:dwn(goodShot(W,[gC[0],gY,gC[2]],yaw0*.5+8,9,cd*1.12,32,gS),.24)});
+ const cd=Math.max(6.2,fitD(gP,yaw0*.5,8,32).d*1.16),help=F.cues.some(c=>c.A.help);let gs=null;
+ if(help){// (with a fire truck, a crane, a crowd… round it: from wherever he and it are in plain sight)
+  gs=groupShot(F,W,hc,tc-.2,gP,yaw0*.5,8,1.2,32,1);const y=gs.y,d=s=>Math.hypot(s.e[0]-s.l[0],s.e[1]-s.l[1],s.e[2]-s.l[2]),b=aim([gC[0],gY,gC[2]],y+3,gs.pt+1,d(gs.s)*1.02,gs.s.f);F.shots.push({t0:t,t1:tc+1.3,len:1.75,who:[f,H],co:W.A.filter(A=>A!==f&&A!==H&&(A.per||A.ani||A.help)),a:aim([gC[0],gY,gC[2]],y-5,gs.pt,d(gs.s),gs.s.f),b:dwn(b,.24)})}
+ else F.shots.push({t0:t,t1:tc+1.3,len:1.75,who:[f,H],a:goodShot(W,[gC[0],gY,gC[2]],yaw0*.5-4,8,cd*1.1,32,gS),b:dwn(goodShot(W,[gC[0],gY,gC[2]],yaw0*.5+8,9,cd*1.12,32,gS),.24)});
  if(held&&oc!=="backfire"){ik(held,tc-.3,{m:"poof"});held=null}if(held2){ik(held2,tc-.3,{m:"poof"});held2=null}
  F.slow.push([tc-.15,tc+1.1,.35]);F.flash.push([tc,.45]);F.shk.push([tc,oc==="saved"?.12:.4,.9]);
  const okSt=A=>R.ok[A.st0]||(A.per?"clap":"idle"),badSt=A=>R.bad[A.st0]||(A.per?"panic":A.st0);
@@ -828,9 +846,10 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
  F.meter.push([tc,m]);F.hit=tc;
  /* 5) the ending: everyone, the verdict stamped on it */
  const te=tc+1.3,hp2=posAt(hc,te),endPts=castPts(W,[[hp2.x,0,hp2.z],[hp2.x,3.4,hp2.z]]),fe=fitD(endPts,yaw0,18,34);
- const ea=goodShot(W,[fe.c[0],fe.c[1]*.6,fe.c[2]],yaw0-4,16,fe.d*.95,34,own),eb=goodShot(W,[fe.c[0],fe.c[1]*.6,fe.c[2]],yaw0+4,22,fe.d*1.12,34,own);
+ let ea,eb;if(help){const g=groupShot(F,W,hc,te+.6,endPts,yaw0,13,1,34),d=Math.hypot(g.s.e[0]-g.s.l[0],g.s.e[1]-g.s.l[1],g.s.e[2]-g.s.l[2]),l=[g.g.c[0],g.g.c[1]*.75,g.g.c[2]];ea=aim(l,g.y-3,g.pt,d*.97,g.s.f);eb=aim(l,g.y+3,g.pt+4,d*1.12,g.s.f)}
+ else{ea=goodShot(W,[fe.c[0],fe.c[1]*.6,fe.c[2]],yaw0-4,16,fe.d*.95,34,own);eb=goodShot(W,[fe.c[0],fe.c[1]*.6,fe.c[2]],yaw0+4,22,fe.d*1.12,34,own)}
  // (everybody is in it, and nobody hides him)
- F.shots.push({t0:te,t1:1e9,a:dwn(ea,.3),b:dwn(eb,.26),len:3.6,full:1,who:[H],co:W.A.filter(A=>A.per||A.ani||A===f)});
+ F.shots.push({t0:te,t1:1e9,a:dwn(ea,.3),b:dwn(eb,.26),len:3.6,full:1,who:[H],co:W.A.filter(A=>A.per||A.ani||A===f||A.help)});
  // (a step back that takes less than a moment is not a shot of its own: the next one, which is his too, starts with it)
  for(let i=F.shots.length-2;i>0;i--){const s=F.shots[i],n=F.shots[i+1];if(s.back&&s.t1-s.t0<1.25&&(n.who||[]).includes(H)){n.t0=s.t0;F.shots.splice(i,1)}}
  F.stamp={t:tc+.7,txt:OUT[oc][0],col:OUT[oc][1],bg:OUT[oc][2]};

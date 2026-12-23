@@ -156,14 +156,14 @@ const WHO=(()=>{
     if(i<0&&f==="person"&&PPL.test(q.k)&&!q.it&&!q.far){i=cast.findIndex(c=>c.fam==="person"&&PPL.test(c.k));if(i>=0&&cast.length&&q.k==="woman"&&cast[i].k!=="woman")i=-1}
     if(i<0&&f==="vehicle"&&(!q.far||q.k==="sedan"))i=cast.findIndex(c=>c.fam==="vehicle"&&c.k!=="police_car"&&c.k!=="cart");
     if(q.it)i=-1;
-    r=i>=0?{i}:KIN[q.k]&&(f!=="vehicle"||q.far)?{c:q.k}:f&&f!=="person"&&f!=="animal"?(()=>{const j=cast.findIndex(c=>c.fam===f&&!/^(misc|home|nature)$/.test(f));return j>=0?{i:j}:null})():null}
+    r=i>=0?{i}:KIN[q.k]&&(f!=="vehicle"||q.far)?{c:q.k}:f&&f!=="person"&&f!=="animal"?(()=>{const j=SSPEC.pick(q.k,cast);return j>=0?{i:j}:null})():null}
    return q.ref=r};
   const kind=q=>{const r=ref(q);if(!r||typeof r==="string")return r?"man":null;const k=r.i!=null?cast[r.i].k:r.c;const I=info(k);return I?I.m:/^(person)$/.test(fam(k))?"man":fam(k)==="animal"?"beast":null};
   const can=(q,k)=>{const m=kind(q);if(!m)return false;if(q.k&&!q.c&&fam(q.k)==="vehicle"&&ref(q)&&ref(q).i!=null)return false;return m==="man"||!CAN[m]||CAN[m].test(k)};
   const gen=q=>{if(q.all)return"x";const I=info(q.c||q.k);return I?I.g:/(?:ه|ات|ء)$/.test(ws[q.w].w)||/^(ارض|نار|شمس|ريح|سما)$/.test(ws[q.w].w.replace(/^[وف]?ال/,""))?"f":"m"},fem=q=>gen(q)!=="m";
   const same=(a,b)=>{const p=ref(a),q=ref(b);return!!p&&!!q&&(p===q||typeof p==="object"&&typeof q==="object"&&p.i===q.i&&p.c===q.c)};
   /* outsiders arrive once: when they are called for, or (better) at the verb that says they came */
-  const came=new Map(),comeAt=(q,w,a,e,said)=>{const r=ref(q);if(!r||r.c==null)return;const x=came.get(r.c);if(x){if(said&&!x.said){x.w=w;x.a=a;x.e=e;x.said=1}return}const v={k:"come",c:r.c,w,a,e,said:said?1:0,it:q.it};came.set(r.c,v);R.ev.push(v)};
+  const came=new Map(),comeAt=(q,w,a,e,said)=>{const r=ref(q);if(!r||r.c==null)return;const x=came.get(r.c);if(x){if(said&&!x.said){x.w=w;x.a=a;x.e=e;x.said=1}return}const v={k:"come",c:r.c,w,a,e,said:said?1:0,it:q.it,nm:q.w!=null&&!q.it?{w:q.w,n:q.n||1,wa:q.wa?1:0,by:q.by||q.to?1:0,al:q.al?1:0}:null};came.set(r.c,v);R.ev.push(v)};
   const own=q=>{for(let j=q.w;j<q.w+(q.n||1);j++)R.own.add(j)};
   let S=null,B=null,told=null;const V=[],SAID=[];T.forEach((q,j)=>{q.j=j;if(q.t==="v")V.push(j)});   // S: who acted last (not the hero) · B: the last live one named · told: whoever an order was given to
   // the words that tell a verb: up to the next verb, less the name that goes with that one

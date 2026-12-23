@@ -323,7 +323,9 @@ function cine(T,plan,sc,opt){
   if(s!==shotIx){shotIx=s}}
  /* ---- the whole world at time t ---- */
  const hcue=W.hero?F.cueOf(W.hero.A):null;
- function wobAt(t){(F.wob||[]).forEach(w=>{if(t<w.t0||t>w.t1)return;const m=w.A.I.model,s=w.s||1,a=Math.sin(t*26)*.035*s;if(w.k==="lift")m.position.y+=Math.max(0,Math.sin((t-w.t0)*3))*.12*s;else m.rotation.z+=a;m.position.x+=w.k==="pull"?Math.sin(t*18)*.03*s:0})}
+ // (what a tug adds to a thing is taken off again before the next picture: it must never add up)
+ const WB=[];function unwob(){while(WB.length){const [m,x,y,z]=WB.pop();m.position.x-=x;m.position.y-=y;m.rotation.z-=z}}
+ function wobAt(t){(F.wob||[]).forEach(w=>{if(t<w.t0||t>w.t1)return;const m=w.A.I.model,s=w.s||1,up=w.k==="lift",x=w.k==="pull"?Math.sin(t*18)*.03*s:0,y=up?Math.max(0,Math.sin((t-w.t0)*3))*.12*s:0,z=up?0:Math.sin(t*26)*.035*s;m.position.x+=x;m.position.y+=y;m.rotation.z+=z;WB.push([m,x,y,z])})}
  /* what a helper's machine does: its wheels roll by the road it covers, its boom, its beam, its bucket and its flame go where the film sends them */
  const sm01=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
  function machine(c,t,p){const A=c.A,I=A.I,R=I.R,g=I.g,s=g.scale.x||1;
@@ -342,6 +344,7 @@ function cine(T,plan,sc,opt){
  const RID=F.cues.filter(c=>c.A.sup),YUP=new T.Vector3(0,1,0),QA=new T.Quaternion(),QB=new T.Quaternion();
  const healAt=t=>{const M=F.meter;if(intro||!M.length)return 1;let v=M[0][1],p=v;for(const m of M)if(m[0]<=t){p=v;v=t-m[0]<1.1?p+(m[1]-p)*(k=>k*k*(3-2*k))((t-m[0])/1.1):m[1]}return Math.max(.3,Math.min(1.25,.3+.7*v/9))};
  function actAt(t){const hl=healAt(t);
+  unwob();
   for(const c of F.cues){const A=c.A,I=A.I,p=CF.posAt(c,t);I.g.position.set(p.x,p.y,p.z);if(A.sup)I.g.rotation.set(0,CF.yawAt(c,t),0);else I.g.rotation.y=CF.yawAt(c,t);
    if(c.shr){A.s0=A.s0||I.g.scale.x;I.g.scale.setScalar(A.s0*(1-.84*sm01((t-c.shr[0])/(c.shr[1]-c.shr[0]))))}                  // (up the beam it goes, smaller and smaller)
    if(c.bob)I.g.position.y+=Math.sin(t*1.9)*c.bob;                                        // (what hangs in the air is never quite still)

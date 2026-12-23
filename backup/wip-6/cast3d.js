@@ -132,12 +132,12 @@ D("crane",(H,o)=>{const g=grp(),c=hex(o.c||YEL),dk=shade(c,-.3),r=.6,yu=.6,W=2.4
  const bm=[part(arm,"b0",B=>{B.rb(L0,.56,.5,.06,c,[L0/2-.5,0,0],null,"s");for(let i=0;i<6;i++)B.bx(.05,.6,.54,dk,[i*.68-.2,0,0]);B.cy(.14,.14,.9,DARK,[0,0,0],[PI/2,0,0],"s",12)}),
  part(e1,"b1",B=>{B.rb(L0-.2,.44,.38,.05,shade(c,.12),[L0/2-.5,0,0],null,"s")}),
  part(e2,"b2",B=>{B.rb(L0-.3,.33,.28,.04,shade(c,.24),[L0/2-.5,0,0],null,"s");B.rb(.4,.5,.36,.06,DARK,[L0-.65,.02,0],null,"s");B.cy(.17,.17,.42,CHROME,[L0-.5,.06,0],[PI/2,0,0],"s",14)})];
- const cable=part(g,"cab",B=>B.cy(.026,.026,1,INK,[0,-.5,0],null,"",6)),hk=part(g,"khk",B=>{B.rb(.34,.36,.26,.06,YEL,[0,-.1,0],null,"s");B.bx(.36,.1,.27,INK,[0,-.1,0]);B.to(.17,.05,CHROME,[0,-.44,0],[0,0,-PI*.72],PI*1.45,"s")}),hook=grp(hk);hook.position.y=-.6;bm.push(cable,hk);
+ const cable=part(g,"cab",B=>B.cy(.026,.026,1,INK,[0,-.5,0],null,"",6)),hk=part(g,"khk",B=>{B.rb(.34,.36,.26,.06,YEL,[0,-.1,0],null,"s");B.bx(.36,.1,.27,INK,[0,-.1,0]);B.to(.17,.05,CHROME,[0,-.44,0],[0,0,-PI*.72],PI*1.45,"s")}),hook=grp(hk);hook.position.y=-.6;bm.push(cable,hk);const bmM=[];bm.forEach(q=>q.traverse(m=>{if(m.isMesh)bmM.push(m)}));
  // the ram that lifts the boom
  const ram=part(yw,"ram",B=>{B.cy(.09,.09,1,CHROME,[0,.5,0],null,"s",10)});
  const tick=beacons(g,[[2.25,2.76,.5,0xffa81f],[2.25,2.76,-.5,0xffa81f]],[.26,.18,.36],4),T=MD3.T,v=new T.Vector3(),RX=[1.95,.62];
  /* the tip comes right over p; the hook hangs down to it. at rest the boom lies forward over the cab */
- const aim=(p,k)=>{k=ez(k==null?1:k);bm.forEach(m=>{m.userData.nb=k>.02?1:0});/* (out over everybody's heads the boom is not a thing to bump into) */const top=(p.top!=null?p.top:p.y+2.6),a=aimAt({x:p.x,y:top,z:p.z},[F[0],F[1]+P0[1],F[2]]),ya=a.yaw*k,el=mix(.12,cl(a.el,.05,1.35),k),d=mix(L0-.2,Math.max(L0-.2,a.d),k),x=cl(d-(L0-.5),0,2*(L0-.9))/2;
+ const aim=(p,k)=>{k=ez(k==null?1:k);bmM.forEach(m=>{m.userData.nb=k>.02?1:0});/* (out over everybody's heads the boom is not a thing to bump into) */const top=(p.top!=null?p.top:p.y+2.6),a=aimAt({x:p.x,y:top,z:p.z},[F[0],F[1]+P0[1],F[2]]),ya=a.yaw*k,el=mix(.12,cl(a.el,.05,1.35),k),d=mix(L0-.2,Math.max(L0-.2,a.d),k),x=cl(d-(L0-.5),0,2*(L0-.9))/2;
   yw.rotation.y=ya;arm.rotation.z=el;e1.position.x=x;e2.position.x=x;
   const L=1.7,q=[RX[0]*cos(el)-0*sin(el),P0[1]+RX[0]*sin(el)-.25*cos(el)],b=[.9,.1],dx=q[0]-b[0],dy=q[1]-b[1];ram.position.set(b[0],b[1],0);ram.rotation.z=at2(-dx,dy);ram.scale.y=hyp(dx,dy);
   const tip=L0-.5+2*x;v.set(tip*cos(el)*cos(ya),F[1]+P0[1]+tip*sin(el),-tip*cos(el)*sin(ya));v.x+=F[0];v.z+=F[2];const hy=mix(v.y-.55,p.y+.62,k);cable.position.copy(v);cable.scale.y=Math.max(.1,v.y-hy);hk.position.set(v.x,hy,v.z)};

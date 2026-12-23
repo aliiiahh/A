@@ -257,17 +257,26 @@ function solve(W){const L=W.A,roots=()=>L.filter(A=>!A.sup&&!A.out);
 /* ---- walking: a grid over the stage (cells .25), obstacles grown by the walker's radius ---- */
 const GC=.25,GX0=-11.4,GZ0=-4.9,GNX=92,GNZ=40;
 // everything a walker (3.6 m tall) can bump into; at shoulder and head height he is still .75 wide (his head top alone is narrow)
-const obst=(W,ign)=>{const B=[];W.A.forEach(A=>{if(FLAT.test(A.k)||ign&&ign.includes(A))return;slabs(A).forEach(s=>{if(s.y0<3.62)B.push(s)})});return B};
+// (the slabs of somebody who has not moved are worked out once)
+const low=A=>{const q=A._lo,y=A.y||0;if(q&&q.x===A.x&&q.z===A.z&&q.a===A.yaw&&q.y===y&&q.sl===A.sl)return q.v;const v=slabs(A).filter(s=>s.y0<3.62);A._lo={x:A.x,z:A.z,a:A.yaw,y,sl:A.sl,v};return v};
+const obst=(W,ign)=>{const B=[];for(const A of W.A)if(!FLAT.test(A.k)&&!(ign&&ign.includes(A)))for(const s of low(A))B.push(s);return B};
 const rOf=(s,r)=>s.y0<3?r:s.y0<3.5?Math.min(r,.78):Math.min(r,.5);
 function grid(W,ign,rr){const r=(rr||ST.r)+.06,B=obst(W,ign),g=new Uint8Array(GNX*GNZ);
  for(let j=0;j<GNZ;j++)for(let i=0;i<GNX;i++){const x=GX0+(i+.5)*GC,z=GZ0+(j+.5)*GC;let b=x<-11.2||x>11.2||z<ST.z0-.3||z>4.6?1:0;if(!b)for(const q of B)if(cdist(q,x,z)<rOf(q,r)){b=1;break}g[j*GNX+i]=b}
  return g}
 const cell=(x,z)=>[Math.max(0,Math.min(GNX-1,Math.floor((x-GX0)/GC))),Math.max(0,Math.min(GNZ-1,Math.floor((z-GZ0)/GC)))];
-function free(W,x,z,r,ign){r=r==null?ST.r:r;if(x<-11.2||x>11.2||z<ST.z0-.3||z>4.6)return false;for(const A of W.A){if(FLAT.test(A.k)||ign&&ign.includes(A))continue;for(const s of slabs(A))if(s.y0<3.62&&cdist(s,x,z)<rOf(s,r))return false}return true}
-function segClear(W,x0,z0,x1,z1,r,ign){const n=Math.max(2,Math.ceil(Math.hypot(x1-x0,z1-z0)/.12));for(let k=0;k<=n;k++){const u=k/n;if(!free(W,x0+(x1-x0)*u,z0+(z1-z0)*u,r,ign))return false}return true}
+function free(W,x,z,r,ign){r=r==null?ST.r:r;return freeOf(obst(W,ign),x,z,r)}
+function freeOf(B,x,z,r){if(x<-11.2||x>11.2||z<ST.z0-.3||z>4.6)return false;for(const s of B){const d=rOf(s,r),dx=x-s.x,dz=z-s.z,m=s.hx+s.hz+d;if(dx*dx+dz*dz<m*m&&cdist(s,x,z)<d)return false}return true}
+function segClear(W,x0,z0,x1,z1,r,ign,B){B=B||obst(W,ign);const n=Math.max(2,Math.ceil(Math.hypot(x1-x0,z1-z0)/.12));for(let k=0;k<=n;k++){const u=k/n;if(!freeOf(B,x0+(x1-x0)*u,z0+(z1-z0)*u,r))return false}return true}
+/* can he get from a to b at all? (every cell of the grid he can reach from a, found once) */
+function reach(W,a,b,ign){const key=(ign||[]).map(A=>A.i).sort().join(",")+"|"+(W.gen||0),[si,sj]=cell(a.x,a.z),[gi,gj]=cell(b.x,b.z),s=sj*GNX+si,e=gj*GNX+gi;W.gc=W.gc&&W.gc.size<500?W.gc:new Map();let g=W.gc.get(key);if(!g){g=grid(W,ign);W.gc.set(key,g)}
+ const k2="r"+key+"|"+s;let V=W.gc.get(k2);if(!V){V=new Uint8Array(GNX*GNZ);const Q=[s];V[s]=1;const fr=n=>n===s||!g[n];
+  while(Q.length){const n=Q.pop(),ci=n%GNX,cj=n/GNX|0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const ni=ci+di,nj=cj+dj;if(ni<0||nj<0||ni>=GNX||nj>=GNZ)continue;const m=nj*GNX+ni;if(V[m]||!fr(m)||di&&dj&&(!fr(cj*GNX+ni)||!fr(nj*GNX+ci)))continue;V[m]=1;Q.push(m)}}
+  W.gc.set(k2,V)}
+ if(V[e])return true;const fr=n=>n===s||!g[n];for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const ni=gi+di,nj=gj+dj;if(ni<0||nj<0||ni>=GNX||nj>=GNZ||!V[nj*GNX+ni])continue;if(di&&dj&&(!fr(gj*GNX+ni)||!fr(nj*GNX+gi)))continue;return true}return false}
 /* A* on the grid, then the path is pulled tight (straight lines wherever the walker fits) */
 // (rr: a slimmer walker, a fox slipping between a tent rope and a plate)
-function path(W,a,b,ign,rr){const key=(ign||[]).map(A=>A.i).sort().join(",")+"|"+(W.gen||0)+(rr?"|"+rr:"");W.gc=W.gc||new Map();let g0=W.gc.get(key);if(!g0){g0=grid(W,ign,rr);W.gc.set(key,g0)}const g=g0.slice(),[si,sj]=cell(a.x,a.z),[gi,gj]=cell(b.x,b.z),N=GNX*GNZ,s=sj*GNX+si,e=gj*GNX+gi;g[s]=0;g[e]=0;
+function path(W,a,b,ign,rr){const key=(ign||[]).map(A=>A.i).sort().join(",")+"|"+(W.gen||0)+(rr?"|"+rr:"");W.gc=W.gc&&W.gc.size<500?W.gc:new Map();let g0=W.gc.get(key);if(!g0){g0=grid(W,ign,rr);W.gc.set(key,g0)}const g=g0.slice(),[si,sj]=cell(a.x,a.z),[gi,gj]=cell(b.x,b.z),N=GNX*GNZ,s=sj*GNX+si,e=gj*GNX+gi;g[s]=0;g[e]=0;
  const G=new Float32Array(N).fill(1e9),P=new Int32Array(N).fill(-1),C=new Uint8Array(N),H=[];G[s]=0;
  const h=n=>{const dx=Math.abs(n%GNX-gi),dz=Math.abs((n/GNX|0)-gj);return Math.max(dx,dz)+.414*Math.min(dx,dz)};
  const push=(n,f)=>{H.push([f,n]);let i=H.length-1;while(i){const p=(i-1)>>1;if(H[p][0]<=H[i][0])break;[H[p],H[i]]=[H[i],H[p]];i=p}};
@@ -277,7 +286,7 @@ function path(W,a,b,ign,rr){const key=(ign||[]).map(A=>A.i).sort().join(",")+"|"
   for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const ni=ci+di,nj=cj+dj;if(ni<0||nj<0||ni>=GNX||nj>=GNZ)continue;const m=nj*GNX+ni;if(g[m]||C[m])continue;if(di&&dj&&(g[cj*GNX+ni]||g[nj*GNX+ci]))continue;
    const c=G[n]+(di&&dj?1.414:1);if(c<G[m]){G[m]=c;P[m]=n;push(m,c+h(m))}}}
  if(!found)return null;const pts=[];for(let n=e;n>=0;n=P[n])pts.push({x:GX0+(n%GNX+.5)*GC,z:GZ0+((n/GNX|0)+.5)*GC});pts.reverse();pts[0]={x:a.x,z:a.z};pts[pts.length-1]={x:b.x,z:b.z};
- const out=[pts[0]];let k=0;while(k<pts.length-1){let j=pts.length-1;for(;j>k+1;j--)if(segClear(W,pts[k].x,pts[k].z,pts[j].x,pts[j].z,rr||ST.r,ign))break;out.push(pts[j]);k=j}return out}
+ const out=[pts[0]],B=obst(W,ign);let k=0;while(k<pts.length-1){let j=pts.length-1;for(;j>k+1;j--)if(segClear(W,pts[k].x,pts[k].z,pts[j].x,pts[j].z,rr||ST.r,ign,B))break;out.push(pts[j]);k=j}return out}
 /* a free spot to stand at, next to an actor, facing it: in front first (the camera sees the hero's face), then its sides */
 function spot(W,A,o){const L=spots(W,A,Object.assign({},o,{n:1}));if(L.length)return L[0];const B=body(A),x=Math.max(-9,Math.min(9,B.x));return{x,z:ST.lane,yaw:Math.atan2(B.x-x,B.z-ST.lane),far:1}}
 /* every good place to stand next to an actor, best first (in front first: the camera sees the hero's face) */
@@ -296,7 +305,7 @@ function spots(W,A,o){o=o||{};const B=body(A),d=o.d==null?.55:o.d,from=o.from,ig
   // (seen from where the lens will stand: on the side he looks to)
   const dl=Math.max(-38,Math.min(38,Math.atan2(-dx,-dz)*180/Math.PI*.42));sc+=(1-seen(W,x,z,[A].concat(A.riders||[]),[dl-14,dl-5,dl+5,dl+14]))*4.5;C.push({x,z,sc,yaw:Math.atan2(-dx,-dz)})}
  // also clear of anyone who is somewhere else by then (o.avoid: points with a radius)
- C.sort((p,q)=>p.sc-q.sc);for(const c of C){if(out.length>=n)break;if(free(W,c.x,c.z,ST.r,ign)&&av.every(q=>Math.hypot(c.x-q.x,c.z-q.z)>=q.r+ST.r)&&(!from||path(W,from,c,ign)))out.push(c)}
+ C.sort((p,q)=>p.sc-q.sc);for(const c of C){if(out.length>=n)break;if(free(W,c.x,c.z,ST.r,ign)&&av.every(q=>Math.hypot(c.x-q.x,c.z-q.z)>=q.r+ST.r)&&(!from||reach(W,from,c,ign)))out.push(c)}
  return out}
 /* a posed body (slabs psl) at x,z turned to a: does it touch anything? */
 function posedFree(W,x,z,a,psl,ign,y){const HS=psl.map((b,k)=>b?Object.assign(obbR(b,x,z,a,0,y||0),{k}):null).filter(Boolean);if(x<-11.2||x>11.2||z<ST.z0-.3||z>4.6)return false;
