@@ -187,7 +187,9 @@ function cine(T,plan,sc,opt){
    if(e.opt.toHand&&W.hero){W.hero.A.I.R.hand.getWorldPosition(TV);x.em.to=x.em.to||V();x.em.to.copy(TV)}}
   else if(x.em&&x.em.on)x.em.on=false}}
  /* ---- where an item is at time t ---- */
- function handPos(c,h,out){const R=c.A.I.R;if(h==="L"&&R.handL)return R.handL.getWorldPosition(out);if(h==="B"&&R.handL){R.hand.getWorldPosition(out);R.handL.getWorldPosition(TV2);out.add(TV2).multiplyScalar(.5);return out}return R.hand.getWorldPosition(out)}
+ /* (no hands: the thing is in its mouth; where that is in its head: at the front, a little below the middle) */
+ function jaw(A,out){const o=A.I.R.head||A.I.g;if(!A.jaw){const M=o.matrixWorld.clone().invert(),B=new THREE.Box3(),b=new THREE.Box3();o.updateWorldMatrix(true,true);M.copy(o.matrixWorld).invert();o.traverse(m=>{if(!m.isMesh)return;const g=m.geometry;if(!g.boundingBox)g.computeBoundingBox();B.union(b.copy(g.boundingBox).applyMatrix4(m.matrixWorld).applyMatrix4(M))});A.jaw=B.isEmpty()?[0,1,0]:A.I.R.head?[B.max.x*.94,B.min.y*.45,0]:[0,(B.min.y+B.max.y)*.5,B.max.z]}return o.localToWorld(out.set(A.jaw[0],A.jaw[1],A.jaw[2]))}
+ function handPos(c,h,out){const R=c.A.I.R;if(!R.hand)return jaw(c.A,out);if(h==="L"&&R.handL)return R.handL.getWorldPosition(out);if(h==="B"&&R.handL){R.hand.getWorldPosition(out);R.handL.getWorldPosition(TV2);out.add(TV2).multiplyScalar(.5);return out}return R.hand.getWorldPosition(out)}
  const hcA=W.hero?F.cueOf(W.hero.A):null;
 /* the real thing in his hand: which way it points comes from his arm (a hammer swings with it), how it hangs from what it is */
  const {model3,topUnder}=(()=>{
@@ -198,7 +200,7 @@ function cine(T,plan,sc,opt){
  // standing up with its face to a (a flat thing lies on its back when it is put down: its face is its top)
  const faceQ=(x,a,q)=>{if(x.M.hold!=="card"||x.M.stand)return yawQ(a,q);HA.set(Math.cos(a),0,-Math.sin(a));HB.set(Math.sin(a),0,Math.cos(a));return basis(HA,HB,HC.set(0,-1,0),q)};
  const lay=(x,mode,out)=>{const b=x.M.box,g=x.M.grip;if(mode==="grip")return out.set(-g[0],-g[1],-g[2]);if(mode==="foot")return out.set(-(b.x0+b.x1)/2,-b.y0,-(b.z0+b.z1)/2);return out.set(-(b.x0+b.x1)/2,-(b.y0+b.y1)/2,-(b.z0+b.z1)/2)};
- function heldQ(x,c,h,q){const M=x.M,R=c.A.I.R,H=h==="L"&&R.handL?R.handL:R.hand,a=c.A.I.g.rotation.y,L=h==="L";H.getWorldQuaternion(JC);HD.set(0,-1,0).applyQuaternion(JC).normalize();HR.set(Math.cos(a),0,-Math.sin(a));HF.set(Math.sin(a),0,Math.cos(a));
+ function heldQ(x,c,h,q){const M=x.M,R=c.A.I.R,H=h==="L"&&R.handL?R.handL:R.hand||R.head||c.A.I.g,a=c.A.I.g.rotation.y,L=h==="L";H.getWorldQuaternion(JC);HD.set(0,-1,0).applyQuaternion(JC).normalize();HR.set(Math.cos(a),0,-Math.sin(a));HF.set(Math.sin(a),0,Math.cos(a));
   const cam3=Math.atan2(cam.position.x-HF.x-g3.x,cam.position.z-HF.z-g3.z),fwd=HD.dot(HF);
   if(M.hold==="card")return faceQ(x,cam3,q);
   if(M.hold==="tool"||M.hold==="pole"){HA.crossVectors(HD,HR);if(HA.lengthSq()<.05)HA.copy(HF);HA.normalize();HB.copy(HD).addScaledVector(HA,-HD.dot(HA)).normalize();HC.crossVectors(HB,HA);/* x: out of the fist; z: the way it strikes */basis(HA,HC.crossVectors(HB,HA),HB,q);

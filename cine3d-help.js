@@ -13,7 +13,7 @@ const PI=Math.PI,hyp=Math.hypot,at2=Math.atan2;
 const STRONG=/^(superhero|giant|robot)$/,HELLO={firetruck:"وين النار؟!",firefighter:"وين النار؟!",ambulance:"وين المصاب؟",doctor:"وين المريض؟",towtruck:"أبشر بالسحب!",crane:"وسّعوا الطريق!",bulldozer:"وخّروا يا جماعة!",tanker:"جاتكم الموية!",
  taxi:"وين رايحين؟",robot:"بيب! جاهز للخدمة!",genie:"شبيك لبيك!",superhero:"لا تخافون، أنا هنا!",parachutist:"جيتكم من فوق!",giant:"هوووه! وش عندكم؟",crowd:"جيناكم يا الربع!",ufo:"سلام يا أهل الأرض!",
  police:"وش صاير هنا؟",worker:"وين الشغلة؟",chef:"وين المطبخ؟",security:"وش المشكلة؟",dj:"جاهزين للأجواء؟",boss:"وش اللي يصير هنا؟!",grandma:"وش فيكم يا عيالي؟",elder:"خير يا جماعة؟",woman:"وش سويتوا؟!",
- man:"أبشروا بالفزعة!",guest:"السلام عليكم!",boy:"أنا جيت!",girl:"أنا جيت!",bride:"وش هذا؟!",groom:"وش هذا؟!"};
+ thief:"ما شفتوني، صح؟",man:"أبشروا بالفزعة!",guest:"السلام عليكم!",boy:"أنا جيت!",girl:"أنا جيت!",bride:"وش هذا؟!",groom:"وش هذا؟!"};
 const CRY={lion:"رووواااار!",dog:"هو هو هو!",cat:"ميااااو!",cow:"مووووو!",horse:"نييييه!",camel:"بعععع!",goat:"مااااع!",sheep:"مااااع!",fox:"يب يب!",chicken:"كاك كاك!",falcon:"كيييك!",bird:"تويت تويت!",ants:"تك تك تك!"},
  HORN={firetruck:"وييو وييو!",ambulance:"وييو وييو!",police_car:"وييو وييو!",towtruck:"بيب بيب!",helicopter:"تف تف تف تف!",drone:"بزززززز!",ufo:"وووووم!",rocket:"فوووووش!",plane:"فوووووش!",balloon:"هفففففف!",cloud:"قرررررع!"},
  HIT="طاااخ!",UP="هيييلا هوب!";

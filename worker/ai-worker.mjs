@@ -592,7 +592,7 @@ const ACT = {
   extra: "pole sea hole house mountain boat moon sun fence generator battery tank statue fountain safe chest trampoline ramp cannon catapult cage net bath toilet swing slide snowman dino shark elephant monkey turtle snake giraffe penguin bear rabbit duck mouse frog octopus spider eagle bee tornado crown sword bomb bell hat cactus throne antenna windmill anchor magnet curb roof volcano pyramid gate column " +
     "fish wolf crab snail hedgehog peacock kangaroo rhino hippo lizard roach butterfly ghost monster skate scooter donut guitar piano drum bow arrow shield goal basket hoop washer microwave blender iron scissors soap flask comb fork screwdriver chain lock pencil envelope map frame ring gold diamond " +
     "mattress mushroom rainbow island tunnel kite rod flag apple orange banana watermelon grapes strawberry lemon pineapple carrot tomato potato cucumber eggplant corn garlic chili burger pizza icecream cheese sandwich samosa kunafa roast",
-  cast: "firetruck ambulance towtruck crane bulldozer helicopter plane drone ufo rocket robot genie superhero doctor firefighter taxi horse cow lion parachutist giant cloud tanker crowd king princess knight pirate ninja astronaut clown zombie",
+  cast: "firetruck ambulance towtruck crane bulldozer helicopter plane drone ufo rocket robot genie superhero doctor firefighter taxi horse cow lion parachutist giant cloud tanker crowd king princess knight pirate ninja astronaut clown zombie thief",
   rel: "on in under beside front behind against hang".split(" ")
 };
 const ACT_DO = new Set(ACT.do), ACT_FX = new Set(ACT.fx), ACT_REL = new Set(ACT.rel);

@@ -121,6 +121,14 @@ test("the missing shoe: found where he said, fetched, or asked about", () => {
   assert.equal(deeds("لقيت الحذاء الثاني تحت الدولاب"), "found rack c_shoe1"); assert.equal(deeds("لقيت الفردة الثانية ورا الباب", 0), "found door c_shoe2");
   for (const t of ["جبت الفردة الضايعة", "رجعت الحذاء الثاني", "استرجعت الحذاء", "brought the missing shoe"]) assert.equal(deeds(t), "fetch c_shoe1 | found c_shoe1", t);
   assert.match(deeds("دورت على الحذاء"), /^seek \| fetch c_shoe1 \| found c_shoe1$/); assert.equal(deeds("دورت على الحذاء", 0), "seek"); assert.doesNotMatch(deeds("اشتريت حذاء جديد"), /found/); assert.doesNotMatch(deeds("ما لقيت الحذاء", 0), /found/); assert.doesNotMatch(deeds("لبست حذاء العم الكبير"), /found/);
+  // somebody else has it: he brings it, or he took it and has to give it back
+  const by = (t, win, steps) => { const W = set(T); return CT.lost(CF.readPlan(Object.assign({ text: t, props: [] }, steps ? { steps } : {}), W, []), { W, f: W.focus, win: win == null ? 1 : win }).filter(o => !/^(come|call)$/.test(o.k)).map(o => (o.rig || o.k) + ":" + (o.who ? o.who.k : o.by ? o.by.c || (o.by === "hero" ? "hero" : W.A[o.by.i].k) : "me")).join(" "); };
+  assert.equal(by("القط جاب لي الفردة الثانية"), "found:cat"); assert.equal(by("الشرطة لقت الحذاء ورجعته"), "found:police"); assert.equal(by("العم لقى الحذاء"), "found:elder"); assert.equal(by("the cat brought the other shoe"), "found:cat"); assert.equal(by("the police found the shoe"), "found:police");
+  assert.equal(by("القط سرق الحذاء ورجعته منه"), "thief:cat found:me"); assert.equal(by("القرد سرق الحذاء ورجعته منه"), "thief:monkey found:me"); assert.equal(by("الضيف أخذ الحذاء بالغلط ورجعه"), "thief:guest found:guest"); assert.equal(by("الكلب سرقها"), "thief:dog"); assert.equal(by("القط سرقها"), "thief:cat"); assert.equal(by("الحرامي سرق الحذاء"), "thief:thief");
+  for (const t of ["لحقت الحرامي وأخذت الحذاء منه", "I chased the thief and took the shoe from him"]) assert.equal(by(t), "chase:hero thief:thief found:me", t);
+  assert.equal(by("مسكت الحرامي"), "hold:hero thief:thief"); assert.equal(by("مسكت القط وأخذت الحذاء منه"), "hold:hero thief:cat found:me"); assert.equal(by("ناديت الشرطة تمسك الحرامي"), "shout:me hold:police thief:thief");
+  assert.equal(by("the dog stole it"), "thief:dog");
+  assert.equal(by("شي", 1, [{ do: "carry", a: "shoe", by: "genie", cap: "الجني سرقها" }, { do: "put", a: "shoe", b: "door", rel: "beside", cap: "ورجعتها منه" }]), "thief:genie found:me");
   assert.equal(deeds("سألت الضيوف مين أخذ الحذاء"), "say"); assert.match(deeds("ناديت الشرطة تدور الحذاء"), /seek$/); assert.match(deeds("شي", 1, [{ do: "take", a: "shoe", b: "door", cap: "ولقيتها ورا الباب" }]), /found/);
 });
 test("what the game did not understand is told to the server, with what is on the set and its state", () => {
