@@ -91,6 +91,13 @@ test("prompt: place + few-shot lines are injected, and the model default does no
   const pr = T.planRequest(plan({ items: [{ id: "tissue", n: "مناديل" }], sc: { t: "الدلة انكبت على السجادة" }, ids: ["tissue", "fan"] }));
   assert.match(pr.prompt, /Examples for OTHER/); assert.equal(pr.place, 0); assert.deepEqual(pr.itemNames, ["مناديل"]);
 });
+test("the judge is told what a right item does in this story, and only then", () => {
+  const sc = { t: "الحذاء اختفى من عند الباب" }, it = { id: "tissue", n: "سمكة", d: "سمكة زرقاء" }, w = "تلهي القطة وترجع الحذاء";
+  const on = T.planRequest(plan({ items: [{ ...it, w }], sc, ids: ["tissue"] })).prompt, off = T.planRequest(plan({ items: [it], sc, ids: ["tissue"] })).prompt;
+  assert.ok(on.includes("[SOLVES IT HERE: " + w + "]")); assert.match(on, /NEVER illogical/);
+  assert.ok(!/SOLVES IT HERE/.test(off)); assert.ok(off.includes("(سمكة زرقاء)"));
+  assert.ok(!/SOLVES IT HERE =/.test(T.planRequest(plan({ items: [{ ...it, w }], sc, ids: ["tissue"], text: " ", empty_plan: true })).prompt), "no plan: nothing was guessed");
+});
 test("regions: bank is inlined in the worker, equals the module, and sync is a no-op", () => {
   const region = f => { const s = fs.readFileSync(new URL(f, import.meta.url), "utf8"); const a = s.indexOf("// ===== BANK START"), b = s.indexOf("// ===== BANK END ====="); return s.slice(a, b); };
   const w = region("../worker/ai-worker.mjs");

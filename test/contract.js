@@ -23,9 +23,12 @@ const groq = (url, opt) => { const b = JSON.parse(opt.body), isScene = /"items"/
   await pg.fill("#plan", "ارمي الشريط"); await pg.click("#run");
   await pg.waitForSelector("#s4.on", { timeout: 15000 });
   const aist = await pg.evaluate(() => document.querySelector("#aist").textContent);
-  console.log(JSON.stringify({ seen, relative, errs, aist }));
+  // every story tells the judge what its right items do there, and says nothing about the wrong ones
+  const told = await pg.evaluate(() => { const no = []; for (let i = 0; i < SCN.bases; i++) { const sc = makeAi(SCN.get(i, AIDS()));
+    for (const g of sc.good) if (sc.why[g] && !Gem.why4(sc, getItem(g)).w) no.push(sc.t + ": " + g); for (const k in IC.cat) { const w = Gem.why4(sc, getItem("c" + k)).w; if (!!w !== fits(sc, "c" + k)) no.push(sc.t + ": (same job) " + k); } for (const x of sc.bad) if (!fits(sc, x) && Gem.why4(sc, getItem(x)).w) no.push(sc.t + ": (wrong) " + x); } return no; });
+  console.log(JSON.stringify({ seen, relative, errs, aist, told }));
   await b.close(); srv.close();
   const modes = new Set(seen.map(x => x.mode)), posts = seen.filter(x => x.mode);
-  if (errs.length || modes.has("scene") || !modes.has("plan") || !modes.has("scene3d") || !modes.has("steps") || !/المشهد ثلاثي الأبعاد: ai/.test(aist) || posts.some(x => x.status !== 200 || x.via !== "ai-faz3ah") || relative.length) { console.error("CONTRACT FAIL"); process.exit(1); }
+  if (errs.length || modes.has("scene") || !modes.has("plan") || !modes.has("scene3d") || !modes.has("steps") || !/المشهد ثلاثي الأبعاد: ai/.test(aist) || told.length || posts.some(x => x.status !== 200 || x.via !== "ai-faz3ah") || relative.length) { console.error("CONTRACT FAIL"); process.exit(1); }
   console.log("CONTRACT OK: scenarios are local (no scene call), plan is 200 through the worker code");
 })().catch(e => { console.error(e); process.exit(1); });

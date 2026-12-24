@@ -402,6 +402,8 @@ const SYSTEM_PLAN =
   "comment = ONE punchy line in spoken Saudi dialect (under 70 characters) about the player's fix: name one picked item, show what happened to the disaster, punchline last. Praise logical, tease patch kindly, roast illogical. Never repeat his words. " +
   "understanding = ONE plain Arabic line (under 90 characters) starting with a present verb (يربط، يرش، يلزق…): what he does, with which item, to what, what for. He reads it as «how the judge read your plan»: only what the plan says, no remark on what is missing or off-topic (never «مو موجود», «بدون علاقة»). Whoever he names (قطة، ببغاء، جار) does turn up. " +
   "Judge only what is written: never invent another disaster or items. No emoji, no Latin letters, no arrows, no vulgarity, no politics or religion; natural Saudi speech, never translated English. ";
+// The browser sends, with an item that is right for this story, what the story says it does there. Only the story knows that (a cat has the shoe).
+const SOLVES = "SOLVES IT HERE = the hidden truth of this story, which the player had to guess. A short or simple plan that puts such an item to use on the disaster, or gives it to whoever the note or the plan names (a cat, a parrot, a child), guessed right: logical, or patch if it is clumsy, NEVER illogical, and the comment admits it worked. Still illogical: the item is only named, thrown away, or used on something that has nothing to do with the disaster (the player sleeps, dances, eats). Never quote the note in understanding.\n";
 const SYSTEM_PLAN_EMPTY = SYSTEM_PLAN + "This time the player wrote NO plan: verdict must be empty_plan; the comment teases that the player ran in with the picked items and no خطة, and shows the disaster getting worse; understanding says which items the player walked in with.";
 const EX_PLAN_EMPTY = ["الغسالة فاضت والموية بالصالة", "ممسحة + سطل", "", { verdict: "empty_plan", comment: "جا بممسحة وسطل وبلا خطة… والموية وصلت المجلس!", understanding: "يدخل بممسحة وسطل بدون أي خطة" }];
 const EX_PLAN = [
@@ -679,14 +681,15 @@ function stepsRequest(b) {
 }
 
 function planRequest(b) {
-  const items = (Array.isArray(b.items) ? b.items : []).slice(0, 3).filter(i => i && idOk(i.id)).map(i => ({ id: i.id, n: clean(i.n, 24), d: clean(i.d, 80) }));
+  const items = (Array.isArray(b.items) ? b.items : []).slice(0, 3).filter(i => i && idOk(i.id)).map(i => ({ id: i.id, n: clean(i.n, 24), d: clean(i.d, 80), w: clean(i.w, 70) }));
   const text = clean(b.text, 120), emptyPlan = b.empty_plan === true || text.replace(/\s/g, "").length < 3, outcome = OUTCOMES.includes(b.outcome) ? b.outcome : "chaotic_fail";
   const sc = clean(b.sc && b.sc.t, 70), scs = clean(b.sc && b.sc.s, 60), ids = sanitizeIds(b.ids);
   if (!ids.length) return null;
   const place = placeIndex(clean(b.place, 12)) >= 0 ? placeIndex(clean(b.place, 12)) : placeIndex(sc + " " + text);
   const prompt =
     "Disaster: «" + sc + (scs ? " — " + scs : "") + "»" + (place >= 0 ? " (" + PLACES[place] + ")" : "") + ".\n" +
-    "Selected items: " + (items.map(i => i.id + " = " + i.n + (i.d ? " (" + i.d + ")" : "")).join(" | ") || "none") + ".\n" +
+    "Selected items: " + (items.map(i => i.id + " = " + i.n + (i.w ? " [SOLVES IT HERE: " + i.w + "]" : i.d ? " (" + i.d + ")" : "")).join(" | ") || "none") + ".\n" +
+    (items.some(i => i.w) && !emptyPlan ? SOLVES : "") +
     (emptyPlan ? "The player wrote NO plan.\n" : "The player's plan, verbatim: \"" + text + "\"\n") +
     "Examples for OTHER disasters (copy the voice and the strictness, not the content):\n" +
     (emptyPlan ? [EX_PLAN_EMPTY] : []).concat(EX_PLAN.filter(e => e[0] !== sc)).slice(0, 5).map(e => "disaster «" + e[0] + "», items " + e[1] + ", plan " + (e[2] ? "«" + e[2] + "»" : "NONE") + " -> " + JSON.stringify(e[3])).join("\n") +

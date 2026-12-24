@@ -64,8 +64,12 @@ const Gem={why:"",last:"",off:0,dg:null,sent:null,
   if(!u||N.code&&u.n&&!u.miss.length)return null;const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),7000);
   try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"steps",room:(N.code||"solo").toLowerCase(),sc:{t:sc.t,s:sc.s},cast:u.cast.slice(0,16),items:items.map(i=>({n:i.n})),text:text.slice(0,160)}),signal:ac.signal}),j=await r.json().catch(()=>null);
    if(!r.ok||!j||!j.ok){this.sOff=Date.now()+(r.status===400?600000:20000);return null}return AI.steps(j.data)}catch(e){this.sOff=Date.now()+20000;return null}finally{clearTimeout(tm)}},
+ /* what a right item does in THIS story («تلهي القطة وترجع الحذاء»): only the story knows that a cat has the shoe, and without it the judge
+    turned down the very plan the story was written for. An item that does the same job as a right one is told by it: «مثل سمكة: …») */
+ why4(sc,i){if(!sc.why||!fits(sc,i.id))return{};let w=sc.why[i.id],n="";if(!w||!w.d){const k=ikey(i),g=(sc.good||[]).find(g=>{const q=getItem(g),kg=q&&ikey(q);return sc.why[g]&&FG.some(f=>f.includes(k)&&f.includes(kg))});if(!g)return{};w=sc.why[g];n="مثل "+w.n+": "}
+  return w.d?{w:(n+w.d).slice(0,70)}:{}},
  async plan(sc,items,text){const loc=AI.validate(AI.gen(sc,items,text));if(!loc||loc.timeline.some(x=>x.type==="stamp"))return null;
-  const film=this.steps(sc,items,text).catch(()=>null),d=await this.call({mode:"plan",sc:{t:sc.t,s:sc.s},items:items.map(i=>({id:i.id,n:i.n,d:String(i.d||"").slice(0,80)})),text:text.slice(0,120),outcome:loc.outcome,ids:AIDS(),place:PLC[envOf(sc)]||"",empty_plan:text.replace(/\s/g,"").length<3});
+  const film=this.steps(sc,items,text).catch(()=>null),d=await this.call({mode:"plan",sc:{t:sc.t,s:sc.s},items:items.map(i=>({id:i.id,n:i.n,d:String(i.d||"").slice(0,80),...Gem.why4(sc,i)})),text:text.slice(0,120),outcome:loc.outcome,ids:AIDS(),place:PLC[envOf(sc)]||"",empty_plan:text.replace(/\s/g,"").length<3});
   if(!d)return null;
   // The model is only a JUDGE: verdict + one Saudi comment + what it understood. Props, timeline and the 3D scene are always local.
   const vd=d.verdict,cm=String(d.comment||"").trim().slice(0,80),un=AI.what(String(d.understanding||""));
