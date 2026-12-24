@@ -68,7 +68,7 @@ const Gem={why:"",last:"",off:0,dg:null,sent:null,
   const film=this.steps(sc,items,text).catch(()=>null),d=await this.call({mode:"plan",sc:{t:sc.t,s:sc.s},items:items.map(i=>({id:i.id,n:i.n,d:String(i.d||"").slice(0,80)})),text:text.slice(0,120),outcome:loc.outcome,ids:AIDS(),place:PLC[envOf(sc)]||"",empty_plan:text.replace(/\s/g,"").length<3});
   if(!d)return null;
   // The model is only a JUDGE: verdict + one Saudi comment + what it understood. Props, timeline and the 3D scene are always local.
-  const vd=d.verdict,cm=String(d.comment||"").trim().slice(0,80),un=String(d.understanding||"").trim().slice(0,120);
+  const vd=d.verdict,cm=String(d.comment||"").trim().slice(0,80),un=AI.what(String(d.understanding||""));
   if(!["logical","patch","illogical","empty_plan"].includes(vd)||!goodAr(cm,6,80)){this.why="رد غير صالح";return null}
   const bad=vd==="illogical"||vd==="empty_plan",win=/saved|absurd_win/.test(loc.outcome),late=typeof N!=="undefined"&&N.late;
   const force=bad&&win?"chaotic_fail":vd==="logical"&&loc.outcome==="chaotic_fail"&&!late?"absurd_win":null;   // illogical never wins; a logical plan is not marked wrong

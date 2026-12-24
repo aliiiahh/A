@@ -11,7 +11,7 @@ const SSPEC=(()=>{
 const FAM={
  vehicle:"pickup sedan suv bus truck bike motorbike police_car cart",
  person:"man woman boy girl elder grandma guest police worker chef bride groom boss security dj",
- animal:"camel goat sheep cat dog falcon chicken fox ants bird",
+ animal:"camel goat sheep cat dog falcon chicken fox ants bird parrot",
  home:"dallah finjan tray dates incense sofa cushion carpet curtain tv ac lamp chandelier door window table chair bed shoe clock fan mirror plant wall",
  food:"rice_tray teapot kettle cup plate bowl cake bread milk juice egg onion food sweets",
  party:"balloon gift speaker mic camera kosha fireworks round_table dj_booth",
@@ -42,7 +42,7 @@ const AL={};const A=(s,k)=>s.split("|").forEach(w=>{AL[w]=k});
  ["old_man|grandfather|grandpa|sheikh|شايب|الشايب|جد|الجد|شيبه","elder"],["grandmother|granny|old_woman|جدة|الجدة|عجوز","grandma"],["visitor|guests|ضيف|الضيف|الضيوف|معازيم","guest"],
  ["policeman|cop|officer|traffic_police|شرطي|الشرطي|شرطة|مرور","police"],["builder|plumber|mechanic|electrician|carpenter|laborer|labourer|عامل|العامل|سباك|نجار|كهربائي|مقاول|ميكانيكي","worker"],
  ["cook|baker|طباخ|الطباخ|شيف","chef"],["عروس|العروس","bride"],["عريس|العريس","groom"],["manager|director|مدير|المدير","boss"],["guard|security_guard|امن|الأمن|حارس","security"],["disc_jockey|دي_جي|الدي_جي","dj"],
- ["ناقة|جمل|الجمل|بعير|ابل|الإبل","camel"],["ماعز|عنز|تيس","goat"],["lamb|خروف|الخروف|غنم|نعجة","sheep"],["kitten|قط|قطة|بسة|بسه","cat"],["puppy|saluki|كلب|الكلب|سلوقي|الكلاب","dog"],["hawk|صقر|الصقر|شاهين","falcon"],["hen|rooster|دجاجة|ديك","chicken"],["ثعلب|الثعلب","fox"],["ant|insects|نمل|النمل|نملة","ants"],["pigeon|crow|حمامة|طير|عصفور","bird"],
+ ["ناقة|جمل|الجمل|بعير|ابل|الإبل","camel"],["ماعز|عنز|تيس","goat"],["lamb|خروف|الخروف|غنم|نعجة","sheep"],["kitten|قط|قطة|بسة|بسه","cat"],["puppy|saluki|كلب|الكلب|سلوقي|الكلاب","dog"],["hawk|صقر|الصقر|شاهين","falcon"],["ببغاء|الببغاء|ببغا|ببغاوات|macaw","parrot"],["hot_air_balloon|منطاد|المنطاد","airballoon"],["hen|rooster|دجاجة|ديك","chicken"],["ثعلب|الثعلب","fox"],["ant|insects|نمل|النمل|نملة","ants"],["pigeon|crow|حمامة|طير|عصفور","bird"],
  ["coffee_pot|arabic_coffee_pot|dalla|دلة|الدلة","dallah"],["coffee_cup|cups|فنجان|فناجين|فنجال","finjan"],["serving_tray|صينية","tray"],["date|tamr|تمر|التمر","dates"],["incense_burner|mabkhara|bakhoor|مبخرة|بخور|المبخرة","incense"],
  ["couch|settee|majlis_sofa|كنب|الكنب|كنبة","sofa"],["pillow|floor_cushion|وسادة|مركى|مخدة","cushion"],["rug|mat|سجادة|السجاد|زولية","carpet"],["drape|curtains|ستارة|الستارة","curtain"],["television|tele|تلفزيون|تلفاز","tv"],
  ["air_conditioner|aircon|air_conditioning|split_ac|مكيف|المكيف","ac"],["floor_lamp|light|ضوء|اضاءة|إضاءة","lamp"],["ceiling_light|ثريا|نجفة","chandelier"],["gate|باب|الباب","door"],["شباك|نافذة","window"],["طاولة|الطاولة","table"],["seat|stool|كرسي|الكرسي","chair"],["سرير","bed"],

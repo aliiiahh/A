@@ -32,12 +32,15 @@ const Verdict=(()=>{
   if(J.length){x+='<ul class="vd-its">';J.forEach((j,i)=>{x+='<li class="vd-it '+j.k+'" style="--i:'+i+'"><span class="vd-ic">'+itemImg(j.it)+'</span><span class="vd-tx"><b>'+esc(j.it.n)+'</b><small>'+esc(j.why)+'</small></span><span class="vd-st">'+j.st+'</span></li>'});x+='</ul>'}
   // what we understood from the sentence
   const ch=[];R.acts.slice(0,4).forEach(a=>ch.push('<span class="vd-c act">'+LEX.chip(a)+'</span>'));R.kw.forEach(k=>ch.push('<span class="vd-c kw">«'+esc(k)+'» ✓</span>'));R.named.slice(0,2).forEach(n=>ch.push('<span class="vd-c nm">ذكرت «'+esc(n)+'»</span>'));
+  // his own words, and under them how the judge read them (the line says whose it is: alone it looked like the game talking to itself)
+  if(text.trim())x+='<div class="vd-say"><p class="me"><small>✍️ خطتك:</small> <q data-notr>'+esc(text.trim())+'</q></p>'+(plan.understanding&&!I18N.en()?'<p class="ai"><small>🧠 الحكم فهمها كذا:</small> <q data-notr>'+esc(plan.understanding)+'</q></p>':"")+'</div>';
   const V=plan.verdict&&VD[plan.verdict];if(V)ch.push('<span class="vd-c vd '+V[2]+'">'+V[0]+' الحكم: '+V[1]+'</span>');
   x+='<div class="vd-pl"><small>'+(text.trim()?"فهمنا من خطتك:":"خطتك:")+'</small>'+(ch.length?ch.join(""):'<span class="vd-c none">'+(text.trim()?"ما لقينا فعل نمثّله… جرّب: ارمِ، اضرب، دخّل، رش، اسحب، الزق، شغّل":"بدون كلام، الأغراض لحالها")+'</span>')+'</div>';
-  if(plan.understanding)x+='<p class="vd-ai">🧠 «'+esc(plan.understanding)+'»</p>';
   // after a failure: the answer, and the round type's rule
-  if(!win){const ans=(sc.good||[]).map(getItem).filter(Boolean).filter((it,i,a)=>a.findIndex(y=>y.n===it.n)===i).slice(0,3);
-   if(ans.length)x+='<div class="vd-ans"><small>💡 اللي كان ينفع:</small>'+ans.map(it=>'<span class="vd-c ans"><span class="vd-ic s">'+itemImg(it)+'</span>'+esc(it.n)+'</span>').join("")+'</div>';
+  if(!win){const ans=(sc.good||[]).map(getItem).filter(Boolean).filter((it,i,a)=>a.findIndex(y=>y.n===it.n)===i&&!its.some(q=>q.n===it.n)).slice(0,3),had=J.filter(j=>j.k==="g");
+   // (he had the right thing with him: it was the plan that did not use it)
+   if(had.length)x+='<div class="vd-ans had"><small>👌 معك الصح:</small>'+had.map(j=>'<span class="vd-c ans"><span class="vd-ic s">'+itemImg(j.it)+'</span>'+esc(j.it.n)+'</span>').join("")+'<small>بس استخدمته غلط</small></div>';
+   if(ans.length)x+='<div class="vd-ans"><small>'+(had.length?"💡 وينفع بعد:":"💡 اللي كان ينفع:")+'</small>'+ans.map(it=>'<span class="vd-c ans"><span class="vd-ic s">'+itemImg(it)+'</span>'+esc(it.n)+'</span>').join("")+'</div>';
    x+='<p class="vd-tip">'+esc(md.hint)+'</p>'}
   else if(o==="absurd_win"&&J.some(j=>j.k!=="g"))x+='<p class="vd-tip">الحظ وقف معك هالمرة… الأغراض الصح تضمنها المرة الجاية</p>';
   c.innerHTML=x;c.hidden=false;c.className="vdc "+(win?"win":"lose");void c.offsetWidth;c.classList.add("in");

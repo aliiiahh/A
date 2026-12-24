@@ -450,8 +450,8 @@ function intro(W,sc,opt){opt=opt||{};WW=W;const F=(FF=Film(W,"intro")),R=W.RES,f
  // a power cut: the lights go out with a flicker
  if(W.dark){F.dim=[[0,0],[hit-.05,0],[hit,.85],[hit+.08,.2],[hit+.16,1]]}
  const fp=W.box(f),fTop=fp.y1,fC=[fp.x,Math.max(.6,fTop*.55),fp.z];
- nature(f.per?(f.st0==="stuck"?"stuck_p":f.st0):f.st0).forEach(([k,d,o])=>F.addFx(k,hit,hit+d,{a:"world",p:[fp.x,k==="puff1"||k==="splash1"||k==="shock"?.2:Math.max(.4,fTop*.6),fp.z]},Object.assign({s:cl(Math.max(fp.hx,fp.hz)*.45,.6,1.2)},o||{})));
- F.snd(hit,/burning|exploded|broken|fallen/.test(f.st0)?"boom":"snap");F.shk.push([hit,.35,.7]);F.flash.push([hit,.35]);
+ (!f.per&&f.st0==="exploded"&&f.I.R&&f.I.R.pop?f.I.R.pop.map((u,i)=>["burst",.5,{col:[0xff4b5c,0xffd23a,0x3a86ff,0x3ddc84,0xb38bff][i],s:.55}]).slice(0,3):nature(f.per?(f.st0==="stuck"?"stuck_p":f.st0):f.st0)).forEach(([k,d,o])=>F.addFx(k,hit,hit+d,{a:"world",p:[fp.x,k==="puff1"||k==="splash1"||k==="shock"?.2:Math.max(.4,fTop*.6),fp.z]},Object.assign({s:cl(Math.max(fp.hx,fp.hz)*.45,.6,1.2)},o||{})));
+ if(!f.per&&f.st0==="exploded"&&f.I.R&&f.I.R.pop){f.I.R.pop.forEach(u=>F.snd(hit+u,"snap"));F.shk.push([hit,.3,.4])}else{F.snd(hit,/burning|exploded|broken|fallen/.test(f.st0)?"boom":"snap");F.shk.push([hit,.35,.7]);F.flash.push([hit,.35])}
  // the people: each reacts in turn (the scene's own beats first, if it has any)
  const ppl=W.A.filter(A=>(A.per||A.ani)&&A!==f);let tr=hit+.35;
  ppl.forEach((A,i)=>{const c=F.cueOf(A),st=A.st0;if(A.per){const p=st==="sit"&&!A.sup?"sitf":st;pose(c,tr+i*.28,i===0&&st!=="faint"&&st!=="sleep"?"shocked":p);if(i===0&&p!=="shocked")pose(c,tr+i*.28+.7,p);if(st==="stuck")state(c,tr+i*.28,"stuck",.5)}else pose(c,tr+i*.28,st)});
@@ -823,7 +823,7 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
  if(!ops.length)ops=props.slice(0,3).map(p=>{let k="use";try{k=LEX.afford(getItem(p.id)||{n:p.label})||"use"}catch(e){}return{k:VB[k]?k:"use",it:p,tgt:null,cap:"«"+p.label+"»"}});
  if(!ops.length)ops=[{k:"shout",it:null,tgt:null,cap:String(plan.text||"").slice(0,40)}];
  // (the missing one of a pair, found and put back: cine3d-tools.js)
- if(typeof CT!=="undefined"&&opt.thing)try{ops=CT.lost(ops,{W,f,win})}catch(e){console.warn("tools: "+(e&&e.stack||e))}
+ if(typeof CT!=="undefined"&&opt.thing)try{ops=CT.meet(CT.lost(ops,{W,f,win}),{W,f,win})}catch(e){console.warn("tools: "+(e&&e.stack||e))}
  // (what he names and the scene has not stands in the set from the first picture on)
  if(typeof CRG!=="undefined")CRG.furnish(W,ops,opt,f);
  // (and what there was no room or no model for is not acted on)
@@ -888,12 +888,14 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
   let hi=.24;if(!L.every(A=>A.per||W.posedFree(A.x,A.z,A.yaw,A.sl,L,(A.y||0)+dy+hi)))hi=.06;
   cs.forEach(c=>{holdP(c,t0);const p=lastP(c),x=p.x,z=p.z,y=p.y||0;c.P.push({t:t0+.3,x,y:y+dy+hi,z,ez:1},{t:t1-.2,x,y:y+dy+hi,z},{t:t1,x,y:y+dy,z})});L.forEach(A=>{A.y=(A.y||0)+dy;A.I.g.position.y=A.y;A.lft=1});W.gen=W.gmax=(W.gmax||W.gen||0)+1;return true};
  let got=null;   // what he went and brought (it stands there now): «جبت مكيف جديد وركّبته» is that one, not the old one
+ // (nothing rests on balloons: what is thrown at them bounces off, what is put on them ends at their foot)
+ const airy=T=>!!T&&!T.per&&!T.ani&&/^(balloon|airballoon|kite)$/.test(T.k);
  const step=(op,oi,vr)=>{more=false;where=null;lost=0;view=0;const V0=VB[op.k]||VB.use,it=op.it,good=it?fits0(it.id):win;let V=op.k==="kick"&&it?VB.kickit:it&&!V0.h?Object.assign({},V0,{h:"R"}):V0,T=op.own&&got&&/^(touch|near|on)$/.test(V.m)?got:op.tgt&&op.tgt.c?W.A.find(A=>A.help===op.tgt.c)||f:op.tgt||f;
   if(op.k==="shade"&&!op.tgt)T=ppl.find(A=>!A.sup&&/^(shiver|sweat|cry|panic|stand|hot|phone)$/.test(A.st0))||T;
   if(op.k==="lift"&&liftable(T))V=Object.assign({},V,{p:W.box(T).y1>1.9?"give":"put"});// (his hands on it, not over his head)
   // (what is said, or done to somebody, is said to somebody: whoever is most in need of it, if he named nobody)
   if(!op.tgt&&!T.per&&!T.ani&&/^(say|sorry|expel|tickle|calm|sell)$/.test(op.k)){const L=op.k==="expel"?W.A.filter(A=>A.ani):[];T=L[0]||ppl.find(A=>!A.sup&&/^(cry|panic|angry|shocked|sweat|point|film|laugh)$/.test(A.st0))||ppl.find(A=>!A.sup&&!/^(faint|sleep)$/.test(A.st0))||T}
-  if(V.m==="give"&&!T.per&&!(op.k==="hug"&&op.tgt)){T=ppl.find(A=>/^(cry|panic|shiver|sweat|stuck|angry|shocked)$/.test(A.st0))||ppl[0]||T}
+  if(V.m==="give"&&!T.per&&!((op.k==="hug"||/^(give|feed)$/.test(op.k)&&T.ani)&&op.tgt===T)){T=ppl.find(A=>/^(cry|panic|shiver|sweat|stuck|angry|shocked)$/.test(A.st0))||ppl[0]||T}
   // (to something small he gets down: nobody tickles a cat in the air above it)
   if(T!==H&&/^(touch|give)$/.test(V.m)&&/^(tickle|smell|press|think|give|wipe|sew|bite|hug)$/.test(V.p)&&!T.sup&&(W.box(T).y1<1.75&&(T.y||0)<.5||T.per&&/^(faint|sleep)$/.test(T.st0)))V=Object.assign({},V,{p:V.p+"_k"});
   // (this very item, the way it is really used)
@@ -901,7 +903,7 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
   // the item itself is what he gets on, or what carries him (only when he does not name something of the scene to get on)
   const D=it&&op.rel&&opt.dims?opt.dims(it):null;if(op.rel==="self")V=Object.assign({},VB.put,{x:"wear"});
   let pl=null,onIt=null;if(D&&/^(under|beside|front|behind|between|floor)$/.test(op.rel)||D&&op.rel==="in"&&T&&W.FLAT.test(T.k)){const q0=posAt(hc,t);if(op.rel==="in"){const B=W.box(T);const c=placeItem(W,hero.A.I,T,Object.assign({},op,{rel:"front"}),D,{x:q0.x,z:q0.z},vr,"put");if(c)pl=Object.assign(c,{in:[B.x,B.y1,B.z]})}else pl=placeItem(W,hero.A.I,T,op,D,{x:q0.x,z:q0.z},vr,"put");if(pl)V={m:"place",p:"put",h:"R",u:1.5,f:"p",x:"place",d:.5}}
-  else if(it&&/^(on|in)$/.test(op.rel||""))V=Object.assign({},VB.put,{x:op.rel==="in"?"into":"top",h:"R",p:T&&!T.per&&W.box(T).y1>2.5?"give":"put"});
+  else if(it&&/^(on|in)$/.test(op.rel||"")&&!(op.k==="throw"&&airy(T)))V=Object.assign({},VB.put,{x:op.rel==="in"?"into":"top",h:"R",p:T&&!T.per&&W.box(T).y1>2.5?"give":"put"});
   const T0=T,at0=posAt(hc,t),fr0={x:at0.x,z:at0.z},mk=(b)=>{const k=oi+"|"+b;if(!GC.has(k)){let g=null;try{g=opt.gear?opt.gear(it,b):null;if(g)g.itid=it.id}catch(e){}GC.set(k,g)}return GC.get(k)};let G=null,gp=null,fl=null;
   if(V.m==="on"&&(it||op.k==="fly")){const sit=op.k==="sit",fy=/^(rise|fly|ride)$/.test(op.k),named=op.tgt&&(W.CLIMB.test(op.tgt.k)||W.SEAT.test(op.tgt.k));
    if(!named&&it&&op.k!=="fly"&&(G=mk(false))){gp=placeGear(W,G,hero.A.I,T,f,fr0,op.k,vr);if(!gp)G=null;else more=true}
@@ -1057,7 +1059,7 @@ function fix(W,plan,sc,opt){opt=opt||{};plan=plan||{};WW=W;const F=(FF=Film(W,"f
    else if((X==="plug"||X==="top"||X==="bury")&&T&&(T.per||X==="top"&&T.riders&&T.riders.some(r=>r.per))){// on a person (or on a thing somebody sits on): it lands on his head
     const wc=F.cueOf(T.per?T:T.riders.find(r=>r.per));if(it){ik(it.id,ta+u*.6,{m:"head",c:wc});held=null}F.addFx("sparkle",ta+u*.6,ta+u*.6+1.2,{a:"head",c:wc},{s:.6})}
    else if(X==="plug"||X==="top"||X==="bury"){if(it){// set on top, it stands on the thing's real surface; on what is too tall for that (or alive), it goes on the floor at its foot
-     let rs=X==="top"&&T&&(!T.ani||op.rel==="on")?W.restOn(T,null,op.rel==="on"?4.3:null)||(op.rel==="on"?perch(W,T):null):null,pr=X==="plug"&&T&&!T.ani?W.pressOn(T,cp,sp.x-cx,sp.z-cz):null;
+     let rs=X==="top"&&T&&!airy(T)&&(!T.ani||op.rel==="on")?W.restOn(T,null,op.rel==="on"?4.3:null)||(op.rel==="on"?perch(W,T):null):null,pr=X==="plug"&&T&&!T.ani?W.pressOn(T,cp,sp.x-cx,sp.z-cz):null;
      // (not on the bar under a big screen, nor on a side somebody's clothes hang over)
      if(rs&&op.rel!=="on"&&W.topAt(T,rs.x,rs.z)>rs.y+.35)rs=null;if(pr&&W.A.some(B=>B!==T&&!W.FLAT.test(B.k)&&W.slabs(B).some(q=>q&&pr.p[1]>q.y0+.02&&pr.p[1]<q.y1-.02&&W.cdist(q,pr.p[0],pr.p[2])<.05)))pr=null;
      let tp=rs?[rs.x,rs.y,rs.z]:pr?pr.p:[cp[0],0,cp[2]];

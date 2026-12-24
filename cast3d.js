@@ -247,7 +247,7 @@ D("rocket",(H,o)=>{const g=grp(),c=hex(o.c||RED);
  const hook=grp(g);hook.position.y=.3;let on=1;return{g,c,hook,h:4.2,flame(k){on=k},tick(t){fl.visible=on>.02;const k=Math.floor(t*14)%2;F[0].visible=!k;F[1].visible=!!k;fl.scale.set(.6+on*.4,on,.6+on*.4)}}});
 
 /* a hot-air balloon with a basket; its burner flares now and then */
-D("balloon",(H,o)=>{const g=grp(),C=[0xd3262b,0xffc020,0x2f7fd6,0xfaf6ec];
+D("airballoon",(H,o)=>{const g=grp(),C=[0xd3262b,0xffc020,0x2f7fd6,0xfaf6ec];
  part(g,"bag",B=>{const P=[[.42,2.5],[.6,2.7],[1.2,3.5],[1.72,4.4],[1.92,5.2],[1.82,6.0],[1.4,6.7],[.76,7.12],[.02,7.24]];B.la(P,(x,y,z)=>{const k=Math.floor((at2(z,x)+PI)/(PI/8)+.02);return y<2.62?DARK:C[((k%4)+4)%4]},null,"",64);B.to(1.93,.06,0xfaf6ec,[0,5.2,0],[PI/2,0,0],0);B.to(.46,.05,DARK,[0,2.5,0],[PI/2,0,0],0);B.sp(.14,GOLD,[0,7.26,0],[1,.6,1],"s")});
  part(g,"basket",B=>{const c=0xb5813f,d=0x8a5a2a;B.rb(1.24,.12,1.1,.04,d,[0,.06,0]);[[0,.55,.62,0],[0,-.55,.62,0],[.62,0,0,1],[-.62,0,0,1]].forEach(([x,z,,v])=>{for(let i=0;i<4;i++)B.rb(v?.1:1.24,.17,v?1.1:.1,.05,i%2?c:shade(c,-.1),[x,.2+i*.17,z])});
   two(s=>{B.cp(.075,1.2,d,[0,.86,s*.55],[0,0,PI/2]);B.cp(.075,1.06,d,[s*.62,.86,0],[PI/2,0,0]);two(q=>{B.tu([[s*.6,.86,q*.53],[s*.42,2.5,q*.38]],.024,INK,null,null,"",2,5);B.rb(.3,.36,.12,.05,0xe0b46a,[s*.3,.5,q*.62])})});

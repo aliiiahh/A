@@ -20,7 +20,9 @@ const CAMS=(()=>{const L=[];for(const dy of[0,12,-12,24,-24,36,-36,50,-50,65,-65
   if(!dy&&!dp&&k===1)continue;L.push({dy,dp,k,c:Math.abs(dy)/26+Math.abs(dp)/16+(k>=1?(k-1)*2.4:(1-k)*4.5)})}
  L.sort((a,b)=>a.c-b.c);[[.75,3.4,9.6],[.55,5.6,11.6],[.4,7.6,13.6]].forEach((fr,j)=>L.push({fr,c:90+j}));return L.map(Object.freeze)})();
 const PIXVS="varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}";
-const PIXFS=`precision highp float;
+/* (the samplers must say highp themselves: left out, GLSL gives them the lowest precision there is, and a phone then reads the depth in steps
+   a metre and a half apart: every step was inked as if it were an edge, black lines across the floor and the walls) */
+const PIXFS=`precision highp float;precision highp sampler2D;
 uniform sampler2D tC;uniform sampler2D tD;uniform vec2 uRes;uniform float uN,uF,uMos,uDith,uExp,uFlash,uVig,uSat,uInk,uEdge;uniform vec4 uTint;uniform sampler2D uLut;
 varying vec2 vUv;
 float ld(vec2 p){p=clamp(p,vec2(0.),uRes-1.);float d=texture2D(tD,(p+.5)/uRes).r;float z=d*2.-1.;return 2.*uN*uF/(uF+uN-z*(uF-uN));}
@@ -145,7 +147,7 @@ function cine(T,plan,sc,opt){
     built when the film needs one, out of sight until he comes, and measured like everybody of the set: he is an actor like any other */
  const HLP=new Map(),SMALL={helicopter:.6,plane:.42,ufo:.75,rocket:.62,balloon:.5};
  function help(key,n){const id=key+"|"+(n||0);if(!HLP.has(id)){let A=null;try{A=mkHelp(key,n||0)}catch(e){console.warn("cast: "+key+" "+e.message)}HLP.set(id,A)}return HLP.get(id)}
- function mkHelp(key,n){const k={crowd:"man",tanker:"truck",twin:"man"}[key]||key,I=MD3.inst(key==="twin"?{k,st:"stand",x:0,z:0,seed:1,hero:opt.col||0x2f7fd6}:{k,st:"idle",x:0,z:0,seed:61+n*37+key.length*13},W.ctx);if(!I||I.err)return null;
+ function mkHelp(key,n){const k={crowd:"man",tanker:"truck",twin:"man",balloon:"airballoon"/* (the party's balloons are "balloon") */}[key]||key,I=MD3.inst(key==="twin"?{k,st:"stand",x:0,z:0,seed:1,hero:opt.col||0x2f7fd6}:{k,st:"idle",x:0,z:0,seed:61+n*37+key.length*13},W.ctx);if(!I||I.err)return null;
   const fam=I.fam||"cast",per=fam==="person",ani=fam==="animal";if(per)I.set("stand");I.ph=n*.4;
   if(W.env.indoor&&SMALL[key])I.g.scale.setScalar(I.g.scale.x*SMALL[key]);   // (a flyer that comes indoors is a small one)
   let sl=null,fp=null;const add=q=>{sl=CW.uniS(sl,q.sl);fp=CW.uni(fp,q.all)};

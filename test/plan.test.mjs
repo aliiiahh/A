@@ -147,3 +147,34 @@ test("the steps the server writes: every deed of its vocabulary is acted, every 
   const o = run({ do: "put", a: "penguin", b: "pickup", rel: "on" }, [{ n: "penguin", parts: [{ g: "ball", s: [1, 1.4, 1], p: [0, .7, 0], c: "#222222" }] }])[0]; assert.ok(o && o.a && o.b && o.b.k === "pickup");
   assert.ok(W0.focus && CRG);
 });
+
+test("whoever he hits, feeds or is robbed by is there, and does his part (the parrot is a parrot, not an eagle)", () => {
+  const SHOE = "الحذاء اختفى من عند الباب", spec = () => SSPEC.forScenario(D.sc.find(s => s.t === SHOE) || { t: SHOE, s: "" });
+  const ops = (text, names) => { const S = spec(), W = { A: S.objects.map((o, i) => ({ i, k: o.k, fam: SSPEC.FAMOF[o.k], per: SSPEC.FAMOF[o.k] === "person", ani: SSPEC.FAMOF[o.k] === "animal", st0: o.st })), spec: S, hero: null }; W.focus = W.A[S.focus | 0];
+    const props = (names || []).map((n, i) => ({ id: "x" + i, label: n, icon: "" }));
+    return CT.meet(CT.lost(CF.readPlan({ text, props }, W, props), { W, f: W.focus, win: true }), { W, f: W.focus, win: true }).map(o => (o.rig || o.k) + (o.tgt && o.tgt.k !== "shoe" ? ">" + o.tgt.k : o.to && o.to.c ? ">" + o.to.c : "") + (o.by && o.by.c ? " by " + o.by.c : "")).join(" · "); };
+  const CT = vm.runInContext("CT", ctx);
+  assert.match(ops("اخبط الببغاء بالسمكة", ["سمكة"]), /^(come( by parrot)? · )?hit>parrot( by hero)?$/);
+  assert.equal(ops("اعطي القطة السمكة وترجع الحذاء", ["سمكة"]), "give>cat · found by cat");
+  assert.equal(ops("اعطي الببغاء السمكة عشان يرجع الحذاء", ["سمكة"]), "give>parrot · found by parrot");
+  assert.match(ops("اخبط الببغاء اللي سرق الحذاء"), /^come( by parrot)? · thief by parrot · hit>parrot( by hero)? · found/);
+});
+
+test("no two model files use one name (a hot-air balloon once stood in for the party balloons)", () => {
+  const seen = {}, twice = [];
+  for (const f of fs.readdirSync(new URL("..", import.meta.url)).filter(f => /^(kinds3d-.*|cast3d|odds3d)\.js$/.test(f)))
+    for (const m of fs.readFileSync(new URL("../" + f, import.meta.url), "utf8").matchAll(/(?:^|[;\n ])D\("([a-z_0-9]+)"/g)) { if (seen[m[1]] && seen[m[1]] !== f) twice.push(m[1] + ": " + seen[m[1]] + ", " + f); seen[m[1]] = f; }
+  assert.ok(Object.keys(seen).length > 200, Object.keys(seen).length + " models"); assert.deepEqual(twice, []);
+});
+
+test("the shader that inks the edges reads depth at full precision (phones drew black contour lines on floors and walls)", () => {
+  const s = fs.readFileSync(new URL("../cine3d.js", import.meta.url), "utf8"), i = s.indexOf("PIXFS=");
+  assert.ok(i > 0); assert.match(s.slice(i, i + 200), /precision highp float;\s*precision highp sampler2D;/);
+});
+
+test("the judge's reading of a plan keeps what the player does and drops the remarks", () => {
+  const src = fs.readFileSync(new URL("../js/02-ai-schema.js", import.meta.url), "utf8"), i = src.indexOf(" what(u){"), j = src.indexOf("\n validate(j)", i), what = vm.runInContext("({" + src.slice(i, j).replace(/,\s*$/, "") + "})", ctx).what;
+  for (const [a, b] of [["يخبط في الببغاء اللي مو موجود عشان الحذاء", "يخبط في الببغاء عشان الحذاء"], ["يرمي اللبن على السقف بدون علاقة بالولد", "يرمي اللبن على السقف"], ["يلوّح للجار الغير موجود", "يلوّح للجار"], ["يعطي القطة (غير موجودة) سمكة", "يعطي القطة سمكة"],
+    ["يرش السكر على الأرض، وهذا ما له علاقة بالحذاء", "يرش السكر على الأرض"], ["يغني قدام الباب بس ما يحل المشكلة", "يغني قدام الباب"], ["يدخل بممسحة وسطل بدون أي خطة", "يدخل بممسحة وسطل بدون أي خطة"], ["يربط الحبل بسيارة ثانية ويرفع السيارة بالجاك", "يربط الحبل بسيارة ثانية ويرفع السيارة بالجاك"], ["يفتح الباب بدون مفتاح", "يفتح الباب بدون مفتاح"], ["يرقص بدون سبب", "يرقص"]]) assert.equal(what(a), b);
+  assert.equal(what(undefined), undefined); assert.ok(what("ا".repeat(300)).length <= 120);
+});

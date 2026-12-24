@@ -14,7 +14,7 @@ const STRONG=/^(superhero|giant|robot)$/,HELLO={firetruck:"وين النار؟!"
  taxi:"وين رايحين؟",robot:"بيب! جاهز للخدمة!",genie:"شبيك لبيك!",superhero:"لا تخافون، أنا هنا!",parachutist:"جيتكم من فوق!",giant:"هوووه! وش عندكم؟",crowd:"جيناكم يا الربع!",ufo:"سلام يا أهل الأرض!",
  police:"وش صاير هنا؟",worker:"وين الشغلة؟",chef:"وين المطبخ؟",security:"وش المشكلة؟",dj:"جاهزين للأجواء؟",boss:"وش اللي يصير هنا؟!",grandma:"وش فيكم يا عيالي؟",elder:"خير يا جماعة؟",woman:"وش سويتوا؟!",
  thief:"ما شفتوني، صح؟",man:"أبشروا بالفزعة!",guest:"السلام عليكم!",boy:"أنا جيت!",girl:"أنا جيت!",bride:"وش هذا؟!",groom:"وش هذا؟!"};
-const CRY={lion:"رووواااار!",dog:"هو هو هو!",cat:"ميااااو!",cow:"مووووو!",horse:"نييييه!",camel:"بعععع!",goat:"مااااع!",sheep:"مااااع!",fox:"يب يب!",chicken:"كاك كاك!",falcon:"كيييك!",bird:"تويت تويت!",ants:"تك تك تك!"},
+const CRY={lion:"رووواااار!",dog:"هو هو هو!",cat:"ميااااو!",cow:"مووووو!",horse:"نييييه!",camel:"بعععع!",goat:"مااااع!",sheep:"مااااع!",fox:"يب يب!",chicken:"كاك كاك!",falcon:"كيييك!",parrot:"السلام عليكم!",bird:"تويت تويت!",ants:"تك تك تك!"},
  HORN={firetruck:"وييو وييو!",ambulance:"وييو وييو!",police_car:"وييو وييو!",towtruck:"بيب بيب!",helicopter:"تف تف تف تف!",drone:"بزززززز!",ufo:"وووووم!",rocket:"فوووووش!",plane:"فوووووش!",balloon:"هفففففف!",cloud:"قرررررع!"},
  HIT="طاااخ!",UP="هيييلا هوب!";
 /* a car that has no way in (indoors, or nowhere to drive): its crew comes on foot */
@@ -25,7 +25,7 @@ const OVER={majlis:[[1.8,4.2,5.7,10,-4.8,-2.4]],kitchen:[[-8.4,-6.6,7.2,10,-4.4,
 /* nothing lifts these off the floor: they are only tugged at */
 const FIXED=/^(tree|palm|escalator|elevator|manhole|puddle|carpet|traffic_light|lamp_post|dune|curtain|chandelier|ac|fuse_box|tent|sink|ants)$/;
 /* what an animal makes of a verb: its mood, how it goes about it (r: rams it, t: pulls it by a rope, n: to its own content) */
-const BEAST=(k,w)=>/^(pull|take|lift|remove|bring|help|repair|tie)$/.test(k)?(/^(falcon|bird|chicken)$/.test(w||"")?["angry","r"]:["walk","t"])/* (a bird swoops at it: nobody ties a rope to a falcon) */:/^(push|hit|kick|smash|crash|dig|open|bite|cut|chase|roll|throw|shoot)$/.test(k)?["angry","r"]:/^(scare|shout|angry|order|call|say|distract|panic)$/.test(k)?["angry","s"]:/^(eat|drink|mix|cook)$/.test(k)?["eat","n"]:/^(sit|hide|calm|heal|faint|fall|wear|read)$/.test(k)?["sit","n"]:k==="sleep"?["sleep","n"]:["happy","n"];
+const BEAST=(k,w)=>/^(pull|take|lift|remove|bring|help|repair|tie)$/.test(k)?(/^(falcon|bird|parrot|chicken)$/.test(w||"")?["angry","r"]:["walk","t"])/* (a bird swoops at it: nobody ties a rope to a falcon) */:/^(push|hit|kick|smash|crash|dig|open|bite|cut|chase|roll|throw|shoot)$/.test(k)?["angry","r"]:/^(scare|shout|angry|order|call|say|distract|panic)$/.test(k)?["angry","s"]:/^(eat|drink|mix|cook)$/.test(k)?["eat","n"]:/^(sit|hide|calm|heal|faint|fall|wear|read)$/.test(k)?["sit","n"]:k==="sleep"?["sleep","n"]:["happy","n"];
 function make(X){
  const {F,W,f,H,hc,win,h0,ops,yaw0,fC,opt,cast0,VB,SAY}=X,{face,gaze,pose,walk,hop,holdP,lastP,turnWay,actShot,faceShot,pts3,grpPts,angL,ease,cl,lerp,FW}=CF.K,{posAt,yawAt,stepAt,aim,fitD,goodShot,cue,mkCheck}=CF,ST=W.ST,IN=!!W.env.indoor;
  const cq=A=>A===H?hc:F.cueOf(A),big=A=>A.per?A.I.h*A.I.g.scale.x*(A.I.gk||1):A.fp.y1,headOf=(c,t)=>yawAt(c,t)-FW(c.A);
@@ -49,7 +49,7 @@ function make(X){
  function who(by){if(!by)return[];if(Array.isArray(by))return[...new Set([].concat(...by.map(who)))];if(by==="hero")return[H];
   const H1=F.cues.filter(q=>q.A.help&&!q.gone&&(q.A.per||q.A.ani)&&!q.A.car).map(q=>q.A),S1=cast0.filter(A=>A.per&&inFilm(A)&&!lying(A)&&A!==f);
   if(by==="we")return[H].concat(H1.length?H1:S1.slice(0,2));if(by==="them")return H1.length?H1:S1;if(by==="all")return[H].concat(H1,S1);
-  if(by.i!=null)return cast0[by.i]&&inFilm(cast0[by.i])?[cast0[by.i]]:[];if(by.c)return here(by.c);return[]}
+  if(by.i!=null)return cast0[by.i]&&inFilm(cast0[by.i])?[cast0[by.i]]:[];if(by.c){const L=here(by.c);/* (or it is one that stands there because he had something to do with it: «اعطي القطة السمكة وترجع الحذاء») */return L.length?L:F.cues.filter(q=>q.A.made&&q.A.live&&q.A.k===by.c&&!q.gone).map(q=>q.A)}return[]}
  const isBy=(b,c)=>!!b&&(b==="we"||b==="all"||b==="them"||[].concat(b).some(q=>q&&q.c===c));
  const nextOf=(c,oi)=>{for(let i=oi+1;i<ops.length;i++)if(ops[i].by&&ops[i].k!=="leave"&&isBy(ops[i].by,c))return ops[i];return null};
  // what it is done to (nothing named: the problem itself; nobody does anything to himself)
@@ -111,7 +111,7 @@ function make(X){
  const say=(A,t,s,d)=>{if(!s)return;const c=cq(A);if(A.per)F.bub(t,t+(d||1.5),A,s);else F.pop(t,s,{a:A.I.R.head?"head":"top",c,dy:.7},"#ffe14d")};
  /* ============ they come ============ */
  function come(op,oi){const cs=[...new Set(op.cs)].filter(c=>!here(c).length),foot=[];let ok=false;
-  cs.slice(0,3).forEach(c=>{const m=(WHO.info(c)||{}).m;if(m==="car"){if(arriveCar(c,oi))ok=true;else foot.push(c)}else if(m==="fly"&&!/^(falcon|bird|parachutist)$/.test(c)){if(arriveAir(c,oi))ok=true}else if(/^(genie|superhero|parachutist|falcon|bird)$/.test(c)){if(arriveSpecial(c,oi))ok=true;else foot.push(c)}else foot.push(c)});
+  cs.slice(0,3).forEach(c=>{const m=(WHO.info(c)||{}).m;if(m==="car"){if(arriveCar(c,oi))ok=true;else foot.push(c)}else if(m==="fly"&&!/^(falcon|bird|parrot|parachutist)$/.test(c)){if(arriveAir(c,oi))ok=true}else if(/^(genie|superhero|parachutist|falcon|bird)$/.test(c)){if(arriveSpecial(c,oi))ok=true;else foot.push(c)}else foot.push(c)});
   // (people walk in together; an animal or a giant comes in on his own)
   const solo=foot.filter(c=>c==="giant"||(WHO.info(c)||{}).m==="beast"),grp=foot.filter(c=>!solo.includes(c));
   if(grp.length&&arriveFoot(grp,oi))ok=true;solo.forEach(c=>{if(arriveFoot([c],oi))ok=true});return ok}

@@ -5,6 +5,13 @@ const AI={
  OUT:["saved","chaotic_fail","backfire","absurd_win"],
  /* the action words a plan can use: each becomes a different 3D move (also read back to the player on the verdict card) */
  norm:x=>LEX.norm(x),   // one normaliser for the whole game (js/02a-lex.js): أرمي = ارمي, ملعقة = ملعقه, أرمييييه = ارميه
+ /* the judge's reading of a plan is only WHAT the player does. Models like to add remarks to it («… اللي مو موجود», «… بدون علاقة بالموضوع»), which read as if the game had lost
+    something the player can see on the screen: they are cut off */
+ what(u){if(typeof u!=="string")return undefined;const s0=u.trim();let s=s0
+   .replace(/\s*(?:(?:و?هو|و?هي|اللي|الي|الذي|التي|[أا]صلا)\s+)*(?:(?:مو|مب|مهو|ماهو|ماهي|ما\s+هو|ما\s+هي|(?:ال)?غير|ليست?)\s+(?:ال)?موجود(?:ة|ه|ين)?|ما\s*(?:له|لها|لهم)\s+وجود)(?:\s+(?:[أا]صلا|هنا|(?:في|ب)\s*ال?(?:مكان|مشهد|موقع)))*/g,"")
+   .replace(/\s*[،,؛.…-]*\s*(?:(?:و|بس|لكن|وهذا|وهالشي)\s*)?(?:شي\s+)?(?:بدون|من غير|بلا|ما\s*(?:له|لها|لهم|فيه?)|ماله|مالها|ليس له)\s+(?:[أا]ي[ةه]?\s+)?(?:علاقة|دخل|صلة|فايدة|فائدة|معنى|سبب|هدف)(?:\s.*)?$/,"")
+   .replace(/\s*[،,؛.…-]*\s*(?:و|بس|لكن)\s*(?:هذا\s+|هالشي\s+)?ما\s+[يت]?(?:حل|نفع|فيد)\S*(?:\s.*)?$/,"").replace(/\s*\(\s*\)/g,"").replace(/\s{2,}/g," ").replace(/[\s،,؛]+$/,"").trim();
+  return(s.length>3?s:s0).slice(0,120)},
  validate(j){try{if(!j||typeof j!=="object")return null;
   const cl=(v,a,b,d)=>Number.isFinite(+v)?Math.min(b,Math.max(a,+v)):d,st=(s,d)=>typeof s==="string"&&s.trim()?s.trim().slice(0,70):d;
   const props=(Array.isArray(j.props)?j.props:[]).slice(0,8).map((p,i)=>({id:st(p&&p.id,"p"+i),label:st(p&&p.label,"شيء"),icon:st(p&&p.icon,"bulb").slice(0,14)}));
@@ -13,7 +20,7 @@ const AI={
   if(!tl.length)return null;
   if(!tl.some(s=>s.type==="result"))tl.push({type:"result",dur:1,x:400,y:200,text:"!",prop:null});
   const film=this.steps(j);
-  return{...(film?{steps:film.steps,things:film.things,ai:1}:{}),summary:st(j.summary_ar,"فزعة غريبة!"),outcome:this.OUT.includes(j.outcome)?j.outcome:"chaotic_fail",props,timeline:tl,verdict:["logical","patch","illogical","empty_plan"].includes(j.verdict)?j.verdict:undefined,understanding:typeof j.understanding==="string"?j.understanding.slice(0,120):undefined,text:typeof j.text==="string"?j.text.slice(0,240):undefined}}catch(e){return null}},
+  return{...(film?{steps:film.steps,things:film.things,ai:1}:{}),summary:st(j.summary_ar,"فزعة غريبة!"),outcome:this.OUT.includes(j.outcome)?j.outcome:"chaotic_fail",props,timeline:tl,verdict:["logical","patch","illogical","empty_plan"].includes(j.verdict)?j.verdict:undefined,understanding:this.what(j.understanding),text:typeof j.text==="string"?j.text.slice(0,240):undefined}}catch(e){return null}},
  /* the steps the server wrote for the film (they reach the others through the room: nothing is taken as it comes) */
  steps(j){const o=j&&typeof j==="object"?j:{},t=(v,n)=>typeof v==="string"?v.replace(/[\u0000-\u001f<>]/g,"").trim().slice(0,n):"",hx=/^#[0-9a-f]{6}$/i,num=(v,a,b)=>Number.isFinite(+v)?Math.min(b,Math.max(a,+v)):a;
   const L=(Array.isArray(o.steps)?o.steps:[]).slice(0,6).map(s=>{if(!s||typeof s!=="object"||!/^[a-z]{2,12}$/.test(s.do||""))return null;const r={do:s.do};for(const k of["a","b","with","by"]){const v=t(s[k],24);if(v)r[k]=v}if(/^[a-z]{2,8}$/.test(s.rel||""))r.rel=s.rel;if(+s.n>0)r.n=Math.min(9,Math.round(+s.n));if(hx.test(s.col||""))r.col=s.col;if(/^[a-z]{2,12}$/.test(s.fx||""))r.fx=s.fx;const y=t(s.say,60),c=t(s.cap,120);if(y)r.say=y;if(c)r.cap=c;return r}).filter(Boolean);

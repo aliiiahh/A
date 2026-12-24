@@ -287,7 +287,7 @@ function setState(I,st){clearLayer(I);const R=I.R,m=I.model,h=I.h,w=I.w,bs=I.bs|
   case"off":if(R.power)R.power(0);break;
   case"on":if(R.power)R.power(1);break;
   case"jammed":anim.shake=.5;qmark(I,0xff4b5c);em(I,"smoke",[0,h,0],{s:.4});break;
-  case"exploded":{m.visible=true;const kids=[];
+  case"exploded":{m.visible=true;if(R.pop){em(I,"confetti",[0,0,0],{s:.55});break}/* (it bursts in its own way: tick) */const kids=[];
    // (a thing baked into one mesh is built once more in loose pieces, and those fly)
    let X=null;if(typeof BK3!=="undefined"&&KB[I.k])try{X=BK3.raw(()=>KB[I.k](H,I.opt))}catch(e){}if(X&&X.g){if(X.left)X.left.visible=false;I.xm={g:X.g,hid:m.children.filter(c=>c.visible)};I.xm.hid.forEach(c=>c.visible=false);m.add(X.g)}
    (I.xm?I.xm.g:m).traverse(c=>{if(c.isMesh)kids.push(c)});I.parts=kids.map((c,i)=>({c,p:c.position.clone(),r:c.rotation.clone(),d:new T.Vector3(rnd(i)-.5,rnd(i+9)*.8+.2,rnd(i+17)-.5).normalize().multiplyScalar(.8+rnd(i*3)*1.6)}));anim.boom=1;em(I,"smoke",[0,h*.5,0],{s:1.2});em(I,"fire",[0,.2,0],{s:.8});em(I,"sparks",[0,h*.5,0],{s:1});break}
@@ -324,6 +324,6 @@ function upd(I,t){const R=I.R,a=I.anim||{},m=I.model,u=t+I.ph;
  if(a.boom&&I.parts){const k=Math.min(1,(t-I.t0)*2.5),e=1-Math.pow(1-k,3);if(!GV)GV=new T.Vector3();I.g.updateWorldMatrix(true,false);const fy=I.g.matrixWorld.elements[13]+.04;
   I.parts.forEach(p=>{p.c.position.set(p.p.x+p.d.x*e,p.p.y+p.d.y*e*1.2-(k>.5?(k-.5)*.4:0),p.p.z+p.d.z*e);p.c.rotation.set(p.r.x+p.d.x*e*2,p.r.y+p.d.z*e*2,p.r.z+p.d.y*e*2);
    if(p.c.parent){p.c.updateWorldMatrix(true,false);GV.setFromMatrixPosition(p.c.matrixWorld);if(GV.y<fy){GV.y=fy;p.c.parent.worldToLocal(GV);p.c.position.copy(GV)}}})}
- if(R.tick)R.tick(u,I.st);ground(I)}
+ if(R.tick)R.tick(u,I.st,t-(I.t0||0));ground(I)}
 return{init(t){T=t},get T(){return T},ground,mbox,eachPart,std,H,def(k,f){KB[k]=f},defEnv(k,f){ENVB[k]=f},KB,ENVB,people,person,animals,animal,pose,face,animalPose,FXSys,inst,setState,upd,tex,mat,rnd,shade,hex}})();
 if(typeof module!=="undefined")module.exports=MD3;

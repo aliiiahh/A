@@ -29,18 +29,36 @@ function sense(ops,c){const W=c.W,f=c.f,flat=W.A.find(A=>car(A)&&A.st0==="flat")
 const nrm=s=>String(s||"").toLowerCase().replace(/[\u064b-\u0652\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي"),SHOEW=/(?:^|\s)(?:[وفبل]?ال|لل)?(?:فرده|حذاء|حذا|جزمه|نعال|نعل|نعله|صندل|كندره|زبيري|زبيريه|shoes?|sandals?|slippers?|pair)(?:ه|ها|ي|نا)?(?=\s|$)/,
  THATW=/(?:^|\s)(?:[وف]?ال(?:فرده|حذاء|حذا|جزمه|نعال|نعل|صندل|كندره)|فرده|(?:حذا[ءي]|نعال|جزم)(?:ه|ته|تي|هم|ي)|the|my|his|other|missing|lost)(?=\s|$)/,GOTW=/^[وف]?(?:لقي(?:ت|نا)|[ان]?لقي|جب(?:ت|نا)|[ان]?جيب|رجع(?:ت|نا)|[ان]رجع|استرجع(?:ت|نا)|[ان]سترجع|اخذ(?:ت|نا)|حصل(?:ت|نا)|طلع(?:ت|نا)|سحب(?:ت|نا)|عثر(?:ت|نا)|وجد(?:ت|نا)|found|find|got|get|took|take|grabbed|grab|snatched|snatch|brought|bring|return|returned|recovered)(ه|ها|هم)?$/,
  NEWW=/جديد|غير|بدل|ثانيه جديده|اشتري|شري|new|another|buy|bought/,SEEKW=/(?:^|\s)[وف]?(?:دور(?:ت|نا)|[اني]?دور|بحث(?:ت|نا)|[ان]بحث|فتش(?:ت|نا)|[ان]فتش|search|searched|looked|look|seek)/;
-const BRO=/(?:^|\s)[وف]?(?:جاب|جابت|يجيب|تجيب|رجع|رجعت|يرجع|لقي|لقت|يلقي|حصل|عطاني|عطتني|اعطاني|سلمني|brought|bring|brings|found|finds|returned|returns|gave|gives)(?:ه|ها|لي|هالي|لنا)?(?=\s|$)/;
+const BRO=/(?:^|\s)[وف]?(?:جاب|جابت|يجيب|تجيب|رجع|رجعت|يرجع|ترجع|لقي|لقت|يلقي|حصل|عطاني|عطتني|اعطاني|سلمني|brought|bring|brings|found|finds|returned|returns|gave|gives)(?:ه|ها|لي|هالي|لنا)?(?=\s|$)/;
 const HIMW=/(?:^|\s)(?:منه|منها|منهم|from (?:him|her|it|them))(?=\s|$)/;
 // the somebody a few words name («مسكت القط»)
-const nameIn=t=>{const ws=nrm(t).split(/\s+/).filter(Boolean).map((w,i)=>({w,at:i}));for(let i=0;i<ws.length;i++){let n=null;try{n=WHO.noun(ws,i,false)}catch(e){}if(!n)continue;const k=n.c||WHO.KIN[n.k]&&n.k;if(k&&!/^(car|fly)$/.test((WHO.info(k)||{}).m||""))return k}return null};
+const FLYER=/^(falcon|bird|parrot)$/,WHOW=/(?:^|\s)(?:اللي|الي|اللذي|الذي|who|that|which)(?=\s|$)/,STOLEW=/(?:^|\s)[وف]?(?:سرق|سرقت|يسرق|سارق|ماخذ|اخذ|اخذت|خطف|خطفت|شال|شالت|نشل|stole|steals|took|grabbed|snatched)(?:ه|ها)?(?=\s|$)/;
+const nameIn=(t,not)=>{const ws=nrm(t).split(/\s+/).filter(Boolean).map((w,i)=>({w,at:i}));for(let i=0;i<ws.length;i++){let n=null;try{n=WHO.noun(ws,i,false)}catch(e){}if(!n||not&&not(ws[i].w))continue;const k=n.c||WHO.KIN[n.k]&&n.k;if(k&&(FLYER.test(k)||!/^(car|fly)$/.test((WHO.info(k)||{}).m||"")))return k}return null};
+/* «اخبط الببغاء», «اعطيت القطة السمكة», «اضرب الحرامي»: whoever he does it to stands there when he does it. Somebody who is on no set of ours
+   comes onto it for that (and does not walk in afterwards to do something of his own) */
+const DOTO=/^(hit|smash|kick|push|pull|scare|give|pay|throw|wave|shout|sell|touch|squeeze|feed|spray|cover|tie|calm|kiss|hug|clean|wash)$/;
+function meet(ops,c){const W=c.W;let L=ops;ops.forEach((p,i)=>{if(p.by||p.rig||!DOTO.test(p.k)||p.tgt)return;const it=p.it?nrm(p.it.label).replace(/^ال/,""):"",x=nameIn(p.cap,w=>it&&w.replace(/^[وف]?(?:بال|لل|ال|ب|ل)?/,"")===it);if(!x)return;
+  const here=W.A.find(A=>A.k===x&&A!==W.hero);if(here){p.tgt=here;return}
+  if(L.some(o=>o.k==="come"&&o.cs&&o.cs.includes(x)&&ops.indexOf(o)<i))return;const F=typeof SSPEC!=="undefined"&&SSPEC.FAMOF[x]||((WHO.info(x)||{}).m==="man"?"person":(WHO.info(x)||{}).m==="odd"?"thing":"animal");
+  const A={i:W.A.length,k:x,n:(WHO.info(x)||{}).l||x,ext:1,fam:F,per:false,ani:false,riders:[],st0:"idle"};if(F!=="thing")A.live=1;W.A.push(A);p.tgt=A;
+  L=L.filter(o=>!(o.k==="come"&&o.cs&&o.cs.length===1&&o.cs[0]===x||o.auto&&o.by&&o.by.c===x))});return L}
 const ITW=/(?:^|\s)[وف]?(?:سرق|سرقت|اخذ|اخذت|خطف|خطفت|خذ|شال|جاب|جابت|رجع|رجعت|لقي|لق|لقت)(?:ه|ها)(?=\s|$)|(?:^|\s)(?:stole|took|grabbed|brought|found|returned) it(?=\s|$)/;
 const oneShoe=(win,i)=>({id:"x:shoe"+(win?1:2),label:win?"الفردة الثانية":"فردة غيرها",icon:"c_shoe"+(win?1:2),ext:1,quiet:1});
-function lost(ops,c){const W=c.W;
+/* «اعطي الببغاء السمكة عشان يرجع الحذاء», with no fish picked: the fish is what he gives, not somebody who turns up and dances. It is in his hand like
+   anything else he names */
+function gifts(ops){ops=ops.slice();for(const p of ops.slice()){if(p.by&&p.by!=="hero"||p.rig||!/^(give|feed)$/.test(p.k)||p.it)continue;const to=p.tgt&&(p.tgt.per||p.tgt.ani)?p.tgt.k:nameIn(p.cap),n=ops[ops.indexOf(p)+1];if(!to)continue;
+  if(n&&n.rig==="appear"&&n.a&&n.a.ext&&n.a!==p.tgt&&n.a.k!==to&&n.w-p.w<6&&!/^(?:و|ثم|بعدين)/.test(nrm(n.cap))){ops=ops.filter(o=>o!==n&&!(o.rig==="act"&&o.a===n.a&&!o.b));p.cap=[p.cap,n.cap].filter(Boolean).join(" ")}
+  let b=null;if(typeof IC!=="undefined"&&IC.cat)for(const k in IC.cat){const nm=IC.cat[k][0];if(k!==to&&LEX.item(String(p.cap||""),{n:nm},LEX.norm(String(p.cap||"")))>=0&&(!b||nm.length>b.n.length))b={k,n:nm}}
+  if(b)p.it={id:"x:"+b.k,label:b.n,icon:"c_"+b.k,ext:1}}return ops}
+function lost(ops,c){const W=c.W;ops=gifts(ops);
  // («رجعت الكنبة مكانها»: the couch goes back, not he)
  ops.forEach(o=>{if(o.k==="trip"&&!o.by&&!o.rig&&o.tgt&&typeof o.tgt==="object"&&!o.tgt.per&&!o.tgt.ani&&o.tgt.k!=="shoe"&&/^[وف]?(?:رجع|[اني]رجع|اعد|عيد|return|put)/.test(nrm(o.cap).trim())&&/(?:^|\s)(?:ل?مكان(?:ه|ها|هم)|ل?محل(?:ه|ها|هم)|زي اول|its place|back)(?=\s|$)/.test(nrm(o.cap)))o.k="move"});
  const Z=W.A.find(A=>A.k==="shoe"&&A.st0==="empty"&&!A.ext);if(!Z)return ops;
  // («لحقت الحرامي», «مسكت القط»: he is there first, and it is he who is chased and held)
- ops=ops.slice();for(const p of ops.slice()){if(p.by||p.rig||!/^(chase|hold|hug|hit|push|pull|scare|lift|take)$/.test(p.k)||p.tgt&&p.tgt!=="hero"&&(p.tgt.per||p.tgt.ani))continue;const x=nameIn(p.cap);if(!x||W.A.some(A=>A.k===x))continue;
+ // («اخبط الببغاء اللي سرق الحذاء»: first he is seen with it, then he gets it, and gives it up)
+ ops=ops.slice();ops.slice().forEach(p=>{const i=ops.indexOf(p),a=ops[i+1],b=ops[i+2];if(p.by||p.rig||p.tgt&&p.tgt!==Z||!/^(hit|smash|kick|chase|hold|hug|push|pull|scare|take|lift|shout)$/.test(p.k)||!a||!b||a.k!=="come"||!a.cs||a.cs.length!==1||!b.by||b.by.c!==a.cs[0])return;const s=nrm(b.cap);if(!WHOW.test(s)||!STOLEW.test(s))return;
+  ops.splice(i,1);ops.splice(i+2,0,p);p.w=b.w+.1;p.cap=[p.cap,b.cap].filter(Boolean).join(" ");if(p.k==="take"||p.k==="lift")p.k="hold";p.by="hero";p.to={c:a.cs[0]};p.tgt=null;p.back=1});
+ for(const p of ops.slice()){if(p.by||p.rig||!/^(chase|hold|hug|hit|push|pull|scare|lift|take)$/.test(p.k)||p.tgt&&p.tgt!=="hero"&&(p.tgt.per||p.tgt.ani))continue;const x=nameIn(p.cap);if(!x||W.A.some(A=>A.k===x))continue;
   const cm=ops.find(o=>o.k==="come"&&o.cs&&o.cs.length===1&&o.cs[0]===x);if(cm&&ops.indexOf(cm)<ops.indexOf(p)){p.by="hero";p.to={c:x};continue}ops=ops.filter(o=>o!==cm&&!(o.auto&&o.by&&o.by.c===x));ops.splice(ops.indexOf(p),0,{k:"come",it:null,tgt:null,cs:[x],cap:p.cap,w:p.w-.1});if(p.k==="take"||p.k==="lift")p.k="hold";p.by="hero";p.to={c:x};p.tgt=null}
  // («ناديت الشرطة تمسك الحرامي»: whoever is worked on comes before the one who works on him has begun)
  ops.slice().forEach(p=>{if(!p.by||!p.to||!p.to.c)return;const cm=ops.find(o=>o.k==="come"&&o.cs&&o.cs.length===1&&o.cs[0]===p.to.c);if(cm&&ops.indexOf(cm)>ops.indexOf(p)){ops.splice(ops.indexOf(cm),1);ops.splice(ops.indexOf(p),0,cm);ops=ops.filter(o=>!(o.auto&&o.by&&o.by.c===p.to.c))}});
@@ -55,6 +73,9 @@ function lost(ops,c){const W=c.W;
   if((od||o.by&&!Array.isArray(o.by)&&(o.by.c||o.by.i!=null)&&!o.by.car)&&(SHOEW.test(s)||isZ(o)||same(o,thief)||same(o,gb)||!o.to&&!o.tgt&&ITW.test(s))&&!NEWW.test(s)){const B=BRO.test(s)||same(o,thief)&&/(?:^|\s)[وف]?(?:رد|ردت|عطا|give|gives)(?:ه|ها)?(?=\s|$)/.test(s),S=/(?:^|\s)[وف]?(?:سرق|سرقت|يسرق|اخذ|اخذت|ياخذ|خذ|خطف|خطفت|شال|شالت|نشل|stole|steals|steal|took|takes|take|grabbed)(?:ه|ها)?(?=\s|$)/.test(s);
    if(B&&got&&same(o,gb))return;if(B&&!no&&!got){got=1;gb=o.by||od;out.push({k:"fetch",rig:"found",by:o.by,who:od,pumps:1,a:Z,b:null,tgt:Z,it:oneShoe(c.win),cap:o.cap,w:o.w});return}
    if(S&&!B&&!thief){thief=o.by||od;named=1;out.push({k:"fetch",rig:"thief",by:o.by,who:od,pumps:1,a:Z,b:null,tgt:Z,it:oneShoe(1),cap:o.cap,w:o.w,alone:!ops.slice(i+1).some(p=>mine(p)||BRO.test(nrm(p.cap))&&same(p,o.by||od))});return}}
+  // («اعطي القطة السمكة وترجع الحذاء»: he gives, and it is the cat that brings it)
+  if(mine(o)&&!o.rig&&!got&&/^(give|feed|pay|throw|wave|show|distract)$/.test(o.k)&&SHOEW.test(s)&&!NEWW.test(s)){const m=BRO.exec(s),h=m&&s.slice(0,m.index),it=o.it?nrm(o.it.label).replace(/^ال/,""):"",x=h&&nameIn(h,q=>it&&q.replace(/^[وف]?(?:بال|لل|ال|ب|ل)?/,"")===it);
+   if(x){const n0=h.split(/\s+/).filter(Boolean).length,W0=String(o.cap||"").trim().split(/\s+/);o.cap=W0.slice(0,n0).join(" ").replace(/\s+(?:عشان|علشان|حتى|لين|كي|لكي|ثم|بعدين)$/,"");o.tgt=null;got=1;gb={c:x};out.push(o,{k:"fetch",rig:"found",by:gb,pumps:1,a:Z,b:null,tgt:Z,it:oneShoe(c.win),cap:W0.slice(n0).join(" "),w:o.w+.1});return}}
   const sh=SHOEW.test(s),sf=g>=0&&/(?:ه|ها|هم)$/.test(w[g])&&!/^[وف]?(?:رجعنا|جبنا)$/.test(w[g])&&GOTW.exec(w[g])[1];
   if(mine(o)&&o.k!=="come"&&o.rig!=="appear"&&!no&&!got&&g>=0&&!NEWW.test(s)&&(sh&&THATW.test(s)||sf&&(named||o.tgt===Z||!W.A.some(A=>A!==Z&&A===o.tgt&&!A.per&&s.split(" ").length<3)))){
    got=1;const T=o.tgt&&o.tgt!==Z&&o.tgt!=="hero"&&typeof o.tgt==="object"?o.tgt:null,from=/(?:^|\s)(?:من|منه|منها|منهم|from)(?=\s|$)/.test(s),
@@ -63,7 +84,9 @@ function lost(ops,c){const W=c.W;
     if(who){out.push({k:"fetch",rig:"thief",by:who,pumps:1,a:Z,b:null,tgt:Z,it:oneShoe(1),cap:"",w:o.w-.05,alone:0});thief=who;f.it=oneShoe(1)}}
    if(thief&&!f.b&&!rack){f.from=thief;out.push(f);return}
    if(!f.b&&!rack)out.push({k:"fetch",it:oneShoe(c.win),tgt:null,dest:o.dest&&here?o.dest:"",cap:o.cap,w:o.w});out.push(f);return}
-  if(sh)named=1;out.push(o);
+  // («سرق الحذاء وخبطته»: him, not the shoe)
+  if(thief&&thief.c&&!o.by&&!o.rig&&/^(hit|smash|kick|chase|push|scare)$/.test(o.k)&&(!o.tgt||o.tgt===Z)&&/(?:ه|ها|هم)$/.test(w[0]||"")&&!sh){o.by="hero";o.to={c:thief.c};o.tgt=null}
+  if(sh)named=1;out.push(o);if(o.back&&thief&&!got&&c.win&&!ops.slice(i+1).some(p=>GOTW.test(nrm(p.cap).split(/[^a-z\u0621-\u064a]+/).filter(Boolean)[0]||""))){got=1;out.push({k:"fetch",rig:"found",a:Z,b:null,tgt:Z,it:oneShoe(1),from:thief,cap:o.cap,w:o.w+.1})}
   // (he looked for it, and all went well: then he has found it)
   if(!o.by&&(o.k==="seek"||SEEKW.test(s)&&/^(look|check|use|trip|search)$/.test(o.k))&&(sh||o.tgt===Z||/عليه|عليها|for it/.test(s))&&!ops.slice(i+1).some(p=>!p.by&&GOTW.test(nrm(p.cap).split(/[^a-z\u0621-\u064a]+/).filter(Boolean)[0]||""))&&c.win&&i===ops.length-1){got=1;out.push({k:"fetch",it:oneShoe(1),tgt:null,dest:"",cap:o.cap,w:o.w+.1},{k:"fetch",rig:"found",a:Z,b:null,tgt:Z,it:oneShoe(1),cap:o.cap,w:o.w+.2})}
  });if(!got&&!thief&&c.win){const cm=out.filter(p=>p.k==="come"&&p.cs&&p.cs[0]==="thief").pop();if(cm){const l=out[out.length-1];out.push({k:"fetch",rig:"thief",by:{c:"thief"},pumps:1,a:Z,b:null,tgt:Z,it:oneShoe(1),cap:l.cap,w:l.w+.2,alone:1})}}
@@ -208,7 +231,11 @@ function make(K){const{X,E,place,goTo,clean,best,contact,free,result,reshape,las
  function brought(op,oi,has){const T=op.a,A=one(op),it=X.thief&&X.thief.A===A&&X.IT[X.thief.id]?X.IT[X.thief.id].p:op.it,c=A&&cq(A),cT=cq(T);if(!A||!it||!X.IT[it.id]||!T.I.R.left||X.cur(T)!=="empty"||!cT||cT.gone)return false;if(X.thief&&X.thief.A===A)has=1;
   const s=T.I.g.scale.x,gp=[T.x-.29*s*Math.cos(T.yaw),.02,T.z+.29*s*Math.sin(T.yaw)],S2=[],n2=[],p0=at0(A);if(onFeet(A))for(let i=0;i<8;i++){const p=place(A,T,{m:"touch",p:"put",h:"R",d:.25,u:1},{x:p0.x,z:p0.z},n2);if(!p)break;n2.push(p);S2.push(p)}
   const fr=p=>p.act.z-T.z>Math.abs(p.act.x-T.x)*.7?1:0;S2.sort((a,b)=>fr(a)-fr(b));if(!S2.length)S2.push(null);
-  const r=best(Math.min(6,S2.length),v=>{const p=S2[v],t0=X.t,ts=t0+(has?.1:1.5);if(!has)X.ik(it.id,t0+.2,{m:"hand",c,h:"R"});const tb=p?goTo(A,c,ts,p,false):ts+.2;if(tb==null)return null;if(p)pose(c,tb+.05,A.per?"put":"eat");const td=tb+.5,tE=td+2;X.ik(it.id,td,{m:"fly",to:gp,t1:td+(p?.38:.7),h:p?.35:2});if(p)pose(c,td+.6,A.per?win?"cheer":"stand":"idle",1);if(A.per&&p)pose(c,tE,"stand");return{bad:clean([c],t0,tE,2),t0,ts,tb,td,tl:td+(p?.38:.7),tE,p}});if(!r)return false;
+  const go=()=>best(Math.min(6,S2.length),v=>{const p=S2[v],t0=X.t,ts=t0+(has?.1:1.5);if(!has)X.ik(it.id,t0+.2,{m:"hand",c,h:"R"});const tb=p?goTo(A,c,ts,p,false):ts+.2;if(tb==null)return null;if(p)pose(c,tb+.05,A.per?"put":"eat");const td=tb+.5,tE=td+2;X.ik(it.id,td,{m:"fly",to:gp,t1:td+(p?.38:.7),h:p?.35:2});if(p)pose(c,td+.6,A.per?win?"cheer":"stand":"idle",1);if(A.per&&p)pose(c,tE,"stand");return{bad:clean([c],t0,tE,2),t0,ts,tb,td,tl:td+(p?.38:.7),tE,p}});
+  // (he is still bent over it, the fish in his hand: he steps back and lets it by)
+  let r=go();if(!r&&!has&&!A.per){const s0=X.snap(),h=at0(H),SL=W.actSl(H.I,"stand"),C=[];for(const d of[1.6,2.2,2.9])for(let k=0;k<12;k++){const a=k*PI/6,x=p0.x+Math.cos(a)*d,z=p0.z+Math.sin(a)*d*.8,yaw=Math.atan2(p0.x-x,p0.z-z)*.6;if(z<2&&Math.abs(x)<8.8&&W.posedFree(x,z,yaw,SL,[H,A],.05))C.push([x,z,yaw,hyp(x-h.x,z-h.z)])}C.sort((a,b)=>a[3]-b[3]);
+   for(const q of C.slice(0,6)){const t1=goTo(H,hc,X.t+.05,{x:q[0],z:q[1],act:{x:q[0],z:q[1],yaw:q[2]}},true);if(t1!=null&&t1<X.t+2.2){X.t=t1+.05;if((r=go()))break}X.back(s0);r=null}}
+  if(!r)return false;
   const{t0,ts,tb,td,tl,tE,p}=r;if(!has){F.snd(t0+.2,"pop");F.addFx("sparkle",t0+.2,t0+1.4,{a:A.I.R.head?"head":"top",c},{s:.8});F.tags.push({t0:t0+.3,t1:ts+.4,id:it.id,txt:it.label,at:{a:A.I.R.hand?"hand":A.I.R.head?"head":"top",c}});say(A,t0+.35,A.per?"هذي اللي تدورونها؟":"شوفوا وش لقيت!",1.3)}
   if(!has){const P=[];E.tall(c,t0,ts,P);still2(P,t0,ts,yaw0*.3,9,[A],1.05,[t0+.2,ts])}
   {const P=[],b=W.box(T),tc=td-.12,q=posAt(c,tb);E.tall(c,ts,tb,P);E.tall(c,tb,td,P);legs1(T,P);if(tc>ts+.4)still2(P,ts,tc,yaw0*.3,12,[A,T],1.05,[ts,tc]);still2([[b.x-.95,0,b.z-.5],[b.x+.95,0,b.z+.5],[b.x,1.7,b.z]],Math.max(ts,tc),tE,open1(b,W.A.filter(q=>q.per&&q!==A).map(q=>[q.x,q.z]).concat([[at(tb).x,at(tb).z],[q.x,q.z]]),cl(yaw0*.3+(q.x>b.x?-16:16),-30,30)),27,[T],1,[td+.4,tE-.1],3.4,[A,H])}
@@ -239,4 +266,4 @@ function make(K){const{X,E,place,goTo,clean,best,contact,free,result,reshape,las
   const down=t=>{if(win)tk(cT,t,.4,{rz:0},"in");r.c.on[1]=t+.45;F.addFx("puff1",t+.4,t+1.3,{a:"world",p:[q.x,.3,q.z]},{s:.7,col:0xffffff})},nx=ops.slice(oi+1).filter(o=>!o.skip&&!o.auto),keep=win&&nx.length&&nx.every(o=>/^(remove|swap|repair|put|insert|open|spin|check|look|say|touch|hammer|pull|take|connect|tape|clean)$/.test(o.k)&&(!o.rig||o.rig==="act"));
   if(keep||!nx.length)F.late.push(down);else if(win){down(X.t);X.t+=.5;F.shots[F.shots.length-1].t1+=.55}else r.c.on[1]=r.tE+.1;return true}
  return{pump,jack,found,thief}}
-return{sense,lost,verb,FX,make,tint,icOf,isPump,isJack,hollow:A=>!!A&&!A.per&&!A.ani&&(car(A)||HOLLOW.test(A.k)||A.st0==="flat"),WORN,TINT}})();
+return{sense,lost,meet,verb,FX,make,tint,icOf,isPump,isJack,hollow:A=>!!A&&!A.per&&!A.ani&&(car(A)||HOLLOW.test(A.k)||A.st0==="flat"),WORN,TINT}})();

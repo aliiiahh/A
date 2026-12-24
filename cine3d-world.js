@@ -96,7 +96,7 @@ function stateBox(I,st){const y=I.g.rotation.y,c=I.ctx,pos=I.g.position.clone(),
  // (a thing that flies, floats, spins or roams follows several cycles at once: its pattern does not repeat for a long time, so it is
  //  measured across the longest film there is)
  const an=I.anim||{},roam=an.fly||an.float||an.move||an.spinY;
- let b=null,sl=null;for(const tt of roam?TS4:TS3){if(tt)MD3.upd(I,I.t0+tt);b=uni(b,lb(boxOf(I)));sl=uniS(sl,slabsOf(I));
+ let b=null,sl=null;for(const tt of roam?TS4:TS3){if(tt||I.R&&I.R.pop)MD3.upd(I,I.t0+tt);b=uni(b,lb(boxOf(I)));sl=uniS(sl,slabsOf(I));
   // (a thing that spins on the spot sweeps a full circle: its farthest corner, all the way round)
   if(an.spinY&&!tt){const q=sl.map(s=>s&&Math.max(Math.hypot(s.x0,s.z0),Math.hypot(s.x1,s.z0),Math.hypot(s.x0,s.z1),Math.hypot(s.x1,s.z1)));sl=sl.map((s,k)=>s&&Object.assign({},s,{x0:-q[k],x1:q[k],z0:-q[k],z1:q[k]}));const r=Math.max(...q.filter(Boolean));b=Object.assign({},b,{x0:-r,x1:r,z0:-r,z1:r})}}
  I.ctx=c;I.mood=mood;I.g.rotation.y=y;I.g.position.copy(pos);if(ani)I.R.meas=0;
