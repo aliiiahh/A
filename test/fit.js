@@ -2,7 +2,7 @@
 // and where a page is longer than the screen (settings, changelog, a tiny window) the mouse wheel moves it, wherever the pointer is.
 const { chromium } = require("playwright"); const http = require("http"), fs = require("fs"), path = require("path");
 const root = path.join(__dirname, ".."), A = process.argv.slice(2), sd = A.includes("--shots") ? A[A.indexOf("--shots") + 1] : "", only = A.includes("--s") ? A[A.indexOf("--s") + 1].split(",") : null;
-const SZ = A.filter(a => /^\d+x\d+$/.test(a)).map(a => a.split("x").map(Number)); if (!SZ.length) SZ.push([1280, 577], [1366, 625], [1536, 703], [1920, 937], [2560, 1297]);
+const SZ = A.filter(a => /^\d+x\d+$/.test(a)).map(a => a.split("x").map(Number)); if (!SZ.length) SZ.push([720, 600], [768, 650], [911, 560], [1280, 577], [1366, 625], [1536, 703], [1920, 937], [2560, 1297]);
 const srv = http.createServer((q, s) => { const f = q.url.split("?")[0] === "/" ? "index.html" : q.url.slice(1).split("?")[0]; try { s.end(fs.readFileSync(path.join(root, f))); } catch (e) { s.statusCode = 404; s.end(); } });
 /* a full party in one page: the host is me, the others are made up, and the game's own state machine draws every phase */
 const PARTY = `window.FIT = (() => { const w = ms => new Promise(r => setTimeout(r, ms));
@@ -48,7 +48,14 @@ const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1
     // the mouse wheel: over the changelog it moves the changelog; in a narrow window, where the page is longer than the window, it moves the page from anywhere
     const wheel = async (x, y, q) => { await E(() => scrollTo(0, 0)); await pg.mouse.move(x, y); await pg.mouse.wheel(0, 300); await pg.waitForTimeout(220); return E(q => Math.round(q ? document.querySelector(q).scrollTop : scrollY), q); }, W = [];
     await E(() => tabTo("set")); await pg.waitForTimeout(300); const cl = await E(() => { const r = document.querySelector("#clog").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); W.push(await wheel(cl[0], cl[1], "#clog"));
-    await pg.setViewportSize({ width: 800, height: 520 }); await pg.waitForTimeout(300); for (const [x, y] of [[400, 200], [240, 300], [700, 500], [6, 300]]) W.push(await wheel(x, y)); await E(() => tabTo("play")); await pg.waitForTimeout(300); for (const [x, y] of [[400, 260], [30, 400]]) W.push(await wheel(x, y));
+    await pg.setViewportSize({ width: 660, height: 520 }); await pg.waitForTimeout(300); for (const [x, y] of [[330, 200], [240, 300], [600, 500], [6, 300]]) W.push(await wheel(x, y)); await E(() => tabTo("play")); await pg.waitForTimeout(300); for (const [x, y] of [[400, 260], [30, 400]]) W.push(await wheel(x, y));
+    // a party: the players bar takes no room on the page, its list scrolls by itself and shuts on a click outside; the lobby list moves with the wheel from anywhere
+    await pg.setViewportSize({ width: 720, height: 480 }); await E(() => { document.body.classList.remove("tv"); N.tv = 0; tabTo("play"); N.key = ""; return FIT.party(10); }); await pg.waitForTimeout(500);
+    await pg.mouse.move(600, 200); await pg.mouse.wheel(0, 300); await pg.waitForTimeout(220); const lob = await E(() => [document.querySelector("#pl").scrollTop, document.documentElement.scrollHeight - innerHeight]);
+    await E(() => FIT.phase("vote")); await pg.waitForTimeout(300); const h0 = await E(() => document.documentElement.scrollHeight); await pg.click("#pdsum"); await pg.waitForTimeout(300);
+    const bx = await E(() => { const r = document.querySelector("#pdl").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.bottom, innerHeight, document.documentElement.scrollHeight, getComputedStyle(document.querySelector("#pdock")).position]; });
+    await pg.mouse.move(bx[0], bx[1]); await pg.mouse.wheel(0, 300); await pg.waitForTimeout(220); const dk = await E(() => [document.querySelector("#pdl").scrollTop, scrollY]); await pg.mouse.click(40, 300); const open = await E(() => document.querySelector("#pdock").open);
+    if (bx[5] !== "fixed" || bx[2] > bx[3] + 1 || bx[4] !== h0 || dk[0] < 40 || dk[1] || open || lob[0] < 40 || lob[1] > 0) bad.push(w + "x" + h + " party bar: " + JSON.stringify({ lob, h0, bx, dk, open }));
     if (W.some(y => y < 40)) bad.push(w + "x" + h + " the wheel does not scroll: " + W);
     await ctx.close(); }));
   bad.length = bad.length; ok(!bad.length, "every screen fits one PC screen without scrolling, and the wheel scrolls the long pages (" + SZ.map(s => s.join("x")).join(", ") + "; " + seen.size + " screens)" + (bad.length ? "\n      " + bad.slice(0, 30).join("\n      ") : ""));

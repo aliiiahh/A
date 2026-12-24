@@ -200,7 +200,7 @@ canvas.win{animation:cvwin .6s ease-in-out 2}
 @media(prefers-reduced-motion:reduce){
  *, *::before, *::after{animation:none !important;transition:none !important}
 }
-@media(max-width:768px) and (min-height:560px){
+@media (max-width:768px) and (min-height:560px) and (hover:none), (max-width:699px) and (min-height:560px){
  html, body{height:100%;overflow:hidden;position:fixed;inset:0;width:100%}
  body{display:flex;flex-direction:column;height:100dvh}
  #nav{position:relative;flex:none}
@@ -213,6 +213,7 @@ canvas.win{animation:cvwin .6s ease-in-out 2}
  .case{grid-auto-rows:clamp(30px,6.4dvh,60px)}
  .scr>*{zoom:var(--z,1)}
  #pl, #pl2, #vl{overflow-y:auto;max-height:34dvh}
+ #s7.on>#vl{max-height:60dvh}   /* voting has the screen to itself */
  #qr, #qr2{width:min(200px,26dvh)}
  .sub{font-size:clamp(12px,1.9dvh,15px)}
 }
@@ -266,7 +267,7 @@ body:not(.dbg) #srcb, body:not(.dbg) #aist{display:none !important}
 #nav button{white-space:nowrap;overflow-wrap:normal}
 #pl, #pl2, #vl{overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0;scrollbar-width:thin}
 #s5.on, #tg.on{min-height:0}
-@media(max-width:768px) and (min-height:560px){
+@media (max-width:768px) and (min-height:560px) and (hover:none), (max-width:699px) and (min-height:560px){
  #pl, #pl2{flex:1 1 auto;max-height:none;min-height:60px}
  #s5 .btn, #tg .btn{flex:none}
 }
@@ -315,7 +316,7 @@ h1{line-height:1.55 !important;padding:6px 10px 14px;overflow:visible !important
 body.intab #pdock, body:has(#s5.on) #pdock, #pdock:empty{display:none}
 #pl, #pl2{overflow:visible !important;max-height:none !important;flex:none !important;min-height:0}
 #pl.vote, #pl2.vote{overflow:visible}
-@media(max-width:768px) and (min-height:560px){
+@media (max-width:768px) and (min-height:560px) and (hover:none), (max-width:699px) and (min-height:560px){
  #s5.scr.on, #tg.scr.on{overflow-y:auto !important;overflow-x:hidden;-webkit-overflow-scrolling:touch;justify-content:flex-start}
  #s5.scr.on>*, #tg.scr.on>*, .pcw>*{flex:none}
 }
@@ -330,8 +331,6 @@ body.intab #pdock, body:has(#s5.on) #pdock, #pdock:empty{display:none}
 .insp .ii b{font-size:13px;line-height:1.25;overflow-wrap:break-word}
 .insp .ii small{opacity:.6;font-size:11px}
 .insp{overflow:visible !important;flex:none !important;height:auto !important}
-body.nvoff #pdock{position:relative;top:40px}
-body.nvoff #pdock{margin-bottom:40px}
 .sub.sm{font-size:12px;margin:6px 0 2px;opacity:.75;text-align:center}
 .avx{position:relative;display:inline-block;line-height:0}
 .avx .px{margin:0 !important;width:100%}
@@ -1285,7 +1284,7 @@ button.hsi{cursor:pointer}button.hsi:hover{box-shadow:inset 0 0 0 1px var(--neon
 .st-t.lock{filter:grayscale(1) brightness(.6);cursor:not-allowed;position:relative}
 .st-t.lock::after{content:"🔒";position:absolute;top:2px;inset-inline-end:3px;font-size:13px;filter:none}
 .st-t.shk{animation:twshk .3s steps(3,end)}
-@media(max-width:768px) and (min-height:560px){
+@media (max-width:768px) and (min-height:560px) and (hover:none), (max-width:699px) and (min-height:560px){
  .twc{padding:6px 10px;gap:9px}.twc .twi{font-size:28px}.twc .twt b{font-size:17px}.twc .twt em{font-size:12px}
  .rhd{padding:5px 8px;gap:8px}.rhd .avx{width:36px}.rpl{font-size:14px}.rout i{font-size:22px}
  .ast{grid-template-columns:repeat(5,minmax(0,1fr))}
@@ -1469,15 +1468,11 @@ h1 .len{white-space:nowrap;font-size:min(1em,19vw)}
    A screen is exactly as tall as the window (--vh); the film, the bag and the lists take what is left. js/06-ui-party.js fit() sets --fz: it grows
    everything on a big screen and steps it down when a screen has more to show than the window has room for. */
 .pcw{display:contents}
-@media (min-width:900px) and (hover:hover){
+@media (min-width:700px) and (hover:hover){
  .scr{--vh:calc(100dvh / var(--fz,1));zoom:var(--fz,1);width:100%;max-width:1240px;min-height:var(--vh);padding:46px 24px 14px !important;gap:12px}
  body:not(.nvoff) .scr{padding-top:66px !important}
  .scr.out{min-height:0}
  #nav{position:fixed !important;inset:0 0 auto 0}
- #pdock{position:fixed !important;top:8px !important;right:56px;margin:0 !important;z-index:8;max-width:340px}
- html.en #pdock{right:auto;left:56px}
- body:not(.nvoff) #pdock{top:62px !important}
- #pdock .pdl{max-height:70dvh;background:#0b0b12;border:2px solid #000}
  .pcw{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
  .scr h2{text-align:center;margin:0}
  .scr .sub,.scr .note{margin:0}
@@ -1537,8 +1532,9 @@ h1 .len{white-space:nowrap;font-size:min(1em,19vw)}
  /* waiting, voting */
  #s6.on{justify-content:center;max-width:1100px}
  #s7.on{justify-content:center;max-width:1240px}
- #vl{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;max-width:none;overflow:visible;padding-top:12px}
+ #vl{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;max-width:none;overflow:visible;padding-top:12px}
  #vl>div{display:flex}
+ #s7.on>#vl{flex:none}   /* it never gives up height (the button would lie on the cards): the screen is scaled down instead */
 
  /* the score: the podium and the awards beside the board */
  #s8.on{justify-content:center;max-width:860px}
@@ -1569,3 +1565,29 @@ h1 .len{white-space:nowrap;font-size:min(1em,19vw)}
  #ta.on .agr{grid-template-columns:repeat(auto-fill,minmax(196px,1fr));max-width:none;gap:6px}
  #ta.on .acd{padding:5px 8px;gap:8px}
 }
+
+/* ===== the players bar floats over the game (it never takes room on the page: no scrolling down into nothing), and its list
+   opens downwards with its own scroll, at every window size ===== */
+#pdock{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:56px;margin:0;z-index:8}
+html.en #pdock{right:auto;left:56px}
+body:not(.nvoff) #pdock{top:calc(env(safe-area-inset-top,0px) + 64px)}
+#pdock summary{margin:0;user-select:none;transition:background .15s,border-color .15s}
+#pdock summary:hover{background:#22222f;border-color:var(--neon)}
+#pdock[open] summary{border-color:var(--neon)}
+#pdock .pdl{position:absolute;top:calc(100% + 6px);right:0;width:min(330px,calc(100vw - 72px));margin:0;padding:8px;box-sizing:border-box;
+  max-height:calc(100dvh - 64px - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain;background:#0b0b12;border:2px solid #000;
+  border-radius:14px;box-shadow:0 18px 40px -8px #000,0 0 0 1px rgba(34,230,255,.28);animation:in .2s ease-out}
+html.en #pdock .pdl{right:auto;left:0}
+body:not(.nvoff) #pdock .pdl{max-height:calc(100dvh - 122px - env(safe-area-inset-top,0px))}
+#pdock .pc{flex:none}
+body:has(#pdock:not([hidden])) .scr.on{padding-top:52px}
+/* scrollbars that belong to the game (Windows draws wide grey ones with arrows otherwise) */
+:root{scrollbar-color:#56567c transparent}
+*{scrollbar-width:thin}
+@media (min-width:700px) and (hover:hover){
+ /* a full house still fits the lobby: the rows close up */
+ #pl:has(.pc:nth-child(7)),#pl2:has(.pc:nth-child(7)){gap:6px}
+ #pl:has(.pc:nth-child(7)) .pc,#pl2:has(.pc:nth-child(7)) .pc{padding-block:4px}
+}
+@media (min-width:700px) and (hover:hover) and (max-height:700px){#pl,#pl2{gap:6px}#pl .pc,#pl2 .pc{padding-block:4px}
+ #vl{gap:8px;padding-top:8px}#vl .vc{padding-block:6px}#s1.on{row-gap:7px}}

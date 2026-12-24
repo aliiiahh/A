@@ -410,13 +410,13 @@ $("#ver").textContent="v"+VERSION;$("#sver").textContent="v"+VERSION;if(DEBUG){$
 
 /* PC: a screen is as tall as the window (see «PC» in app.css). --fz grows it on a big screen and, when it still has more to show than there is
    room for, steps it down until all of it fits; under 58% it stops and the page scrolls. */
-const WIDE=matchMedia("(min-width:900px) and (hover:hover)");let fitQ=0;
+const WIDE=matchMedia("(min-width:700px) and (hover:hover)");let fitQ=0;
 const fitOn=()=>document.querySelector("body.intab .scr.tab.on")||document.querySelector(".scr.on:not(.tab)");
 function fit(){fitQ=0;const s=fitOn();if(!s)return;const D=document.documentElement,set=z=>{const v=z===1?"":z.toFixed(3);if(s.style.getPropertyValue("--fz")!==v)v?s.style.setProperty("--fz",v):s.style.removeProperty("--fz")};
  if(!WIDE.matches)set(1);
  else{const tv=document.body.classList.contains("tv"),w=innerWidth,h=innerHeight;
   // how many times its place the fullest part of the screen takes: the page itself, or a column whose contents stick out of it
-  const over=()=>{let m=D.scrollHeight>h+1?D.scrollHeight/h:1;s.querySelectorAll(":scope>.pcw,:scope>#sb,:scope>.vdc").forEach(c=>{if(c.offsetParent&&c.clientHeight&&c.scrollHeight>c.clientHeight+2)m=Math.max(m,c.scrollHeight/c.clientHeight)});return m};
+  const over=()=>{let m=D.scrollHeight>h?D.scrollHeight/h:1;s.querySelectorAll(":scope>.pcw,:scope>#sb,:scope>.vdc,:scope>.pcard").forEach(c=>{if(c.offsetParent&&c.clientHeight&&c.scrollHeight>c.clientHeight+2)m=Math.max(m,c.scrollHeight/c.clientHeight)});return m};
   let z=Math.max(1,Math.min(tv?1.7:1.5,h/(tv?700:820),w/(tv?1240:1300)));set(z);for(let i=0;i<10&&z>.58;i++){const m=over();if(m===1)break;z=Math.max(.58,z/Math.min(1.25,Math.max(1.02,Math.sqrt(m))));set(z)}}
  fitMO.takeRecords()}
 var fitMO;const fitSoon=()=>{if(!fitQ)fitQ=requestAnimationFrame(fit)};
@@ -426,6 +426,13 @@ fitMO=new MutationObserver(fitSoon);fitMO.observe(document.body,{childList:true,
 /* always-on 3D: background diorama behind every menu screen + 3D item icons once WebGL/Three is ready */
 /* warm the 3D engine only once the menu is idle (needed by the intro/stage, not by any menu) */
 (window.requestIdleCallback||(f=>setTimeout(f,2500)))(()=>V3.load(),{timeout:6000});
+/* the players list shuts on a click anywhere else; a row too wide for the window (the menu's tabs, the studio's) moves with the mouse wheel */
+addEventListener("pointerdown",e=>{const d=$("#pdock");if(d.open&&!d.contains(e.target))d.open=false});
+addEventListener("wheel",e=>{if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)||!e.target.closest)return;const d=e.deltaY*(e.deltaMode?32:1);
+ // in the lobby and the group, the wheel moves the list of players wherever the pointer is
+ const s=WIDE.matches&&e.target.closest("#s5,#tg"),l=s&&!e.target.closest("#pl,#pl2,.hset")&&s.querySelector("#pl,#pl2");if(l&&l.scrollHeight>l.clientHeight+1){l.scrollTop+=d;return}
+ const r=e.target.closest("#tabs,.st-rail");if(!r||r.scrollWidth<=r.clientWidth+1)return;
+ r.scrollLeft+=(getComputedStyle(r).direction==="rtl"?-1:1)*d;e.preventDefault()},{passive:false});
 /* connection indicator, boot screen, keyboard shortcuts */
 /* write text / a class only when it changes: the 700 ms room loop would otherwise rewrite the same words every tick (layout + observers for nothing) */
 const setTx=(e,t)=>{if(e&&e.textContent!==t)e.textContent=t},setCl=(e,c)=>{if(e&&e.className!==c)e.className=c};
@@ -433,7 +440,7 @@ function cnSet(){const el=$("#cn"),t=$("#cnt2");if(!el)return;let k="on",m="مت
 addEventListener("online",cnSet);addEventListener("offline",cnSet);setInterval(cnSet,2000);cnSet();
 (function(){const hide=()=>{const b=$("#boot");if(b){b.classList.add("off");setTimeout(()=>b.remove(),450);stag(document.querySelector(".scr.on"))}};const go=()=>{const done=()=>{try{TLC.clear()}catch(e){}requestAnimationFrame(()=>requestAnimationFrame(hide))};try{Promise.race([document.fonts.load("700 20px PX"),new Promise(r=>setTimeout(r,1800))]).then(done,done)}catch(e){done()}};if(document.readyState==="complete")go();else addEventListener("load",go);setTimeout(hide,3000)})();
 addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;const tg=e.target,typing=tg&&(tg.tagName==="INPUT"||tg.tagName==="TEXTAREA");
- if(e.key==="Escape"){if(typing){tg.blur();return}if(T.cur!=="play")tabTo("play");return}
+ if(e.key==="Escape"){const d=$("#pdock");if(d.open){d.open=false;return}if(typing){tg.blur();return}if(T.cur!=="play")tabTo("play");return}
  if(typing||e.key!=="Enter")return;const on=document.querySelector(".scr.on .btn:not(:disabled):not(.g)");if(on&&tg.tagName!=="BUTTON"){e.preventDefault();on.click()}});
 
 {const nv=$("#nav"),tg=$("#ntg"),set=o=>{nv.classList.toggle("off",o);document.body.classList.toggle("nvoff",o);tg.textContent=o?"☰":"✕";tg.setAttribute("aria-expanded",String(!o));tg.setAttribute("aria-label",o?"إظهار القائمة العلوية":"إخفاء القائمة العلوية")};
