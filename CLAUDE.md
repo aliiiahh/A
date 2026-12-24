@@ -2,7 +2,7 @@
 
 An Arabic (Saudi dialect) party game, deployed as a static site on GitHub Pages, plus one Cloudflare Worker.
 - The English name is **faz3ah**.
-- No build step: classic deferred scripts in `js/`, loaded in order by `index.html`, share one global scope. Top-level `const`s are not `window` properties.
+- No build step: classic deferred scripts in `js/`, loaded in order by `index.html`, share one global scope. The 3D engine files are not in `index.html`: `V3.PACK` in `cine3d.js` lists them, and `V3.load()` fetches them after the first screen (add a new 3D file there). Top-level `const`s are not `window` properties.
 
 ## Check your work
 - `NODE_PATH=/opt/node-tools/node_modules npm test` runs the whole suite (worker, ai, i18n, contract, smoke, render, ui). Run `node test/ui.js` alone for UI work (about 2 min).

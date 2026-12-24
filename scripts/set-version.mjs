@@ -8,6 +8,6 @@ else if (a) { if (!/^\d+\.\d+\.\d+$/.test(process.argv[2])) throw new Error("ver
 const f = path.join(root, "js/01-data.js"); let h = fs.readFileSync(f, "utf8");
 h = h.replace(/const VERSION="[^"]*";/, `const VERSION="${pj.version}";`); fs.writeFileSync(f, h); console.log("version", pj.version);
 // cache-bust the stylesheet link and the scripts: a new version never runs with an old app.css or an old script from the browser cache
-{ const ix = path.join(root, "index.html"); let s = fs.readFileSync(ix, "utf8"); const n = s.replace(/app\.css(\?v=[^"]*)?"/, `app.css?v=${pj.version}"`).replace(/(<script defer src=")((?:js\/)?[a-z0-9-]+\.js)(?:\?v=[^"]*)?"/g, `$1$2?v=${pj.version}"`); if (n !== s) fs.writeFileSync(ix, n); }
+{ const ix = path.join(root, "index.html"); let s = fs.readFileSync(ix, "utf8"); const n = s.replace(/app\.css(\?v=[^"]*)?"/, `app.css?v=${pj.version}"`).replace(/(<script defer src=")((?:js\/)?[a-z0-9-]+\.js)(?:\?v=[^"]*)?"/g, `$1$2?v=${pj.version}"`); const m = n.replace(/(js\/i18n-en\.js\?v=)[^"]*/g, `$1${pj.version}`); if (m !== s) fs.writeFileSync(ix, m); }
 // rebuild the English dictionary too, so new changelog lines in scripts/i18n/*.tsv ship with the version
 await import("./build-i18n.mjs");

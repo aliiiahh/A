@@ -368,16 +368,23 @@ body.tv .scr{font-size:1.25em}body.tv #qr{width:min(60vh,70vw) !important;height
 
 /* ===== v2.2: motion everywhere, transparent drop-down menu, leaderboard, character studio, changelog ===== */
 /* pixel starfield drifting behind every screen */
-body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' shape-rendering='crispEdges'%3E%3Crect x='82' y='38' width='3' height='3' fill='%23ffffff'/%3E%3Crect x='18' y='210' width='2' height='2' fill='%23ffffff'/%3E%3Crect x='232' y='129' width='2' height='2' fill='%23ffffff'/%3E%3Crect x='111' y='107' width='2' height='2' fill='%23ffffff'/%3E%3Crect x='141' y='108' width='2' height='3' fill='%23ffffff'/%3E%3Crect x='57' y='161' width='2' height='3' fill='%23ffd6f0'/%3E%3Crect x='12' y='56' width='2' height='3' fill='%23ffffff'/%3E%3Crect x='74' y='107' width='2' height='3' fill='%23ffffff'/%3E%3Crect x='146' y='78' width='2' height='2' fill='%23ffffff'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170' shape-rendering='crispEdges'%3E%3Crect x='95' y='24' width='2' height='3' fill='%23ffe14d'/%3E%3Crect x='158' y='52' width='3' height='3' fill='%23ffffff'/%3E%3Crect x='80' y='119' width='3' height='2' fill='%23ff2e93'/%3E%3Crect x='63' y='46' width='2' height='2' fill='%23ff2e93'/%3E%3Crect x='134' y='126' width='2' height='3' fill='%23ffffff'/%3E%3Crect x='73' y='155' width='2' height='2' fill='%23ffffff'/%3E%3C/svg%3E");background-size:240px 240px,170px 170px;animation:stars 120s steps(240) infinite,twk2 3.4s steps(2,end) infinite}   /* stepped: the stars drift a pixel at a time, 2 repaints a second instead of 60 */
-@keyframes stars{to{background-position:-240px 240px,170px -170px}}
+/* two layers, each one tile bigger than the screen and slid by transform: the graphics chip moves them, nothing is repainted */
+body::after,html::after{content:"";position:fixed;z-index:0;pointer-events:none;opacity:.5;background-repeat:repeat}
+body::after{inset:-240px 0 0 0;right:-240px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' shape-rendering='crispEdges'%3E%3Crect x='82' y='38' width='3' height='3' fill='%23ffffff'/%3E%3Crect x='18' y='210' width='2' height='2' fill='%23ffffff'/%3E%3Crect x='232' y='129' width='2' height='2' fill='%23ffffff'/%3E%3Crect x='111' y='107' width='2' height='2' fill='%23ffffff'/%3E%3Crect x='141' y='108' width='2' height='3' fill='%23ffffff'/%3E%3Crect x='57' y='161' width='2' height='3' fill='%23ffd6f0'/%3E%3Crect x='12' y='56' width='2' height='3' fill='%23ffffff'/%3E%3Crect x='74' y='107' width='2' height='3' fill='%23ffffff'/%3E%3Crect x='146' y='78' width='2' height='2' fill='%23ffffff'/%3E%3C/svg%3E");background-size:240px 240px;animation:stars 120s steps(240) infinite,twk2 3.4s steps(2,end) infinite}
+html::after{inset:0 0 0 -170px;bottom:-170px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170' shape-rendering='crispEdges'%3E%3Crect x='95' y='24' width='2' height='3' fill='%23ffe14d'/%3E%3Crect x='158' y='52' width='3' height='3' fill='%23ffffff'/%3E%3Crect x='80' y='119' width='3' height='2' fill='%23ff2e93'/%3E%3Crect x='63' y='46' width='2' height='2' fill='%23ff2e93'/%3E%3Crect x='134' y='126' width='2' height='3' fill='%23ffffff'/%3E%3Crect x='73' y='155' width='2' height='2' fill='%23ffffff'/%3E%3C/svg%3E");background-size:170px 170px;animation:stars2 120s steps(170) infinite,twk2 3.4s steps(2,end) -1.7s infinite}
+@keyframes stars{to{transform:translate(-240px,240px)}}
+@keyframes stars2{to{transform:translate(170px,-170px)}}
 @keyframes twk2{50%{opacity:.28}}
 /* every enabled button gets a pixel sheen that sweeps across it now and then */
 @keyframes sheen{0%,62%{background-position:160% 0}100%{background-position:-60% 0}}
-.btn:not(:disabled){background-image:linear-gradient(100deg,transparent 42%,rgba(255,255,255,.3) 50%,transparent 58%);background-size:250% 100%;background-repeat:no-repeat;animation:sheen 5.5s steps(22,end) infinite}
-.btn:not(:disabled):nth-of-type(2n){animation-delay:-1.9s}
-.btn:not(:disabled):nth-of-type(3n){animation-delay:-3.3s}
-.btn.big:not(:disabled){animation:breathe 4.5s ease-in-out infinite,sheen 5.5s steps(22,end) infinite}
-.btn.btn.arm{background-color:var(--red);color:#fff;animation:sh .3s,sheen 1.2s steps(10,end) infinite}
+@keyframes gleam{0%,62%{transform:none;opacity:0}67%,94%{opacity:1}100%{transform:translateX(233%);opacity:0}}   /* the band never leaves the button: a child outside it would count as the label not fitting */
+:where(.btn){position:relative}   /* the shine stays on its own button (weak on purpose: a button placed elsewhere keeps its place) */
+.btn:not(:disabled)::after{content:"";position:absolute;top:0;bottom:0;left:0;width:30%;opacity:0;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.3),transparent);animation:gleam 5.5s steps(22,end) infinite}
+.btn:not(:disabled):nth-of-type(2n)::after{animation-delay:-1.9s}
+.btn:not(:disabled):nth-of-type(3n)::after{animation-delay:-3.3s}
+.btn.big:not(:disabled){animation:breathe 4.5s ease-in-out infinite}
+.btn.btn.arm{background-color:var(--red);color:#fff;animation:sh .3s}
+.btn.btn.arm:not(:disabled)::after{animation:gleam 1.2s steps(10,end) infinite}
 h2{animation:floaty 5s ease-in-out infinite}
 .sub.sm{animation:tpulse 4s ease-in-out infinite}
 #jback{display:none}
@@ -538,7 +545,8 @@ h2{animation:floaty 5s ease-in-out infinite}
 .nxt:disabled{cursor:wait;position:relative;overflow:hidden}
 .nxt:disabled::after{content:"";position:absolute;inset:auto 0 0 0;height:4px;background:repeating-linear-gradient(90deg,#ffc933 0 8px,transparent 8px 14px);animation:nxw .6s steps(7,end) infinite}
 @keyframes nxw{to{background-position:14px 0}}
-.btn.nxt.rdy:not(:disabled){background-color:var(--ac,#ffc933);color:#0a0a0f;animation:nxin .45s cubic-bezier(.34,1.56,.64,1),nxp 1.3s ease-in-out .45s infinite,sheen 2.6s steps(16,end) infinite}
+.btn.nxt.rdy:not(:disabled){background-color:var(--ac,#ffc933);color:#0a0a0f;animation:nxin .45s cubic-bezier(.34,1.56,.64,1),nxp 1.3s ease-in-out .45s infinite}
+.btn.nxt.rdy:not(:disabled)::after{animation:gleam 2.6s steps(16,end) infinite}
 @keyframes nxin{0%{transform:scale(.6) rotate(-4deg)}100%{transform:none}}
 @keyframes nxp{0%,100%{box-shadow:inset 0 -3px 0 rgba(0,0,0,.45),0 0 0 2px #000,0 0 0 0 rgba(255,201,51,.6)}50%{box-shadow:inset 0 -3px 0 rgba(0,0,0,.45),0 0 0 2px #000,0 0 0 10px rgba(255,201,51,0)}}
 body.tv #rep2{display:none !important}
@@ -942,7 +950,7 @@ button[hidden]{display:none!important}
 .pv[role=button]:hover{transform:translateY(-2px)}
 .pv[role=button]:focus-visible{outline:3px solid var(--neon);outline-offset:2px}
 .pcb{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;width:100%}
-.st-open{flex:1 1 auto;max-width:280px;background:linear-gradient(100deg,#ff2e93,#b38bff 45%,#22e6ff) 0 0/220% 100% !important;color:#fff !important;text-shadow:0 2px 0 #000;animation:stsh 3.2s ease-in-out infinite}
+.st-open{flex:1 1 auto;max-width:280px;background:linear-gradient(100deg,#ff2e93,#b38bff 45%,#22e6ff) 0 0/220% 100% !important;color:#fff !important;text-shadow:0 2px 0 #000}
 @keyframes stsh{50%{background-position:100% 0}}
 /* the studio */
 body.stopen{overflow:hidden}
@@ -1335,7 +1343,7 @@ body.ann-disco #ann::before{content:"";position:fixed;inset:0;z-index:-1;pointer
 .dvsq{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
 .dvsq .chip{flex:none;white-space:nowrap;min-height:44px}
 .dvsk{margin:6px 0;padding:8px;background:rgba(0,0,0,.3);box-shadow:0 0 0 2px #000}
-.dvsgo{width:100%;background:linear-gradient(100deg,#ff2e93,#b38bff 45%,#22e6ff) 0 0/220% 100% !important;color:#fff !important;text-shadow:0 2px 0 #000;animation:stsh 3.2s ease-in-out infinite}
+.dvsgo{width:100%;background:linear-gradient(100deg,#ff2e93,#b38bff 45%,#22e6ff) 0 0/220% 100% !important;color:#fff !important;text-shadow:0 2px 0 #000}
 #dvss[data-k=ok]{color:#7cff6b}#dvss[data-k=bad]{color:#ff7a8a}
 /* the developer's own achievement («سوّي اللعبة»): gold, shining, with a DEV ribbon */
 .acd.dev{grid-column:1/-1;background:linear-gradient(100deg,rgba(255,216,74,.28),rgba(255,46,147,.16) 50%,rgba(34,230,255,.18)) 0 0/220% 100%;box-shadow:inset 0 0 0 2px #ffd84a,0 0 22px rgba(255,216,74,.35);animation:stsh 4s ease-in-out infinite;overflow:hidden}

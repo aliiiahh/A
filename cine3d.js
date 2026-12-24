@@ -52,8 +52,15 @@ void main(){
  gl_FragColor=vec4(best,1.);
 }`;
 const V3={T:null,p:null,R:null,gl:null,P:null,
- load(){if(this.T)return Promise.resolve(true);if(this.p)return this.p;
-  this.p=new Promise(res=>{const s=document.createElement("script");s.src="vendor/three.min.js";s.onload=()=>{this.T=window.THREE;if(this.T&&typeof MD3!=="undefined")MD3.init(this.T);res(!!this.T)};s.onerror=()=>res(false);document.head.appendChild(s)}).then(ok=>{if(!ok)this.p=null;return ok});return this.p},
+ /* the 3D engine is not part of the first screen: its files are fetched together but run one after another, each only once; if one
+    does not arrive the rest wait for it, and it is asked for again next time */
+ PACK:["vendor/three.min.js","models3d.js","bake3d.js","people3d.js","animals3d.js","kinds3d-out.js","kinds3d-home.js","kinds3d-tools.js","patch3d.js","cast3d.js","odds3d.js","items3d.js","env3d.js","env3d-sides.js","cine3d-world.js","cine3d-film.js","cine3d-help.js","cine3d-moves.js","cine3d-tools.js","cine3d-rig.js"],got:{},
+ url(f){return/^vendor/.test(f)?f:f+"?v="+VERSION},
+ load(){if(this.ready)return Promise.resolve(true);if(this.p)return this.p;
+  for(const f of this.PACK)if(!this.got[f]){const l=document.createElement("link");l.rel="preload";l.as="script";l.href=this.url(f);document.head.appendChild(l)}
+  const run=f=>this.got[f]||new Promise(res=>{const s=document.createElement("script");s.src=this.url(f);s.onload=()=>{this.got[f]=Promise.resolve(true);res(true)};s.onerror=()=>{s.remove();res(false)};document.head.appendChild(s)});
+  return this.p=this.PACK.reduce((a,f)=>a.then(ok=>ok&&run(f)),Promise.resolve(true)).then(all=>{this.p=null;this.T=window.THREE;const ok=all&&!!this.T;
+   if(ok){if(typeof MD3!=="undefined")MD3.init(this.T);this.ready=true}return ok})},
  renderer(){const T=this.T;if(this.R)return this.R;try{const cv=document.createElement("canvas"),r=new T.WebGLRenderer({canvas:cv,antialias:false,alpha:false,powerPreference:"high-performance",preserveDrawingBuffer:false});r.localClippingEnabled=true;
   r.setPixelRatio(1);r.setSize(320,180,false);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.NoToneMapping;
   r.setClearColor(0x07070b,1);this.gl=cv;this.R=r;this.pixInit();return r}catch(e){return null}},

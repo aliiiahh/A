@@ -349,7 +349,7 @@ MD3.env=function(scene,place,time,weather,fx,dark,has,view){const T=MD3.T,H=MD3.
  /* ---------- light ---------- */
  const ind=E.indoor,hemi=new T.HemisphereLight(TM.hs,TM.hg,ind?max(.52,TM.hi*.8):TM.hi);root.add(hemi);
  const sun=new T.DirectionalLight(ind?(night?0xffc890:0xffe2b4):TM.sc,ind?(night?.85:1.05):TM.si);sun.position.set(TM.sp[0],ind?14:TM.sp[1],TM.sp[2]);sun.target.position.set(1,0,-1);root.add(sun.target);
- sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);const sc=sun.shadow.camera;sc.left=-17;sc.right=17;sc.top=14;sc.bottom=-12;sc.near=1;sc.far=60;sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;sun.shadow.radius=3;root.add(sun);E.sun=sun;
+ sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);const sc=sun.shadow.camera;sc.left=-17;sc.right=17;sc.top=14;sc.bottom=-12;sc.near=1;sc.far=60;sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;sun.shadow.radius=3;root.add(sun);E.sun=sun;own.push(sun);   /* (the shadow map is graphics memory: it goes with the set) */
  // a power cut is a dimmer: lit (0) -> dark (1); the intro shows the lights GOING out (E.dim)
  const LB={h:hemi.intensity,s:sun.intensity,c:sun.color.clone()},LD={h:ind?.32:.3,s:ind?.18:sun.intensity*.5,c:new T.Color(0x8090c0)};let wh=1,ws=1;
  if(ind&&night){light(0xffc880,1.2,[-4,7,1],22);light(0xffc880,1.0,[8,7,1],22)}
