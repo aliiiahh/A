@@ -7,7 +7,7 @@ const { chromium } = require("playwright"); const http = require("http"), fs = r
 const root = path.join(__dirname, "..");
 const TYPE = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html" };
 const srv = http.createServer((q, s) => { const f = q.url.split("?")[0] === "/" ? "index.html" : q.url.slice(1).split("?")[0]; try { const b = fs.readFileSync(path.join(root, f)); s.setHeader("content-type", TYPE[path.extname(f)] || "application/octet-stream"); s.end(b); } catch (e) { s.statusCode = 404; s.end(); } });
-const PARTS = ["intro", "fix", "verbs1", "verbs2", "places", "helpers", "literal", "steps1", "steps2", "steps3", "looks", "sides1", "sides2", "sides3"], want = process.argv.slice(2).filter(a => PARTS.includes(a)), RUN = want.length ? want : PARTS;
+const PARTS = ["intro", "fix", "verbs1", "verbs2", "places", "helpers", "literal", "steps1", "steps2", "steps3", "looks", "sides1", "sides2", "sides3", "sense"], want = process.argv.slice(2).filter(a => PARTS.includes(a)), RUN = want.length ? want : PARTS;
 
 /* runs in the page */
 async function watch(part) {
@@ -187,6 +187,27 @@ async function watch(part) {
       if (out.length) bad.push("answer " + JSON.stringify(steps).slice(0, 60) + ": " + out.slice(0, 3).join("; ")); v.dispose(); });
   }
 
+  // every deed has a result anyone would expect of it
+  if (part === "sense") {
+    const st = (F, A, t) => { const c = F.cueOf(A), s = c && c.S.filter(q => q.t <= t).pop(); return s ? s.v : A.st0; }, look = (t, text, o, fn) => {
+      const v = film(titles.find(x => x.startsWith(t)), { outcome: o, props: [], text }); if (!v) return; const F = v.film, W = v.W, out = v.audit(.2), ops = F.ops.map(q => q.k).join(); fn(F, W, (ok, what) => { if (!ok) out.push(what + " (" + ops + ")"); });
+      if (out.length) bad.push("«" + text + "» " + o + ": " + out.slice(0, 3).join("; ")); v.dispose(); };
+    // it works: it comes right while he is at it, not a while after, and nobody cheers before that
+    for (const [t, text] of [["الدلة انكبت", "نشفت القهوة بالمناديل"], ["الكنب انفتق", "لزقت الفتق باللزق"], ["الأنبوب يقطر", "لفيت الأنبوب باللزق"]]) look(t, text, "saved", (F, W, no) => {
+      no(F.mode === "ok", "mode " + F.mode); no(st(F, W.focus, F.hit - 3) !== st(F, W.focus, F.hit + 1.2), "nothing changes when it is solved"); const h = F.cueOf(W.hero.A), c = h.Q.find(q => q.v === "cheer"); no(c && c.t > F.hit, "he cheers before it is solved"); });
+    // it does not hold: right for a moment, then wrong again
+    look("الكنب انفتق", "لزقت الفتق باللزق", "chaotic_fail", (F, W, no) => { no(F.mode === "fake" || F.mode === "worse", "mode " + F.mode); no(F.cueOf(W.hero.A).Q.some(q => /^(oops|cry)$/.test(q.v)), "he is not sorry"); });
+    look("الأطفال حطوا لعبة", "طلعت اللعبة بالملعقة", "saved", (F, W, no) => { const A = W.A.find(a => a.k === "toy"); no(A && !A.sup, "the toy is still in the rice"); });
+    look("الجوال طاح", "نزلت المغناطيس وطلعت الجوال", "saved", (F, W, no) => no(F.ops.length === 1 && F.ops[0].k === "remove" && F.ops[0].it, "the magnet does not pull it out"));
+    look("الإشارة علقت", "اتصلت على البلدية", "saved", (F, W, no) => no(W.A.some(a => a.help), "nobody comes"));
+    look("البالون الكبير", "طلعت السلم ومسكت البالون", "saved", (F, W, no) => no(F.ops.length === 1 && F.ops[0].then && F.items.some(q => /ladder/.test(q.p.id)), "no ladder under him"));
+    look("الدبكة ما تمشي", "نشفت الأرض بالمنشفة", "saved", (F, W, no) => { const c = F.cueOf(W.A.find(a => a.k === "puddle")); no((c.hid || []).length, "the puddle is still there"); });
+    look("الكهرب فصل", "شغلت الكشاف ونورت المجلس", "saved", (F, W, no) => no(F.dim.length && F.dim[F.dim.length - 1][1] === 0, "it is still dark"));
+    look("الكلاب ركضت", "رميت العظمة للكلاب", "saved", (F, W, no) => { const c = F.cueOf(W.A.find(a => a.k === "dog")); no(c.Q.filter(q => q.t <= F.hit + 1.2).pop().v === "eat", "it does not eat the bone"); });
+    look("القهوة الباردة", "شبيت النار بالحطب وسخنت القهوة", "saved", (F, W, no) => no(st(F, W.A.find(a => a.k === "fire_pit"), F.hit) === "on", "no fire"));
+    look("الباص فات", "اتصلت على صاحبي يوصلني", "saved", (F, W, no) => no(F.ops.some(o => o.k === "ride") && !F.ops.some(o => o.k === "push"), "nobody drives him"));
+    look("ماطر والشارع", "فتحت المظلة ومشيت", "saved", (F, W, no) => { const i = F.items.find(q => q.keys.some(k => k.m === "shade")); no(i && !i.keys.slice(i.keys.findIndex(k => k.m === "shade")).some(k => /^(hand|poof)$/.test(k.m)), "the umbrella shuts by itself"); });
+  }
   if (part === "looks") {
     // every person, walking and running: the thobe (or gown) swings with the stride and holds both legs. And nothing of anybody is missing or broken.
     const sc = new T.Scene(), fx = MD3.FXSys(sc), v3 = new T.Vector3();

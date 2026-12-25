@@ -84,3 +84,7 @@ test("a word that only looks like a deed stays what it is", () => {
   assert.deepEqual(["الناس حول السيارة", "الوضع صعب", "الطرق زحمة", "سيارة أكبر من هذي", "بعد السيارة"].map(t => t + ": " + LEX.uniq(t).join()), ["الناس حول السيارة: ", "الوضع صعب: ", "الطرق زحمة: ", "سيارة أكبر من هذي: ", "بعد السيارة: "]);
   assert.equal(LEX.norm("اربط").split(" ").length, 1); for (const t of ["سوف أقوم بسحب المركبة بواسطة الجمل", "أريد أن أضع اللوح تحت الإطار", "عايز أجيب ونش عشان يشيل العربية"]) assert.equal(LEX.norm(t).trim().split(/\s+/).length, t.split(" ").length);
 });
+test("words whose sense hangs on the next one: paying by phone, going up a ladder, lighting a fire, adding milk", () => {
+  const V = [["دفعت بالجوال", "pay"], ["دفعت السيارة", "push"], ["طلعت السلم", "climb"], ["زدت الحليب على الشاي", "pour"], ["دورت الملف بالعدسة", "seek"], ["شبيت النار بالحطب", "switch"], ["هفيت على الجمر بالمروحة", "blow"], ["دورت العجلة", "spin"]];
+  assert.deepEqual(V.filter(([t, k]) => LEX.uniq(t)[0] !== k).map(([t, k]) => k + " ← " + t + " (" + LEX.uniq(t).join() + ")"), []);
+});

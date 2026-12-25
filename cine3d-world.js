@@ -310,7 +310,7 @@ function seen(W,x,z,ign,dirs){let n=0;dirs=dirs||[-26,-9,9,26];const L=[];for(co
 function spots(W,A,o){o=o||{};const B=body(A),d=o.d==null?.55:o.d,from=o.from,ign=o.ign||[],av=o.avoid||[],n=o.n||12,out=[];const C=[];
  for(let k=0;k<24;k++){const a=k/24*Math.PI*2,dx=Math.sin(a),dz=Math.cos(a),e=ext(B,dx,dz)+ST.r+d,x=B.x+dx*e,z=B.z+dz*e;
   // (beside it, a touch behind if it is low: he works on it with his face to us, and it hides nothing of him)
-  let sc=Math.abs(dz-(B.y1<1.35?-.3:-.02))*2+(dz<-.6&&B.y1>1.35?B.y1>1.9?3:1.5:0)+(dz>.7?.8:0)+(o.side?-o.side*dx:0);if(from)sc+=Math.hypot(from.x-x,from.z-z)*.25;if(z>3.4)sc+=4;
+  let sc=Math.abs(dz-(B.y1<1.35?-.3:-.02))*2+(dz<-.6&&B.y1>1.35?B.y1>1.9?4:3:0)+(dz>.7?.8:0)+(o.side?-o.side*dx:0);if(from)sc+=Math.hypot(from.x-x,from.z-z)*.42+(B.y1>1.35&&dz<-.25?1.1:0);if(z>3.4)sc+=4;
   // (elbow room: not squeezed in next to somebody, if there is another place)
   for(const Q of W.A)if((Q.per||Q.ani)&&Q!==A&&Q.sup!==A&&!ign.includes(Q)){const q=cdist(body(Q),x,z);if(q<1.7)sc+=(1.7-Math.max(0,q))*2.4}
   // (seen from where the lens will stand: on the side he looks to)
