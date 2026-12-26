@@ -79,7 +79,7 @@ async function watch(part) {
         const k = ks.filter(k => k.m === "at").pop(), b = W.box(o.tgt);
         if (!k) out.push("it is not put anywhere"); else {
           const d = W.cdist(b, k.p[0], k.p[2]);
-          if (d > (rel === "on" ? .3 : 1.9)) out.push("it is " + d.toFixed(1) + " away from " + o.tgt.k);
+          if (d > (rel === "on" ? .3 : b.y0 > 1.9 ? 2.2 : 1.9)) out.push("it is " + d.toFixed(1) + " away from " + o.tgt.k);
           if (rel === "on" ? !k.rs : k.p[1] > (o.tgt.sup ? b.y0 : 0) + .9) out.push("it hangs at " + k.p[1].toFixed(1)); } }
       if (out.length) bad.push(name + out.slice(0, 3).join("; ")); v.dispose(); }));
     // what is put on top of something that moves goes with it, and is still up there at the end
@@ -113,7 +113,7 @@ async function watch(part) {
           if (mine.includes(t) && W.lost && W.lost.length) out.push("left out: " + W.lost.join(","));
           if (E.wall != null) { W.A.concat(W.hero ? [W.hero.A] : []).forEach(A => { if (!A.slot && !A.sup && A.z < E.wall + (A.per ? .5 : 0)) out.push(A.k + " stands in the wall (" + A.z.toFixed(1) + ")"); });
             for (let t = 0; t < Math.min(F.dur, 50); t += .5) { v.at(t); if (v.cam.position.z < E.wall + .3) { out.push("the camera is behind the wall at " + t.toFixed(1)); break; } const g = W.hero && W.hero.A.I.g; if (g && g.visible && g.position.z < E.wall + .35 && g.position.y < 1) { out.push("he is in the wall at " + t.toFixed(1)); break; } } }
-          if (m === "intro" && mine.includes(t) && E.slots) W.A.forEach(A => { if (A.k in E.slots && !A.sup && !/^(fallen|flying)$/.test(A.st0) && !A.slot) out.push(A.k + " is not in its place in the wall"); });
+          if (m === "intro" && mine.includes(t) && E.slots) W.A.forEach(A => { if (A.k in E.slots && !A.o.v && !A.sup && !/^(fallen|flying)$/.test(A.st0) && !A.slot) out.push(A.k + " is not in its place in the wall"); });
           if (out.length) bad.push(name + out.slice(0, 3).join("; ")); v.dispose(); })); }); });
     // (the stolen shoe is stolen where shoes are left: at the door of the diwaniya, from outside)
     const sp = SSPEC.forScenario(scene(titles.find(t => t.startsWith("الحذاء اختفى")))); if (sp.place !== "majlis" || sp.side !== "door") bad.push("the shoe does not disappear at the door");
@@ -181,7 +181,7 @@ async function watch(part) {
       ["الكفر انفجر", [{ do: "swap", a: "tire", b: "donut" }, { do: "pour", a: "chocolate", b: "donut" }], DN, v => !v.film.ops.some(o => o.rig === "become") ? "no swap" : !v.film.ops.some(o => o.k === "pour" && o.tint) ? "no chocolate" : ""],
       [CAR, [{ do: "swap", a: "pickup", b: "camel" }, { do: "climb", a: "camel" }], [], v => v.film.ops[1].rig === "mount" && v.film.cues.some(c => c.A === v.W.hero.A && c.P.some(p => p.y > .8)) ? "" : "he is not up on the camel"],
       [AC, [{ do: "tie", a: "balloon", b: "ac" }], [], v => { const r = v.film.ropes.find(r => r.keep); return !r ? "no rope" : [r.a.A.k, r.b.A.k].sort().join() === "ac,balloon" ? "" : "the rope is on " + r.a.A.k; }],
-      ["الكيكة طاحت", [{ do: "stick", a: "cake", b: "glue" }, { do: "put", a: "crown", b: "cake", rel: "on" }, { do: "sorry", b: "bride" }], [], v => { const m = v.W.A.find(a => a.k === "cake").I.model.rotation.z, k = v.film.items.find(i => i.p.id === "x:crown").keys.filter(k => k.m === "at").pop(); return Math.abs(m) < 1 ? "the cake did not fall" : !k || k.t < v.film.hit || k.p[1] < 1.2 ? "no crown on the cake at the end" : ""; }],
+      ["الكيكة طاحت", [{ do: "stick", a: "cake", b: "glue" }, { do: "put", a: "crown", b: "cake", rel: "on" }, { do: "sorry", b: "bride" }], [], v => { const c = v.film.cueOf(v.W.A.find(a => a.k === "cake")), k = v.film.items.find(i => i.p.id === "x:crown").keys.filter(k => k.m === "at").pop(); return c.S[0].v !== "fallen" ? "the cake did not fall" : c.S[c.S.length - 1].v === "fallen" ? "the cake is not set back on its feet" : !k || k.t < v.film.hit || k.p[1] < 1.2 ? "no crown on the cake at the end" : ""; }],
       [FR, [{ do: "put", a: "soup", b: "fridge", rel: "on" }], [], v => v.film.ops[0].k === "pour" ? "" : "not poured"], ["الدلة", [{ do: "flip", a: "carpet" }, { do: "sit", a: "carpet" }], [], v => v.film.tints && v.film.tints.length ? "" : "the carpet is not turned over"]].forEach(([t, steps, things, ok], i) => {
       const v = film(titles.find(x => x.startsWith(t)), { outcome: OC[0], props: [], text: "كلام ما ينفهم أبداً", steps, things }); if (!v) return; const w = ok(v), out = v.audit(.2); if (w) out.unshift(w);
       if (out.length) bad.push("answer " + JSON.stringify(steps).slice(0, 60) + ": " + out.slice(0, 3).join("; ")); v.dispose(); });

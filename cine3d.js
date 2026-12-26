@@ -23,11 +23,17 @@ const PIXVS="varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.
 /* (the samplers must say highp themselves: left out, GLSL gives them the lowest precision there is, and a phone then reads the depth in steps
    a metre and a half apart: every step was inked as if it were an edge, black lines across the floor and the walls) */
 const PIXFS=`precision highp float;precision highp sampler2D;
-uniform sampler2D tC;uniform sampler2D tD;uniform vec2 uRes;uniform float uN,uF,uMos,uDith,uExp,uFlash,uVig,uSat,uInk,uEdge;uniform vec4 uTint;uniform sampler2D uLut;
+uniform sampler2D tC;uniform sampler2D tD;uniform vec2 uRes;uniform float uN,uF,uMos,uDith,uExp,uFlash,uVig,uSat,uInk,uEdge,uAO,uP;uniform vec4 uTint;uniform sampler2D uLut;
 varying vec2 vUv;
 float ld(vec2 p){p=clamp(p,vec2(0.),uRes-1.);float d=texture2D(tD,(p+.5)/uRes).r;float z=d*2.-1.;return 2.*uN*uF/(uF+uN-z*(uF-uN));}
 float b2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
 float b4(vec2 a){return b2(.5*a)*.25+b2(a);}
+/* where two faces meet, or a thing stands on the floor, less light gets in. 1/depth runs straight across any flat face, so on it the
+   mean of two opposite neighbours is exactly the pixel's own: what is left over is a corner. Far things behind an edge do not count */
+float crn(vec2 p,vec2 o,float d,float w,float r){float a=ld(p+o),b=ld(p-o);float e=(.5/a+.5/b-w)*d*d;return smoothstep(.16,1.25,e/(r*.42))*(1.-smoothstep(r*1.1,r*2.6,max(abs(a-d),abs(b-d))));}
+float shade(vec2 p){float d=ld(p);if(d>60.)return 0.;float w=1./d,s=0.,r=.26,j=.72+.56*b4(p);for(int i=0;i<2;i++){float q=clamp(uP*r*j/d,1.5,22.);
+ s+=crn(p,vec2(q,0.),d,w,r)+crn(p,vec2(0.,q),d,w,r)+crn(p,vec2(q,q)*.71,d,w,r)+crn(p,vec2(q,-q)*.71,d,w,r);r=.58;}
+ return s/8.*(1.-smoothstep(28.,60.,d));}
 vec3 rrt(vec3 v){vec3 a=v*(v+.0245786)-.000090537;vec3 b=v*(.983729*v+.4329510)+.238081;return a/b;}
 vec3 aces(vec3 c){const mat3 I=mat3(vec3(.59719,.07600,.02840),vec3(.35458,.90834,.13383),vec3(.04823,.01566,.83777));const mat3 O=mat3(vec3(1.60475,-.10208,-.00327),vec3(-.53108,1.10813,-.07276),vec3(-.07367,-.00605,1.07602));c=I*(c/.6);c=rrt(c);return clamp(O*c,0.,1.);}
 void main(){
@@ -35,6 +41,7 @@ void main(){
  if(uMos>1.)p=min(floor(p/uMos)*uMos+floor(uMos*.5),uRes-1.);
  vec3 c=texture2D(tC,(p+.5)/uRes).rgb;
  c=pow(aces(c*uExp),vec3(1./2.2));
+ if(uMos<=1.&&uAO>0.)c*=mix(vec3(1.),vec3(.46,.44,.6),min(.75,shade(p)*1.1)*uAO);
  float l=dot(c,vec3(.299,.587,.114));
  c=mix(vec3(l),c,uSat);
  c=clamp((c-.5)*1.1+.5,0.,1.);
@@ -54,7 +61,7 @@ void main(){
 const V3={T:null,p:null,R:null,gl:null,P:null,
  /* the 3D engine is not part of the first screen: its files are fetched together but run one after another, each only once; if one
     does not arrive the rest wait for it, and it is asked for again next time */
- PACK:["vendor/three.min.js","models3d.js","bake3d.js","people3d.js","animals3d.js","kinds3d-out.js","kinds3d-home.js","kinds3d-tools.js","patch3d.js","cast3d.js","odds3d.js","items3d.js","env3d.js","env3d-sides.js","cine3d-world.js","cine3d-film.js","cine3d-help.js","cine3d-moves.js","cine3d-tools.js","cine3d-rig.js"],got:{},
+ PACK:["vendor/three.min.js","models3d.js","bake3d.js","people3d.js","animals3d.js","kinds3d-out.js","kinds3d-home.js","kinds3d-tools.js","kinds3d-ways.js","patch3d.js","cast3d.js","odds3d.js","items3d.js","env3d.js","env3d-sides.js","cine3d-world.js","cine3d-cause.js","cine3d-film.js","cine3d-help.js","cine3d-moves.js","cine3d-tools.js","cine3d-rig.js"],got:{},
  url(f){return/^vendor/.test(f)?f:f+"?v="+VERSION},
  load(){if(this.ready)return Promise.resolve(true);if(this.p)return this.p;
   for(const f of this.PACK)if(!this.got[f]){const l=document.createElement("link");l.rel="preload";l.as="script";l.href=this.url(f);document.head.appendChild(l)}
@@ -66,11 +73,11 @@ const V3={T:null,p:null,R:null,gl:null,P:null,
   r.setClearColor(0x07070b,1);this.gl=cv;this.R=r;this.pixInit();return r}catch(e){return null}},
  pixInit(){const T=this.T,r=this.R,half=!!(r.capabilities.isWebGL2&&r.extensions.has("EXT_color_buffer_float"));
   const lut=new T.DataTexture(palLut(),1024,32,T.RGBAFormat,T.UnsignedByteType);lut.minFilter=lut.magFilter=T.NearestFilter;lut.generateMipmaps=false;lut.needsUpdate=true;
-  const mat=new T.ShaderMaterial({vertexShader:PIXVS,fragmentShader:PIXFS,depthTest:false,depthWrite:false,uniforms:{tC:{value:null},tD:{value:null},uRes:{value:new T.Vector2(320,180)},uN:{value:.1},uF:{value:220},uMos:{value:1},uDith:{value:.035},uExp:{value:.8},uFlash:{value:0},uVig:{value:0},uSat:{value:1.22},uInk:{value:1},uEdge:{value:.045},uTint:{value:new T.Vector4(0,0,0,0)},uLut:{value:lut}}});
+  const mat=new T.ShaderMaterial({vertexShader:PIXVS,fragmentShader:PIXFS,depthTest:false,depthWrite:false,uniforms:{tC:{value:null},tD:{value:null},uRes:{value:new T.Vector2(320,180)},uN:{value:.1},uF:{value:220},uMos:{value:1},uDith:{value:.024},uExp:{value:.8},uFlash:{value:0},uVig:{value:0},uSat:{value:1.22},uInk:{value:1},uEdge:{value:.045},uAO:{value:1},uP:{value:500},uTint:{value:new T.Vector4(0,0,0,0)},uLut:{value:lut}}});
   const scn=new T.Scene(),q=new T.Mesh(new T.PlaneGeometry(2,2),mat);q.frustumCulled=false;scn.add(q);
   this.P={mat,u:mat.uniforms,scn,cam:new T.OrthographicCamera(-1,1,1,-1,0,1),rt:null,w:0,h:0,type:half?T.HalfFloatType:T.UnsignedByteType}},
  /* size of the low-res frame for a target canvas: integer scale k, ≈600 px wide (fewer when the machine cannot keep up: ql) */
- ql:0,QW:[600,460,340],
+ ql:0,ao:1,QW:[600,460,340],
  fit(cw){const Q=this.QW[this.ql],k=Math.max(1,Math.round(cw/Q)),w=Math.max(160,Math.floor(cw/k)),h=Math.round(w*9/16);return{k,w,h}},
  /* how many pixels the screen canvas gets for a place pw real pixels wide: exactly those, if an even number of them makes one of
     our pixels of the right size; else twice our picture, which the browser fits to the place */
@@ -82,7 +89,7 @@ const V3={T:null,p:null,R:null,gl:null,P:null,
   P.rt=rt;P.w=w;P.h=h;P.u.uRes.value.set(w,h);P.u.tC.value=rt.texture;P.u.tD.value=rt.depthTexture;this.R.setSize(w,h,false)},
  /* render the scene through the pixel pass into the GL canvas, then nearest-blow it up onto the 2D canvas c */
  frame(scene,cam,c,o){this.pace();const R=this.R,P=this.P,cv=c.canvas,f=this.fit(cv.width);this.resize(f.w,f.h);
-  P.u.uN.value=cam.near;P.u.uF.value=cam.far;P.u.uMos.value=o.mos||1;P.u.uFlash.value=o.flash||0;P.u.uExp.value=o.exp||.8;P.u.uTint.value.copy(o.tint||P.u.uTint.value.set(0,0,0,0));
+  P.u.uN.value=cam.near;P.u.uF.value=cam.far;P.u.uMos.value=o.mos||1;P.u.uFlash.value=o.flash||0;P.u.uP.value=f.h/2/Math.tan(cam.fov*Math.PI/360);P.u.uAO.value=this.ql>1?0:this.ao;P.u.uExp.value=o.exp||.8;P.u.uTint.value.copy(o.tint||P.u.uTint.value.set(0,0,0,0));
   R.setRenderTarget(P.rt);R.render(scene,cam);R.setRenderTarget(null);R.render(P.scn,P.cam);
   const dw=Math.round(f.w*f.k),dh=Math.round(f.h*f.k),ox=Math.floor((cv.width-dw)/2),oy=Math.floor((cv.height-dh)/2);
   c.save();c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;if(ox>0||oy>0){c.fillStyle="#06062d";c.fillRect(0,0,cv.width,cv.height)}c.drawImage(this.gl,0,0,f.w,f.h,ox,oy,dw,dh);c.restore()},
@@ -444,7 +451,7 @@ let s=1;const hc=W.hero&&F.cueOf(W.hero.A);
  // ropes between two places that move: a hook, a hand, or the very point of a thing where it is tied (A, w: there and then, tk). sl: how slack it
  // hangs, [[when, how much], …] (slack enough, it lies on the ground); tw: when it is pulled tight and hums; snap: when it breaks in two
  const RN=26,RM4=new T.Matrix4(),RS=new T.Vector3(),RQ=new T.Quaternion(),RP=Array.from({length:RN+1},()=>new T.Vector3());
- const ROPE=(F.ropes||[]).map(r=>{const ge=new T.CylinderGeometry(r.hose?.048:.068,r.hose?.048:.068,1,7),mt=MD3.std({color:0xffffff}),m=new T.InstancedMesh(ge,mt,RN),k0=new T.Color(r.col||0x8a5c34),k1=new T.Color(r.col||0x8a5c34).lerp(new T.Color(0xffe6b8),r.hose?.1:.34);for(let i=0;i<RN;i++)m.setColorAt(i,i%2?k0:k1);own.push(ge,mt,m);m.userData.nb=1;m.frustumCulled=false;m.castShadow=true;m.visible=false;scene.add(m);return{r,m}}),RA=V(),RB=V(),RU=new T.Vector3(0,1,0);
+ const ROPE=(F.ropes||[]).map(r=>{const ge=r.cloth?new T.BoxGeometry(.34,1,.035):new T.CylinderGeometry(r.hose?.048:.068,r.hose?.048:.068,1,7),mt=MD3.std({color:0xffffff}),m=new T.InstancedMesh(ge,mt,RN),k0=new T.Color(r.cloth?0xf6f3ec:r.col||0x8a5c34),k1=r.cloth?new T.Color(0xc8162b):new T.Color(r.col||0x8a5c34).lerp(new T.Color(0xffe6b8),r.hose?.1:.34);for(let i=0;i<RN;i++)m.setColorAt(i,i%2?k0:k1);own.push(ge,mt,m);m.userData.nb=1;m.frustumCulled=false;m.castShadow=true;m.visible=false;scene.add(m);return{r,m}}),RA=V(),RB=V(),RU=new T.Vector3(0,1,0);
  function endOf(e,t,v){if(e.par){e.par.updateWorldMatrix(true,false);return v.copy(e.lo).applyMatrix4(e.par.matrixWorld)}if(e.w)return v.set(e.w[0],e.w[1],e.w[2]);if(!e.c)return v.set(e.p[0],e.p[1],e.p[2]);const I=e.c.A.I;if(e.a==="hook"&&I.R.hook)return I.R.hook.getWorldPosition(v);if(e.a==="hand"&&I.R.hand)return I.R.hand.getWorldPosition(v);const q=CF.posAt(e.c,t),p=e.p||[0,1,0];return v.set(q.x+p[0],q.y+p[1],q.z+p[2])}
  const slackAt=(r,t)=>{const L=r.sl;if(!L||!L.length)return 0;let v=L[0][1];for(let i=1;i<L.length;i++){if(t>=L[i][0]){v=L[i][1];continue}v=L[i-1][1]+(L[i][1]-L[i-1][1])*sm01((t-L[i-1][0])/(L[i][0]-L[i-1][0]));break}return v};
  // from P to Q, sagging s in the middle, never under the ground; the slack of it wanders a little on the floor
@@ -456,6 +463,8 @@ let s=1;const hc=W.hero&&F.cueOf(W.hero.A);
    for(let i=0;i<RN;i++){const a=RP[i],b=RP[i+1],L=a.distanceTo(b);TV.addVectors(a,b).multiplyScalar(.5);if(i===gap||L<1e-4){RM4.makeScale(1e-5,1e-5,1e-5)}else{TV2.subVectors(b,a).normalize();RQ.setFromUnitVectors(RU,TV2);RM4.compose(TV,RQ,RS.set(1,L*1.12,1))}m.setMatrixAt(i,RM4)}m.instanceMatrix.needsUpdate=true}}
  const RID=F.cues.filter(c=>c.A.sup&&!c.supT),YUP=new T.Vector3(0,1,0),QA=new T.Quaternion(),QB=new T.Quaternion();
  const healAt=t=>{const M=F.meter;if(intro||!M.length)return 1;let v=M[0][1],p=v;for(const m of M)if(m[0]<=t){p=v;v=t-m[0]<1.1?p+(m[1]-p)*(k=>k*k*(3-2*k))((t-m[0])/1.1):m[1]}return Math.max(.3,Math.min(1.25,.3+.7*v/9))};
+ // how far it has driven by then, round every bend of its way
+ function odo(c,t){let s=0;const P=c.P;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],d=Math.hypot(b.x-a.x,b.z-a.z);if(t>=b.t)s+=d;else{s+=d*Math.max(0,(t-a.t)/((b.t-a.t)||1));break}}return s}
  function actAt(t){const hl=healAt(t);
   unwob();
   for(const c of F.cues){const A=c.A,I=A.I,p=CF.posAt(c,t);I.g.position.set(p.x,p.y,p.z);if(A.sup||c.ride||c.tf)I.g.rotation.set(0,CF.yawAt(c,t),0);else I.g.rotation.y=CF.yawAt(c,t);
@@ -479,14 +488,14 @@ let s=1;const hc=W.hero&&F.cueOf(W.hero.A);
    if(!A.per&&!A.ani){premorph(c);if(!intro&&!A.gear&&!A.help){// what is wrong with it shows as much as the meter says: right steps make a fire, smoke or a leak die down before our eyes, wrong ones feed it
      const hl=healAt(t)*(c.hush&&t>=c.hush[0]&&t<=c.hush[1]?.3:1);I.heal=hl;for(const e of I.emit){if(!e)continue;if(e.s1==null)e.s1=e.s;e.s=e.s1*hl}}}
    if(I.R.can)I.R.air=Math.max(0,Math.min(1,(p.y-.25)/1.1));   // (his parachute, as long as he is in the air)
-   MD3.upd(I,t);if(!A.per&&!A.ani)morph(c,t);if(A.help)machine(c,t,p);else if(c.roll!=null&&I.R.wheels&&I.R.wr){const a=CF.posAt(c,c.roll),y=I.g.rotation.y,d=(p.x-a.x)*Math.cos(y)-(p.z-a.z)*Math.sin(y);if(t>=c.roll)I.R.wheels.forEach(w=>{w.rotation.z=-d/(I.R.wr*(I.g.scale.x||1))})}if(I.heal!=null&&I.anim&&I.anim.flick)I.anim.flick.intensity*=hl}
+   MD3.upd(I,t);if(c.noBox&&I.R.box)I.R.box.visible=false;if(!A.per&&!A.ani)morph(c,t);if(A.help)machine(c,t,p);else if(c.roll!=null&&I.R.wheels&&I.R.wr){const a=CF.posAt(c,c.roll),y=I.g.rotation.y,d=c.odo?odo(c,t):(p.x-a.x)*Math.cos(y)-(p.z-a.z)*Math.sin(y);if(t>=c.roll&&(c.rollT==null||t<c.rollT))I.R.wheels.forEach(w=>{w.rotation.z=-d/(I.R.wr*(I.g.scale.x||1))})}if(I.heal!=null&&I.anim&&I.anim.flick)I.anim.flick.intensity*=hl}
   // whoever is up on something that rocks or skids goes with it, tilt and all (the man on the slipping ladder)
   for(const c of RID){const A=c.A,S=A.sup,a=S.I.anim;const kf=c.off?Math.max(0,Math.min(1,1-(t-c.offT+.5)/.2)):1;if(!a||!(a.slip||a.shake)||!kf)continue;/* (he lets go of it as he jumps) */const m=S.I.model,g=A.I.g,sg=S.I.g,ya=g.rotation.y,sy=sg.rotation.y;
    TV.copy(g.position).sub(sg.position).applyAxisAngle(YUP,-sy).applyEuler(m.rotation).add(m.position).applyAxisAngle(YUP,sy).add(sg.position);g.position.lerp(TV,kf);
    QA.setFromAxisAngle(YUP,sy).multiply(QB.setFromEuler(m.rotation)).multiply(QB.setFromAxisAngle(YUP,ya-sy));g.quaternion.slerp(QA,kf)}
   shapeAt(t);if(TIN.length)tintsAt(t);wobAt(t);for(const c of RDS)for(const r of c.ride){const k=Math.min(r.t1>r.t0?sm01((t-r.t0)/(r.t1-r.t0)):t>=r.t0?1:0,r.t3>r.t2?1-sm01((t-r.t2)/(r.t3-r.t2)):t<=r.t3?1:0);if(k>0)onIt(c,r.c,k,t,r.seat)}
   for(const c of HLD){const h=c.held;if(t>=h.t2||!c.A.I.g.visible)continue;const R=h.c.A.I.R,g=c.A.I.g;h.c.A.I.g.updateMatrixWorld(true);R.hand.getWorldPosition(TV);R.handL.getWorldPosition(VP);VP.add(TV).multiplyScalar(.5);VP.y+=h.up;
-   if(t<=h.t1)g.position.copy(VP);else{const k=sm01((t-h.t1)/(h.t2-h.t1)),q=c.P[c.P.length-1];g.position.set(VP.x+(q.x-VP.x)*k,VP.y+(q.y-VP.y)*k,VP.z+(q.z-VP.z)*k)}}
+   if(t<=h.t1)g.position.copy(VP);else{const u=Math.min(1,(t-h.t1)/(h.t2-h.t1)),k=h.g?u:sm01(u),ky=h.g?u*u:k,q=c.P[c.P.length-1];if(h.g){if(!h.at){h.at=VP.clone()}VP.copy(h.at)}g.position.set(VP.x+(q.x-VP.x)*k,VP.y+(q.y-VP.y)*ky,VP.z+(q.z-VP.z)*k)}}
   // (what is pumped, cranked, filled: cine3d-tools.js says how far it is at every moment; the handle is wherever his hands are)
   for(const q of(F.tracks||[])){const R=q.A.I.R,L=q.L;if(!R[q.k]||!q.A.I.g.visible||!L.length)continue;let v=L[0][1];for(let i=1;i<L.length;i++){if(t>=L[i][0]){v=L[i][1];continue}if(t>L[i-1][0])v=L[i-1][1]+(L[i][1]-L[i-1][1])*sm01((t-L[i-1][0])/(L[i][0]-L[i-1][0]));break}if(R[q.k])R[q.k](v)}
   for(const c of GRB){const h=c.grab,R=c.A.I.R,g=c.A.I.g;if(!g.visible||!R[h.f])continue;const k=Math.min(1,(t-h.t0)/.2,(h.t1+.25-t)/.25);if(k<=0){R[h.f](null);continue}const HR=h.c.A.I.R;h.c.A.I.g.updateMatrixWorld(true);HR.hand.getWorldPosition(TV);HR.handL.getWorldPosition(VP);VP.add(TV).multiplyScalar(.5);g.updateMatrixWorld(true);R[h.f](g.worldToLocal(VP))}
@@ -666,7 +675,7 @@ let s=1;const hc=W.hero&&F.cueOf(W.hero.A);
    if(p.kind==="cover"){const w=p.A.per?p.A:(p.A.riders||[]).find(r=>r.per);if(w){const z=CF.posAt(F.cueOf(w),p.t);p.slim=W.A.some(B=>B!==w&&B!==w.sup&&!CW.FLAT.test(B.k)&&W.box(B).y0<1.2&&W.cdist(W.box(B),z.x,z.z)<.95)}}
    q.g=PATCH.make(p,p.A,CF.yawAt(c,p.t),own)}catch(e){console.warn("patch: "+e.message)}});patches.forEach(o=>{if(o.g)o.g.visible=false})}
  // (where a rope is tied: that very point of the thing, as it stands when the knot is made)
- (F.ropes||[]).forEach(r=>[r.a,r.b].forEach(e=>{if(!e.A||!e.w)return;try{actAt(e.tk+.02);const I=e.A.I,par=e.A.per?I.R.spine:I.model;par.updateWorldMatrix(true,false);e.lo=par.worldToLocal(new T.Vector3(e.w[0],e.w[1],e.w[2]));e.par=par}catch(q){console.warn("rope: "+q.message)}}));
+ (F.ropes||[]).forEach(r=>[r.a,r.b].forEach(e=>{if(e.on==="head"){e.par=e.A.I.R.head;e.lo=new T.Vector3(e.lo[0],e.lo[1],e.lo[2]);return}if(!e.A||!e.w)return;try{actAt(e.tk+.02);const I=e.A.I,par=e.A.per?I.R.spine:I.model;par.updateWorldMatrix(true,false);e.lo=par.worldToLocal(new T.Vector3(e.w[0],e.w[1],e.w[2]));e.par=par}catch(q){console.warn("rope: "+q.message)}}));
  // (what is put on a thing: its real top just when it lands there, whatever moment is looked at first)
  ITM.forEach(x=>{if(x.M)x.it.keys.forEach(k=>{if(k.m!=="at"||!k.T||!(k.rs||k.pr)||k.T.per||k.t>1e8)return;try{actAt(k.t+(k.d||.24));if(k.T.I.model){k.T.I.model.updateWorldMatrix(true,false);k.mi=k.T.I.model.matrixWorld.clone().invert()}if(k.rs&&k.p)k.ry=topUnder(k.T,x,k,new T.Vector3(k.p[0],k.p[1],k.p[2]))}catch(e){console.warn("top: "+e.message)}})});
  try{planLabels()}catch(e){console.warn("labels: "+e.message)}

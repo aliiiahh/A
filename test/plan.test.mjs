@@ -6,7 +6,7 @@ import test from "node:test"; import assert from "node:assert"; import fs from "
 
 const ctx = { console, document: { documentElement: { classList: { contains: () => false } }, querySelector: () => null } };
 ctx.window = ctx; vm.createContext(ctx);
-for (const f of ["icons.js", "js/01-data.js", "js/02a-lex.js", "scenespec.js", "js/02b-who.js", "scenebank3d.js", "odds3d.js", "cine3d-world.js", "cine3d-film.js", "cine3d-moves.js", "cine3d-tools.js", "cine3d-rig.js"]) vm.runInContext(fs.readFileSync(new URL("../" + f, import.meta.url), "utf8"), ctx, { filename: f });
+for (const f of ["icons.js", "js/01-data.js", "js/02a-lex.js", "scenespec.js", "js/02b-who.js", "scenebank3d.js", "odds3d.js", "cine3d-world.js", "cine3d-cause.js", "cine3d-film.js", "cine3d-moves.js", "cine3d-tools.js", "cine3d-rig.js"]) vm.runInContext(fs.readFileSync(new URL("../" + f, import.meta.url), "utf8"), ctx, { filename: f });
 vm.runInContext("function getItem(id){return D.it.find(i=>i.id===id)||null}", ctx);
 const { CF, SSPEC, D, SCENES3D, LEX } = vm.runInContext("({CF, SSPEC, D, SCENES3D, LEX})", ctx);
 

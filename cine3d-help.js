@@ -92,6 +92,8 @@ function make(X){
   return null}
  // the hero turns to see it (as far round as he has the room), and is glad of it
  function heLooks(t,x,z,p){const q=posAt(hc,t);if(q.y>.06)return;const K=[hc.P,hc.Y,hc.Q],keep=()=>{hc.P=K[0].slice();hc.Y=K[1].slice();hc.Q=K[2].slice()};keep();gaze(hc,t,at2(x-q.x,z-q.z),.35,p);if(clean([hc],t,t+.7,1))keep();
+  // (his own bit is over: his arms come down while the other one works)
+  {const v=(stepAt(hc.Q,t)||{}).v;if(/^(shout|angry|point|wave|panic|order|cheer|clap|spray)$/.test(v||"")&&!hc.Q.some(k=>k.t>t))pose(hc,t,"stand")}
   if(p&&W.posedFree(q.x,q.z,yawAt(hc,t+.4),W.poseSl(H.I,p),[])){const L=[hc.P.slice(),hc.Y.slice(),hc.Q.slice()];pose(hc,t+.4,p);pose(hc,t+1.35,"stand");if(clean([hc],t+.35,t+1.8,1))[hc.P,hc.Y,hc.Q]=L}}
  /* ---------- the pictures ---------- */
  const low=y=>Math.min(y,2.3),tall=(c,t0,t1,P)=>{for(let q=t0;q<=t1+.01;q+=.15){const p=posAt(c,q),h=big(c.A);P.push([p.x-.35,p.y||0,p.z],[p.x+.35,(p.y||0)+h+.15,p.z])}return P};

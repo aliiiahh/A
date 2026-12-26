@@ -100,12 +100,16 @@ const near=(V,o)=>Object.assign({},V,{m:"near",h:"R",d:1,u:2.2,f:"k"},o),touch=(
 function verb(V,op,T){const it=op.it,id=icOf(it),k=op.k;if(!id){// (with his bare hands he works on it with both of them: nobody hammers with his fist)
   if(k==="repair"&&V.p==="hammer")return Object.assign({},V,{p:"tie",hz:null,x:"fixt",h:0});return V}
  const S0=(...L)=>L.includes(k);
+ // («لفيت اللزق على الأنبوب»: round the pipe, not round in the air)
+ if(k==="spin"&&T&&!T.per&&!T.ani&&/^(tape|rope|yarn|shmagh|towel|tissue|cotton|newspaper)$/.test(id))return touch(V,{p:"tie",x:id==="tape"?"tape":"wrap",f:"p",u:2});
+ // (a new bulb for the lamp or the chandelier goes into it: it is not shone at it)
+ if(/^bulb$|^lamp$/.test(id)&&T&&/^(lamp|chandelier|street_lamp|lantern)$/.test(T.k)&&S0("repair","put","insert","swap","hang","plug","use","give","connect"))return Object.assign({},V,{m:"touch",p:"press",h:"R",d:.2,x:"plug",u:1.8,then:null,hz:0});
  if(LIGHT.test(id)&&S0("use","switch","spray","shade","hold","heat","distract","repair","check","look","seek","wave","give")&&!(id==="candle"&&S0("heat","give"))&&!(k==="give"&&T&&T.per))return near(V,{p:"shine",x:/^(torch|phonelight)$/.test(id)?"beam":"glow",d:/^(torch|phonelight)$/.test(id)?1.3:.8});
  if(/^(nail|peg)$/.test(id)&&S0("use","hammer","insert","repair","push"))return touch(V,{p:"press",x:"plug",f:"p",u:1.8});
  if(id==="mirror"&&S0("use","look","check","read"))return Object.assign({},V,{m:"self",p:"read",h:"R",d:1.3,u:2.2,f:"k",x:"pretty",hz:null});
  if(TURN.test(id)&&S0("use","repair","open","close","remove","spin","hammer","pull","insert","switch","connect"))return touch(V,{p:"turn",x:id==="key"&&S0("open","use","switch")?"open":S0("remove","pull")?"unscrew":"fixt",u:2.4});
- if(id==="drum"&&S0("use","hit","play","sing","distract","shake","scare"))return Object.assign({},V,{m:k==="scare"||k==="distract"?"face":"self",p:"drum",h:"L",d:1.3,u:2.6,f:"k",x:"drum",hz:null});
- if(id==="horn"&&S0("use","blow","sing","play","distract","shout","scare"))return Object.assign({},V,{m:"face",p:"whistle",h:"R",d:1.4,u:2.1,f:"k",x:"toot",hz:null});
+ if(id==="drum"&&(S0("hammer")&&!(T&&/^(nail|plank)$/.test(T.k))||S0("use","hit","play","sing","distract","shake","scare")))return Object.assign({},V,{m:k==="scare"||k==="distract"?"face":"self",p:"drum",h:"L",d:1.3,u:2.6,f:"k",x:"drum",hz:null});
+ if(id==="horn"&&(S0("hammer","press","switch")&&!(T&&/^(nail|plank)$/.test(T.k))||S0("use","blow","sing","play","distract","shout","scare")))return Object.assign({},V,{m:"face",p:"whistle",h:"R",d:1.4,u:2.1,f:"k",x:"toot",hz:null});
  if(id==="lens"&&S0("use","check","look","seek","read","hold"))return near(V,{p:"inspect",x:"check",d:.55,u:2.4});
  if(id==="plunger"&&S0("use","suck","push","pull","repair","open","spray","press","clean","wash"))return touch(V,{p:"plunge",x:"plunge",u:2.5});
  if(k==="wear"&&V.x==="wear"){const w=wornAt(id);return Object.assign({},V,{p:w==="feet"?"put":w==="face"?"think":"clap",u:2.6,then:w==="feet"?"step":w==="hands"?"show":w==="chest"?"breathe":w==="face"?"look":"cheer",hz:null})}

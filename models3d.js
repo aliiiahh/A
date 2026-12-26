@@ -212,16 +212,17 @@ const ELEC=new Set("tv ac lamp chandelier fan phone laptop printer keyboard moni
 let SEED=0;
 function inst(o,ctx){ctx=ctx||{};const sd=o.seed!=null?o.seed|0:++SEED;// a caller's seed makes the same scene look and move the same on every build and every device
  const k=o.k,fam=(typeof SSPEC!=="undefined"?SSPEC.FAMOF[k]:null)||(typeof PPL!=="undefined"&&PPL.LOOK[k]?"person":typeof ANI!=="undefined"&&ANI.SP[k]?"animal":null),wrap=grp(),I={o,k,fam,g:wrap,st:o.st,ph:rnd(sd)*10,emit:[],t0:0};
- let R=null,model;const opt={c:o.c,s:1,seed:sd,parts:o.parts,n:o.n,hero:o.hero,txt:o.txt};
+ let R=null,model;const opt={c:o.c,s:1,seed:sd,parts:o.parts,n:o.n,hero:o.hero,txt:o.txt,v:o.v,stain:o.stain,place:ctx.place};
  try{if(fam==="person"){R=person(k,opt);model=R.root}
   else if(fam==="animal"){R=animal(k,opt);model=R.root}
   else{const f=KB[k]||KB.crate;R=f(H,opt)||{};model=R.g;if(!model)throw new Error("no model")}}
  catch(e){R=KB.crate(H,{});model=R.g;I.err=String(e&&e.message||e)}
+ if(R.fixed)wrap.add(R.fixed);/* (the wall it hangs on) */
  I.R=R;I.model=model;I.bs=model.scale.x||1;wrap.add(model);// (its own size: a child is .64 of a man, a sparrow half a falcon)
  // measure
  const bb=isP(I)||isA(I)?new T.Box3().setFromObject(model):mbox(model),sz=new T.Vector3();bb.getSize(sz);I.opt=opt;
  I.h=R.h||sz.y;I.top=R.top!=null?R.top:sz.y;I.w=R.w||Math.max(sz.x,sz.z);I.wx=sz.x;I.wz=sz.z;I.bb=bb;
- I.layer=grp(wrap);I.liq=hex(o.c&&(k==="paint_can")?o.c:ctx&&ctx.liq&&!/^(paint_can|gas_cylinder|trash|manhole|barrel)$/.test(k)&&/^(spill|leaking|flooded)$/.test(o.st||"")?ctx.liq:LIQ[k]||0x6fc3ff);I.elec=ELEC.has(k);
+ I.layer=grp(wrap);I.liq=hex(o.c&&(k==="paint_can")?o.c:ctx&&ctx.liq&&!/^(paint_can|gas_cylinder|trash|manhole|barrel)$/.test(k)&&/^(spill|leaking|flooded)$/.test(o.st||"")?ctx.liq:LIQ[k]||0x6fc3ff);if(R.liq!=null)I.liq=R.liq;I.elec=ELEC.has(k);
  if(!isP(I)&&!isA(I)){I.cor=[];model.updateMatrixWorld(true);eachPart(model,(o,q)=>{if(I.cor.length<1200)for(let i=0;i<8;i++)I.cor.push(new T.Vector3(q[i&1],q[i&2?3:2],q[i&4?5:4]).applyMatrix4(o.matrixWorld))})}
  I.ctx=ctx;I.set=st=>setState(I,st);setState(I,o.st);return I}
 /* the parts of a model, as boxes: f(mesh, [x0,x1,y0,y1,z0,z1]) (a baked mesh remembers the box of each of its parts), and the box of it all, turned as it is */
@@ -248,6 +249,7 @@ function lyingRot(I,a){// rotate the model onto its side and lift it so its lowe
 const isP=I=>I.fam==="person",isA=I=>I.fam==="animal",isV=I=>I.fam==="vehicle";
 function setState(I,st){clearLayer(I);const R=I.R,m=I.model,h=I.h,w=I.w,bs=I.bs||1;I.st=st;m.position.set(0,0,0);m.rotation.set(0,0,0,"XYZ");m.scale.setScalar(bs);
  if(I.R.root)I.R.root.position.set(0,0,0);
+ if(R.own)for(const k in R.own)R.own[k](0);
  // what it holds (R.full) is gone when it is empty, and what is left of it (R.left) shows
  if(R.full)R.full.visible=st!=="empty";if(R.left)R.left.visible=st==="empty";
  if(R.open)R.open(0);if(R.power)R.power(I.k==="lamp_post"||I.k==="traffic_light"||I.k==="screen"||I.k==="tv"||I.k==="monitor"||I.k==="laptop"||I.k==="phone"||I.k==="atm"||I.k==="cashier"||I.k==="stove"?1:0);
@@ -258,17 +260,23 @@ function setState(I,st){clearLayer(I);const R=I.R,m=I.model,h=I.h,w=I.w,bs=I.bs|
   if(st==="stuck"&&I.ctx.soft){mound(I,S,1.1,.5)}
   ofx(I);return}
  const anim={};I.anim=anim;
- switch(st){
+ // (a look of its own for this state, kinds3d-ways.js: a broken plate is in pieces)
+ if(R.own&&R.own[st]){R.own[st](1);if(/^(broken|fallen)$/.test(st)){em(I,"dust",[0,0,0],{col:0xcfc4b0,s:.5});if(I.elec){em(I,"sparks",[0,h*.6,.3],{s:.8});em(I,"smoke",[0,h*.8,0],{s:.35})}}if(st==="melted")em(I,"steam",[0,h*.4,0],{s:.6});if(st==="jammed"){anim.shake=.3;em(I,"smoke",[0,h,0],{s:.4})}if(st==="ringing"){anim.shake=.3;em(I,"ring",[0,h+.4,0],{s:1})}if(st==="off"&&R.power)R.power(0)}
+ else switch(st){
   case"stuck":if(!isV(I)&&!I.ctx.soft){anim.shake=.35;qmark(I,0xff4b5c);m.rotation.z=.03;break}{const sink=isV(I)?.3:.28;m.position.y=-h*sink;m.rotation.z=isV(I)?.07:.05;m.rotation.x=isV(I)?-.03:0;mound(I,I.ctx.sand||0xd2b07a,Math.max(I.wx,1.2)*.6,h*.2);if(isV(I))[-1,1].forEach(s=>mound(I,I.ctx.sand||0xd2b07a,1.1,.5).position.set(s*I.wx*.31,0,I.wz*.5));if(isV(I))em(I,"dust",[-I.wx*.3,0,.4],{col:I.ctx.sand});anim.spin=isV(I)?14:0;anim.rock=.02;break}
   // (R.air: how much air is back in it, 0 flat … 1 full: cine3d-tools.js pumps it)
   case"flat":if(R.wheels&&R.wheels.length&&isV(I)){const wv=R.wheels[0];(R.air=v=>{wv.scale.set(1,.55+.45*v,1);m.rotation.z=.07*(1-v);m.position.y=-.08*(1-v)})(0)}else(R.air=v=>m.scale.set((1.15-.15*v)*bs,(.55+.45*v)*bs,(1.15-.15*v)*bs))(0);break;
   case"fallen":if(!isV(I)&&I.h>1.2&&I.wz<Math.min(I.wx,I.h)*.45)faceDown(I);else if(isV(I)||I.wx>I.h*1.25)flipOver(I);else lyingRot(I);em(I,"dust",[0,0,0],{col:0xcfc4b0,s:.6});if(isV(I)&&R.wheels)anim.spin=9;break;
   case"spill":{lyingRot(I,-1.62);const p=puddle(I,I.liq,.4,w*.55,.2);anim.grow={m:p,to:Math.max(1.1,w*.9)};em(I,"drip",[w*.45,h*.35,0],{col:I.liq,h:.3,spread:.15});break}
-  case"broken":m.rotation.z=.18;m.rotation.x=.08;for(let i=0;i<7;i++)add(I.layer,GEO.box(.16+rnd(i)*.2,.08+rnd(i+1)*.12,.14+rnd(i+2)*.2),R.c||0x8a8f98,R.cv||"",[(rnd(i*3)-.5)*w*1.4,.06,(rnd(i*5)-.5)*1.4+.4],[rnd(i)*3,rnd(i*2)*3,rnd(i*4)*3]);if(I.elec){em(I,"sparks",[0,h*.6,.3],{s:.8});em(I,"smoke",[0,h*.8,0],{s:.35})}break;
+  case"broken":{m.rotation.z=I.up?.22:.14;m.rotation.x=.07;/* bits of it all round, a splinter here and a chip there (on the floor, if it hangs on a wall) */const k=Math.max(.45,Math.min(1.25,w*.5)),fl=-(I.up||0)/(I.g.scale.y||1)+.05;
+   for(let i=0;i<13;i++){const a=i*2.4+1,q=.5+.42*Math.sqrt((i+1)/13),big=i%3===0,c=add(I.layer,big?GEO.cyl(.13*k,.13*k,.05*k,3):GEO.box((.1+rnd(i)*.12)*k,.035*k,(.05+rnd(i+1)*.05)*k),i%4===1?shade(R.c||0x8a8f98,-.2):R.c||0x8a8f98,R.cv||"",[Math.cos(a)*q*(w*.5+.35),fl+rnd(i)*.02,Math.sin(a)*q*(I.wz*.5+.45)+.12],[big?.2:rnd(i)*.3,rnd(i*2)*6,0]);c.castShadow=big}if(I.elec){em(I,"sparks",[0,h*.6,.3],{s:.8});em(I,"smoke",[0,h*.8,0],{s:.35})}break}
   case"burning":{const L=new T.PointLight(0xffa83e,1.9,9,1.6);L.position.set(0,h*.8+.6,.5);I.layer.add(L);anim.flick=L;em(I,"fire",[0,h*.75,0],{s:Math.max(.9,Math.min(2.2,w*.45))});em(I,"smoke",[0,h+1.2,0],{s:Math.max(.8,Math.min(1.8,w*.35))});break}
   case"smoking":em(I,"smoke",[0,h*.9,0],{s:Math.max(.7,Math.min(1.6,w*.35))});anim.rock=.015;break;
-  case"leaking":{const p=puddle(I,I.liq,.3,0,.5);anim.grow={m:p,to:Math.max(.9,w*.6)};em(I,"drip",[0,h*.75,.5],{col:I.liq,h:h*.75,spread:Math.min(.8,w*.4)});break}
-  case"flooded":{// water stands round it: a pool with a wavy shore, foam along its edge, and rings that run outward
+  case"leaking":{if(I.under){// (it hangs up there: it drips on whatever is below, I.under: how far down that is, how far out, where the floor is)
+    const q=I.under,s=I.g.scale.x||1;em(I,"drip",[q.x/s,q.y0/s,q.z/s],{col:I.liq,h:q.h/s,spread:q.w/s});em(I,"drip",[(q.x+.12)/s,(q.y0-q.h)/s,q.z/s],{col:I.liq,h:Math.max(.2,(q.fl-q.h)*.5)/s,spread:.7/s});const p=puddle(I,I.liq,.3,q.x/s,q.z/s);p.position.y=(q.y0-q.fl+.03)/s;anim.grow={m:p,to:1.5/s};break}
+   const p=puddle(I,I.liq,.3,0,.5);anim.grow={m:p,to:Math.max(.9,w*.6)};em(I,"drip",[0,h*.75,.5],{col:I.liq,h:h*.75,spread:Math.min(.8,w*.4)});break}
+  case"flooded":{if(I.under){/* (up there: it pours down) */const q=I.under,s=I.g.scale.x||1;for(let i=-1;i<2;i++)em(I,"drip",[q.x/s+i*.5,q.y0/s,q.z/s],{col:I.liq,h:(q.fl-.1)/s,spread:.7/s});const p=puddle(I,I.liq,.5,q.x/s,q.z/s+.2);p.position.y=(q.y0-q.fl+.03)/s;anim.grow={m:p,to:2.3/s};break}
+   // water stands round it: a pool with a wavy shore, foam along its edge, and rings that run outward
    const c=I.liq&&I.liq!==0x6fc3ff&&I.liq!==0x9fd8ff?I.liq:0x3a8fd8,rx=Math.max(1.6,w*.82),rz=Math.max(1.15,I.wz*.8+.45),q=I.ph,sh=k=>{const P=[];for(let i=0;i<30;i++){const a=i/30*6.2832,r=k*(1+.09*Math.sin(a*3+q)+.06*Math.sin(a*5+q*2.3)+.04*Math.sin(a*8+q));P.push([+(Math.cos(a)*r*rx).toFixed(3),+(Math.sin(a)*r*rz).toFixed(3)])}return P};
    const fg=grp(I.layer),wv=add(fg,GEO.shape(sh(1),1),c,"w",[0,.5,0],[-Math.PI/2,0,0]),fm=add(fg,GEO.shape(sh(1.06),.3),0xe6f4ff,"",[0,.15,0],[-Math.PI/2,0,0]);wv.castShadow=fm.castShadow=false;
    const rg=[0,1,2].map(i=>{const m=add(I.layer,GEO.tor(1,.022),0xf4faff,"",[0,0,0],[-Math.PI/2,0,0]);m.castShadow=false;return m});anim.flood={m:fg,rg,rx:rx*.86,rz:rz*.86,to:Math.max(.16,Math.min(.95,h*.4))};em(I,"bubbles",[0,.2,0],{s:.9});break}
@@ -276,7 +284,7 @@ function setState(I,st){clearLayer(I);const R=I.R,m=I.model,h=I.h,w=I.w,bs=I.bs|
   case"floating":anim.float=1;break;
   case"flying":anim.fly=1;break;
   case"shaking":if(R.slip){anim.slip=1;em(I,"dust",[0,.05,.2],{col:0xcfc4b0,s:.45})}else anim.shake=1;break;
-  case"spinning":anim.spinY=1;break;
+  case"spinning":if(!/^(saw|fan|escalator|compass|traffic_light|clock)$/.test(I.k))anim.spinY=1;/* (those turn in their own way: the blade, not the bench) */break;
   case"moving":anim.move=1;anim.spin=10;break;
   case"open":if(R.open)R.open(1);else m.rotation.x=-.25;break;
   case"dirty":for(let i=0;i<8;i++){const sp=add(I.layer,GEO.sph(.18+rnd(i)*.18,10,6),0x5a3a1e,"",[(rnd(i*3)-.5)*I.wx,h*(.2+rnd(i*5)*.7),I.wz/2+.02],null,[1,1,.25]);sp.castShadow=false}em(I,"smell",[0,h,0]);break;
@@ -293,7 +301,7 @@ function setState(I,st){clearLayer(I);const R=I.R,m=I.model,h=I.h,w=I.w,bs=I.bs|
    (I.xm?I.xm.g:m).traverse(c=>{if(c.isMesh)kids.push(c)});I.parts=kids.map((c,i)=>({c,p:c.position.clone(),r:c.rotation.clone(),d:new T.Vector3(rnd(i)-.5,rnd(i+9)*.8+.2,rnd(i+17)-.5).normalize().multiplyScalar(.8+rnd(i*3)*1.6)}));anim.boom=1;em(I,"smoke",[0,h*.5,0],{s:1.2});em(I,"fire",[0,.2,0],{s:.8});em(I,"sparks",[0,h*.5,0],{s:1});break}
   case"melted":m.scale.set(1.25*bs,.42*bs,1.25*bs);puddle(I,R.c||0x8a8f98,w*.6,0,0);em(I,"steam",[0,h*.4,0],{s:.6});break;
   default:break}
- ground(I);ofx(I)}
+ ground(I);/* (its own effects belong to its trouble: none before it happens, none once it is over) */if(st===I.o.st||!I.o.st)ofx(I)}
 function ofx(I){const h=I.h,w=I.w;(I.o.fx||[]).forEach(f=>{const off=f==="tears"||f==="sweat"?[0,h*.85,.3]:f==="confetti"||f==="fireworks"?[0,0,0]:f==="drip"?[0,h*.8,.4]:f==="dust"?[0,0,0]:[0,h*.8,0];em(I,f,off,{col:I.liq,h:h*.8,s:f==="fire"||f==="smoke"?Math.max(.8,Math.min(2,w*.4)):1})})}
 /* per-frame */
 function upd(I,t){const R=I.R,a=I.anim||{},m=I.model,u=t+I.ph;
@@ -320,7 +328,7 @@ function upd(I,t){const R=I.R,a=I.anim||{},m=I.model,u=t+I.ph;
  // (a ladder that is slipping: it rocks from foot to foot and skids a little to the side with each jerk)
  if(a.slip){const r=ramp(.4),w=Math.sin(v*2.7),j=Math.sin(v*2.7-.9);m.position.x=r*(j*.17+Math.sin(v*21)*.012);m.rotation.z=r*(-w*.085+Math.sin(v*31)*.006)}
  if(a.spinY)m.rotation.y=v*5;
- if(a.move){m.position.x=Math.sin(v*.8)*1.4;if(R.wheels)R.wheels.forEach(w=>w.rotation.z=-m.position.x/.42)}
+ if(a.move){m.position.x=Math.sin(v*.9)*.34*ramp(1);m.position.y=Math.abs(Math.sin(v*9))*.035;m.rotation.z=Math.sin(v*9)*.008-Math.cos(v*.9)*.012;if(R.wheels)R.wheels.forEach(w=>w.rotation.z=-v*7)}
  if(a.boom&&I.parts){const k=Math.min(1,(t-I.t0)*2.5),e=1-Math.pow(1-k,3);if(!GV)GV=new T.Vector3();I.g.updateWorldMatrix(true,false);const fy=I.g.matrixWorld.elements[13]+.04;
   I.parts.forEach(p=>{p.c.position.set(p.p.x+p.d.x*e,p.p.y+p.d.y*e*1.2-(k>.5?(k-.5)*.4:0),p.p.z+p.d.z*e);p.c.rotation.set(p.r.x+p.d.x*e*2,p.r.y+p.d.z*e*2,p.r.z+p.d.y*e*2);
    if(p.c.parent){p.c.updateWorldMatrix(true,false);GV.setFromMatrixPosition(p.c.matrixWorld);if(GV.y<fy){GV.y=fy;p.c.parent.worldToLocal(GV);p.c.position.copy(GV)}}})}

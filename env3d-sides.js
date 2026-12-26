@@ -111,7 +111,7 @@ S.street.highway=K=>{const {E,piece,pic,put,ground,strip,sky,light,night,hs}=K,d
  piece("blown",B=>{for(let i=0;i<30;i++)B.sp(.5+rn(i)*.8,0xeac58a,[-34+i*2.4+rn(i*3),.0,-5.0+rn(i*7)*.8],[1.9,.05,.42]);[[-10.9,-5.0,0],[12.2,-5.1,.6]].forEach(([x,z,r])=>{B.to(.62,.2,0x34343d,[x,.2,z],X,0);B.to(.5,.04,0x55555f,[x,.36,z],X,0)})});
  if(night)light(0xffd0a0,.9,[0,5,-3],16)};
 /* a real roundabout: in the middle of it, of course, a giant coffee pot */
-S.street.cross=K=>{const {E,piece,pic,put,ground,strip,sky,light,night,hs,root,T,H,TI}=K;ground("asphalt",{out:1});sky("town");
+S.street.cross=K=>{const {E,piece,pic,put,ground,strip,sky,light,night,hs,root,T,H,TI}=K;ground("asphalt",{out:1});sky("town");E.loop=[3,-14.5,10.5];/* (the lane round the island) */
  piece("isle",B=>{const N=64;B.cy(8.6,8.6,.3,0xd8d2cc,[0,.15,0],null,"",48);for(let i=0;i<N;i++){const a=i*2*PI/N;B.rb(.86,.42,.42,.06,i%2?0x3a3654:YEL,[cos(a)*8.6,.21,sin(a)*8.6],[0,-a+PI/2,0])}B.cy(8.1,8.1,.2,0x6fb04a,[0,.28,0],null,"",48);B.cy(3.9,4.1,.7,0xe3d6c8,[0,.55,0],null,"",32);B.cy(3.6,3.6,.1,0x5fc0f0,[0,.88,0],null,"w",32);B.cy(1.7,2.0,1.6,0xe3d6c8,[0,1.0,0],null,"",24);B.cy(1.95,1.95,.2,GOLD,[0,1.9,0],null,"s",28);
   for(let r=0;r<2;r++)for(let i=0;i<44;i++){const a=i*2*PI/44+r*.07,q=5.0+r*1.6;B.sp(.24,[RED,YEL,0xff8ab8,0xffffff][fl(i/3)%4],[cos(a)*q,.52,sin(a)*q],[1,.8,1]);if(i%2)B.sp(.2,0x3f8a3a,[cos(a)*(q+.25),.42,sin(a)*(q+.25)])}},[3,0,-14.5]);
  // the pot itself, 6 m of brass, and what it pours
@@ -123,7 +123,7 @@ S.street.cross=K=>{const {E,piece,pic,put,ground,strip,sky,light,night,hs,root,T
  // the town round it
  [[-27,9.6,14,0xc9785a],[-17,9.6,10.6,0xf0dfbe],[21.5,9.6,13.4,0xb9c6e4],[31.5,9.6,10.6,0xe6c79a]].forEach(([x,w,h,c],i)=>piece("b"+i,B=>house(B,{w,h,c,a:[RED,GREEN,0x8a4ab8,0xf07a1e][i],aw:i%2,najd:i===1,glass:i===2},K.time,i*7+3),[x,0,-20],[0,(x<0?1:-1)*.35,0]));
  [-21,-9.5,15.8,26].forEach((x,i)=>put("palm",x,-10-(i%2)*2,x,1.15));if(!hs.has("lamp_post"))[-11.4,17.2].forEach(x=>put("lamp_post",x,-8,0,1.15));if(!hs.has("traffic_light"))put("traffic_light",-13.4,-5.2,.3,1);
- piece("round",B=>{B.cy(.07,.07,3.4,0x9aa3b8,[0,1.7,0],null,"s",8);B.cy(.95,.95,.1,BLUE,[0,3.9,.05],X,"",28);B.to(.95,.06,0xffffff,[0,3.9,.09],null,0);for(let i=0;i<3;i++){const a=i*2*PI/3+.4;B.to(.5,.07,0xffffff,[0,3.9,.12],[0,0,a],1.45);B.cn(.17,.3,0xffffff,[cos(a+1.5)*.5,3.9+sin(a+1.5)*.5,.12],[0,0,a+1.5],"",4)}},[-3.6,0,-5.9],null,{sh:1});
+ piece("round",B=>{B.cy(.07,.07,3.4,0x9aa3b8,[0,1.7,0],null,"s",8);B.cy(.95,.95,.1,BLUE,[0,3.9,.05],X,"",28);B.to(.95,.06,0xffffff,[0,3.9,.09],null,0);for(let i=0;i<3;i++){const a=i*2*PI/3+.4;B.to(.5,.07,0xffffff,[0,3.9,.12],[0,0,a],1.45);B.cn(.17,.3,0xffffff,[cos(a+1.5)*.5,3.9+sin(a+1.5)*.5,.12],[0,0,a+1.5],"",4)}},[-6.4,0,-4.9],null,{sh:1});
  if(night)light(0xffc070,1.2,[3,6,-8],16)};
 /* the lane between the houses: gates, a football goal in chalk, wires overhead */
 S.street.lane=K=>{const {E,piece,pic,put,ground,strip,sky,light,night,hs,TI}=K,Z=-5.6;E.wall=Z+.5;ground("asphalt",{out:1,c:0xf0e6e0});sky("town");strip("paver",60,1.5,0,.16,Z+.72);

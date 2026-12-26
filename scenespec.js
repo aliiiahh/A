@@ -144,15 +144,18 @@ function repair(raw,ctx){ctx=ctx||{};const fixes=[];let j=raw;
   const fx=[];(Array.isArray(o.fx)?o.fx:typeof o.fx==="string"?[o.fx]:[]).forEach(f=>{const w=norm(f),v=FX.includes(w)?w:FXAL[w];if(v&&!fx.includes(v)&&fx.length<3)fx.push(v)});
   const out={k,st,x:num(o.x!=null?o.x:Array.isArray(o.pos)?o.pos[0]:null,-4.5,4.5,null),z:num(o.z!=null?o.z:Array.isArray(o.pos)?o.pos[2]:null,-3,3,0),rot:num(o.rot!=null?o.rot:o.r,-360,360,0),s:num(o.s!=null?o.s:o.scale,.35,2.4,1)};
   const c=colorOf(o.c||o.color);if(c)out.c=c;if(fx.length)out.fx=fx;if(n)out.n=n;if(k==="custom")out.parts=parts;if(o.by)out.by=1;
+  // (hand-written scenes only: which make of it (v), how high it hangs (up), its very place on what it is on (at), what is on his clothes (stain), what he is caught on (link))
+  if(typeof o.v==="string"&&/^[a-z]{2,12}$/.test(o.v))out.v=o.v;if(typeof o.stain==="string"&&/^[a-z]{2,12}$/.test(o.stain))out.stain=o.stain;if(o.up!=null){const u=num(o.up,-2,7,null);if(u!=null)out.up=u}
+  {const q=Array.isArray(o.at)?o.at:typeof o.at==="string"?o.at.split(",").map(Number):null;if(q&&q.length===3&&q.every(v=>isFinite(v)&&Math.abs(v)<=8))out.at=q.slice()}out._ln=o.link;
   out._i=i;out._on=o.on;out._to=o.to!=null?o.to:o.target;objects.push(out)});
  if(!objects.length)return null;
  list.forEach((o,i)=>{if(o&&o.id!=null)map[String(o.id)]=i});
  const idx=v=>{if(v==null||v==="")return null;let n=null;if(typeof v==="number"||/^\d+$/.test(String(v)))n=+v;else if(map[String(v)]!=null)n=map[String(v)];if(n==null)return null;const k=objects.findIndex(o=>o._i===n);return k>=0?k:null};
- objects.forEach((o,i)=>{const on=idx(o._on),to=idx(o._to);if(on!=null&&on<i)o.on=on;else if(o._on!=null)fixes.push("on ignored for "+o.k);if(to!=null&&to!==i)o.to=to});
- objects.forEach(o=>{delete o._on;delete o._to;delete o._i});
+ objects.forEach((o,i)=>{const on=idx(o._on),to=idx(o._to),ln=idx(o._ln);if(ln!=null&&ln!==i)o.link=ln;if(on!=null&&on<i)o.on=on;else if(o._on!=null)fixes.push("on ignored for "+o.k);if(to!=null&&to!==i)o.to=to});
+ objects.forEach(o=>{delete o._on;delete o._to;delete o._i;delete o._ln});
  // spread objects that have no x so nothing stands inside something else
  const free=objects.filter(o=>o.x==null);free.forEach((o,i)=>{o.x=free.length<2?0:+(-3.2+6.4*i/(free.length-1)).toFixed(2)});
- for(let i=0;i<objects.length;i++)for(let k=0;k<i;k++){const a=objects[i],b=objects[k];if(a.on!=null||b.on!=null||a.by||b.by)continue;if(Math.abs(a.x-b.x)<.6&&Math.abs(a.z-b.z)<.6){a.x=Math.max(-4.5,Math.min(4.5,a.x+(a.x>=0?-1.1:1.1)));a.z=Math.max(-3,Math.min(3,a.z+.7))}}
+ for(let i=0;i<objects.length;i++)for(let k=0;k<i;k++){const a=objects[i],b=objects[k];if(a.on!=null||b.on!=null||a.up!=null||b.up!=null||a.by||b.by)continue;if(Math.abs(a.x-b.x)<.6&&Math.abs(a.z-b.z)<.6){a.x=Math.max(-4.5,Math.min(4.5,a.x+(a.x>=0?-1.1:1.1)));a.z=Math.max(-3,Math.min(3,a.z+.7))}}
  if(objects.length>14){objects.length=14;fixes.push("max 14 objects")}
  const focus=num(j.focus,0,objects.length-1,0)|0;
  const spec={v:2,place,time,weather,objects,focus};if(side)spec.side=side;
@@ -217,8 +220,8 @@ function forScenario(sc){sc=sc||{};const env=Number.isInteger(sc.env)&&sc.env>=0
  const by=bystanders(sc.s).filter(o=>!spec.objects.some(x=>x.k===o.k));spec.objects=spec.objects.concat(by).slice(0,14);spec.src=src;return spec}
 // compact transport for the group presence (host -> players)
 const r2=v=>Math.round(v*100)/100;
-const pack=sp=>sp?JSON.stringify({p:sp.place,d:sp.side||undefined,t:sp.time,w:sp.weather,f:sp.focus,s:sp.src,o:sp.objects.map(o=>{const a=[o.k,o.st,r2(o.x),r2(o.z)],e={};if(o.rot)e.r=Math.round(o.rot);if(o.s!==1)e.s=r2(o.s);if(o.c)e.c=o.c;if(o.on!=null)e.on=o.on;if(o.to!=null)e.to=o.to;if(o.fx)e.fx=o.fx;if(o.n)e.n=o.n;if(o.parts)e.parts=o.parts;if(o.by)e.by=1;if(Object.keys(e).length)a.push(e);return a})}):"";
-function unpack(s){try{const j=typeof s==="string"?JSON.parse(s):s;if(!j||!Array.isArray(j.o))return null;const r=repair({place:j.p,side:j.d,time:j.t,weather:j.w,focus:j.f,objects:j.o.map(a=>Object.assign({k:a[0],st:a[1],x:a[2],z:a[3]},a[4]||{}))},{});if(!r)return null;r.spec.src=j.s||"ai";return r.spec}catch(e){return null}}
+const pack=sp=>sp?JSON.stringify({p:sp.place,d:sp.side||undefined,t:sp.time,w:sp.weather,f:sp.focus,s:sp.src,b:sp.beats||undefined,c:sp.core&&sp.core.length?sp.core:undefined,o:sp.objects.map(o=>{const a=[o.k,o.st,r2(o.x),r2(o.z)],e={};if(o.rot)e.r=Math.round(o.rot);if(o.s!==1)e.s=r2(o.s);if(o.c)e.c=o.c;if(o.on!=null)e.on=o.on;if(o.to!=null)e.to=o.to;if(o.fx)e.fx=o.fx;if(o.n)e.n=o.n;if(o.parts)e.parts=o.parts;if(o.by)e.by=1;["v","up","at","stain","link"].forEach(q=>{if(o[q]!=null)e[q]=o[q]});if(Object.keys(e).length)a.push(e);return a})}):"";
+function unpack(s){try{const j=typeof s==="string"?JSON.parse(s):s;if(!j||!Array.isArray(j.o))return null;const r=repair({place:j.p,side:j.d,time:j.t,weather:j.w,focus:j.f,beats:j.b,objects:j.o.map(a=>Object.assign({k:a[0],st:a[1],x:a[2],z:a[3]},a[4]||{}))},{});if(!r)return null;r.spec.src=j.s||"ai";if(Array.isArray(j.c))r.spec.core=j.c.filter(x=>typeof x==="string"&&x.length<80).slice(0,6);return r.spec}catch(e){return null}}
 return{SIDES,sideFor,AL,FAM,FAMOF,KINDS,LIKE,pick,STS,FX,PLACES,TIMES,WEATHER,ENV_PLACE,kindOf,stateOf,repair,covers,parseLine,bystanders,forScenario,bank,pack,unpack,
  /* the vocabulary exactly as the Worker prompt lists it (a test compares them) */
  vocab:()=>({kinds:KINDS.join(" "),obj:ST.obj,person:ST.person,animal:ST.animal,fx:FX.join(" "),places:PLACES.join(" ")})}})();
